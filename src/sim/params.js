@@ -352,6 +352,22 @@ export const DEFAULTS = {
   // Peter 21.11. abends: der farbige Ring unter der gesteuerten Spielfigur soll bleiben (zeigt, wen man steuert) – nur der Ring,
   // ohne Richtungspfeil. 0 = auch der Ring aus (Stand 0.12.0) [?spielerring=0]
   spielerring: 1,
+  // Peter 22.11.: „die großen aber unnötigen Meldungen zB GRÄTSCHE bitte abstellen“ – im laufenden Spiel kein großes Banner mehr für
+  // Grätsche, „Kein freier Pass“, Aus, Gefangen, Rückpass. Tor, Halbzeit, Golden Goal, Abpfiff und Trainings-Meldungen bleiben. 1 = alt [?meldungen=1]
+  meldungen: 0,
+  // Peter 22.11.: „wenn der Ball sehr hoch in der Luft ist bitte einen kleinen weißen Punkt am Feld anzeigen wo er hinfallen wird“ –
+  // ab einer Scheitelhöhe von landeH m zeigt ein kleiner weißer Punkt den ersten Aufsetzer (Ballvorhersage im Käfig), bis der Ball
+  // aufsetzt oder berührt wird. 0 = aus [?landepunkt=0]
+  landepunkt: 1, landeH: 3,
+  // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):
+  // Ball im Mittelfeld (≥ mfX m vor der gegnerischen Grundlinie, nicht in der eigenen Hälfte) → der Ein-Knopf spielt den hohen Pass/
+  // die Flanke, sobald irgendein Mitspieler anspielbar ist (auch wenn der Stick aufs Tor zeigt); Schuss nur bei Torchance ≥ mfSchuss
+  // oder leerem Tor. 0 = Stand 0.12.1 [?mfflanke=0]
+  mfflanke: 1, mfX: 8, mfSchuss: 0.65,
+  // Peter 22.11.: „Mitspieler sollen mehr in den freien Raum vors Tor laufen“ (bots.js supportSpot): hat die eigene Mannschaft den
+  // Ball (nicht im eigenen Drittel), sucht die vordere Anspielstation auch freie Plätze 3,5–7 m vor dem gegnerischen Tor (außerhalb
+  // des Torraums), Bonus vorK für Tornähe, und sprintet hin. 0 = Stand 0.12.1 [?vorstoss=0]
+  vorstoss: 1, vorK: 2.5,
   // n16 B (Peter 21.11.: „aus der Ecke eher flanken als schießen“, src/sim/akro.js eckZone): Ball in der Eckzone (≤ eckX m vor der
   // Grundlinie, seitlich neben dem Tor, Toröffnung < eckWinkel °) → Ein-Knopf (Mensch) spielt die Flanke (hoher Pass vor das Tor) statt
   // zu schießen, Schuss nur bei Torchance ≥ eckSchuss bzw. leerem Tor; Bots: Schuss-Nutzen × eckBot, Pässe vor das Tor × eckPassBonus.

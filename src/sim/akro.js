@@ -94,6 +94,14 @@ export function einKnopfArt(game, pl, stick = null) {
     const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.bank && !m.virtual && m.lane >= 0.4);
     if (c && !leer && autoShot(game, pl, stick).chance < game.P.eckSchuss) return 'pass';
   }
+  // Peter 22.11. (mfflanke): aus dem Mittelfeld hoher Pass/Flanke statt Schuss – jeder anspielbare Mitspieler zählt (180°), der
+  // Pass-Planer spielt ihn hoch in den freien Raum Richtung Tor
+  if (game.P.mfflanke && game.match && !game.challenge && Math.abs(gx - b.p.x) >= game.P.mfX) {
+    const R = game.rules, kp = game.players[R.keeper[1 - pl.team]];
+    const leer = !kp || !R.inBox(1 - pl.team, kp.x, kp.z) || kp.hand.mode === 'ground';
+    const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
+    if (c && !leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return 'pass';
+  }
   const toGoal = ((gx - b.p.x) * a[0] - b.p.z * a[1]) / (D || 1);
   if (D < 11 && toGoal > 0.5) {
     const s = autoShot(game, pl, stick);

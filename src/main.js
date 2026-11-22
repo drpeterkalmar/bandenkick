@@ -8,6 +8,7 @@ import { previewShot, autoShotPower, attackGoalX } from './sim/shot.js';
 import { autoShot } from './sim/akro.js';
 import { planAir } from './sim/air.js';
 import { planPass } from './sim/pass.js';
+import { predictBall } from './sim/kickplan.js';
 import { techName, CHALLENGES, challengeDef } from './sim/challenges.js';
 import { TrainingProps, AimMarkers } from './render/training.js';
 import { createRenderer, loadEnvironment, makeSky, makeSun, dirFromUV, sonnenSchatten, schattenExt } from './render/scene.js';
@@ -310,7 +311,7 @@ const me = () => game.players[Math.max(0, game.human)];
 }
 
 // ---------------- Szene aufbauen ----------------
-let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0;
+let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0, landeDot = null;
 async function boot() {
   const texLoader = new THREE.TextureLoader();
   const tl = (u) => texLoader.loadAsync(u);
@@ -342,6 +343,10 @@ async function boot() {
   goldRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.9, depthWrite: false }));
   goldRing.position.y = 0.03; goldRing.visible = false; goldRing.renderOrder = 3; goldRing.name = 'traumpass';
   scene.add(goldRing);
+  // Peter 22.11.: kleiner weißer Punkt, wo ein sehr hoher Ball aufsetzen wird [?landepunkt=0 = aus]
+  landeDot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+  landeDot.position.y = 0.025; landeDot.visible = false; landeDot.renderOrder = 3; landeDot.name = 'landepunkt';
+  scene.add(landeDot);
   if (A) {
     if (A.satz === 'kuscheltiere') figNach = {};
     for (let team = 0; team < 2; team++) for (let i = 0; i < 3; i++) {
@@ -506,8 +511,8 @@ function handleEvents(ev) {
         const tn = !e.own && e.scorer >= 0 ? anzeigeName(game.players[e.scorer]) : null; // n13: Torschütze heißt wie sein Tier
         hud.flash(mine ? 'TOR!' : 'Gegentor', `${tn ? tn + ' · ' : ''}${TEAM_NAMES[e.team]} · ${Math.round(e.speed * 3.6)} km/h${e.own ? ' · Eigentor' : e.saved ? ' · Tormann war noch dran' : ''}`, 2.4, DEKO ? `tor t${e.team}` : '');
       } else { hud.flash('TOR!', `${Math.round(e.speed * 3.6)} km/h`, 2.2, DEKO ? 'tor t0' : ''); hud.setScore(game.score); }
-    } else if (e.type === 'out') {
-      hud.flash('Aus', R ? 'Abwurf' : 'Ball kommt zurück', 1.2);
+    } else if (e.type === 'out') { // Peter 22.11.: kleine Meldungen im Spiel aus [?meldungen=1 = an]
+      if (P.meldungen) hud.flash('Aus', R ? 'Abwurf' : 'Ball kommt zurück', 1.2);
     } else if (e.type === 'halftime') {
       hud.flash('Halbzeit', `${TEAM_NAMES[0]} ${e.score[0]} : ${e.score[1]} ${TEAM_NAMES[1]}`, 2.8);
       if (R && P.highlights) rp.hl = { art: 'halbzeit', i: -1, warte: 1.2, folge: null, game }; // schönste Tore der 1. Halbzeit
@@ -518,14 +523,14 @@ function handleEvents(ev) {
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, 6);
     } else if (e.type === 'passsperre' && e.human) {
-      hud.flash('Kein freier Pass', 'Ball bleibt am Fuß – der Pass geht, sobald ein Weg frei ist', 1.0); // n11
+      if (P.meldungen) hud.flash('Kein freier Pass', 'Ball bleibt am Fuß – der Pass geht, sobald ein Weg frei ist', 1.0); // n11
     } else if (e.type === 'tackle' && e.phase === 'hit' && e.human) {
-      hud.flash('Grätsche!', e.result === 'ball' ? 'Ball erobert' : 'Ball frei', 0.9);
+      if (P.meldungen) hud.flash('Grätsche!', e.result === 'ball' ? 'Ball erobert' : 'Ball frei', 0.9);
     } else if (e.type === 'rueckpass' && R && e.team === me().team && !game.bpToast) {
       game.bpToast = true; // Nacht 2e: einmal je Spiel, kein Freistoß
-      hud.flash('Rückpass – keine Hände', 'Torwart spielt mit dem Fuß', 1.8);
+      if (P.meldungen) hud.flash('Rückpass – keine Hände', 'Torwart spielt mit dem Fuß', 1.8);
     } else if (e.type === 'catch' && e.player === game.human) {
-      hud.flash('Gefangen', 'Abwurf oder Abschlag', 1.0);
+      if (P.meldungen) hud.flash('Gefangen', 'Abwurf oder Abschlag', 1.0);
     }
   }
 }
@@ -1189,6 +1194,7 @@ function drawPlayers(dt, a, rf = null) {
     if (kickBald) kickBald.rate = rp.rate;
     f.update(dt, pl, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: BALLPOS });
   }
+  landePunkt(rf);
   if (rf) { marker.visible = false; return; }
   void n;
   const pl = me();
@@ -1210,6 +1216,28 @@ function drawPlayers(dt, a, rf = null) {
     }
   }
 }
+// Peter 22.11. (landepunkt): Ball frei in der Luft und Scheitel ≥ landeH m → Punkt am ersten Aufsetzer (Vorhersage im Käfig, alle 5 Bilder
+// neu); aus, sobald der Ball gehalten/berührt wird oder fast unten ist
+const LANDE = { an: false, touch: -1, n: 0, buf: [] };
+function landePunkt(rf) {
+  if (!landeDot) return;
+  const b = game.ball, g0 = 9.81;
+  const frei = !rf && P.landepunkt && mode === 'play' && b.held < 0 && !game.challenge;
+  if (!frei) { LANDE.an = false; landeDot.visible = false; return; }
+  if (LANDE.an && (game.lastTouchT !== LANDE.touch || b.p.y < 0.35)) LANDE.an = false;
+  if (!LANDE.an && b.p.y > 0.5) {
+    const scheitel = b.p.y + Math.max(0, b.v.y) ** 2 / (2 * g0);
+    if (scheitel >= P.landeH) { LANDE.an = true; LANDE.touch = game.lastTouchT; LANDE.n = 0; }
+  }
+  if (LANDE.an && LANDE.n++ % 5 === 0) {
+    const s = predictBall(P, game.cage, b, 4.0, 2, LANDE.buf);
+    let hit = null;
+    for (let i = 1; i < s.length; i++) if (s[i].bounce || (s[i].y <= b.r + 0.03 && s[i].vy <= 0)) { hit = s[i]; break; }
+    if (hit) landeDot.position.set(hit.x, 0.025, hit.z); else LANDE.an = false;
+  }
+  landeDot.visible = LANDE.an;
+}
+landePunkt.zustand = () => ({ an: LANDE.an, x: landeDot ? landeDot.position.x : null, z: landeDot ? landeDot.position.z : null, sicht: !!(landeDot && landeDot.visible) });
 // n7 E3: laufender Traumpass (Ball unterwegs zum Empfänger) oder null
 function traumpass() {
   const pf = game.perfekt;
@@ -1391,6 +1419,7 @@ Object.assign(G, {
   bots(on) { if (game.match) game.bots = on ? (game._bots || game.bots) : ((game._bots = game.bots), null); },
   freeze(f = true) { frozen = f; },
   markerPfeil() { return !!(marker && marker.visible && marker.children[1] && marker.children[1].visible); }, // Peter 21.11. abends: Test ?spielerring
+  landepunkt() { return landePunkt.zustand(); }, // Peter 22.11.: Test ?landepunkt
   markerSicht() { return { spieler: !!(marker && marker.visible), traumpass: !!(goldRing && goldRing.visible), tormann: figs.filter((f) => f.ring && f.ring.visible).length }; }, // Peter 21.11.: Test ?marker
   handschuh(i) { const f = figs[i]; return f && f.gloveMat ? { e: f.gloveMat.emissiveIntensity, c: f.gloveMat.color.getHexString(), gloveE: f.gloveE } : null; }, // n7 E1: Test der Müdigkeits-Anzeige
   frozen() { return frozen; },

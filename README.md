@@ -483,6 +483,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **n17 (Peter 22.11., Version 0.13.0)** – Peter: „Mitspieler sollen mehr in den freien Raum vors Tor laufen und kick button soll aus dem
+  Mittelfeld mehr flanken und hoch passen anstatt aufs tor pfeffern. Und die großen aber unnötigen Meldungen zB GRÄTSCHE bitte abstellen.
+  Und wenn der Ball sehr hoch in der Luft ist bitte einen kleinen weißen Punkt am Feld anzeigen wo er hinfallen wird.“
+  Vordere Anspielstation sucht freie Plätze 3,5–7 m vor dem Tor und sprintet hin (Selbstspiel: Mitspieler vor dem Tor 29 → 41 % der
+  Ballbesitzzeit, Tore gleich) `?vorstoss=0`; Ein-Knopf aus dem Mittelfeld (≥ 8 m vor der Grundlinie) = hoher Pass/Flanke, sobald ein
+  Mitspieler anspielbar ist, Schuss nur bei Torchance ≥ 0,65 oder leerem Tor `?mfflanke=0`; keine Banner mehr für Grätsche, Kein freier
+  Pass, Aus, Gefangen, Rückpass `?meldungen=1`; weißer Landepunkt bei Bällen mit Scheitel ≥ 3 m `?landepunkt=0`. Tests
+  `tests/node/n17.test.mjs`, `n17_probe.mjs`, `tests/n17_bilder.py`.
 - **n15 (14.–16.11., Version 0.11.0)** – ein Kick-Knopf, der immer auslöst (Druck → Ballaktion binnen 1,5 s 44 → 81 %), kein Torschuss aus der eigenen Hälfte,
   Ballführung/Annahme (Nachtrag 2), Anspielstation beim Tormann-Ball (Nachtrag 1), Grätsche nur, wenn sinnvoll (Nachtrag 5: Grätschen des
   gesteuerten Spielers 9,8 → 1,75 je Minute), Megaferse ohne Einblendung, Torschuss-Zeitlupe mit Rückblick auf den Schuss, zehn Skill-Moves (`?skills=0`), 22 Akrobatik-/Kampfsport-Kicks

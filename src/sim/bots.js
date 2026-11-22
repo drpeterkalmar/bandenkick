@@ -792,7 +792,11 @@ export class Bots {
       }
       br.spot = best;
     }
-    if (br.spot) this.moveTo(inp, pl, br.spot[0], br.spot[1], false, 1.5);
+    if (br.spot) {
+      // Peter 22.11. (vorstoss): Lauf in den Raum vor dem Tor im Sprint, solange er noch weit weg ist
+      const vor = g.P.vorstoss && Math.abs(this.oppGoalX(team) - br.spot[0]) <= 7.2 && Math.hypot(br.spot[0] - pl.x, br.spot[1] - pl.z) > 2.5;
+      this.moveTo(inp, pl, br.spot[0], br.spot[1], vor, 1.5);
+    }
   }
 
   // Peter 13.11. (?deckung): Anspielstation seitlich versetzt und gestaffelt statt neben dem Ballführer. Erster Unterstützer
@@ -824,6 +828,21 @@ export class Bots {
     if (!zs.length) zs.push(clamp(rz - Math.sign(rz || 1) * 3.5, -cage.hz + 1, cage.hz - 1));
     const xs = rank ? [-1, -2.5, -4] : [2, 3.3, 4.6, 6];
     let best = null, bs = -1e9;
+    // Peter 22.11. (vorstoss): vordere Anspielstation läuft auch in den freien Raum vor dem gegnerischen Tor (3,5–7 m vor der
+    // Grundlinie, außerhalb des Torraums) – Bonus vorK für Tornähe, Passweg zählt weniger (die Pässe gehen hoch)
+    const P = g.P;
+    if (P.vorstoss && !rank && own && this.fwd(team, b.p.x) > -cage.hx / 3) {
+      const gx = this.oppGoalX(team);
+      for (const d of [3.5, 4.5, 5.5, 7]) for (const z0 of [-3, -1.5, 0, 1.5, 3]) {
+        const x = gx - dir * d, z = z0;
+        if (this.fwd(team, x) <= this.fwd(team, b.p.x) + 1 || R.inBox(1 - team, x, z, 0.3)) continue;
+        let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
+        const lane = this.laneFree(team, b.p.x, b.p.z, x, z);
+        let s = Math.min(open, 4) + Math.min(lane, 2) * 0.4 + P.vorK * (1 - Math.min(1, Math.hypot(gx - x, z) / 10)) + this.fwd(team, x) * 0.12 - Math.hypot(x - pl.x, z - pl.z) * 0.05;
+        for (const [mx, mz] of mates) if (Math.abs(mx - x) < 1.5 && Math.abs(mz - z) < 3) s -= 2.5;
+        if (s > bs) { bs = s; best = [x, z]; }
+      }
+    }
     for (const fx of xs) for (const az of zs) {
       const x = clamp(b.p.x + dir * fx, -cage.hx + 1.5, cage.hx - 1.5), z = clamp(az, -cage.hz + 1, cage.hz - 1);
       let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
