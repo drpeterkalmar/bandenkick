@@ -47,7 +47,7 @@ Lesehilfe:
   derselben Runde“.
 - Richter 6 gab dem neuen G3 allein M4 = 0,5 und F2 = 0,5, ohne einen neuen Fehler zu nennen (HUD quer „sehr klein“). Siehe offene Punkte.
 
-## Reparaturen (nur Mechanik/Lesbarkeit, Version VERSION_SPASS)
+## Reparaturen (nur Mechanik/Lesbarkeit, Version 0.13.1)
 
 | # | Was | Warum (Beleg) | Regler (alt) | Dateien |
 |---|---|---|---|---|
@@ -98,10 +98,10 @@ Kein Fehler, nur geprüft:
   Zuordnung: G1 A = alt, B = neu; G2 A = neu, B = alt; G3 A = alt, B = neu.
   Läufe `*_ausgang` und `*_alt` = alter Stand bzw. Regler aus, ohne Zusatz = neu.
 
-SPASS-ERGEBNIS: spiel=bandenkick vorher=0.79 nachher=0.92 gate=ja version=VERSION_SPASS reparaturen=3
+SPASS-ERGEBNIS: spiel=bandenkick vorher=0.79 nachher=0.92 gate=ja version=0.13.1 reparaturen=3
 
 ## Abschluss
-Bandenkick ist nach der neuen Spielspaß-Methode geprüft. Die Note stieg von 0,79 auf 0,92, das Gate ist bestanden (Version VERSION_SPASS, live).
+Bandenkick ist nach der neuen Spielspaß-Methode geprüft. Die Note stieg von 0,79 auf 0,92, das Gate ist bestanden (Version 0.13.1, live).
 Repariert: Nach dem Abpfiff gibt es jetzt den Knopf „Neues Spiel“, und oben steht Sieg oder Niederlage.
 Die Trainings-Karte meldet bei 0 Treffern keinen „neuen Bestwert“ mehr. Spielzeit und lange Meldungen sind am Handy besser lesbar.
 Offen ist die Tiefe (Entscheidungen, Abwechslung). Außerdem trifft Blau gegen schwache Spieler sehr oft. Drei Ideen dazu stehen im Bericht.
