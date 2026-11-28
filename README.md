@@ -485,7 +485,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Spielspaß-Prüfung (28.11., Version VERSION_SPASS)** – drei Szenario-Gruppen (Einstieg, Kernschleife, Ende) mit echten Fingertipps, getrennte
+- **Spielspaß-Prüfung (28.11., Version 0.13.1)** – drei Szenario-Gruppen (Einstieg, Kernschleife, Ende) mit echten Fingertipps, getrennte
   Vision-Richter (13 Punkte M1…D3): Ausgangswert 0,79 → 0,92. Repariert (nur Mechanik/Lesbarkeit): nach dem Abpfiff Knopf **„↻ Neues Spiel“**
   und „Sieg!/Niederlage/Unentschieden“ im Spielstand, Trainings-Karte ohne „Neuer Bestwert!“ bei 0 Treffern und ohne leere „()“
   (`?endknopf=0` = alt); Halbzeit/Restzeit im Spielstand 14 statt 12 px, lange Banner-Unterzeilen brechen im Hochformat um statt
