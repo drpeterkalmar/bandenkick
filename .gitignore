@@ -29,3 +29,6 @@ tests/shots/fallrueck/raw/
 tests/shots/n16/raw/
 tests/shots/n16/*.png
 tests/shots/n16/*_voll.jpg
+# Spielspaß-Prüfung: Rohbilder der Läufe nicht ins Repo (Richter-Bögen, Spuren, Reparatur-Belege bleiben)
+tests/spass/shots/*/*.jpg
+!tests/spass/shots/reparatur/*.jpg

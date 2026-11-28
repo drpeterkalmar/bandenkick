@@ -1,0 +1,800 @@
+{
+ "gruppe": "g3q",
+ "seed": 7,
+ "q": "",
+ "geraete": {
+  "quer": {
+   "abbruch": "",
+   "fehler": [],
+   "banner": [
+    "Du bist FuchsOrange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+    "GegentorTeddy · Blau · 56 km/h · Tormann war noch dran",
+    "HalbzeitOrange 0 : 1 Blau",
+    "GegentorTeddy · Blau · 130 km/h",
+    "AbpfiffBlau gewinnt 0 : 2",
+    "Du bist PandaOrange: Hase, Panda, Elefant · Blau: Katze, Teddy, Fuchs"
+   ],
+   "knoepfe": {
+    "Kick": {
+     "w": 128,
+     "h": 128
+    },
+    "Menü": {
+     "w": 48,
+     "h": 48
+    },
+    "Spielstand-Schrift": {
+     "w": 18,
+     "h": 48
+    }
+   },
+   "version": "5095f58f7a",
+   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+   "spielzeit_zu_echtzeit": 0.08,
+   "spur": [
+    {
+     "takt": 0.53,
+     "echt": 4.9,
+     "eingabe": "Spiel mit ?dauer=0.5 (Test-Abkürzung: 30 s je Halbzeit), Spieler untätig",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 0:30",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 0.75,
+     "echt": 5.1,
+     "bild": "quer_01_anstoss.jpg"
+    },
+    {
+     "takt": 0.79,
+     "echt": 5.1,
+     "eingabe": "keine Eingabe (untätig)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 0:30",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 4.88,
+     "echt": 10.5,
+     "bild": "quer_02_spiel.jpg"
+    },
+    {
+     "takt": 5.02,
+     "echt": 10.8,
+     "ereignisse": [
+      "4.77s kick pass",
+      "5.02s kick clear"
+     ]
+    },
+    {
+     "takt": 9.26,
+     "echt": 17.9,
+     "ereignisse": [
+      "9.26s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 11.59,
+     "echt": 21.5,
+     "bild": "quer_03_spiel.jpg"
+    },
+    {
+     "takt": 12.75,
+     "echt": 22.8,
+     "ereignisse": [
+      "12.75s kick pass"
+     ]
+    },
+    {
+     "takt": 13,
+     "echt": 23.1,
+     "ereignisse": [
+      "13s kick pass"
+     ]
+    },
+    {
+     "takt": 13.47,
+     "echt": 23.4,
+     "ereignisse": [
+      "13.47s kick pass"
+     ]
+    },
+    {
+     "takt": 14.18,
+     "echt": 24.4,
+     "ereignisse": [
+      "14.18s kick pass"
+     ]
+    },
+    {
+     "takt": 15.34,
+     "echt": 25.3,
+     "ereignisse": [
+      "15.34s kick pass"
+     ]
+    },
+    {
+     "takt": 16.32,
+     "echt": 26.2,
+     "ereignisse": [
+      "16.07s kick pass",
+      "16.32s kick pass"
+     ]
+    },
+    {
+     "takt": 16.64,
+     "echt": 26.5,
+     "ereignisse": [
+      "16.57s kick shot",
+      "16.64s parry"
+     ]
+    },
+    {
+     "takt": 16.7,
+     "echt": 26.9,
+     "ereignisse": [
+      "16.7s goal"
+     ]
+    },
+    {
+     "takt": 17.69,
+     "echt": 30.7,
+     "bild": "quer_04_goal_a.jpg"
+    },
+    {
+     "takt": 17.69,
+     "echt": 31.5,
+     "bild": "quer_05_goal_b.jpg"
+    },
+    {
+     "takt": 17.69,
+     "echt": 32.4,
+     "bild": "quer_06_goal_c.jpg"
+    },
+    {
+     "takt": 17.69,
+     "echt": 33.3,
+     "bild": "quer_07_spiel.jpg"
+    },
+    {
+     "takt": 24.62,
+     "echt": 43.1,
+     "bild": "quer_08_spiel.jpg"
+    },
+    {
+     "takt": 24.32,
+     "echt": 43.4,
+     "ereignisse": [
+      "24.07s kick pass",
+      "24.32s kick clear"
+     ]
+    },
+    {
+     "takt": 26.89,
+     "echt": 45.5,
+     "ereignisse": [
+      "26.89s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 34.98,
+     "echt": 53.4,
+     "bild": "quer_09_spiel.jpg"
+    },
+    {
+     "takt": 33.95,
+     "echt": 53.8,
+     "ereignisse": [
+      "33.95s kick clear"
+     ]
+    },
+    {
+     "takt": 37.22,
+     "echt": 55.9,
+     "ereignisse": [
+      "37.22s kick pass"
+     ]
+    },
+    {
+     "takt": 37.84,
+     "echt": 56.5,
+     "ereignisse": [
+      "37.84s kick pass"
+     ]
+    },
+    {
+     "takt": 38.27,
+     "echt": 56.8,
+     "ereignisse": [
+      "38.27s kick pass"
+     ]
+    },
+    {
+     "takt": 38.57,
+     "echt": 57.1,
+     "ereignisse": [
+      "38.52s kick pass",
+      "38.57s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 40.62,
+     "echt": 59.2,
+     "ereignisse": [
+      "40.62s halftime [0, 1]"
+     ]
+    },
+    {
+     "takt": 41.39,
+     "echt": 59.8,
+     "bild": "quer_10_halftime_a.jpg"
+    },
+    {
+     "takt": 41.81,
+     "echt": 61.4,
+     "bild": "quer_11_halftime_b.jpg"
+    },
+    {
+     "takt": 41.81,
+     "echt": 62.4,
+     "bild": "quer_12_halftime_c.jpg"
+    },
+    {
+     "takt": 43.36,
+     "echt": 68.9,
+     "bild": "quer_13_spiel.jpg"
+    },
+    {
+     "takt": 44.6,
+     "echt": 70.3,
+     "ereignisse": [
+      "44.6s kick pass"
+     ]
+    },
+    {
+     "takt": 46.02,
+     "echt": 71.7,
+     "ereignisse": [
+      "46.02s kick pass"
+     ]
+    },
+    {
+     "takt": 46.61,
+     "echt": 72.3,
+     "ereignisse": [
+      "46.61s kick pass"
+     ]
+    },
+    {
+     "takt": 46.87,
+     "echt": 72.6,
+     "ereignisse": [
+      "46.87s kick pass"
+     ]
+    },
+    {
+     "takt": 47.6,
+     "echt": 73.2,
+     "ereignisse": [
+      "47.6s kick pass"
+     ]
+    },
+    {
+     "takt": 47.85,
+     "echt": 73.5,
+     "ereignisse": [
+      "47.85s kick pass"
+     ]
+    },
+    {
+     "takt": 48.15,
+     "echt": 73.8,
+     "ereignisse": [
+      "48.15s kick pass"
+     ]
+    },
+    {
+     "takt": 48.4,
+     "echt": 74.1,
+     "ereignisse": [
+      "48.4s kick pass"
+     ]
+    },
+    {
+     "takt": 48.65,
+     "echt": 74.4,
+     "ereignisse": [
+      "48.65s kick pass"
+     ]
+    },
+    {
+     "takt": 49.65,
+     "echt": 75.3,
+     "ereignisse": [
+      "49.65s kick pass"
+     ]
+    },
+    {
+     "takt": 49.9,
+     "echt": 75.7,
+     "ereignisse": [
+      "49.9s kick pass"
+     ]
+    },
+    {
+     "takt": 50.43,
+     "echt": 76.0,
+     "ereignisse": [
+      "50.43s kick pass"
+     ]
+    },
+    {
+     "takt": 50.68,
+     "echt": 76.3,
+     "ereignisse": [
+      "50.68s kick pass"
+     ]
+    },
+    {
+     "takt": 50.93,
+     "echt": 76.5,
+     "ereignisse": [
+      "50.93s kick pass"
+     ]
+    },
+    {
+     "takt": 53.15,
+     "echt": 78.7,
+     "bild": "quer_14_spiel.jpg"
+    },
+    {
+     "takt": 53.17,
+     "echt": 79.0,
+     "ereignisse": [
+      "52.92s kick pass",
+      "53.17s kick pass"
+     ]
+    },
+    {
+     "takt": 54.02,
+     "echt": 79.7,
+     "ereignisse": [
+      "54.02s kick pass"
+     ]
+    },
+    {
+     "takt": 54.37,
+     "echt": 80.0,
+     "ereignisse": [
+      "54.27s kick shot",
+      "54.37s parry"
+     ]
+    },
+    {
+     "takt": 54.54,
+     "echt": 80.3,
+     "ereignisse": [
+      "54.54s kick clear"
+     ]
+    },
+    {
+     "takt": 59.32,
+     "echt": 84.9,
+     "ereignisse": [
+      "59.32s tackle",
+      "59.32s tackle"
+     ]
+    },
+    {
+     "takt": 61.07,
+     "echt": 86.7,
+     "ereignisse": [
+      "61.07s kick pass"
+     ]
+    },
+    {
+     "takt": 61.32,
+     "echt": 87.0,
+     "ereignisse": [
+      "61.32s kick pass"
+     ]
+    },
+    {
+     "takt": 61.86,
+     "echt": 87.6,
+     "ereignisse": [
+      "61.86s kick pass"
+     ]
+    },
+    {
+     "takt": 62.11,
+     "echt": 87.9,
+     "ereignisse": [
+      "62.11s kick pass"
+     ]
+    },
+    {
+     "takt": 63.48,
+     "echt": 89.0,
+     "bild": "quer_15_spiel.jpg"
+    },
+    {
+     "takt": 62.42,
+     "echt": 89.4,
+     "ereignisse": [
+      "62.36s kick shot",
+      "62.39s parry",
+      "62.42s kick clear"
+     ]
+    },
+    {
+     "takt": 65.38,
+     "echt": 91.1,
+     "ereignisse": [
+      "65.38s kick clear"
+     ]
+    },
+    {
+     "takt": 65.63,
+     "echt": 91.4,
+     "ereignisse": [
+      "65.63s kick pass"
+     ]
+    },
+    {
+     "takt": 66.87,
+     "echt": 92.6,
+     "ereignisse": [
+      "66.87s kick clear"
+     ]
+    },
+    {
+     "takt": 67.93,
+     "echt": 93.5,
+     "ereignisse": [
+      "67.67s kick pass",
+      "67.93s kick clear"
+     ]
+    },
+    {
+     "takt": 68.88,
+     "echt": 94.5,
+     "ereignisse": [
+      "68.63s kick pass",
+      "68.88s kick pass"
+     ]
+    },
+    {
+     "takt": 70.05,
+     "echt": 95.8,
+     "ereignisse": [
+      "69.97s kick shot",
+      "70.05s parry"
+     ]
+    },
+    {
+     "takt": 71.68,
+     "echt": 97.3,
+     "ereignisse": [
+      "71.68s kick pass"
+     ]
+    },
+    {
+     "takt": 71.93,
+     "echt": 97.6,
+     "ereignisse": [
+      "71.93s kick pass"
+     ]
+    },
+    {
+     "takt": 72.41,
+     "echt": 98.1,
+     "ereignisse": [
+      "72.41s kick pass"
+     ]
+    },
+    {
+     "takt": 73.21,
+     "echt": 98.8,
+     "bild": "quer_16_spiel.jpg"
+    },
+    {
+     "takt": 73.63,
+     "echt": 99.4,
+     "ereignisse": [
+      "73.56s kick shot",
+      "73.63s goal"
+     ]
+    },
+    {
+     "takt": 74.63,
+     "echt": 100.6,
+     "bild": "quer_17_goal_a.jpg"
+    },
+    {
+     "takt": 74.63,
+     "echt": 101.5,
+     "bild": "quer_18_goal_b.jpg"
+    },
+    {
+     "takt": 74.63,
+     "echt": 102.4,
+     "bild": "quer_19_goal_c.jpg"
+    },
+    {
+     "takt": 77.97,
+     "echt": 108.8,
+     "bild": "quer_20_spiel.jpg"
+    },
+    {
+     "takt": 81,
+     "echt": 111.8,
+     "ereignisse": [
+      "81s kick pass"
+     ]
+    },
+    {
+     "takt": 81.25,
+     "echt": 112.2,
+     "ereignisse": [
+      "81.2s end [0, 2]",
+      "81.25s kick clear"
+     ]
+    },
+    {
+     "takt": 82.62,
+     "echt": 113.4,
+     "bild": "quer_21_abpfiff_a.jpg"
+    },
+    {
+     "takt": 83.2,
+     "echt": 114.7,
+     "bild": "quer_22_abpfiff_b.jpg"
+    },
+    {
+     "takt": 83.2,
+     "echt": 116.1,
+     "bild": "quer_23_abpfiff_c.jpg"
+    },
+    {
+     "takt": 83.2,
+     "echt": 120.3,
+     "eingabe": "nach Abpfiff 4 s gewartet",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "end",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "",
+      "banner": "",
+      "me": [
+       -2.7,
+       2.2
+      ],
+      "ball": [
+       -7.9,
+       0.2,
+       7.2
+      ],
+      "dBall": 7.2,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": true
+     }
+    },
+    {
+     "takt": 83.2,
+     "echt": 121.3,
+     "bild": "quer_24_nach_abpfiff.jpg"
+    },
+    {
+     "takt": 85.88,
+     "echt": 130.4,
+     "eingabe": "Highlights vorbei",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "end",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau Abpfiff",
+      "banner": "",
+      "me": [
+       -10.3,
+       0
+      ],
+      "ball": [
+       -9.3,
+       0.2,
+       6.4
+      ],
+      "dBall": 6.5,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 86.61,
+     "echt": 131.2,
+     "bild": "quer_25_endstand.jpg"
+    },
+    {
+     "takt": 87.05,
+     "echt": 132.1,
+     "eingabe": "Tipp auf Menü ☰",
+     "ziel": ".iconbtn",
+     "zustand": {
+      "mode": "pause",
+      "phase": "end",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau Abpfiff",
+      "banner": "",
+      "me": [
+       -10.3,
+       0
+      ],
+      "ball": [
+       -9.8,
+       0.1,
+       6.1
+      ],
+      "dBall": 6.1,
+      "kickinfo": "",
+      "overlay": "Pause",
+      "replay": false
+     }
+    },
+    {
+     "takt": 87.05,
+     "echt": 135.9,
+     "bild": "quer_26_menue.jpg"
+    },
+    {
+     "takt": 0.3,
+     "echt": 136.7,
+     "eingabe": "Tipp auf Neu starten",
+     "ziel": ".overlay.on [data-act=\"newgame\"]",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 0:30",
+      "banner": "Du bist Panda Orange: Hase, Panda, Elefant · Blau: Katze, Teddy, Fuchs",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 2.03,
+     "echt": 138.4,
+     "bild": "quer_27_neustart.jpg"
+    },
+    {
+     "takt": 2.05,
+     "echt": 138.4,
+     "eingabe": "keine Eingabe (untätig)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 0:30",
+      "banner": "Du bist Panda Orange: Hase, Panda, Elefant · Blau: Katze, Teddy, Fuchs",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 4.77,
+     "echt": 141.3,
+     "ereignisse": [
+      "4.77s kick pass"
+     ]
+    },
+    {
+     "takt": 5.02,
+     "echt": 141.7,
+     "ereignisse": [
+      "5.02s kick clear"
+     ]
+    },
+    {
+     "takt": 6.13,
+     "echt": 142.5,
+     "bild": "quer_28_spiel.jpg"
+    },
+    {
+     "takt": 9.26,
+     "echt": 145.8,
+     "ereignisse": [
+      "9.26s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 11.18,
+     "echt": 147.5,
+     "bild": "quer_29_neustart_8s.jpg"
+    }
+   ]
+  }
+ }
+}

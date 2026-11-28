@@ -359,6 +359,12 @@ export const DEFAULTS = {
   // ab einer Scheitelhöhe von landeH m zeigt ein kleiner weißer Punkt den ersten Aufsetzer (Ballvorhersage im Käfig), bis der Ball
   // aufsetzt oder berührt wird. 0 = aus [?landepunkt=0]
   landepunkt: 1, landeH: 3,
+  // Spielspaß-Prüfung 28.11.: nach dem Abpfiff Knopf „↻ Neues Spiel“ unter dem Spielstand und „Sieg/Niederlage/Unentschieden“ im
+  // Spielstand (vorher nur „Abpfiff“, Neustart nur über ☰ → Neu starten). 0 = alt [?endknopf=0]
+  endknopf: 1,
+  // Spielspaß-Prüfung 28.11.: Halbzeit und Restzeit im Spielstand 14 px voll deckend statt 12 px / 85 % (am Handy kaum lesbar), lange
+  // Banner-Unterzeilen brechen um statt abgeschnitten zu werden. 0 = alt [?zeitgross=0]
+  zeitgross: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):
   // Ball im Mittelfeld (≥ mfX m vor der gegnerischen Grundlinie, nicht in der eigenen Hälfte) → der Ein-Knopf spielt den hohen Pass/
   // die Flanke, sobald irgendein Mitspieler anspielbar ist (auch wenn der Stick aufs Tor zeigt); Schuss nur bei Torchance ≥ mfSchuss

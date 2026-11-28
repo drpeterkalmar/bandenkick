@@ -79,6 +79,7 @@ const qLevel = START.stufe;
 const quality = stufenWerte(qLevel, { dpr: devicePixelRatio || 1, schatten2: SCHATTEN2 });
 if (isTouch) document.body.classList.add('touch');
 if (DEKO) document.body.classList.add('deko');
+if (P.zeitgross) document.body.classList.add('zeitgross'); // Spielspaß-Prüfung 28.11. [?zeitgross=0]
 if (P.treffpunkt) document.body.classList.add('treffpunkt');
 if (P.sprintfrei) document.body.classList.add('sprintfrei'); // n7: kein Sprint-Knopf, Knöpfe neu angeordnet
 if (P.wechsel) document.body.classList.add('wechselknopf'); // n8: ⇄-Knopf nur noch mit ?wechsel=1
@@ -232,6 +233,7 @@ function startChallenge(id) {
 function leaveChallenge() {
   if (!challengeId) return;
   challengeId = null; document.body.classList.remove('challenge');
+  document.body.classList.remove('spielende');
   if (props) { props.dispose(); props = null; }
 }
 function lastShotLine() {
@@ -293,7 +295,7 @@ function setSolo(s) {
 function startPlay(fresh = false) {
   rp.hl = null; rp.hlFang = null;
   if (rp.dir) endReplay();
-  document.body.classList.remove('tordesspiels');
+  document.body.classList.remove('tordesspiels', 'spielende');
   rp.wait = -1; hud.editVorbereiten(false);
   if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt
   setMode('play');
@@ -519,6 +521,8 @@ function handleEvents(ev) {
     } else if (e.type === 'golden') {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
+      // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
+      if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
       if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, 6);
@@ -666,7 +670,9 @@ function challengeFrame() {
   if (C.done && !challengeDone && mode === 'play') {
     challengeDone = true;
     const def = challengeDef(C.id), res = C.result(), rec = records[C.id] || {};
-    const better = res.score != null && (rec.best == null || (def.better === 'lo' ? res.score < rec.best : res.score > rec.best));
+    // Spielspaß-Prüfung 28.11.: 0 Treffer ist kein „Neuer Bestwert!“ (vorher auch beim ersten Versuch mit 0) [?endknopf=0 = alt]
+    const better = res.score != null && (rec.best == null ? !(P.endknopf && def.better === 'hi' && res.score <= 0) : (def.better === 'lo' ? res.score < rec.best : res.score > rec.best));
+    if (P.endknopf && rec.best == null && res.score != null) rec.best = res.score;
     if (better) rec.best = res.score;
     rec.stars = Math.max(rec.stars || 0, res.stars);
     records[C.id] = rec;
@@ -848,7 +854,8 @@ function frame() {
   if (game.match && !game.challenge) {
     const R = game.rules;
     const rest = R.half === 1 ? R.halfLen - R.clock : 2 * R.halfLen - R.clock;
-    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end');
+    const endText = P.endknopf && R.phase === 'end' ? (R.winner < 0 ? 'Unentschieden' : R.winner === pl.team ? 'Sieg!' : 'Niederlage') : '';
+    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end', endText);
     const holder = b.held >= 0 ? game.players[b.held] : null;
     hud.setHold(holder && holder.team === pl.team && holder.id === game.human ? holder.holdT / P.holdMax : -1, holder ? P.holdMax - holder.holdT : 0);
   }

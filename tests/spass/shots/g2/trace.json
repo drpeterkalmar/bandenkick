@@ -1,0 +1,3373 @@
+{
+ "gruppe": "g2",
+ "seed": 7,
+ "q": "",
+ "geraete": {
+  "hoch": {
+   "abbruch": "",
+   "fehler": [],
+   "banner": [
+    "Du bist FuchsOrange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+    "GegentorTeddy · Blau · 123 km/h",
+    "GegentorTeddy · Blau · 101 km/h",
+    "GegentorTeddy · Blau · 121 km/h",
+    "GegentorElefant · Blau · 77 km/h",
+    "GegentorElefant · Blau · 135 km/h",
+    "GegentorTeddy · Blau · 19 km/h",
+    "GegentorTeddy · Blau · 41 km/h",
+    "GegentorElefant · Blau · 53 km/h"
+   ],
+   "knoepfe": {
+    "Kick": {
+     "w": 128,
+     "h": 128
+    },
+    "Menü": {
+     "w": 48,
+     "h": 48
+    },
+    "Spielstand-Schrift": {
+     "w": 18,
+     "h": 51
+    }
+   },
+   "version": "5095f58f7a",
+   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+   "spielzeit_zu_echtzeit": 0.64,
+   "spur": [
+    {
+     "takt": 0.49,
+     "echt": 4.6,
+     "eingabe": "Spiel direkt gestartet (?play&nohelp)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 0.72,
+     "echt": 4.8,
+     "bild": "hoch_01_anstoss.jpg"
+    },
+    {
+     "takt": 0.77,
+     "echt": 5.0,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 2.06,
+     "echt": 8.0,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:58",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       3.6,
+       0.5
+      ],
+      "ball": [
+       4.2,
+       0.1,
+       0.9
+      ],
+      "dBall": 0.8,
+      "kickinfo": "Sohlenroller",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 3.0,
+     "echt": 8.4,
+     "bild": "hoch_02_spiel.jpg"
+    },
+    {
+     "takt": 2.52,
+     "echt": 8.7,
+     "ereignisse": [
+      "2.34s kick(Mensch) shot",
+      "2.52s parry"
+     ]
+    },
+    {
+     "takt": 3.65,
+     "echt": 9.1,
+     "bild": "hoch_03_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 4.37,
+     "echt": 9.8,
+     "bild": "hoch_04_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 4.99,
+     "echt": 10.4,
+     "bild": "hoch_05_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 3.29,
+     "echt": 10.5,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:57",
+      "banner": "",
+      "me": [
+       10,
+       0.6
+      ],
+      "ball": [
+       8.3,
+       0.2,
+       7.1
+      ],
+      "dBall": 6.7,
+      "kickinfo": "Innenrist 101 km/h · Effet 18,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 4.58,
+     "echt": 10.8,
+     "ereignisse": [
+      "3.61s kick pass",
+      "4.58s kick clear"
+     ]
+    },
+    {
+     "takt": 6.99,
+     "echt": 12.5,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:53",
+      "banner": "",
+      "me": [
+       -11.3,
+       -5.1
+      ],
+      "ball": [
+       -11.4,
+       0.1,
+       -5.7
+      ],
+      "dBall": 0.6,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 10.28,
+     "echt": 16.1,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:50",
+      "banner": "",
+      "me": [
+       3,
+       -3.1
+      ],
+      "ball": [
+       3.5,
+       0.1,
+       -3.2
+      ],
+      "dBall": 0.5,
+      "kickinfo": "La Croqueta",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 10.72,
+     "echt": 16.4,
+     "ereignisse": [
+      "10.53s kick(Mensch) shot",
+      "10.72s parry"
+     ]
+    },
+    {
+     "takt": 12.02,
+     "echt": 17.4,
+     "bild": "hoch_06_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 13.44,
+     "echt": 18.9,
+     "bild": "hoch_07_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 14.79,
+     "echt": 20.2,
+     "bild": "hoch_08_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 10.97,
+     "echt": 20.3,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:49",
+      "banner": "",
+      "me": [
+       5.4,
+       3.6
+      ],
+      "ball": [
+       8.2,
+       0.4,
+       2.1
+      ],
+      "dBall": 3.2,
+      "kickinfo": "Vollspann 128 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 16.1,
+     "echt": 21.5,
+     "bild": "hoch_09_spiel.jpg"
+    },
+    {
+     "takt": 16.38,
+     "echt": 21.9,
+     "ereignisse": [
+      "12.74s kick pass",
+      "12.99s kick pass",
+      "13.66s kick pass",
+      "15.48s kick pass",
+      "15.87s kick pass",
+      "16.38s kick shot"
+     ]
+    },
+    {
+     "takt": 17.26,
+     "echt": 22.9,
+     "ereignisse": [
+      "17.16s kick shot",
+      "17.26s goal"
+     ]
+    },
+    {
+     "takt": 18.26,
+     "echt": 26.5,
+     "bild": "hoch_10_goal_a.jpg"
+    },
+    {
+     "takt": 18.26,
+     "echt": 27.3,
+     "bild": "hoch_11_goal_b.jpg"
+    },
+    {
+     "takt": 18.26,
+     "echt": 28.7,
+     "bild": "hoch_12_goal_c.jpg"
+    },
+    {
+     "takt": 19.55,
+     "echt": 33.1,
+     "bild": "hoch_13_spiel.jpg"
+    },
+    {
+     "takt": 20.22,
+     "echt": 33.8,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       1
+      ],
+      "hud": "Orange 0 : 1 Blau 1. Halbzeit · 1:43",
+      "banner": "",
+      "me": [
+       -1,
+       -0.1
+      ],
+      "ball": [
+       -1.4,
+       0.1,
+       -0.3
+      ],
+      "dBall": 0.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 21.86,
+     "echt": 35.9,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       1
+      ],
+      "hud": "Orange 0 : 1 Blau 1. Halbzeit · 1:41",
+      "banner": "",
+      "me": [
+       3.1,
+       -0.3
+      ],
+      "ball": [
+       3.6,
+       0.1,
+       -0.6
+      ],
+      "dBall": 0.5,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 22.12,
+     "echt": 36.2,
+     "ereignisse": [
+      "22.02s kick pass",
+      "22.12s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 23.9,
+     "echt": 37.4,
+     "bild": "hoch_14_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 25.32,
+     "echt": 38.8,
+     "bild": "hoch_15_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 26.64,
+     "echt": 40.2,
+     "bild": "hoch_16_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 22.65,
+     "echt": 40.2,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       1
+      ],
+      "hud": "Orange 0 : 1 Blau 1. Halbzeit · 1:40",
+      "banner": "",
+      "me": [
+       6.5,
+       -0.5
+      ],
+      "ball": [
+       2.7,
+       0.2,
+       2
+      ],
+      "dBall": 4.5,
+      "kickinfo": "Vollspann 110 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 26.84,
+     "echt": 40.5,
+     "ereignisse": [
+      "24.71s kick pass",
+      "24.96s kick pass",
+      "26.7s kick shot",
+      "26.84s goal"
+     ]
+    },
+    {
+     "takt": 27.84,
+     "echt": 41.8,
+     "bild": "hoch_17_goal_a.jpg"
+    },
+    {
+     "takt": 27.84,
+     "echt": 43.0,
+     "bild": "hoch_18_goal_b.jpg"
+    },
+    {
+     "takt": 27.84,
+     "echt": 44.2,
+     "bild": "hoch_19_goal_c.jpg"
+    },
+    {
+     "takt": 27.84,
+     "echt": 45.8,
+     "bild": "hoch_20_spiel.jpg"
+    },
+    {
+     "takt": 29.59,
+     "echt": 48.8,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:36",
+      "banner": "",
+      "me": [
+       -0.5,
+       0
+      ],
+      "ball": [
+       -0.3,
+       0.1,
+       0.2
+      ],
+      "dBall": 0.3,
+      "kickinfo": "Übersteiger ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 31.21,
+     "echt": 50.8,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:34",
+      "banner": "",
+      "me": [
+       2.7,
+       1.5
+      ],
+      "ball": [
+       3.1,
+       0.1,
+       1.8
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 31.96,
+     "echt": 51.1,
+     "ereignisse": [
+      "31.47s kick(Mensch) shot",
+      "31.96s kick clear"
+     ]
+    },
+    {
+     "takt": 33.52,
+     "echt": 52.7,
+     "bild": "hoch_21_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 34.92,
+     "echt": 54.0,
+     "bild": "hoch_22_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 36.34,
+     "echt": 55.5,
+     "bild": "hoch_23_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 31.95,
+     "echt": 56.0,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:34",
+      "banner": "",
+      "me": [
+       5.2,
+       -0.3
+      ],
+      "ball": [
+       5.4,
+       0.2,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Tunnel ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 38.37,
+     "echt": 57.5,
+     "bild": "hoch_24_spiel.jpg"
+    },
+    {
+     "takt": 38.37,
+     "echt": 57.8,
+     "ereignisse": [
+      "33.62s kick pass",
+      "33.87s kick pass",
+      "34.33s kick pass",
+      "34.8s kick pass",
+      "35.05s kick pass",
+      "35.3s kick pass",
+      "36.91s kick pass",
+      "37.37s kick shot",
+      "38.28s kick shot",
+      "38.37s goal"
+     ]
+    },
+    {
+     "takt": 39.32,
+     "echt": 58.5,
+     "bild": "hoch_25_goal_a.jpg"
+    },
+    {
+     "takt": 39.37,
+     "echt": 59.9,
+     "bild": "hoch_26_goal_b.jpg"
+    },
+    {
+     "takt": 39.37,
+     "echt": 61.6,
+     "bild": "hoch_27_goal_c.jpg"
+    },
+    {
+     "takt": 38.63,
+     "echt": 61.7,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "goal",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:27",
+      "banner": "Gegentor Teddy · Blau · 121 km/h",
+      "me": [
+       -6.5,
+       -0.1
+      ],
+      "ball": [
+       -12.5,
+       0.2,
+       1.1
+      ],
+      "dBall": 6.1,
+      "kickinfo": "Tunnel ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 41.09,
+     "echt": 65.6,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:27",
+      "banner": "",
+      "me": [
+       -0.5,
+       -0.0
+      ],
+      "ball": [
+       -0.2,
+       0.1,
+       -0.2
+      ],
+      "dBall": 0.3,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 42.74,
+     "echt": 67.6,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:25",
+      "banner": "",
+      "me": [
+       3,
+       1.3
+      ],
+      "ball": [
+       3.4,
+       0.1,
+       1.5
+      ],
+      "dBall": 0.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 44.42,
+     "echt": 68.9,
+     "bild": "hoch_28_spiel.jpg"
+    },
+    {
+     "takt": 44.05,
+     "echt": 69.2,
+     "ereignisse": [
+      "42.97s kick(Mensch) shot",
+      "43.8s kick clear",
+      "44.05s kick clear"
+     ]
+    },
+    {
+     "takt": 45.72,
+     "echt": 70.2,
+     "bild": "hoch_29_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 46.99,
+     "echt": 71.5,
+     "bild": "hoch_30_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 48.44,
+     "echt": 72.9,
+     "bild": "hoch_31_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 44.72,
+     "echt": 73.0,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:24",
+      "banner": "",
+      "me": [
+       -9.8,
+       0.3
+      ],
+      "ball": [
+       -2.3,
+       3.5,
+       3.7
+      ],
+      "dBall": 8.2,
+      "kickinfo": "Regenbogen",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 47.69,
+     "echt": 73.2,
+     "ereignisse": [
+      "47.69s kick pass"
+     ]
+    },
+    {
+     "takt": 48.87,
+     "echt": 73.5,
+     "ereignisse": [
+      "48.87s kick pass"
+     ]
+    },
+    {
+     "takt": 49.28,
+     "echt": 73.9,
+     "ereignisse": [
+      "49.28s kick shot"
+     ]
+    },
+    {
+     "takt": 49.43,
+     "echt": 74.6,
+     "ereignisse": [
+      "49.43s goal"
+     ]
+    },
+    {
+     "takt": 50.54,
+     "echt": 75.9,
+     "bild": "hoch_32_goal_a.jpg"
+    },
+    {
+     "takt": 50.54,
+     "echt": 77.4,
+     "bild": "hoch_33_goal_b.jpg"
+    },
+    {
+     "takt": 50.54,
+     "echt": 78.8,
+     "bild": "hoch_34_goal_c.jpg"
+    },
+    {
+     "takt": 52.12,
+     "echt": 82.7,
+     "bild": "hoch_35_spiel.jpg"
+    },
+    {
+     "takt": 52.37,
+     "echt": 83.0,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       4
+      ],
+      "hud": "Orange 0 : 4 Blau 1. Halbzeit · 1:18",
+      "banner": "",
+      "me": [
+       -0.9,
+       -0.2
+      ],
+      "ball": [
+       -1.5,
+       0.1,
+       -0.2
+      ],
+      "dBall": 0.6,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 52.8,
+     "echt": 83.7,
+     "ereignisse": [
+      "52.8s tackle"
+     ]
+    },
+    {
+     "takt": 54.01,
+     "echt": 85.1,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       4
+      ],
+      "hud": "Orange 0 : 4 Blau 1. Halbzeit · 1:17",
+      "banner": "",
+      "me": [
+       3.5,
+       0.4
+      ],
+      "ball": [
+       4.1,
+       0.3,
+       0.3
+      ],
+      "dBall": 0.6,
+      "kickinfo": "Regenbogen ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 54.19,
+     "echt": 85.4,
+     "ereignisse": [
+      "54.19s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 55.88,
+     "echt": 86.5,
+     "bild": "hoch_36_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 57.49,
+     "echt": 88.3,
+     "bild": "hoch_37_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 59.03,
+     "echt": 89.9,
+     "bild": "hoch_38_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 54.74,
+     "echt": 89.9,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       4
+      ],
+      "hud": "Orange 0 : 4 Blau 1. Halbzeit · 1:16",
+      "banner": "",
+      "me": [
+       4,
+       -1.3
+      ],
+      "ball": [
+       8.2,
+       0.1,
+       -3.7
+      ],
+      "dBall": 4.9,
+      "kickinfo": "Innenrist 103 km/h · Effet 17,5 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 58.39,
+     "echt": 90.2,
+     "ereignisse": [
+      "55.61s kick pass",
+      "55.86s kick pass",
+      "56.37s kick pass",
+      "58.27s kick shot",
+      "58.39s goal"
+     ]
+    },
+    {
+     "takt": 59.39,
+     "echt": 91.2,
+     "bild": "hoch_39_goal_a.jpg"
+    },
+    {
+     "takt": 59.39,
+     "echt": 92.4,
+     "bild": "hoch_40_goal_b.jpg"
+    },
+    {
+     "takt": 59.39,
+     "echt": 93.6,
+     "bild": "hoch_41_goal_c.jpg"
+    },
+    {
+     "takt": 59.39,
+     "echt": 95.0,
+     "bild": "hoch_42_spiel.jpg"
+    },
+    {
+     "takt": 61.29,
+     "echt": 97.7,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       5
+      ],
+      "hud": "Orange 0 : 5 Blau 1. Halbzeit · 1:12",
+      "banner": "",
+      "me": [
+       -0.8,
+       -0.2
+      ],
+      "ball": [
+       -1.4,
+       0.1,
+       -0.2
+      ],
+      "dBall": 0.6,
+      "kickinfo": "Ball Roll ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 62.19,
+     "echt": 98.7,
+     "ereignisse": [
+      "62.15s tackle",
+      "62.19s tackle"
+     ]
+    },
+    {
+     "takt": 62.67,
+     "echt": 99.0,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       5
+      ],
+      "hud": "Orange 0 : 5 Blau 1. Halbzeit · 1:11",
+      "banner": "",
+      "me": [
+       -0.8,
+       2.3
+      ],
+      "ball": [
+       1.3,
+       0.1,
+       1.1
+      ],
+      "dBall": 2.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 63.04,
+     "echt": 99.6,
+     "ereignisse": [
+      "63.04s kick clear"
+     ]
+    },
+    {
+     "takt": 63.28,
+     "echt": 99.7,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       5
+      ],
+      "hud": "Orange 0 : 5 Blau 1. Halbzeit · 1:10",
+      "banner": "",
+      "me": [
+       2.1,
+       -0.5
+      ],
+      "ball": [
+       1.9,
+       0.1,
+       0.3
+      ],
+      "dBall": 0.8,
+      "kickinfo": "Übersteiger",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 63.63,
+     "echt": 100.4,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       5
+      ],
+      "hud": "Orange 0 : 5 Blau 1. Halbzeit · 1:10",
+      "banner": "",
+      "me": [
+       3.2,
+       -0.1
+      ],
+      "ball": [
+       3.8,
+       0.1,
+       0
+      ],
+      "dBall": 0.7,
+      "kickinfo": "Übersteiger",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 63.99,
+     "echt": 100.7,
+     "ereignisse": [
+      "63.84s kick(Mensch) shot",
+      "63.99s parry"
+     ]
+    },
+    {
+     "takt": 65.43,
+     "echt": 101.8,
+     "bild": "hoch_43_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 66.88,
+     "echt": 103.2,
+     "bild": "hoch_44_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 68.19,
+     "echt": 104.5,
+     "bild": "hoch_45_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 64.39,
+     "echt": 104.6,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       5
+      ],
+      "hud": "Orange 0 : 5 Blau 1. Halbzeit · 1:09",
+      "banner": "",
+      "me": [
+       7,
+       -0.1
+      ],
+      "ball": [
+       6.8,
+       0.4,
+       -3.3
+      ],
+      "dBall": 3.2,
+      "kickinfo": "Innenrist 125 km/h · Effet 22,7 U/s · Lage gut",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 68.04,
+     "echt": 104.9,
+     "ereignisse": [
+      "65.57s kick pass",
+      "65.92s kick pass",
+      "68.04s goal"
+     ]
+    },
+    {
+     "takt": 69.03,
+     "echt": 106.1,
+     "bild": "hoch_46_goal_a.jpg"
+    },
+    {
+     "takt": 69.03,
+     "echt": 107.6,
+     "bild": "hoch_47_goal_b.jpg"
+    },
+    {
+     "takt": 69.03,
+     "echt": 109.2,
+     "bild": "hoch_48_goal_c.jpg"
+    },
+    {
+     "takt": 69.03,
+     "echt": 110.1,
+     "bild": "hoch_49_spiel.jpg"
+    },
+    {
+     "takt": 70.68,
+     "echt": 114.1,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       6
+      ],
+      "hud": "Orange 0 : 6 Blau 1. Halbzeit · 1:05",
+      "banner": "",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       -0.1,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Ball Roll ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 71.35,
+     "echt": 114.7,
+     "ereignisse": [
+      "71.35s tackle"
+     ]
+    },
+    {
+     "takt": 71.39,
+     "echt": 115.1,
+     "ereignisse": [
+      "71.39s kick pass",
+      "71.39s tackle pass"
+     ]
+    },
+    {
+     "takt": 71.69,
+     "echt": 115.1,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       6
+      ],
+      "hud": "Orange 0 : 6 Blau 1. Halbzeit · 1:04",
+      "banner": "",
+      "me": [
+       0.8,
+       -0.0
+      ],
+      "ball": [
+       3.1,
+       1.7,
+       -0.2
+      ],
+      "dBall": 2.4,
+      "kickinfo": "Elastico",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 73.58,
+     "echt": 117.4,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       6
+      ],
+      "hud": "Orange 0 : 6 Blau 1. Halbzeit · 1:02",
+      "banner": "",
+      "me": [
+       8.9,
+       -2.2
+      ],
+      "ball": [
+       9.9,
+       0.9,
+       -2.8
+      ],
+      "dBall": 1.2,
+      "kickinfo": "Elastico",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 75.53,
+     "echt": 118.9,
+     "bild": "hoch_50_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 76.9,
+     "echt": 120.3,
+     "bild": "hoch_51_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 78.43,
+     "echt": 121.8,
+     "bild": "hoch_52_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 74.3,
+     "echt": 122.3,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       6
+      ],
+      "hud": "Orange 0 : 6 Blau 1. Halbzeit · 1:02",
+      "banner": "",
+      "me": [
+       11.3,
+       -4.3
+      ],
+      "ball": [
+       11.2,
+       0.8,
+       -5.5
+      ],
+      "dBall": 1.2,
+      "kickinfo": "Elastico",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 79.73,
+     "echt": 123.5,
+     "bild": "hoch_53_spiel.jpg"
+    },
+    {
+     "takt": 78.75,
+     "echt": 123.8,
+     "ereignisse": [
+      "74.33s kick(Mensch) shot",
+      "74.53s parry",
+      "75.33s kick pass",
+      "77.54s kick pass",
+      "78.47s kick shot",
+      "78.75s goal"
+     ]
+    },
+    {
+     "takt": 79.73,
+     "echt": 124.8,
+     "bild": "hoch_54_goal_a.jpg"
+    },
+    {
+     "takt": 79.73,
+     "echt": 126.1,
+     "bild": "hoch_55_goal_b.jpg"
+    },
+    {
+     "takt": 79.73,
+     "echt": 127.8,
+     "bild": "hoch_56_goal_c.jpg"
+    },
+    {
+     "takt": 80.13,
+     "echt": 129.8,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "goal",
+      "score": [
+       0,
+       7
+      ],
+      "hud": "Orange 0 : 7 Blau 1. Halbzeit · 0:57",
+      "banner": "",
+      "me": [
+       -10.9,
+       1.7
+      ],
+      "ball": [
+       -12.8,
+       0.1,
+       1.1
+      ],
+      "dBall": 2,
+      "kickinfo": "Volley 61 km/h · Effet 9,0 U/s · Lage schlecht",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 80.17,
+     "echt": 130.0,
+     "ereignisse": [
+      "80.17s kick(Mensch) clear"
+     ]
+    },
+    {
+     "takt": 81.5,
+     "echt": 131.0,
+     "bild": "hoch_57_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 82.91,
+     "echt": 132.4,
+     "bild": "hoch_58_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 84.41,
+     "echt": 133.9,
+     "bild": "hoch_59_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 85.62,
+     "echt": 135.1,
+     "bild": "hoch_60_spiel.jpg"
+    },
+    {
+     "takt": 83.75,
+     "echt": 135.4,
+     "ereignisse": [
+      "83.75s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 90.19,
+     "echt": 140.2,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       7
+      ],
+      "hud": "Orange 0 : 7 Blau 1. Halbzeit · 0:49",
+      "banner": "",
+      "me": [
+       7.2,
+       5.4
+      ],
+      "ball": [
+       8,
+       0.1,
+       5.6
+      ],
+      "dBall": 0.9,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 90.41,
+     "echt": 140.5,
+     "ereignisse": [
+      "90.41s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 92.09,
+     "echt": 141.6,
+     "bild": "hoch_61_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 93.56,
+     "echt": 143.1,
+     "bild": "hoch_62_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 95.11,
+     "echt": 144.6,
+     "bild": "hoch_63_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 90.97,
+     "echt": 144.6,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       7
+      ],
+      "hud": "Orange 0 : 7 Blau 1. Halbzeit · 0:48",
+      "banner": "",
+      "me": [
+       5,
+       -1.4
+      ],
+      "ball": [
+       7.6,
+       2.5,
+       -3.8
+      ],
+      "dBall": 3.4,
+      "kickinfo": "Innenrist 105 km/h · Effet 18,9 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 94.43,
+     "echt": 144.9,
+     "ereignisse": [
+      "93.67s kick pass",
+      "94.43s kick pass"
+     ]
+    },
+    {
+     "takt": 95.76,
+     "echt": 145.3,
+     "ereignisse": [
+      "95.76s kick shot"
+     ]
+    },
+    {
+     "takt": 96.88,
+     "echt": 146.4,
+     "bild": "hoch_64_spiel.jpg"
+    },
+    {
+     "takt": 95.97,
+     "echt": 146.7,
+     "ereignisse": [
+      "95.97s goal"
+     ]
+    },
+    {
+     "takt": 96.96,
+     "echt": 147.6,
+     "bild": "hoch_65_goal_a.jpg"
+    },
+    {
+     "takt": 96.96,
+     "echt": 149.0,
+     "bild": "hoch_66_goal_b.jpg"
+    },
+    {
+     "takt": 96.96,
+     "echt": 150.5,
+     "bild": "hoch_67_goal_c.jpg"
+    },
+    {
+     "takt": 98.63,
+     "echt": 154.1,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       8
+      ],
+      "hud": "Orange 0 : 8 Blau 1. Halbzeit · 0:43",
+      "banner": "",
+      "me": [
+       -0.4,
+       -0.0
+      ],
+      "ball": [
+       -0.1,
+       0.1,
+       -0.0
+      ],
+      "dBall": 0.3,
+      "kickinfo": "Innenrist 105 km/h · Effet 18,9 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 100.57,
+     "echt": 156.0,
+     "bild": "hoch_68_nach_150s.jpg"
+    }
+   ]
+  },
+  "quer": {
+   "abbruch": "",
+   "fehler": [],
+   "banner": [
+    "Du bist FuchsOrange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+    "GegentorTeddy · Blau · 63 km/h",
+    "GegentorElefant · Blau · 116 km/h",
+    "GegentorElefant · Blau · 108 km/h",
+    "GegentorElefant · Blau · 107 km/h",
+    "TOR!Katze (du) · Orange · 106 km/h",
+    "TOR!Katze (du) · Orange · 71 km/h · Tormann war noch dran",
+    "GegentorElefant · Blau · 107 km/h"
+   ],
+   "knoepfe": {
+    "Kick": {
+     "w": 128,
+     "h": 128
+    },
+    "Menü": {
+     "w": 48,
+     "h": 48
+    },
+    "Spielstand-Schrift": {
+     "w": 18,
+     "h": 51
+    }
+   },
+   "version": "5095f58f7a",
+   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+   "spielzeit_zu_echtzeit": 0.7,
+   "spur": [
+    {
+     "takt": 0.45,
+     "echt": 4.4,
+     "eingabe": "Spiel direkt gestartet (?play&nohelp)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 0.61,
+     "echt": 4.5,
+     "bild": "quer_01_anstoss.jpg"
+    },
+    {
+     "takt": 0.63,
+     "echt": 4.6,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 1.77,
+     "echt": 7.5,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:58",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       3.2,
+       0.4
+      ],
+      "ball": [
+       3.8,
+       0.1,
+       0.8
+      ],
+      "dBall": 0.7,
+      "kickinfo": "Sohlenroller",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 2.32,
+     "echt": 7.8,
+     "ereignisse": [
+      "2.16s kick(Mensch) shot",
+      "2.32s parry"
+     ]
+    },
+    {
+     "takt": 3.91,
+     "echt": 9.1,
+     "bild": "quer_02_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 5.33,
+     "echt": 10.5,
+     "bild": "quer_03_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 6.92,
+     "echt": 12.1,
+     "bild": "quer_04_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 2.64,
+     "echt": 12.1,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 1:58",
+      "banner": "",
+      "me": [
+       7.5,
+       1
+      ],
+      "ball": [
+       8.8,
+       0.5,
+       4.2
+      ],
+      "dBall": 3.4,
+      "kickinfo": "Vollspann 104 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 8.08,
+     "echt": 13.2,
+     "bild": "quer_05_spiel.jpg"
+    },
+    {
+     "takt": 8.08,
+     "echt": 13.6,
+     "ereignisse": [
+      "3.47s kick pass",
+      "5.05s kick pass",
+      "7.81s kick shot",
+      "7.97s goal",
+      "8.08s kick pass"
+     ]
+    },
+    {
+     "takt": 8.97,
+     "echt": 16.0,
+     "bild": "quer_06_goal_a.jpg"
+    },
+    {
+     "takt": 8.97,
+     "echt": 17.2,
+     "bild": "quer_07_goal_b.jpg"
+    },
+    {
+     "takt": 8.97,
+     "echt": 18.4,
+     "bild": "quer_08_goal_c.jpg"
+    },
+    {
+     "takt": 11.87,
+     "echt": 24.5,
+     "bild": "quer_09_spiel.jpg"
+    },
+    {
+     "takt": 12.17,
+     "echt": 25.2,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       1
+      ],
+      "hud": "Orange 0 : 1 Blau 1. Halbzeit · 1:51",
+      "banner": "",
+      "me": [
+       3.1,
+       2.7
+      ],
+      "ball": [
+       3.3,
+       0.1,
+       3.2
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 12.95,
+     "echt": 25.6,
+     "ereignisse": [
+      "12.18s tackle",
+      "12.26s kick pass",
+      "12.26s tackle pass",
+      "12.28s kick pass",
+      "12.82s kick pass",
+      "12.95s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 14.35,
+     "echt": 26.9,
+     "bild": "quer_10_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 15.46,
+     "echt": 28.1,
+     "bild": "quer_11_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 16.99,
+     "echt": 29.6,
+     "bild": "quer_12_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 12.94,
+     "echt": 29.6,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       1
+      ],
+      "hud": "Orange 0 : 1 Blau 1. Halbzeit · 1:50",
+      "banner": "",
+      "me": [
+       4.1,
+       -0.2
+      ],
+      "ball": [
+       5.1,
+       0.1,
+       1.2
+      ],
+      "dBall": 1.7,
+      "kickinfo": "Elastico ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 15.11,
+     "echt": 29.9,
+     "ereignisse": [
+      "13.16s parry",
+      "13.88s kick pass",
+      "14.13s kick pass",
+      "14.65s kick pass",
+      "15.11s kick clear"
+     ]
+    },
+    {
+     "takt": 18.02,
+     "echt": 30.6,
+     "ereignisse": [
+      "18.02s kick shot"
+     ]
+    },
+    {
+     "takt": 18.08,
+     "echt": 31.0,
+     "ereignisse": [
+      "18.08s goal"
+     ]
+    },
+    {
+     "takt": 19.07,
+     "echt": 31.9,
+     "bild": "quer_13_goal_a.jpg"
+    },
+    {
+     "takt": 19.07,
+     "echt": 33.0,
+     "bild": "quer_14_goal_b.jpg"
+    },
+    {
+     "takt": 19.07,
+     "echt": 34.2,
+     "bild": "quer_15_goal_c.jpg"
+    },
+    {
+     "takt": 20.48,
+     "echt": 38.4,
+     "bild": "quer_16_spiel.jpg"
+    },
+    {
+     "takt": 20.73,
+     "echt": 38.7,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:45",
+      "banner": "",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       -0.1,
+       0.1,
+       0.1
+      ],
+      "dBall": 0.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 21.86,
+     "echt": 40.2,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:44",
+      "banner": "",
+      "me": [
+       3,
+       0.4
+      ],
+      "ball": [
+       3.4,
+       0.1,
+       0.7
+      ],
+      "dBall": 0.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 22.29,
+     "echt": 40.5,
+     "ereignisse": [
+      "22.12s kick(Mensch) shot",
+      "22.29s parry"
+     ]
+    },
+    {
+     "takt": 23.6,
+     "echt": 41.5,
+     "bild": "quer_17_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 25.08,
+     "echt": 43.0,
+     "bild": "quer_18_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 26.5,
+     "echt": 44.4,
+     "bild": "quer_19_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 22.61,
+     "echt": 44.4,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       2
+      ],
+      "hud": "Orange 0 : 2 Blau 1. Halbzeit · 1:43",
+      "banner": "",
+      "me": [
+       3.6,
+       -3.5
+      ],
+      "ball": [
+       8.4,
+       0.4,
+       -3
+      ],
+      "dBall": 4.8,
+      "kickinfo": "Vollspann 113 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 24.92,
+     "echt": 44.7,
+     "ereignisse": [
+      "24.01s kick pass",
+      "24.26s kick pass",
+      "24.92s kick pass"
+     ]
+    },
+    {
+     "takt": 27.7,
+     "echt": 45.7,
+     "ereignisse": [
+      "27.61s kick shot",
+      "27.7s goal"
+     ]
+    },
+    {
+     "takt": 28.69,
+     "echt": 47.1,
+     "bild": "quer_20_goal_a.jpg"
+    },
+    {
+     "takt": 28.69,
+     "echt": 48.6,
+     "bild": "quer_21_goal_b.jpg"
+    },
+    {
+     "takt": 28.69,
+     "echt": 50.2,
+     "bild": "quer_22_goal_c.jpg"
+    },
+    {
+     "takt": 28.69,
+     "echt": 51.6,
+     "bild": "quer_23_spiel.jpg"
+    },
+    {
+     "takt": 30.52,
+     "echt": 53.8,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:38",
+      "banner": "",
+      "me": [
+       -0.6,
+       -0.1
+      ],
+      "ball": [
+       -0.5,
+       0.1,
+       -0.3
+      ],
+      "dBall": 0.3,
+      "kickinfo": "McGeady-Drehung ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 32.51,
+     "echt": 56.2,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:36",
+      "banner": "",
+      "me": [
+       3.1,
+       1.5
+      ],
+      "ball": [
+       3.5,
+       0.1,
+       1.3
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Marseille-Roulette ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 32.99,
+     "echt": 56.5,
+     "ereignisse": [
+      "32.81s kick(Mensch) shot",
+      "32.99s parry"
+     ]
+    },
+    {
+     "takt": 34.75,
+     "echt": 58.0,
+     "bild": "quer_24_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 36.53,
+     "echt": 59.8,
+     "bild": "quer_25_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 37.96,
+     "echt": 61.2,
+     "bild": "quer_26_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 33.25,
+     "echt": 61.3,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       3
+      ],
+      "hud": "Orange 0 : 3 Blau 1. Halbzeit · 1:35",
+      "banner": "",
+      "me": [
+       6.2,
+       0.3
+      ],
+      "ball": [
+       9.3,
+       0.6,
+       2.5
+      ],
+      "dBall": 3.8,
+      "kickinfo": "Vollspann 108 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 36.98,
+     "echt": 61.6,
+     "ereignisse": [
+      "34.37s kick clear",
+      "34.62s kick clear",
+      "36.85s kick shot",
+      "36.98s goal"
+     ]
+    },
+    {
+     "takt": 37.97,
+     "echt": 62.7,
+     "bild": "quer_27_goal_a.jpg"
+    },
+    {
+     "takt": 37.97,
+     "echt": 64.2,
+     "bild": "quer_28_goal_b.jpg"
+    },
+    {
+     "takt": 37.97,
+     "echt": 65.7,
+     "bild": "quer_29_goal_c.jpg"
+    },
+    {
+     "takt": 39.31,
+     "echt": 68.1,
+     "bild": "quer_30_spiel.jpg"
+    },
+    {
+     "takt": 40.22,
+     "echt": 69.1,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       4
+      ],
+      "hud": "Orange 0 : 4 Blau 1. Halbzeit · 1:31",
+      "banner": "",
+      "me": [
+       -0.3,
+       0
+      ],
+      "ball": [
+       0.1,
+       0.1,
+       0.2
+      ],
+      "dBall": 0.4,
+      "kickinfo": "La Croqueta ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 40.48,
+     "echt": 69.4,
+     "ereignisse": [
+      "40.42s tackle",
+      "40.48s kick pass",
+      "40.48s tackle pass"
+     ]
+    },
+    {
+     "takt": 41.94,
+     "echt": 71.1,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       4
+      ],
+      "hud": "Orange 0 : 4 Blau 1. Halbzeit · 1:30",
+      "banner": "",
+      "me": [
+       3.3,
+       0.7
+      ],
+      "ball": [
+       3.7,
+       0.1,
+       1
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Übersteiger ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 42.44,
+     "echt": 71.4,
+     "ereignisse": [
+      "42.22s kick(Mensch) shot",
+      "42.44s goal"
+     ]
+    },
+    {
+     "takt": 43.43,
+     "echt": 72.8,
+     "bild": "quer_31_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 43.43,
+     "echt": 74.0,
+     "bild": "quer_32_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 43.43,
+     "echt": 75.1,
+     "bild": "quer_33_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 42.62,
+     "echt": 75.1,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "goal",
+      "score": [
+       1,
+       4
+      ],
+      "hud": "Orange 1 : 4 Blau 1. Halbzeit · 1:29",
+      "banner": "TOR! Katze (du) · Orange · 106 km/h",
+      "me": [
+       6.7,
+       0.8
+      ],
+      "ball": [
+       12.9,
+       0.1,
+       0.5
+      ],
+      "dBall": 6.2,
+      "kickinfo": "Vollspann 112 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 44.67,
+     "echt": 79.5,
+     "bild": "quer_34_spiel.jpg"
+    },
+    {
+     "takt": 46.02,
+     "echt": 80.8,
+     "ereignisse": [
+      "46.02s kick pass"
+     ]
+    },
+    {
+     "takt": 46.54,
+     "echt": 81.5,
+     "ereignisse": [
+      "46.54s kick pass"
+     ]
+    },
+    {
+     "takt": 46.67,
+     "echt": 81.5,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       1,
+       4
+      ],
+      "hud": "Orange 1 : 4 Blau 1. Halbzeit · 1:28",
+      "banner": "",
+      "me": [
+       0.9,
+       -0.4
+      ],
+      "ball": [
+       0.4,
+       0.1,
+       -1.6
+      ],
+      "dBall": 1.3,
+      "kickinfo": "Vollspann 112 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 46.98,
+     "echt": 81.9,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       1,
+       4
+      ],
+      "hud": "Orange 1 : 4 Blau 1. Halbzeit · 1:28",
+      "banner": "",
+      "me": [
+       -3.1,
+       1.2
+      ],
+      "ball": [
+       -0.8,
+       0.1,
+       -1.5
+      ],
+      "dBall": 3.6,
+      "kickinfo": "Vollspann 112 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 48.75,
+     "echt": 83.7,
+     "ereignisse": [
+      "48.73s kick shot",
+      "48.75s parry(Mensch)"
+     ]
+    },
+    {
+     "takt": 51.78,
+     "echt": 87.1,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       1,
+       4
+      ],
+      "hud": "Orange 1 : 4 Blau 1. Halbzeit · 1:23",
+      "banner": "",
+      "me": [
+       5.3,
+       -5.8
+      ],
+      "ball": [
+       6.4,
+       0.1,
+       -6
+      ],
+      "dBall": 1.2,
+      "kickinfo": "Vollspann 112 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 52.23,
+     "echt": 87.5,
+     "ereignisse": [
+      "51.97s kick(Mensch) shot",
+      "52.17s parry",
+      "52.23s goal"
+     ]
+    },
+    {
+     "takt": 53.22,
+     "echt": 88.9,
+     "bild": "quer_35_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 53.22,
+     "echt": 90.2,
+     "bild": "quer_36_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 53.22,
+     "echt": 91.4,
+     "bild": "quer_37_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 52.55,
+     "echt": 91.5,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "goal",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:23",
+      "banner": "TOR! Katze (du) · Orange · 71 km/h · Tormann war noch dran",
+      "me": [
+       8.7,
+       -4.6
+      ],
+      "ball": [
+       12.9,
+       1.7,
+       1.4
+      ],
+      "dBall": 7.3,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 53.22,
+     "echt": 92.5,
+     "bild": "quer_38_spiel.jpg"
+    },
+    {
+     "takt": 55.81,
+     "echt": 96.9,
+     "ereignisse": [
+      "55.81s kick pass"
+     ]
+    },
+    {
+     "takt": 56.57,
+     "echt": 97.6,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:22",
+      "banner": "",
+      "me": [
+       1.1,
+       -1.6
+      ],
+      "ball": [
+       0.2,
+       0.1,
+       -2.3
+      ],
+      "dBall": 1.1,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 56.76,
+     "echt": 97.9,
+     "ereignisse": [
+      "56.76s kick pass"
+     ]
+    },
+    {
+     "takt": 56.89,
+     "echt": 97.9,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:22",
+      "banner": "",
+      "me": [
+       -2,
+       0.4
+      ],
+      "ball": [
+       -0.8,
+       1.2,
+       -0.4
+      ],
+      "dBall": 1.4,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 57.22,
+     "echt": 98.3,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:21",
+      "banner": "",
+      "me": [
+       -1.7,
+       0.9
+      ],
+      "ball": [
+       -0.7,
+       1,
+       1.2
+      ],
+      "dBall": 1,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 57.56,
+     "echt": 98.6,
+     "ereignisse": [
+      "57.56s kick pass"
+     ]
+    },
+    {
+     "takt": 57.57,
+     "echt": 98.6,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:21",
+      "banner": "",
+      "me": [
+       -1.1,
+       1.4
+      ],
+      "ball": [
+       -1.2,
+       0.3,
+       3
+      ],
+      "dBall": 1.6,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 58.26,
+     "echt": 99.5,
+     "ereignisse": [
+      "58.26s kick pass"
+     ]
+    },
+    {
+     "takt": 58.47,
+     "echt": 99.5,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:20",
+      "banner": "",
+      "me": [
+       -10,
+       1
+      ],
+      "ball": [
+       -9,
+       0.1,
+       1.3
+      ],
+      "dBall": 1,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 58.57,
+     "echt": 99.8,
+     "ereignisse": [
+      "58.51s kick pass",
+      "58.57s catch(Mensch)"
+     ]
+    },
+    {
+     "takt": 58.83,
+     "echt": 99.8,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:20",
+      "banner": "",
+      "me": [
+       -9.5,
+       0.8
+      ],
+      "ball": [
+       -9.1,
+       1.1,
+       0.8
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 63.14,
+     "echt": 104.2,
+     "bild": "quer_39_spiel.jpg"
+    },
+    {
+     "takt": 63.44,
+     "echt": 104.9,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:15",
+      "banner": "",
+      "me": [
+       8.2,
+       -5.8
+      ],
+      "ball": [
+       7.1,
+       0.4,
+       -5.3
+      ],
+      "dBall": 1.2,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 64.16,
+     "echt": 105.2,
+     "ereignisse": [
+      "64.16s catch"
+     ]
+    },
+    {
+     "takt": 64.16,
+     "echt": 105.2,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:15",
+      "banner": "",
+      "me": [
+       10.3,
+       -4.5
+      ],
+      "ball": [
+       11.1,
+       1.1,
+       -1.3
+      ],
+      "dBall": 3.4,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 69.48,
+     "echt": 110.6,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:09",
+      "banner": "",
+      "me": [
+       -10.6,
+       6.8
+      ],
+      "ball": [
+       -10.9,
+       0.9,
+       6.5
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 69.96,
+     "echt": 111.2,
+     "ereignisse": [
+      "69.96s kick pass"
+     ]
+    },
+    {
+     "takt": 70.21,
+     "echt": 111.5,
+     "ereignisse": [
+      "70.21s kick pass"
+     ]
+    },
+    {
+     "takt": 70.43,
+     "echt": 111.5,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 1:08",
+      "banner": "",
+      "me": [
+       -11.5,
+       1.5
+      ],
+      "ball": [
+       -10.5,
+       0.1,
+       4.8
+      ],
+      "dBall": 3.5,
+      "kickinfo": "Innenrist 120 km/h · Effet 22,1 U/s · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 70.46,
+     "echt": 111.8,
+     "ereignisse": [
+      "70.46s kick pass"
+     ]
+    },
+    {
+     "takt": 70.99,
+     "echt": 112.1,
+     "ereignisse": [
+      "70.99s kick shot"
+     ]
+    },
+    {
+     "takt": 71.63,
+     "echt": 113.0,
+     "ereignisse": [
+      "71.63s kick shot"
+     ]
+    },
+    {
+     "takt": 72.07,
+     "echt": 113.3,
+     "ereignisse": [
+      "72.07s kick(Mensch) clear"
+     ]
+    },
+    {
+     "takt": 73.52,
+     "echt": 114.6,
+     "bild": "quer_40_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 75.09,
+     "echt": 116.2,
+     "bild": "quer_41_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 76.47,
+     "echt": 117.6,
+     "bild": "quer_42_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 77.63,
+     "echt": 118.7,
+     "bild": "quer_43_spiel.jpg"
+    },
+    {
+     "takt": 78.38,
+     "echt": 119.7,
+     "ereignisse": [
+      "78.38s kick pass"
+     ]
+    },
+    {
+     "takt": 78.63,
+     "echt": 120.0,
+     "ereignisse": [
+      "78.63s kick pass"
+     ]
+    },
+    {
+     "takt": 79.69,
+     "echt": 121.0,
+     "ereignisse": [
+      "79.69s kick pass"
+     ]
+    },
+    {
+     "takt": 79.88,
+     "echt": 121.5,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:59",
+      "banner": "",
+      "me": [
+       5.8,
+       -5.3
+      ],
+      "ball": [
+       6.3,
+       0.1,
+       -4.9
+      ],
+      "dBall": 0.7,
+      "kickinfo": "Volley 129 km/h",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 79.94,
+     "echt": 121.8,
+     "ereignisse": [
+      "79.94s kick clear"
+     ]
+    },
+    {
+     "takt": 80.64,
+     "echt": 121.8,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:58",
+      "banner": "",
+      "me": [
+       -10.2,
+       1.1
+      ],
+      "ball": [
+       -1.7,
+       3.5,
+       4.4
+      ],
+      "dBall": 9.2,
+      "kickinfo": "Volley 129 km/h",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 82.93,
+     "echt": 124.1,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:56",
+      "banner": "",
+      "me": [
+       -6.9,
+       -0.6
+      ],
+      "ball": [
+       -7.3,
+       0.1,
+       -0.4
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Volley 129 km/h",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 83.64,
+     "echt": 125.0,
+     "ereignisse": [
+      "83.6s tackle",
+      "83.64s kick pass",
+      "83.64s tackle pass"
+     ]
+    },
+    {
+     "takt": 83.88,
+     "echt": 125.1,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:55",
+      "banner": "",
+      "me": [
+       -3.2,
+       1.6
+      ],
+      "ball": [
+       -4.6,
+       1.6,
+       0.7
+      ],
+      "dBall": 1.6,
+      "kickinfo": "Tunnel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 85.58,
+     "echt": 127.0,
+     "ereignisse": [
+      "85.58s kick pass"
+     ]
+    },
+    {
+     "takt": 86.76,
+     "echt": 128.0,
+     "ereignisse": [
+      "86.75s kick pass",
+      "86.76s parry(Mensch)"
+     ]
+    },
+    {
+     "takt": 88.98,
+     "echt": 130.1,
+     "bild": "quer_44_spiel.jpg"
+    },
+    {
+     "takt": 89.23,
+     "echt": 130.5,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:49",
+      "banner": "",
+      "me": [
+       -1,
+       -7.2
+      ],
+      "ball": [
+       -0.8,
+       0.1,
+       -7.1
+      ],
+      "dBall": 0.3,
+      "kickinfo": "Heel-to-Heel ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 90.49,
+     "echt": 132.2,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:48",
+      "banner": "",
+      "me": [
+       5.1,
+       -4.8
+      ],
+      "ball": [
+       5.6,
+       0.1,
+       -4.6
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Heel-to-Heel ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 90.89,
+     "echt": 132.5,
+     "ereignisse": [
+      "90.73s kick(Mensch) shot",
+      "90.89s parry"
+     ]
+    },
+    {
+     "takt": 92.36,
+     "echt": 133.6,
+     "bild": "quer_45_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 93.71,
+     "echt": 134.9,
+     "bild": "quer_46_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 95.23,
+     "echt": 136.4,
+     "bild": "quer_47_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 91.28,
+     "echt": 136.4,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       4
+      ],
+      "hud": "Orange 2 : 4 Blau 1. Halbzeit · 0:47",
+      "banner": "",
+      "me": [
+       7.6,
+       2.1
+      ],
+      "ball": [
+       9.2,
+       0.4,
+       2.6
+      ],
+      "dBall": 1.7,
+      "kickinfo": "Innenrist 126 km/h · Effet 25,2 U/s · Lage gut",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 93.9,
+     "echt": 136.8,
+     "ereignisse": [
+      "92.48s kick pass",
+      "92.73s kick pass",
+      "93.19s kick pass",
+      "93.44s kick pass",
+      "93.9s kick pass"
+     ]
+    },
+    {
+     "takt": 96.18,
+     "echt": 137.5,
+     "ereignisse": [
+      "96.18s kick shot"
+     ]
+    },
+    {
+     "takt": 96.39,
+     "echt": 137.9,
+     "ereignisse": [
+      "96.39s goal"
+     ]
+    },
+    {
+     "takt": 97.39,
+     "echt": 139.4,
+     "bild": "quer_48_goal_a.jpg"
+    },
+    {
+     "takt": 97.39,
+     "echt": 140.8,
+     "bild": "quer_49_goal_b.jpg"
+    },
+    {
+     "takt": 97.39,
+     "echt": 142.2,
+     "bild": "quer_50_goal_c.jpg"
+    },
+    {
+     "takt": 97.39,
+     "echt": 142.9,
+     "bild": "quer_51_spiel.jpg"
+    },
+    {
+     "takt": 99.1,
+     "echt": 146.3,
+     "eingabe": "Stick mit Ball aufs Tor",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       5
+      ],
+      "hud": "Orange 2 : 5 Blau 1. Halbzeit · 0:42",
+      "banner": "",
+      "me": [
+       -0.5,
+       -0.0
+      ],
+      "ball": [
+       -0.2,
+       0.1,
+       -0.1
+      ],
+      "dBall": 0.3,
+      "kickinfo": "Übersteiger ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 100.38,
+     "echt": 148.0,
+     "eingabe": "Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah)",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       5
+      ],
+      "hud": "Orange 2 : 5 Blau 1. Halbzeit · 0:41",
+      "banner": "",
+      "me": [
+       3.5,
+       -0.4
+      ],
+      "ball": [
+       3.9,
+       0.1,
+       -0.9
+      ],
+      "dBall": 0.6,
+      "kickinfo": "Übersteiger ✓",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 100.59,
+     "echt": 148.3,
+     "ereignisse": [
+      "100.59s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 102.24,
+     "echt": 149.4,
+     "bild": "quer_52_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 103.65,
+     "echt": 150.8,
+     "bild": "quer_53_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 104.93,
+     "echt": 152.1,
+     "bild": "quer_54_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 101.1,
+     "echt": 152.1,
+     "eingabe": "Stick zum Ball",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       2,
+       5
+      ],
+      "hud": "Orange 2 : 5 Blau 1. Halbzeit · 0:40",
+      "banner": "",
+      "me": [
+       5.5,
+       -2.8
+      ],
+      "ball": [
+       7,
+       0.1,
+       -7.2
+      ],
+      "dBall": 4.7,
+      "kickinfo": "Vollspann 112 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false
+     }
+    },
+    {
+     "takt": 104.89,
+     "echt": 152.4,
+     "ereignisse": [
+      "101.58s kick pass",
+      "103.18s kick pass",
+      "104.64s kick pass",
+      "104.89s kick pass"
+     ]
+    },
+    {
+     "takt": 105.83,
+     "echt": 153.2,
+     "ereignisse": [
+      "105.83s kick pass"
+     ]
+    },
+    {
+     "takt": 107.26,
+     "echt": 154.4,
+     "bild": "quer_55_spiel.jpg"
+    },
+    {
+     "takt": 108.82,
+     "echt": 156.0,
+     "bild": "quer_56_nach_150s.jpg"
+    }
+   ]
+  }
+ }
+}

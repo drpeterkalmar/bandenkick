@@ -1,0 +1,1309 @@
+{
+ "gruppe": "g3t_alt",
+ "seed": 7,
+ "q": "&endknopf=0&zeitgross=0",
+ "geraete": {
+  "quer": {
+   "abbruch": "",
+   "fehler": [],
+   "banner": [
+    "Du bist FuchsOrange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+    "Zeit um",
+    "Tor, aber keine Scheibe",
+    "Treffer unten links!",
+    "Treffer unten rechts!",
+    "Treffer oben links!",
+    "Treffer unten links!",
+    "Tor, aber keine Scheibe",
+    "Zu kurz",
+    "Treffer oben rechts!",
+    "Treffer unten links!"
+   ],
+   "knoepfe": {
+    "Menü": {
+     "w": 48,
+     "h": 48
+    },
+    "Spielstand-Schrift": {
+     "w": 18,
+     "h": 48
+    }
+   },
+   "version": "5095f58f7a",
+   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+   "spielzeit_zu_echtzeit": 0.23,
+   "spur": [
+    {
+     "takt": 0.6,
+     "echt": 4.8,
+     "eingabe": "Spiel gestartet, gleich ins Training (G3 Teil Training)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 1.02,
+     "echt": 5.6,
+     "eingabe": "Tipp auf Menü ☰",
+     "ziel": ".iconbtn",
+     "zustand": {
+      "mode": "pause",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau 1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "Pause",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 1.02,
+     "echt": 6.6,
+     "eingabe": "Tipp auf Training",
+     "ziel": ".overlay.on [data-act=\"trainmenu\"]",
+     "zustand": {
+      "mode": "train",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau1. Halbzeit · 2:00",
+      "banner": "Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "Training",
+      "replay": false,
+      "knopf": "touch aus"
+     }
+    },
+    {
+     "takt": 1.02,
+     "echt": 7.3,
+     "bild": "quer_01_training_menue.jpg"
+    },
+    {
+     "takt": 1.02,
+     "echt": 7.9,
+     "eingabe": "Tipp auf Torwand",
+     "ziel": ".overlay.on [data-act=\"challenge\"][data-id=\"torwand\"]",
+     "zustand": {
+      "mode": "hint",
+      "phase": "kickoff",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Orange 0 : 0 Blau1. Halbzeit · 2:00",
+      "banner": "",
+      "me": [
+       -0.4,
+       0
+      ],
+      "ball": [
+       0,
+       0.1,
+       0
+      ],
+      "dBall": 0.4,
+      "kickinfo": "",
+      "overlay": "🎯 Torwand",
+      "replay": false,
+      "knopf": "touch aus"
+     }
+    },
+    {
+     "takt": 1.02,
+     "echt": 8.6,
+     "bild": "quer_02_torwand_hinweis.jpg"
+    },
+    {
+     "takt": 0.21,
+     "echt": 9.2,
+     "eingabe": "Tipp auf Los",
+     "ziel": ".overlay.on [data-act=\"chgo\"]",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 1/10 · Treffer 0 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.5,
+       0
+      ],
+      "ball": [
+       5,
+       0.1,
+       0
+      ],
+      "dBall": 0.5,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 1.54,
+     "echt": 10.5,
+     "bild": "quer_03_torwand_start.jpg"
+    },
+    {
+     "takt": 1.58,
+     "echt": 10.5,
+     "eingabe": "keine Eingabe (untätig)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 1/10 · Treffer 0 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.5,
+       0
+      ],
+      "ball": [
+       5,
+       0.1,
+       0
+      ],
+      "dBall": 0.5,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 5.48,
+     "echt": 14.4,
+     "bild": "quer_04_spiel.jpg"
+    },
+    {
+     "takt": 12.02,
+     "echt": 21.3,
+     "ereignisse": [
+      "12.02s challenge"
+     ]
+    },
+    {
+     "takt": 25.34,
+     "echt": 34.8,
+     "ereignisse": [
+      "25.34s challenge"
+     ]
+    },
+    {
+     "takt": 31.16,
+     "echt": 40.6,
+     "bild": "quer_05_spiel.jpg"
+    },
+    {
+     "takt": 38.67,
+     "echt": 48.4,
+     "ereignisse": [
+      "38.67s challenge"
+     ]
+    },
+    {
+     "takt": 51.99,
+     "echt": 61.9,
+     "ereignisse": [
+      "51.99s challenge"
+     ]
+    },
+    {
+     "takt": 56.86,
+     "echt": 66.9,
+     "bild": "quer_06_spiel.jpg"
+    },
+    {
+     "takt": 65.32,
+     "echt": 75.6,
+     "ereignisse": [
+      "65.32s challenge"
+     ]
+    },
+    {
+     "takt": 78.64,
+     "echt": 89.3,
+     "ereignisse": [
+      "78.64s challenge"
+     ]
+    },
+    {
+     "takt": 82.63,
+     "echt": 93.3,
+     "bild": "quer_07_spiel.jpg"
+    },
+    {
+     "takt": 91.97,
+     "echt": 102.8,
+     "ereignisse": [
+      "91.97s challenge"
+     ]
+    },
+    {
+     "takt": 105.29,
+     "echt": 116.6,
+     "ereignisse": [
+      "105.29s challenge"
+     ]
+    },
+    {
+     "takt": 109.08,
+     "echt": 120.4,
+     "bild": "quer_08_spiel.jpg"
+    },
+    {
+     "takt": 118.62,
+     "echt": 130.4,
+     "ereignisse": [
+      "118.62s challenge"
+     ]
+    },
+    {
+     "takt": 131.94,
+     "echt": 143.9,
+     "ereignisse": [
+      "131.94s challenge"
+     ]
+    },
+    {
+     "takt": 133.25,
+     "echt": 145.2,
+     "ereignisse": [
+      "133.25s challengeEnd"
+     ]
+    },
+    {
+     "takt": 134.14,
+     "echt": 147.1,
+     "bild": "quer_09_spiel.jpg"
+    },
+    {
+     "takt": 134.14,
+     "echt": 148.4,
+     "eingabe": "Torwand untätig beendet",
+     "ziel": "",
+     "zustand": {
+      "mode": "result",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 10/10 · Treffer 0 · Ziel: unten links",
+      "banner": "",
+      "me": [
+       4.6,
+       -0.9
+      ],
+      "ball": [
+       5,
+       0.1,
+       -0.8
+      ],
+      "dBall": 0.5,
+      "kickinfo": "",
+      "overlay": "🎯 Torwand",
+      "replay": false,
+      "knopf": "touch aus"
+     }
+    },
+    {
+     "takt": 134.14,
+     "echt": 151.6,
+     "bild": "quer_10_torwand_ergebnis_untaetig.jpg"
+    },
+    {
+     "takt": 0.38,
+     "echt": 152.3,
+     "eingabe": "Tipp auf Nochmal",
+     "ziel": ".overlay.on [data-act=\"chagain\"]",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 1/10 · Treffer 0 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.5,
+       0
+      ],
+      "ball": [
+       5,
+       0.1,
+       0
+      ],
+      "dBall": 0.5,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 0.95,
+     "echt": 153.4,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 1/10 · Treffer 0 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.5,
+       0
+      ],
+      "ball": [
+       5,
+       0.1,
+       0
+      ],
+      "dBall": 0.5,
+      "kickinfo": "",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 1.4,
+     "echt": 153.7,
+     "ereignisse": [
+      "1.2s kick(Mensch) shot",
+      "1.4s goal",
+      "1.4s challenge"
+     ]
+    },
+    {
+     "takt": 2.82,
+     "echt": 154.7,
+     "bild": "quer_11_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 3.91,
+     "echt": 155.8,
+     "bild": "quer_12_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 5.28,
+     "echt": 157.2,
+     "bild": "quer_13_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 1.78,
+     "echt": 157.2,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 1/10 · Treffer 0 · Ziel: oben rechts",
+      "banner": "Tor, aber keine Scheibe",
+      "me": [
+       5.8,
+       1.2
+      ],
+      "ball": [
+       12.4,
+       1.3,
+       1.3
+      ],
+      "dBall": 6.6,
+      "kickinfo": "Vollspann 133 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 6.57,
+     "echt": 158.5,
+     "bild": "quer_14_spiel.jpg"
+    },
+    {
+     "takt": 6.87,
+     "echt": 159.3,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 2/10 · Treffer 0 · Ziel: unten links",
+      "banner": "",
+      "me": [
+       4.6,
+       1.3
+      ],
+      "ball": [
+       5,
+       0.1,
+       1.2
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 133 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 7.35,
+     "echt": 159.6,
+     "ereignisse": [
+      "7.13s kick(Mensch) shot",
+      "7.34s challenge 1",
+      "7.35s goal"
+     ]
+    },
+    {
+     "takt": 8.92,
+     "echt": 160.8,
+     "bild": "quer_15_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 10.29,
+     "echt": 162.2,
+     "bild": "quer_16_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 11.72,
+     "echt": 163.6,
+     "bild": "quer_17_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 7.72,
+     "echt": 163.6,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 2/10 · Treffer 1 · Ziel: unten links",
+      "banner": "Treffer unten links!",
+      "me": [
+       4.5,
+       -0.4
+      ],
+      "ball": [
+       12.4,
+       0.2,
+       -1.3
+      ],
+      "dBall": 7.9,
+      "kickinfo": "Vollspann 122 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 12.02,
+     "echt": 164.5,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 3/10 · Treffer 1 · Ziel: unten rechts",
+      "banner": "",
+      "me": [
+       4.6,
+       -1.3
+      ],
+      "ball": [
+       5,
+       0.1,
+       -1.2
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 122 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 12.52,
+     "echt": 164.8,
+     "ereignisse": [
+      "12.27s kick(Mensch) shot",
+      "12.51s challenge 2",
+      "12.52s goal"
+     ]
+    },
+    {
+     "takt": 13.67,
+     "echt": 165.6,
+     "bild": "quer_18_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 14.9,
+     "echt": 166.8,
+     "bild": "quer_19_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 16.12,
+     "echt": 168.0,
+     "bild": "quer_20_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 12.87,
+     "echt": 168.0,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 3/10 · Treffer 2 · Ziel: unten rechts",
+      "banner": "Treffer unten rechts!",
+      "me": [
+       4.6,
+       0.3
+      ],
+      "ball": [
+       12.5,
+       0.2,
+       1.2
+      ],
+      "dBall": 7.9,
+      "kickinfo": "Vollspann 113 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 16.4,
+     "echt": 168.8,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 4/10 · Treffer 2 · Ziel: oben links",
+      "banner": "",
+      "me": [
+       4.1,
+       0.6
+      ],
+      "ball": [
+       4.5,
+       0.1,
+       0.6
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 113 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 16.82,
+     "echt": 169.1,
+     "ereignisse": [
+      "16.62s kick(Mensch) shot",
+      "16.82s goal",
+      "16.82s challenge 3"
+     ]
+    },
+    {
+     "takt": 18.0,
+     "echt": 169.9,
+     "bild": "quer_21_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 19.08,
+     "echt": 171.0,
+     "bild": "quer_22_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 20.02,
+     "echt": 171.9,
+     "bild": "quer_23_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 17.17,
+     "echt": 171.9,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 4/10 · Treffer 3 · Ziel: oben links",
+      "banner": "Treffer oben links!",
+      "me": [
+       5,
+       -0.4
+      ],
+      "ball": [
+       12.2,
+       1,
+       -1
+      ],
+      "dBall": 7.2,
+      "kickinfo": "Vollspann 140 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 20.26,
+     "echt": 172.7,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 5/10 · Treffer 3 · Ziel: unten links",
+      "banner": "",
+      "me": [
+       4.1,
+       -0.6
+      ],
+      "ball": [
+       4.5,
+       0.1,
+       -0.6
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 140 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 20.72,
+     "echt": 173.0,
+     "ereignisse": [
+      "20.49s kick(Mensch) shot",
+      "20.72s challenge 4",
+      "20.72s goal"
+     ]
+    },
+    {
+     "takt": 21.78,
+     "echt": 173.7,
+     "bild": "quer_24_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 22.86,
+     "echt": 174.7,
+     "bild": "quer_25_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 24.14,
+     "echt": 176.0,
+     "bild": "quer_26_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 21.08,
+     "echt": 176.0,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 5/10 · Treffer 4 · Ziel: unten links",
+      "banner": "Treffer unten links!",
+      "me": [
+       4,
+       -2.3
+      ],
+      "ball": [
+       12.3,
+       0.1,
+       -1.1
+      ],
+      "dBall": 8.4,
+      "kickinfo": "Vollspann 122 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 24.97,
+     "echt": 176.9,
+     "bild": "quer_27_spiel.jpg"
+    },
+    {
+     "takt": 25.22,
+     "echt": 177.6,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 6/10 · Treffer 4 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.5,
+       0
+      ],
+      "ball": [
+       5,
+       0.1,
+       0
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Vollspann 122 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 25.62,
+     "echt": 178.0,
+     "ereignisse": [
+      "25.42s kick(Mensch) shot",
+      "25.62s goal",
+      "25.62s challenge 4"
+     ]
+    },
+    {
+     "takt": 27.06,
+     "echt": 179.0,
+     "bild": "quer_28_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 28.1,
+     "echt": 180.1,
+     "bild": "quer_29_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 29.28,
+     "echt": 181.2,
+     "bild": "quer_30_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 25.89,
+     "echt": 181.2,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 6/10 · Treffer 4 · Ziel: oben rechts",
+      "banner": "Tor, aber keine Scheibe",
+      "me": [
+       5.5,
+       0.9
+      ],
+      "ball": [
+       12.7,
+       1.5,
+       1.4
+      ],
+      "dBall": 7.2,
+      "kickinfo": "Vollspann 128 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 29.58,
+     "echt": 182.0,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 7/10 · Treffer 4 · Ziel: oben links",
+      "banner": "",
+      "me": [
+       5.1,
+       1.6
+      ],
+      "ball": [
+       5.5,
+       0.1,
+       1.5
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 128 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 30.07,
+     "echt": 182.4,
+     "ereignisse": [
+      "29.81s kick(Mensch) shot",
+      "30s goal",
+      "30s challenge 4",
+      "30.07s goal"
+     ]
+    },
+    {
+     "takt": 31.55,
+     "echt": 183.5,
+     "bild": "quer_31_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 32.67,
+     "echt": 184.7,
+     "bild": "quer_32_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 33.89,
+     "echt": 185.9,
+     "bild": "quer_33_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 30.37,
+     "echt": 185.9,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 7/10 · Treffer 4 · Ziel: oben links",
+      "banner": "Tor, aber keine Scheibe",
+      "me": [
+       6.1,
+       0.6
+      ],
+      "ball": [
+       12.9,
+       1.3,
+       -0.9
+      ],
+      "dBall": 6.9,
+      "kickinfo": "Vollspann 135 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 34.17,
+     "echt": 186.7,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 8/10 · Treffer 4 · Ziel: unten rechts",
+      "banner": "",
+      "me": [
+       5.1,
+       -1.6
+      ],
+      "ball": [
+       5.5,
+       0.1,
+       -1.5
+      ],
+      "dBall": 0.4,
+      "kickinfo": "Vollspann 135 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 34.38,
+     "echt": 187.0,
+     "ereignisse": [
+      "34.38s kick(Mensch) shot"
+     ]
+    },
+    {
+     "takt": 35.81,
+     "echt": 187.8,
+     "bild": "quer_34_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 36.77,
+     "echt": 188.8,
+     "bild": "quer_35_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 38.29,
+     "echt": 190.3,
+     "bild": "quer_36_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 34.97,
+     "echt": 190.3,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 8/10 · Treffer 4 · Ziel: unten rechts",
+      "banner": "",
+      "me": [
+       5.1,
+       -0.1
+      ],
+      "ball": [
+       6.7,
+       0.2,
+       4.5
+      ],
+      "dBall": 4.8,
+      "kickinfo": "Vollspann 113 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 37.32,
+     "echt": 190.7,
+     "ereignisse": [
+      "37.32s challenge 4"
+     ]
+    },
+    {
+     "takt": 38.9,
+     "echt": 191.8,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 9/10 · Treffer 4 · Ziel: oben rechts",
+      "banner": "",
+      "me": [
+       4.6,
+       0.9
+      ],
+      "ball": [
+       5,
+       0.1,
+       0.8
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Vollspann 113 km/h · flattert · Lage mittel",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 39.59,
+     "echt": 192.1,
+     "ereignisse": [
+      "39.4s kick(Mensch) shot",
+      "39.59s goal",
+      "39.59s challenge 5"
+     ]
+    },
+    {
+     "takt": 40.76,
+     "echt": 192.9,
+     "bild": "quer_37_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 41.83,
+     "echt": 194.0,
+     "bild": "quer_38_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 43.16,
+     "echt": 195.3,
+     "bild": "quer_39_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 39.94,
+     "echt": 195.3,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 9/10 · Treffer 5 · Ziel: oben rechts",
+      "banner": "Treffer oben rechts!",
+      "me": [
+       6.2,
+       2.3
+      ],
+      "ball": [
+       12.3,
+       1.2,
+       1
+      ],
+      "dBall": 6.2,
+      "kickinfo": "Vollspann 130 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 43.84,
+     "echt": 196.0,
+     "bild": "quer_40_spiel.jpg"
+    },
+    {
+     "takt": 44.13,
+     "echt": 196.8,
+     "eingabe": "Stick zur Scheibe + Tipp Kick-Knopf, dann Stick los",
+     "ziel": "Tor",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 10/10 · Treffer 5 · Ziel: unten links",
+      "banner": "",
+      "me": [
+       4.6,
+       -0.9
+      ],
+      "ball": [
+       5,
+       0.1,
+       -0.8
+      ],
+      "dBall": 0.5,
+      "kickinfo": "Vollspann 130 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 44.57,
+     "echt": 197.1,
+     "ereignisse": [
+      "44.35s kick(Mensch) shot",
+      "44.56s challenge 6",
+      "44.57s goal"
+     ]
+    },
+    {
+     "takt": 45.97,
+     "echt": 198.1,
+     "bild": "quer_41_kick_mensch_a.jpg"
+    },
+    {
+     "takt": 46.77,
+     "echt": 199.2,
+     "bild": "quer_42_kick_mensch_b.jpg"
+    },
+    {
+     "takt": 46.77,
+     "echt": 200.7,
+     "bild": "quer_43_kick_mensch_c.jpg"
+    },
+    {
+     "takt": 44.94,
+     "echt": 200.7,
+     "eingabe": "Stick los (warten auf nächsten Ball)",
+     "ziel": "",
+     "zustand": {
+      "mode": "play",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 10/10 · Treffer 6 · Ziel: unten links",
+      "banner": "Treffer unten links!",
+      "me": [
+       4.5,
+       -2.4
+      ],
+      "ball": [
+       12.3,
+       0.2,
+       -1.1
+      ],
+      "dBall": 7.9,
+      "kickinfo": "Vollspann 121 km/h · flattert · Lage gut",
+      "overlay": "",
+      "replay": false,
+      "knopf": "ok"
+     }
+    },
+    {
+     "takt": 45.87,
+     "echt": 201.0,
+     "ereignisse": [
+      "45.87s challengeEnd 6"
+     ]
+    },
+    {
+     "takt": 46.77,
+     "echt": 202.0,
+     "eingabe": "Torwand gespielt beendet",
+     "ziel": "",
+     "zustand": {
+      "mode": "result",
+      "phase": "play",
+      "score": [
+       0,
+       0
+      ],
+      "hud": "Torwand Schuss 10/10 · Treffer 6 · Ziel: unten links",
+      "banner": "",
+      "me": [
+       4.5,
+       -2.4
+      ],
+      "ball": [
+       9.2,
+       0.1,
+       -1.1
+      ],
+      "dBall": 4.9,
+      "kickinfo": "Vollspann 121 km/h · flattert · Lage gut",
+      "overlay": "🎯 Torwand",
+      "replay": false,
+      "knopf": "touch aus"
+     }
+    },
+    {
+     "takt": 46.77,
+     "echt": 204.1,
+     "bild": "quer_44_torwand_ergebnis_gespielt.jpg"
+    }
+   ]
+  }
+ }
+}

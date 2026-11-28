@@ -120,6 +120,7 @@ export function buildHud(root, canvas) {
   replay.append(fe);
   const clipAgain = h('button', 'clipagain', '↻ Clip nochmal'); clipAgain.dataset.act = 'clipnochmal'; // kurz nach dem Clip im Spiel
   const tds = h('button', 'tds', '🏆 Tor des Spiels'); tds.dataset.act = 'tordesspiels'; // nach dem Abpfiff
+  const endBtn = h('button', 'endbtn', '↻ Neues Spiel'); endBtn.dataset.act = 'newgame'; // Spielspaß-Prüfung 28.11. [?endknopf=0]
   // n6 Action-Momente live: Vignette, Speed-Lines, Blitz (ohne Kino-Look) – Steuerung bleibt sichtbar und bedienbar
   const amEl = h('div', 'am', '<i class="am-vig"></i><i class="am-lines"></i><i class="am-flash"></i>');
   const AM = { vig: amEl.children[0], lines: amEl.children[1], flash: amEl.children[2], st: {} };
@@ -146,7 +147,7 @@ export function buildHud(root, canvas) {
   const warm = h('div', 'fe-warm', '<i class="w1"></i><i class="w2"></i><b>GOLAZO! 10/10</b>');
   // n13 Comic-Spektakel: große Einblendung („MEGAFERSE!“, „FALLRÜCKZIEHER!“, „WUMMS!“) mit Speed-Linien, reines CSS
   const comic = h('div', 'comic', '<i class="comic-lines"></i><b></b>');
-  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, replay, clipAgain, tds, warm, comic);
+  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, replay, clipAgain, tds, endBtn, warm, comic);
   let comicT = 0;
 
   // n7: ohne Sprint (sprintfrei) kein Hinweis auf Sprint-Knopf, Stick-Rand, Shift oder LB/RB
@@ -319,13 +320,13 @@ export function buildHud(root, canvas) {
       result.querySelector('.rt').textContent = `${def.icon} ${def.name}`;
       result.querySelector('.stars').innerHTML = [0, 1, 2].map((i) => (i < res.stars ? '<i class="voll">★</i>' : '<i>☆</i>')).join('');
       result.querySelector('.rs').textContent = res.score == null ? 'Nicht geschafft' : `Ergebnis: ${fmt(def, res.score)}${def.better === 'hi' ? ` von ${def.attempts}` : ''}`;
-      result.querySelector('.rb').textContent = isBest ? 'Neuer Bestwert!' : rec && rec.best != null ? `Bestwert: ${fmt(def, rec.best)} (${'★'.repeat(rec.stars || 0)})` : '';
+      result.querySelector('.rb').textContent = isBest ? 'Neuer Bestwert!' : rec && rec.best != null ? `Bestwert: ${fmt(def, rec.best)}${rec.stars ? ` (${'★'.repeat(rec.stars)})` : ''}` : '';
     },
     setStatus(text) { if (text !== lastStatus) { score.innerHTML = text; lastStatus = text; lastScore = ''; } },
     setScore(sc) { score.innerHTML = `Tore ${sc[0] + sc[1]}<small>rechts ${sc[0]} · links ${sc[1]}</small>`; },
     // Spielstand mit Uhr: rest = Restzeit der Halbzeit (s), half 1|2, golden
-    setMatch(sc, rest, half, golden, end) {
-      const t = end ? 'Abpfiff' : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
+    setMatch(sc, rest, half, golden, end, endText = '') {
+      const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
       const html = `<span class="t0">Orange</span> ${sc[0]} : ${sc[1]} <span class="t1">Blau</span><small>${t}</small>`;
       if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; }
     },

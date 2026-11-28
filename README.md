@@ -403,6 +403,8 @@ node tests/node/agility.mjs     # Richtungswechsel-Tabelle wie Peters Probe (z. 
 node tests/node/rules.test.mjs  # letzte Hand, Hysterese, Torraum, Hände, 3 s, Hechten, Schnellstart, Spielzeit, Golden Goal
 node tests/node/selfplay.test.mjs  # 200 Bot-Spiele à 2 × 4 min: keine Hänger, Tore, beide treffen, Stärken (≈ 2 min)
 node tools/calibrate.mjs        # Rasenwerte neu auf die FIFA-Ziele stellen
+python3 tests/spass/spieler.py g1|g2|g3|g3t|g3s   # Spielspaß-Prüfung: Skript-Spieler mit echten Fingertipps, Spur + Bilder (tests/spass/shots/)
+python3 tests/spass/werkzeug/banner_check.py   # Spielspaß-Reparaturen: Neues-Spiel-Knopf, Ergebnis, Zeitzeile, Banner-Umbruch, Trainings-Karte (neu/alt)
 python3 tests/smoke.py          # Browser (Pixel 7 hoch/quer, Desktop): 0 Fehler; Training: Führen/Schuss/Bande/Dach;
                                 #   3 gegen 3: Bots spielen, Tor → Anstoß, Tormann-Knöpfe, Abwurf, Wechsel, Ton aus (0 AudioContext)
 python3 tests/pass_touch.py      # Nacht 2e: Pass mit echten Touch-Ereignissen (hoch/quer, Daumen bleibt drauf), Ziel-Ring, 3 min Spiel, 0 Fehler
@@ -483,6 +485,12 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Spielspaß-Prüfung (28.11., Version VERSION_SPASS)** – drei Szenario-Gruppen (Einstieg, Kernschleife, Ende) mit echten Fingertipps, getrennte
+  Vision-Richter (13 Punkte M1…D3): Ausgangswert 0,79 → 0,92. Repariert (nur Mechanik/Lesbarkeit): nach dem Abpfiff Knopf **„↻ Neues Spiel“**
+  und „Sieg!/Niederlage/Unentschieden“ im Spielstand, Trainings-Karte ohne „Neuer Bestwert!“ bei 0 Treffern und ohne leere „()“
+  (`?endknopf=0` = alt); Halbzeit/Restzeit im Spielstand 14 statt 12 px, lange Banner-Unterzeilen brechen im Hochformat um statt
+  abgeschnitten zu werden (`?zeitgross=0` = alt). Tests `tests/spass/` (spieler.py, richter_mappe.py, werkzeug/banner_check.py),
+  Bericht BERICHT_spielspass-bandenkick-n1.md.
 - **n17 (Peter 22.11., Version 0.13.0)** – Peter: „Mitspieler sollen mehr in den freien Raum vors Tor laufen und kick button soll aus dem
   Mittelfeld mehr flanken und hoch passen anstatt aufs tor pfeffern. Und die großen aber unnötigen Meldungen zB GRÄTSCHE bitte abstellen.
   Und wenn der Ball sehr hoch in der Luft ist bitte einen kleinen weißen Punkt am Feld anzeigen wo er hinfallen wird.“

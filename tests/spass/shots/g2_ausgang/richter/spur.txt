@@ -1,0 +1,427 @@
+Gruppe G2 (Läufe s. u.)
+Bild #N = Lauf/Dateiname (Name sagt, was gerade passierte; „_a/_b/_c“ = Serie im Abstand ~0,4 s Spielzeit)
+
+#1 = g2/hoch_01_anstoss.jpg
+#2 = g2/hoch_02_kick_mensch_a.jpg
+#3 = g2/hoch_03_kick_mensch_b.jpg
+#4 = g2/hoch_04_kick_mensch_c.jpg
+#5 = g2/hoch_05_spiel.jpg
+#6 = g2/hoch_06_spiel.jpg
+#7 = g2/hoch_07_spiel.jpg
+#8 = g2/hoch_08_goal_a.jpg
+#9 = g2/hoch_09_goal_b.jpg
+#10 = g2/hoch_10_goal_c.jpg
+#11 = g2/hoch_11_spiel.jpg
+#12 = g2/hoch_12_kick_mensch_a.jpg
+#13 = g2/hoch_13_kick_mensch_b.jpg
+#14 = g2/hoch_14_kick_mensch_c.jpg
+#15 = g2/hoch_15_goal_a.jpg
+#16 = g2/hoch_16_goal_b.jpg
+#17 = g2/hoch_17_goal_c.jpg
+#18 = g2/hoch_18_spiel.jpg
+#19 = g2/hoch_19_kick_mensch_a.jpg
+#20 = g2/hoch_20_kick_mensch_b.jpg
+#21 = g2/hoch_21_kick_mensch_c.jpg
+#22 = g2/hoch_22_goal_a.jpg
+#23 = g2/hoch_23_goal_b.jpg
+#24 = g2/hoch_24_goal_c.jpg
+#25 = g2/hoch_25_spiel.jpg
+#26 = g2/hoch_26_kick_mensch_a.jpg
+#27 = g2/hoch_27_kick_mensch_b.jpg
+#28 = g2/hoch_28_kick_mensch_c.jpg
+#29 = g2/hoch_29_goal_a.jpg
+#30 = g2/hoch_30_goal_b.jpg
+#31 = g2/hoch_31_goal_c.jpg
+#32 = g2/hoch_32_spiel.jpg
+#33 = g2/hoch_33_kick_mensch_a.jpg
+#34 = g2/hoch_34_kick_mensch_b.jpg
+#35 = g2/hoch_35_kick_mensch_c.jpg
+#36 = g2/hoch_36_kick_mensch_a.jpg
+#37 = g2/hoch_37_kick_mensch_b.jpg
+#38 = g2/hoch_38_kick_mensch_c.jpg
+#39 = g2/hoch_39_spiel.jpg
+#40 = g2/hoch_40_goal_a.jpg
+#41 = g2/hoch_41_goal_b.jpg
+#42 = g2/hoch_42_goal_c.jpg
+#43 = g2/hoch_43_spiel.jpg
+#44 = g2/hoch_44_spiel.jpg
+#45 = g2/hoch_45_goal_a.jpg
+#46 = g2/hoch_46_goal_b.jpg
+#47 = g2/hoch_47_goal_c.jpg
+#48 = g2/hoch_48_spiel.jpg
+#49 = g2/hoch_49_kick_mensch_a.jpg
+#50 = g2/hoch_50_kick_mensch_b.jpg
+#51 = g2/hoch_51_kick_mensch_c.jpg
+#52 = g2/hoch_52_spiel.jpg
+#53 = g2/hoch_53_nach_150s.jpg
+#54 = g2/quer_01_anstoss.jpg
+#55 = g2/quer_02_kick_mensch_a.jpg
+#56 = g2/quer_03_kick_mensch_b.jpg
+#57 = g2/quer_04_kick_mensch_c.jpg
+#58 = g2/quer_05_spiel.jpg
+#59 = g2/quer_06_goal_a.jpg
+#60 = g2/quer_07_goal_b.jpg
+#61 = g2/quer_08_goal_c.jpg
+#62 = g2/quer_09_spiel.jpg
+#63 = g2/quer_10_goal_a.jpg
+#64 = g2/quer_11_goal_b.jpg
+#65 = g2/quer_12_goal_c.jpg
+#66 = g2/quer_13_spiel.jpg
+#67 = g2/quer_14_kick_mensch_a.jpg
+#68 = g2/quer_15_kick_mensch_b.jpg
+#69 = g2/quer_16_kick_mensch_c.jpg
+#70 = g2/quer_17_goal_a.jpg
+#71 = g2/quer_18_goal_b.jpg
+#72 = g2/quer_19_goal_c.jpg
+#73 = g2/quer_20_spiel.jpg
+#74 = g2/quer_21_goal_a.jpg
+#75 = g2/quer_22_goal_b.jpg
+#76 = g2/quer_23_goal_c.jpg
+#77 = g2/quer_24_spiel.jpg
+#78 = g2/quer_25_kick_mensch_a.jpg
+#79 = g2/quer_26_kick_mensch_b.jpg
+#80 = g2/quer_27_kick_mensch_c.jpg
+#81 = g2/quer_28_spiel.jpg
+#82 = g2/quer_29_goal_a.jpg
+#83 = g2/quer_30_goal_b.jpg
+#84 = g2/quer_31_goal_c.jpg
+#85 = g2/quer_32_spiel.jpg
+#86 = g2/quer_33_kick_mensch_a.jpg
+#87 = g2/quer_34_kick_mensch_b.jpg
+#88 = g2/quer_35_kick_mensch_c.jpg
+#89 = g2/quer_36_goal_a.jpg
+#90 = g2/quer_37_goal_b.jpg
+#91 = g2/quer_38_goal_c.jpg
+#92 = g2/quer_39_spiel.jpg
+#93 = g2/quer_40_kick_mensch_a.jpg
+#94 = g2/quer_41_kick_mensch_b.jpg
+#95 = g2/quer_42_kick_mensch_c.jpg
+#96 = g2/quer_43_kick_mensch_a.jpg
+#97 = g2/quer_44_kick_mensch_b.jpg
+#98 = g2/quer_45_kick_mensch_c.jpg
+#99 = g2/quer_46_spiel.jpg
+#100 = g2/quer_47_goal_a.jpg
+#101 = g2/quer_48_goal_b.jpg
+#102 = g2/quer_49_goal_c.jpg
+#103 = g2/quer_50_spiel.jpg
+#104 = g2/quer_51_kick_mensch_a.jpg
+#105 = g2/quer_52_kick_mensch_b.jpg
+#106 = g2/quer_53_kick_mensch_c.jpg
+#107 = g2/quer_54_spiel.jpg
+#108 = g2/quer_55_goal_a.jpg
+#109 = g2/quer_56_goal_b.jpg
+#110 = g2/quer_57_goal_c.jpg
+#111 = g2/quer_58_spiel.jpg
+#112 = g2/quer_59_kick_mensch_a.jpg
+#113 = g2/quer_60_kick_mensch_b.jpg
+#114 = g2/quer_61_kick_mensch_c.jpg
+#115 = g2/quer_62_nach_150s.jpg
+
+### Lauf g2, Seed 7, Regler ''
+Spur (Spielsekunde | Eingabe = echte Fingertipps/Daumen auf dem Stick | Zustand: Bildschirm, Phase, HUD oben, Banner, Kick-Info, offene Karte):
+== hoch (Abbruch: nein, Seitenfehler: 0, Knopfgrößen px: Kick 128×128, Menü 48×48, Spielstand-Schrift 18×48, Spielzeit/Echtzeit 0.69 – Testrechner, kein Spielfehler)
+   0.42 | Spiel direkt gestartet (?play&nohelp) | play/kickoff | HUD: Orange 0 : 0 Blau 1. Halbzeit · 2:00 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: - | Karte: - | Abstand zum Ball 0.4 m
+   0.63 | Bild #1
+   0.67 | Stick mit Ball aufs Tor | play/kickoff | HUD: Orange 0 : 0 Blau 1. Halbzeit · 2:00 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: - | Karte: - | Abstand zum Ball 0.4 m
+   1.75 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 0 Blau 1. Halbzeit · 1:58 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 0.7 m
+   2.28 | Ereignisse: 1.96s kick(Mensch) shot, 2.16s parry, 2.28s goal
+    3.3 | Bild #2
+    3.3 | Bild #3
+    3.3 | Bild #4
+   2.36 | Stick zum Ball | play/goal | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:58 | Banner: TOR! Fuchs (du) · Orange · 52 km/h · Tormann war noch dran | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 7.2 m
+    3.3 | Bild #5
+   5.82 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:58 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 0.5 m
+   6.14 | Stick zum Ball | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:57 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 1.8 m
+   7.41 | Ereignisse: 7.41s kick pass
+   7.66 | Ereignisse: 7.66s kick pass
+   7.72 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:56 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 1.1 m
+   9.52 | Bild #6
+   8.83 | Ereignisse: 8.83s kick clear
+   9.81 | Stick zum Ball | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:54 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 5.7 m
+  11.48 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:52 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 0.8 m
+  11.67 | Ereignisse: 11.67s kick pass
+  12.17 | Ereignisse: 11.92s kick pass, 12.17s kick shot
+  12.16 | Stick zum Ball | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:51 | Banner: - | Kick-Info: Vollspann 108 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 1.4 m
+  14.61 | Ereignisse: 14.61s tackle, 14.61s tackle
+  14.73 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:49 | Banner: - | Kick-Info: Tunnel | Karte: - | Abstand zum Ball 0.4 m
+  18.02 | Ereignisse: 18.02s tackle
+  18.14 | Ereignisse: 18.14s kick pass, 18.14s tackle pass
+  18.37 | Stick zum Ball | play/play | HUD: Orange 1 : 0 Blau 1. Halbzeit · 1:45 | Banner: - | Kick-Info: McGeady-Drehung ✓ | Karte: - | Abstand zum Ball 5 m
+  19.02 | Ereignisse: 19.02s kick pass
+  19.54 | Ereignisse: 19.54s kick pass
+  20.88 | Bild #7
+  20.82 | Ereignisse: 20s kick pass, 20.57s kick pass, 20.82s kick pass
+  21.38 | Ereignisse: 21.28s kick shot, 21.38s goal
+  22.38 | Bild #8
+  22.38 | Bild #9
+  22.38 | Bild #10
+  24.07 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 1 Blau 1. Halbzeit · 1:42 | Banner: - | Kick-Info: Ball Roll ✓ | Karte: - | Abstand zum Ball 0.4 m
+   25.6 | Ereignisse: 25.6s kick pass
+  26.66 | Bild #11
+  26.94 | Ereignisse: 25.97s kick(Mensch) pass, 26.66s kick pass, 26.94s kick clear
+  27.87 | Bild #12
+  29.01 | Bild #13
+   30.1 | Bild #14
+  26.95 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 1 Blau 1. Halbzeit · 1:39 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 0.5 m
+  30.63 | Ereignisse: 30.38s kick pass, 30.63s kick pass
+  30.83 | Stick zum Ball | play/play | HUD: Orange 1 : 1 Blau 1. Halbzeit · 1:35 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 8.7 m
+  31.97 | Ereignisse: 31.89s kick shot, 31.97s goal
+  32.97 | Bild #15
+  32.97 | Bild #16
+  32.97 | Bild #17
+  33.03 | Bild #18
+  33.64 | Stick mit Ball aufs Tor | play/goal | HUD: Orange 1 : 2 Blau 1. Halbzeit · 1:34 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 0.9 m
+  33.94 | Stick zum Ball | play/goal | HUD: Orange 1 : 2 Blau 1. Halbzeit · 1:34 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 1.4 m
+  34.58 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 2 Blau 1. Halbzeit · 1:34 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 0.4 m
+   35.9 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 2 Blau 1. Halbzeit · 1:33 | Banner: - | Kick-Info: McGeady-Drehung | Karte: - | Abstand zum Ball 0.5 m
+  36.15 | Ereignisse: 36.15s kick(Mensch) shot
+  38.12 | Bild #19
+  39.17 | Bild #20
+  40.46 | Bild #21
+  36.72 | Stick zum Ball | play/play | HUD: Orange 1 : 2 Blau 1. Halbzeit · 1:32 | Banner: - | Kick-Info: Vollspann 110 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 4 m
+  40.49 | Ereignisse: 37.51s kick pass, 37.76s kick clear, 40.15s kick pass, 40.3s kick shot, 40.49s goal
+  41.48 | Bild #22
+  41.48 | Bild #23
+  41.48 | Bild #24
+  41.48 | Bild #25
+  41.17 | Ereignisse: 41.17s kick shot
+  43.37 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 3 Blau 1. Halbzeit · 1:28 | Banner: - | Kick-Info: Vollspann 110 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 0.4 m
+  44.92 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 3 Blau 1. Halbzeit · 1:27 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 0.6 m
+  45.12 | Ereignisse: 45.12s kick(Mensch) shot
+  46.85 | Bild #26
+  48.47 | Bild #27
+  49.25 | Bild #28
+  45.68 | Stick zum Ball | play/play | HUD: Orange 1 : 3 Blau 1. Halbzeit · 1:26 | Banner: - | Kick-Info: Vollspann 115 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 6.4 m
+  48.25 | Ereignisse: 46.37s kick pass, 46.62s kick pass, 46.87s kick pass, 48.08s kick shot, 48.25s goal
+  49.25 | Bild #29
+  49.25 | Bild #30
+  49.25 | Bild #31
+  50.27 | Bild #32
+  51.13 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 4 Blau 1. Halbzeit · 1:23 | Banner: - | Kick-Info: Ball Roll ✓ | Karte: - | Abstand zum Ball 0.4 m
+   52.5 | Ereignisse: 52.5s kick pass
+  52.75 | Ereignisse: 52.75s kick(Mensch) pass
+  54.12 | Bild #33
+  55.49 | Bild #34
+  57.01 | Bild #35
+  52.84 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 4 Blau 1. Halbzeit · 1:21 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 0.3 m
+  56.48 | Ereignisse: 55.91s kick pass, 56.16s kick pass, 56.48s kick clear
+  57.75 | Stick zum Ball | play/play | HUD: Orange 1 : 4 Blau 1. Halbzeit · 1:17 | Banner: - | Kick-Info: Innenseite 16 km/h | Karte: - | Abstand zum Ball 4.6 m
+  58.49 | Ereignisse: 58.49s kick(Mensch) clear
+  60.02 | Bild #36
+  61.43 | Bild #37
+  62.79 | Bild #38
+  64.02 | Bild #39
+  63.68 | Ereignisse: 60.32s kick shot, 62.9s kick pass, 63.15s kick pass, 63.68s kick pass
+  64.52 | Ereignisse: 64.35s kick shot, 64.52s kick shot
+  64.67 | Ereignisse: 64.67s goal
+  65.67 | Bild #40
+  65.67 | Bild #41
+  65.67 | Bild #42
+  65.08 | Ereignisse: 65.08s kick pass
+  67.47 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:09 | Banner: - | Kick-Info: Marseille-Roulette ✓ | Karte: - | Abstand zum Ball 0.3 m
+  70.21 | Bild #43
+  70.03 | Ereignisse: 70.03s catch
+  70.53 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:06 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 0.8 m
+  71.43 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:05 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.6 m
+   74.2 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:03 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.1 m
+  74.27 | Ereignisse: 74.27s kick pass
+  74.54 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:02 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.9 m
+  75.17 | Ereignisse: 74.93s kick pass, 75.17s kick shot
+  76.21 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:01 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 0.6 m
+  77.02 | Ereignisse: 76.94s tackle, 77.02s kick pass, 77.02s tackle pass
+  77.18 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 1:00 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 6.4 m
+  77.63 | Ereignisse: 77.63s kick shot
+  77.88 | Ereignisse: 77.88s parry(Mensch)
+  78.61 | Ereignisse: 78.61s kick pass
+  78.85 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:58 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.2 m
+  79.18 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:58 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 2.5 m
+  79.52 | Ereignisse: 79.52s kick pass
+   79.8 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:57 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 0.7 m
+  79.87 | Ereignisse: 79.87s kick pass
+  80.12 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:57 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.6 m
+  80.45 | Ereignisse: 80.2s kick pass, 80.45s kick pass
+  81.58 | Bild #44
+  81.57 | Ereignisse: 80.7s kick pass, 81.32s kick pass, 81.57s kick pass
+  82.28 | Ereignisse: 82.28s kick pass
+  82.78 | Ereignisse: 82.53s kick pass, 82.78s kick pass
+  82.83 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:54 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 0.4 m
+  83.13 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:54 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.7 m
+  83.45 | Ereignisse: 83.45s kick pass
+  83.47 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:53 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 0.8 m
+   83.7 | Ereignisse: 83.7s kick pass
+  83.82 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:53 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.5 m
+  83.95 | Ereignisse: 83.95s kick pass
+  84.43 | Ereignisse: 84.38s kick shot, 84.43s parry
+  84.76 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:52 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 1.2 m
+  85.38 | Stick zum Ball | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:52 | Banner: - | Kick-Info: Zieher mit Drehung | Karte: - | Abstand zum Ball 3.7 m
+  87.09 | Ereignisse: 87.09s catch
+  87.81 | Ereignisse: 87.81s kick clear
+  88.14 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:49 | Banner: - | Kick-Info: Sohlenroller ✓ | Karte: - | Abstand zum Ball 0.4 m
+  88.86 | Stick mit Ball aufs Tor | play/play | HUD: Orange 1 : 5 Blau 1. Halbzeit · 0:48 | Banner: - | Kick-Info: Sohlenroller ✓ | Karte: - | Abstand zum Ball 0.5 m
+  89.08 | Ereignisse: 89.08s goal
+  90.08 | Bild #45
+  90.08 | Bild #46
+  90.08 | Bild #47
+  89.17 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/goal | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:48 | Banner: TOR! Fuchs (du) · Orange · 18 km/h | Kick-Info: Sohlenroller ✓ | Karte: - | Abstand zum Ball 0.4 m
+  91.36 | Bild #48
+  91.65 | Stick zum Ball | play/goal | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:48 | Banner: - | Kick-Info: Sohlenroller ✓ | Karte: - | Abstand zum Ball 5.9 m
+  92.55 | Stick mit Ball aufs Tor | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:48 | Banner: - | Kick-Info: McGeady-Drehung ✓ | Karte: - | Abstand zum Ball 0.4 m
+   94.7 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:46 | Banner: - | Kick-Info: Tunnel ✓ | Karte: - | Abstand zum Ball 0.4 m
+  94.99 | Ereignisse: 94.99s kick(Mensch) shot
+   96.3 | Bild #49
+  97.93 | Bild #50
+  99.53 | Bild #51
+  95.42 | Stick zum Ball | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:45 | Banner: - | Kick-Info: Vollspann 110 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 3.1 m
+  97.45 | Ereignisse: 96.18s kick clear, 96.6s kick pass, 97.45s kick clear
+ 101.46 | Stick mit Ball aufs Tor | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:39 | Banner: - | Kick-Info: Vollspann 110 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 0.8 m
+ 102.43 | Bild #52
+ 103.39 | Stick zum Ball | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:37 | Banner: - | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 1.6 m
+ 103.43 | Ereignisse: 103.43s kick shot
+  104.4 | Stick mit Ball aufs Tor | play/play | HUD: Orange 2 : 5 Blau 1. Halbzeit · 0:36 | Banner: - | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 0.4 m
+ 107.29 | Bild #53
+== quer (Abbruch: nein, Seitenfehler: 0, Knopfgrößen px: Kick 128×128, Menü 48×48, Spielstand-Schrift 18×48, Spielzeit/Echtzeit 0.66 – Testrechner, kein Spielfehler)
+   0.44 | Spiel direkt gestartet (?play&nohelp) | play/kickoff | HUD: Orange 0 : 0 Blau 1. Halbzeit · 2:00 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: - | Karte: - | Abstand zum Ball 0.4 m
+   0.58 | Bild #54
+   0.62 | Stick mit Ball aufs Tor | play/kickoff | HUD: Orange 0 : 0 Blau 1. Halbzeit · 2:00 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: - | Karte: - | Abstand zum Ball 0.4 m
+   1.77 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 0 Blau 1. Halbzeit · 1:58 | Banner: Du bist Fuchs Orange: Hase, Fuchs, Katze · Blau: Panda, Teddy, Elefant | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 0.7 m
+   2.26 | Ereignisse: 2.08s kick(Mensch) shot, 2.26s parry
+   3.03 | Bild #55
+   4.45 | Bild #56
+   6.03 | Bild #57
+   2.64 | Stick zum Ball | play/play | HUD: Orange 0 : 0 Blau 1. Halbzeit · 1:58 | Banner: - | Kick-Info: Vollspann 103 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 3.9 m
+   7.43 | Bild #58
+   7.54 | Ereignisse: 3.41s kick pass, 3.66s kick pass, 4.19s kick clear, 7.54s kick pass
+      9 | Ereignisse: 8.98s kick shot, 9s goal
+   9.99 | Bild #59
+   9.99 | Bild #60
+   9.99 | Bild #61
+  11.77 | Bild #62
+  12.07 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 1 Blau 1. Halbzeit · 1:51 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 0.6 m
+  13.06 | Stick zum Ball | play/play | HUD: Orange 0 : 1 Blau 1. Halbzeit · 1:50 | Banner: - | Kick-Info: McGeady-Drehung | Karte: - | Abstand zum Ball 2 m
+  13.86 | Ereignisse: 13.86s kick pass
+   14.9 | Ereignisse: 14.81s kick shot, 14.9s goal
+  15.89 | Bild #63
+  15.89 | Bild #64
+  15.89 | Bild #65
+  16.06 | Stick mit Ball aufs Tor | play/goal | HUD: Orange 0 : 2 Blau 1. Halbzeit · 1:48 | Banner: - | Kick-Info: McGeady-Drehung | Karte: - | Abstand zum Ball 0.9 m
+  17.54 | Bild #66
+  18.72 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 2 Blau 1. Halbzeit · 1:47 | Banner: - | Kick-Info: Elastico | Karte: - | Abstand zum Ball 0.4 m
+  18.96 | Ereignisse: 18.96s kick(Mensch) shot
+  20.42 | Bild #67
+  21.52 | Bild #68
+  22.85 | Bild #69
+  19.51 | Stick zum Ball | play/play | HUD: Orange 0 : 2 Blau 1. Halbzeit · 1:46 | Banner: - | Kick-Info: Innenrist 111 km/h · Effet 19,8 U/s · Lage mittel | Karte: - | Abstand zum Ball 6.9 m
+  23.02 | Ereignisse: 19.98s kick pass, 20.32s kick pass, 21.82s kick pass, 22.56s kick pass, 22.81s kick shot, 23.02s goal
+  24.02 | Bild #70
+  24.02 | Bild #71
+  24.02 | Bild #72
+  25.46 | Bild #73
+  25.75 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:42 | Banner: - | Kick-Info: McGeady-Drehung ✓ | Karte: - | Abstand zum Ball 0.3 m
+  26.44 | Ereignisse: 26.42s tackle, 26.44s kick pass, 26.44s tackle pass
+  26.74 | Stick zum Ball | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:41 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 1.5 m
+  28.37 | Ereignisse: 28.37s kick pass
+  28.74 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:39 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 0.6 m
+  28.83 | Ereignisse: 28.83s kick shot, 28.83s parry(Mensch)
+  29.02 | Stick zum Ball | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:39 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 2.3 m
+  30.09 | Ereignisse: 30.09s kick pass
+  30.25 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:38 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 0.5 m
+  30.34 | Ereignisse: 30.34s kick pass
+  30.58 | Stick zum Ball | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:37 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 1.9 m
+  31.15 | Ereignisse: 31.15s kick pass
+  31.25 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:37 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 0.8 m
+   31.4 | Ereignisse: 31.4s kick pass
+  31.57 | Stick zum Ball | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:36 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 1.3 m
+  31.84 | Ereignisse: 31.84s kick pass
+  32.16 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 3 Blau 1. Halbzeit · 1:36 | Banner: - | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 1 m
+  32.72 | Ereignisse: 32.68s kick shot, 32.72s goal
+  33.71 | Bild #74
+  33.71 | Bild #75
+  33.71 | Bild #76
+  32.82 | Stick zum Ball | play/goal | HUD: Orange 0 : 4 Blau 1. Halbzeit · 1:35 | Banner: Gegentor Elefant · Blau · 95 km/h | Kick-Info: Übersteiger ✓ | Karte: - | Abstand zum Ball 4 m
+  33.71 | Bild #77
+  35.46 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 4 Blau 1. Halbzeit · 1:35 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 0.3 m
+  36.65 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 4 Blau 1. Halbzeit · 1:34 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 0.4 m
+  36.87 | Ereignisse: 36.87s kick(Mensch) pass
+  38.22 | Bild #78
+  40.02 | Bild #79
+  41.49 | Bild #80
+  37.39 | Stick zum Ball | play/play | HUD: Orange 0 : 4 Blau 1. Halbzeit · 1:33 | Banner: - | Kick-Info: Lupfer 32 km/h | Karte: - | Abstand zum Ball 1.4 m
+  39.17 | Ereignisse: 37.67s catch, 38.92s kick pass, 39.17s kick clear
+  41.87 | Ereignisse: 41.87s kick pass
+  43.54 | Bild #81
+  43.49 | Ereignisse: 42.79s kick pass, 43.32s kick shot, 43.49s goal
+  44.48 | Bild #82
+  44.48 | Bild #83
+  44.48 | Bild #84
+  46.14 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 5 Blau 1. Halbzeit · 1:27 | Banner: - | Kick-Info: La Croqueta ✓ | Karte: - | Abstand zum Ball 0.4 m
+  46.77 | Ereignisse: 46.73s tackle, 46.77s kick pass, 46.77s tackle pass
+  47.07 | Stick zum Ball | play/play | HUD: Orange 0 : 5 Blau 1. Halbzeit · 1:26 | Banner: - | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 1.6 m
+  48.02 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 5 Blau 1. Halbzeit · 1:25 | Banner: - | Kick-Info: Sohlenroller | Karte: - | Abstand zum Ball 1.2 m
+  49.82 | Bild #85
+   49.8 | Ereignisse: 48.19s kick(Mensch) shot, 48.35s parry, 49.55s kick pass, 49.8s kick pass
+  51.12 | Bild #86
+  52.58 | Bild #87
+  53.79 | Bild #88
+  50.08 | Stick zum Ball | play/play | HUD: Orange 0 : 5 Blau 1. Halbzeit · 1:23 | Banner: - | Kick-Info: Innenrist 114 km/h · Effet 20,8 U/s · Lage mittel | Karte: - | Abstand zum Ball 8.3 m
+  53.77 | Ereignisse: 50.32s kick clear, 52.51s kick pass, 53.52s kick pass, 53.77s kick pass
+  54.33 | Ereignisse: 54.27s kick shot, 54.33s goal
+  55.33 | Bild #89
+  55.33 | Bild #90
+  55.33 | Bild #91
+   55.3 | Ereignisse: 54.84s kick pass, 55.3s kick shot
+  56.71 | Bild #92
+  56.99 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:19 | Banner: - | Kick-Info: Marseille-Roulette ✓ | Karte: - | Abstand zum Ball 0.3 m
+  58.27 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:18 | Banner: - | Kick-Info: Marseille-Roulette ✓ | Karte: - | Abstand zum Ball 0.5 m
+  58.73 | Ereignisse: 58.54s kick(Mensch) shot, 58.73s parry
+  59.95 | Bild #93
+  61.37 | Bild #94
+  62.87 | Bild #95
+  59.05 | Stick zum Ball | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:17 | Banner: - | Kick-Info: Vollspann 102 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 3.4 m
+  62.32 | Ereignisse: 60.01s kick clear, 60.26s kick pass, 61.55s kick pass, 62.32s kick pass
+   63.2 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:13 | Banner: - | Kick-Info: Vollspann 102 km/h · flattert · Lage mittel | Karte: - | Abstand zum Ball 0.3 m
+   64.6 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:11 | Banner: - | Kick-Info: McGeady-Drehung ✓ | Karte: - | Abstand zum Ball 0.5 m
+  65.01 | Ereignisse: 64.87s kick(Mensch) shot, 65.01s parry
+  66.54 | Bild #96
+  68.39 | Bild #97
+  69.91 | Bild #98
+  65.35 | Stick zum Ball | play/play | HUD: Orange 0 : 6 Blau 1. Halbzeit · 1:11 | Banner: - | Kick-Info: Vollspann 125 km/h · flattert · Lage gut | Karte: - | Abstand zum Ball 1.4 m
+  71.32 | Bild #99
+  71.15 | Ereignisse: 66.07s kick pass, 66.32s kick pass, 67.07s kick pass, 67.97s kick pass, 71.15s kick pass
+  71.89 | Ereignisse: 71.89s kick shot
+  72.06 | Ereignisse: 72.06s goal
+  73.06 | Bild #100
+  73.06 | Bild #101
+  73.06 | Bild #102
+  74.77 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 1:04 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 0.3 m
+  75.33 | Ereignisse: 75.21s tackle, 75.33s kick pass, 75.33s tackle pass
+  75.78 | Stick zum Ball | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 1:03 | Banner: - | Kick-Info: Regenbogen | Karte: - | Abstand zum Ball 4.1 m
+  76.93 | Bild #103
+  77.82 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 1:01 | Banner: - | Kick-Info: Regenbogen | Karte: - | Abstand zum Ball 0.3 m
+  78.15 | Ereignisse: 78.15s tackle
+  78.23 | Ereignisse: 78.23s kick pass, 78.23s tackle pass
+  78.48 | Stick zum Ball | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 1:00 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 7.3 m
+  79.52 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 0:59 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 1.3 m
+  79.86 | Stick zum Ball | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 0:59 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 3.1 m
+   82.4 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 0:56 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 1.2 m
+  86.33 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 0:52 | Banner: - | Kick-Info: Elastico ✓ | Karte: - | Abstand zum Ball 0.5 m
+  86.58 | Ereignisse: 86.58s kick(Mensch) pass
+  88.26 | Bild #104
+  89.73 | Bild #105
+  91.38 | Bild #106
+  87.05 | Stick zum Ball | play/play | HUD: Orange 0 : 7 Blau 1. Halbzeit · 0:51 | Banner: - | Kick-Info: Lupfer 30 km/h | Karte: - | Abstand zum Ball 2 m
+  92.73 | Bild #107
+   92.2 | Ereignisse: 87.09s catch, 91.4s kick pass, 91.65s kick pass, 92.2s kick pass
+  94.11 | Ereignisse: 93.94s kick shot, 94.11s goal
+  95.11 | Bild #108
+  95.11 | Bild #109
+  95.11 | Bild #110
+  96.86 | Stick mit Ball aufs Tor | play/play | HUD: Orange 0 : 8 Blau 1. Halbzeit · 0:44 | Banner: - | Kick-Info: McGeady-Drehung ✓ | Karte: - | Abstand zum Ball 0.2 m
+   98.3 | Bild #111
+   98.6 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 8 Blau 1. Halbzeit · 0:42 | Banner: - | Kick-Info: Regenbogen | Karte: - | Abstand zum Ball 0.5 m
+  98.89 | Ereignisse: 98.8s kick(Mensch) shot, 98.89s parry
+ 100.31 | Bild #112
+ 101.58 | Bild #113
+ 102.67 | Bild #114
+  99.31 | Stick + Tipp Kick-Knopf (Ball am Fuß, Tor nah) | play/play | HUD: Orange 0 : 8 Blau 1. Halbzeit · 0:42 | Banner: - | Kick-Info: Vollspann 112 km/h · flattert · Lage gut | Karte: - | Abstand zum Ball 1.1 m
+ 102.39 | Ereignisse: 99.63s kick pass, 99.88s kick pass, 100.13s kick pass, 102.14s kick shot, 102.39s goal
+ 103.39 | Bild #115
