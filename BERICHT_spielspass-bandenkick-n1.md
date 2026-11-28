@@ -60,6 +60,8 @@ Nachweise:
   startet 0:0; Ergebnis im Spielstand; Zeitzeile 14/12 px; Unterzeile hoch 16…396 px (alt −31…443); Karte neu „Bestwert: 0 Treffer“,
   alt „Neuer Bestwert!“; 0 Seitenfehler. Fotos liegen in `tests/spass/shots/reparatur/`.
 - Gates: Node `stumm`, `challenge`, `n17`, `rules` grün. `tests/smoke.py` (hoch/quer/Desktop) **RAUCHTEST GRÜN**, 0 Page-/Console-Fehler.
+  Live 0.13.1 (Build 7a0b61a08f, HTTP 200, `.endbtn` im ausgelieferten CSS); `tests/test_live.py` LIVE GRÜN (PWA, offline, 0 Fehler) –
+  dazu den Test angepasst: sein Schuss stand seit n17 im Mittelfeld (dort spielt der Kick absichtlich eine Flanke), jetzt 5,5 m vor dem Tor.
   Cache-Busting über `tools/version_setzen.py` (sw.js + build.js). Die volle `npm test`-Suite (> 5 min) lief nicht, nur die betroffenen Tests.
 
 Kein Fehler, nur geprüft:
