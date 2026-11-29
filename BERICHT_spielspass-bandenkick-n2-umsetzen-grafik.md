@@ -2,7 +2,7 @@
 
 Auftrag (Peter, 28.11.): „Alles umsetzen, und die Grafik überall verschönern.“ Grundlage war die Spielspaß-Prüfung
 `BERICHT_spielspass-bandenkick-n1.md` (Stand 0.13.1, Note 0,92, offen: D1/D2 = 0,5).
-Version **VERSION_N2E2** (Etappe 1 war schon als 0.14.0 live). Live: https://drpeterkalmar.github.io/bandenkick/
+Version **0.14.1** (Etappe 1 war schon als 0.14.0 live). Live: https://drpeterkalmar.github.io/bandenkick/
 
 ## Was neu ist (Alltagssprache)
 
@@ -140,12 +140,13 @@ Tor und Sieg liegt in `tests/shots/deko_raw/n2vorher` (nicht im Repo), erzeugt m
   Selbstspiel `tests/node/n2_probe.mjs`.
 - Browser: `tests/smoke.py` RAUCHTEST GRÜN (hoch/quer/Desktop, 0 Fehler, Ton aus). `tests/spass/werkzeug/banner_check.py` GRÜN (der alte
   Vergleichsfall nutzt jetzt auch `&trickplatz=0`). Alle Spielspaß-Läufe ohne Seitenfehler.
+- **Live:** 0.14.1 (Build 58be670cd2) = lokal, HTTP 200. `tests/test_live.py` LIVE GRÜN (PWA, offline, 0 Fehler).
 - Werkzeuge neu: `tests/spass/werkzeug/sonder_bild.py`, `schoen_bild.py`, `n2_collage.py`.
 
-SCHOEN-ERGEBNIS: spiel=bandenkick note_vor=0.92 note_nach=1.00 gate=ja version=VERSION_N2E2 ideen_umgesetzt=3 verschoenerungen=11 p95_delta=+4%
+SCHOEN-ERGEBNIS: spiel=bandenkick note_vor=0.92 note_nach=1.00 gate=ja version=0.14.1 ideen_umgesetzt=3 verschoenerungen=11 p95_delta=+4%
 
 ## Abschluss
-Bandenkick hat neue Spielideen und eine schönere Grafik (Version VERSION_N2E2, live).
+Bandenkick hat neue Spielideen und eine schönere Grafik (Version 0.14.1, live).
 Neu im Spiel: ein goldener Bonus-Stern. Wer den Ball hindurchspielt, bekommt fürs nächste Tor doppelte Punkte.
 Dazu kommen Regel-Karten („Goldener Ball“, „Bandentor ×2“), so passiert etwa jede Minute etwas Neues.
 Liegt Orange 2 Tore hinten, spielt Blau etwas schwächer. Der einfache Test-Spieler verlor so nur noch 3:4 statt 0:8.
