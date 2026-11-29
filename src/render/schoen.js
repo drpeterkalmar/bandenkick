@@ -304,8 +304,8 @@ export class Schoen {
     if (this.wimpel) {
       for (const w of this.wimpel) {
         w.update(dt);
-        // quer: die Kette auf der Kameraseite liegt vor dem Spielfeld → aus; hoch stehen beide am Bildrand
-        w.mesh.visible = !(ctx.inGame && !ctx.hoch && ctx.cam && Math.sign(ctx.cam.position.z) === Math.sign(w.z));
+        // die Kette auf der Kameraseite läge vor dem Spielfeld (quer, Wiederholung, Menü) → aus; hoch im Spiel stehen beide am Bildrand
+        w.mesh.visible = !(ctx.cam && !(ctx.inGame && ctx.hoch) && Math.sign(ctx.cam.position.z) === Math.sign(w.z) && Math.abs(ctx.cam.position.z) > this.cage.hz - 1);
       }
     }
     if (!this.paused) { if (this.staub) this.staub.update(dt); if (this.welle) this.welle.update(dt); }
