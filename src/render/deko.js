@@ -7,6 +7,7 @@ import { spectatorBake, Zuschauer, SPOTS } from './zuschauer.js';
 import { Konfetti, BallSpur, Rutschspuren, Blitzlichter } from './effekte.js';
 import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } from './abend.js';
 import { LAYOUT } from './umgebung.js';
+import { Schoen, WOLKEN_U } from './schoen.js';
 
 const C = (hex) => new THREE.Color(hex);
 const TEAM = [[C(0xff6a13), C(0xff9a3c)], [C(0x1f6fff), C(0x5d9bff)]];
@@ -16,7 +17,7 @@ const TURF = [C(0x0d0d0c), C(0x2f6a22), C(0x5f9a3a)]; // Gummigranulat, Faser du
 const freeze = (root) => root.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; o.updateMatrixWorld(true); });
 
 export class Deko {
-  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [] }) {
+  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [], schoen = null, cage = null }) {
     this.scene = scene; this.quality = quality; this.reduce = !!reduceMotion; this.t = 0;
     this.field = field; this.sun = sun; this.sky = sky; this.figs = figs; this.sunDir = sunDir.clone();
     const t0 = performance.now(); this.timing = {};
@@ -31,7 +32,10 @@ export class Deko {
     this.fans = null; this._A = A; this._fanJob = A ? { renderer, aa, frames: 0, state: 'wait' } : null;
     // Effekte (Etappe 3): Konfetti, Ballspur, Rutschspuren, Blitzlichter; Mengen nach Qualität und reduzierter Bewegung
     this.amount = (quality.level >= 1 ? 1 : 0.6) * (this.reduce ? 0.3 : 1);
-    this.konfetti = new Konfetti(640); this.spur = new BallSpur(); this.spuren = new Rutschspuren(); this.blitze = new Blitzlichter(SPOTS);
+    this.konfetti = new Konfetti(640, schoen && schoen.konfetti ? { life: 5 } : {}); // n2: Konfetti liegt 5 statt 9 s
+    this.F = schoen;
+    this.schoen = schoen && schoen.an && cage ? new Schoen(scene, schoen, { cage, quality, reduceMotion }) : null;
+    if (schoen && schoen.wolken) WOLKEN_U.uWolkeK.value = 0.17; this.spur = new BallSpur(); this.spuren = new Rutschspuren(); this.blitze = new Blitzlichter(SPOTS);
     // Rasenfetzen: Gummigranulat (schwarz) und Faserstücke (grün), klein und schwer, nach 1,6 s weg
     this.fetzen = new Konfetti(240, { w: 0.045, h: 0.03, k: 3.2, vt: 3.5, flut: 0.0, life: 1.6 });
     scene.add(this.konfetti.mesh, this.spur.mesh, this.spuren.mesh, this.blitze.points, this.fetzen.mesh);
@@ -54,6 +58,7 @@ export class Deko {
     if (e.type === 'kick' || e.type === 'board' || e.type === 'post' || e.type === 'net' || e.type === 'body' || e.type === 'parry'
       || e.type === 'touch' || e.type === 'control' || e.type === 'catch' || e.type === 'ground' || e.type === 'goal') this.spur.contact();
     if (e.type === 'goal' && !e.challenge && game) this.goalConfetti(e, game);
+    if (this.schoen) this.schoen.onEvent(e, game);
     if (e.type === 'challenge' && e.ok && game) this.puff(game.ball.p.x, Math.max(0.3, game.ball.p.y), game.ball.p.z, 0);
     if (!f) return;
     if (e.type === 'goal') { if (e.challenge) f.applause(0.8, 1.6); else f.goal(); }
@@ -84,7 +89,7 @@ export class Deko {
     this.konfetti.burst(x, y, z, 0, 0.8, 0, Math.round((90 + 70 * stars) * this.amount), 1.4, [TEAM[0][0], TEAM[1][0], WHITE, GOLD, GOLD], 6);
   }
   // Wiederholung: Konfetti hält an und ist unsichtbar (es fliegt nach dem Tor, nicht im Rückblick)
-  replay(on) { this.paused = on; this.konfetti.mesh.visible = !on && this.konfetti.t < this.konfetti.alive; if (on) this.spur.reset(); }
+  replay(on) { if (this.schoen) this.schoen.replay(on); this.paused = on; this.konfetti.mesh.visible = !on && this.konfetti.t < this.konfetti.alive; if (on) this.spur.reset(); }
   // Rasenfetzen: n Teile ab (x, z) in Richtung (dx, dz) mit Tempo v
   spray(x, z, dx, dz, n, v) {
     const l = Math.hypot(dx, dz) || 1, cols = [TURF[0], TURF[0], TURF[1], TURF[2]];
@@ -99,6 +104,7 @@ export class Deko {
         const l = Math.hypot(sl.dx, sl.dz) || 1;
         this.spuren.add(p.x - sl.dx / l * 0.2, p.z - sl.dz / l * 0.2, sl.dx, sl.dz, 2.2, 0.5, 0.5);
         this.spray(p.x + sl.dx / l * 0.5, p.z + sl.dz / l * 0.5, sl.dx, sl.dz, 34, 3.2);
+        if (this.schoen) this.schoen.rutsch(p.x + sl.dx / l * 0.5, p.z + sl.dz / l * 0.5, sl.dx, sl.dz);
       } else if (sl && this.slideTick % 3 === 0) {
         const l = Math.hypot(sl.dx, sl.dz) || 1;
         this.spray(p.x + sl.dx / l * 0.7, p.z + sl.dz / l * 0.7, sl.dx, sl.dz, 7, 2.6);
@@ -144,6 +150,7 @@ export class Deko {
       this.sun.intensity = k ? 2.0 : this.day.sunI;
     }
     if (this.sky) this.sky.material.uniforms.uNight.value = k;
+    if (this.F && this.F.wolken) WOLKEN_U.uWolkeK.value = k ? 0 : 0.17; // n2: abends keine Wolkenschatten
     if (tu) { tu.uPoolOn.value = k; if (this.pool) { tu.uPool.value = this.pool.tex; tu.uPoolBox.value.copy(this.pool.box); } tu.uSheen.value.copy(this.day.sheen).multiplyScalar(k ? 0.45 : 1); }
     if (gu) { gu.uNightK.value = k; gu.uAmb.value.copy(this.day.amb).multiplyScalar(k ? 0.32 : 1); }
     this.env.setNight(k);
@@ -152,9 +159,9 @@ export class Deko {
     for (const f of this.figs) if (f.setNight) f.setNight(!!k, this.quality.avatarShadows);
   }
   // Auto-Drosselung (main.js autoQuality): weniger Konfetti und Rasenfetzen, keine Blitzlichter
-  setLite() { this.lite = true; this.amount = Math.min(this.amount, 0.35); this.blitzeOff = true; }
+  setLite() { this.lite = true; this.amount = Math.min(this.amount, 0.35); this.blitzeOff = true; if (this.schoen) this.schoen.setLite(true); }
   // n4 Qualitäts-Autopilot: wieder volle Effekte (wie im Konstruktor), wenn Luft ist
-  setFull() { this.lite = false; this.amount = (this.quality.level >= 1 ? 1 : 0.6) * (this.reduce ? 0.3 : 1); this.blitzeOff = false; }
+  setFull() { this.lite = false; this.amount = (this.quality.level >= 1 ? 1 : 0.6) * (this.reduce ? 0.3 : 1); this.blitzeOff = false; if (this.schoen) this.schoen.setLite(false); }
   // fertig: Zuschauer gerendert und ganz eingeblendet (Tests warten darauf)
   get ready() { return !this._fanJob && (!this.fans || this.fans.mat.uniforms.uAppear.value >= 1); }
   _stepFans() {
@@ -184,6 +191,11 @@ export class Deko {
     if (this._fanJob) this._stepFans();
     this.t += dt;
     this.env.update(dt, this.t, !!ctx.inGame, !!ctx.hoch);
+    if (this.schoen) {
+      if (!this.reduce) WOLKEN_U.uWolkeT.value = this.t;
+      const h = this.renderer.getDrawingBufferSize(this._v2s || (this._v2s = new THREE.Vector2())).y;
+      this.schoen.update(dt, { inGame: !!ctx.inGame, hoch: !!ctx.hoch, cam: ctx.cam, sieg: !!ctx.sieg, px: (ctx.cam ? h / (2 * Math.tan(ctx.cam.fov * Math.PI / 360)) / 900 : 1) * (ctx.pxK || 1) });
+    }
     if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4);
     if (this.pendingStars && ctx.cam && !ctx.live) this._celebrateNow(ctx.cam);
     if (!this.paused && !ctx.paused) { this.konfetti.update(dt); this.fetzen.update(dt); }

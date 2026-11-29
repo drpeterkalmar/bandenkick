@@ -345,7 +345,7 @@ function replayCamera0(kind, f, ctx) {
     // Fan-Cam: Handkamera außerhalb des Käfigs schräg hinter dem Tor auf Zuschauerhöhe, Blick durch Netz und Zaun
     const sx = goal.side, gx = sx * cage.hx;
     const zs = c && c.z < 0 ? 1 : -1; // von der Seite gegenüber dem Schützen: Ball fliegt auf die Kamera zu
-    const px = gx + sx * (cage.gD + 2.6), pz = zs * (cage.gw + 1.6), py = 1.65;
+    const px = gx + sx * (cage.gD + 2.6), pz = zs * (cage.gw + 1.6), py = ctx.fanH || 1.65; // n2 (?schoen=-replaykam): fanH 2,25 m = Blick über die Bande
     const wa = ctx.calm ? 0.2 : 1; // Deko: „Bewegung reduzieren“ → kaum Wackeln
     const w = (s, k) => (Math.sin(time * s + k) * 0.5 + Math.sin(time * s * 2.3 + k * 1.7) * 0.25) * wa; // Wackeln
     const lx = clamp(b.x, gx - sx * 6, gx + sx * 0.6), lz = clamp(b.z, -cage.gw - 1, cage.gw + 1);

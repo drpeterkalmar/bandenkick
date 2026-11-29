@@ -53,6 +53,7 @@ export class Sonderregeln {
       if (e.type === 'kick' && e.player != null && e.player >= 0) this.kick = { team: g.players[e.player].team, bande: false };
       else if (e.type === 'board' && this.kick) this.kick.bande = true;
     }
+    if (R.phase === 'end' && (this.stern || this.gold || this.bande || this.bonus[0] || this.bonus[1])) { this.stern = this.gold = this.bande = null; this.bonus = [null, null]; } // Abpfiff: nichts mehr anzeigen
     if (R.phase !== 'play' && R.phase !== 'kickoff') { this.aufholen(); return; }
     // Regel-Karten
     while (this.karten.length && c >= this.karten[0].t) {

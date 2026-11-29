@@ -12,12 +12,14 @@ import { predictBall } from './sim/kickplan.js';
 import { techName, CHALLENGES, challengeDef } from './sim/challenges.js';
 import { TrainingProps, AimMarkers } from './render/training.js';
 import { createRenderer, loadEnvironment, makeSky, makeSun, dirFromUV, sonnenSchatten, schattenExt } from './render/scene.js';
-import { makeSkyDeko } from './render/stimmung.js';
+import { makeSkyDeko, STIMMUNG } from './render/stimmung.js';
+import { schoenFlags } from './render/schoen.js';
+import { BK_GRADES } from './render/kino_logik.js';
 import { Deko } from './render/deko.js';
 import { buildField } from './render/field.js';
 import { makeBall, makeBlob, poseBlob, makePlayer, posePlayer, Granulate, setSchwere as setSchwereKrumen } from './render/actors.js';
 import { setSchwere as setSchwereSpur } from './render/effekte.js';
-import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES } from './render/avatars.js';
+import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
 import { Input } from './input/input.js';
 import { buildHud } from './ui/hud.js';
@@ -42,6 +44,9 @@ const P = makeParams(location.search);
 setSchwereKrumen(P.g); setSchwereSpur(P.g); // n13: Effekte fallen mit derselben Schwerkraft wie der Ball (?g=)
 // Verschönerung (Deko, ab 06.10.): ?deko=0 = Aussehen wie Nacht 2e (A/B)
 const DEKO = !!P.deko;
+// n2-Verschönerung (Peter 28.11.: „die Grafik überall verschönern“): ?schoen=0 = Look 0.14.0, ?schoen=-teil,… einzelne Teile aus
+const SCHOEN = schoenFlags(qs, DEKO);
+STIMMUNG.himmel = SCHOEN.himmel; STIMMUNG.wolken = SCHOEN.wolken; AV_SCHOEN.randlicht = SCHOEN.randlicht;
 // n9: Figuren-Satz – Standard Kuscheltiere, ?figuren=menschen = Rocketbox-Menschen wie bis 0.6.x
 const FIGUREN = figurenSatz(qs.get('figuren'));
 // n10: Kuscheltiere im Kindchenschema (größerer Kopf, kürzere Arme/Beine), ?tierform=0 = Proportionen wie 0.7.0;
@@ -105,6 +110,7 @@ const KO = kinoOptionen(qs);
 // Mit Kino-Look glätten Stufe 1/2 im Endbild (FXAA-Art bzw. MSAA im Render-Target) → Canvas ohne MSAA (spart am Handy das
 // Auflösen eines 4-fach-Bildschirmpuffers); Stufe 0 glättete schon bisher nicht.
 const renderer = createRenderer(canvas, { ...quality, aa: quality.aa && !(KO.on && KO.look !== 0) });
+if (SCHOEN.licht) Object.assign(BK_GRADES.tv, { sat: 1.1, vib: 0.18, contrast: 0.17, high: [0.014, 0.007, -0.008] }); // n2: Farbe etwas lebendiger
 const kino = KO.on ? makeKino(renderer, quality.level, KO) : null;
 if (kino) renderer.info.autoReset = false; // mehrere Durchgänge je Bild → Zähler je Bild selbst zurücksetzen
 // ?skala=0.7…1: feste Renderskala des Kino-Looks (Vergleiche/Tests; der Autopilot regelt sonst selbst)
@@ -332,6 +338,7 @@ async function boot() {
   const fogCol = new THREE.Color().setRGB(...skyInfo.ground, THREE.SRGBColorSpace).lerp(new THREE.Color().setRGB(...skyInfo.horizon, THREE.SRGBColorSpace), 0.35);
   scene.fog = new THREE.Fog(fogCol, 45, 140);
   const { sun } = makeSun(skyInfo, quality, game.cage);
+  if (SCHOEN.licht) { sun.color.setRGB(1.0, 0.9, 0.76); sun.intensity = 1.45; } // n2: wärmere, kräftigere Sonne (Wolkenlücken)
   scene.add(sun, sun.target);
   G.sun = sun; G.sky = sky;
   field = buildField(P, game.cage, { turfColor, turfNormal, grassColor, grassNormal }, renderer, { deko: DEKO });
@@ -366,7 +373,7 @@ async function boot() {
   }
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {
-    deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root) });
+    deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage });
     setLicht(lichtMode()); lichtLabel(); G.deko = deko;
   }
   // n4: Kontaktschatten unter Ball und Figuren (ein Draw-Call), ersetzt Ball-Blob und runde Figuren-Flecken
@@ -856,7 +863,8 @@ function frame() {
   const pxK = kino && kino.pipeline && kino.stages.scale ? kino.renderScale : 1;
   gran.points.material.size = 0.05 * pxK;
   if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch',
-    live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass() });
+    live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass(),
+    sieg: !rf && game.match && !game.challenge && game.rules.phase === 'end' && game.rules.winner === me().team && document.body.classList.contains('spielende') }); // n2: Siegesfeuerwerk
   if (sonderBild) sonderBild.update(dt, game.sonder ? game.sonder.view() : null, ballMesh.position, (mode === 'play' || mode === 'pause') && !rf && !am.an, pxK);
   hud.tick(dt);
   const touchUI = document.body.classList.contains('touch');
@@ -939,7 +947,7 @@ function startReplay() {
   // Kamera beim Kontakt auf der Feldseite (nicht hinter dem Zaun), Text: Schütze · Technik · km/h
   let side = 1;
   if (c) { const dl = Math.hypot(c.dx, c.dz) || 1, nx = -c.dz / dl, nz = c.dx / dl; side = nx * -c.x + nz * -c.z >= 0 ? 1 : -1; }
-  rp.ctx = { cage: game.cage, mode: gcam.mode, contact: c, goal: { side: g.side }, time: 0, frac: 0, side, calm: DEKO && reduceMotion, weit: P.replayweit };
+  rp.ctx = { cage: game.cage, mode: gcam.mode, contact: c, goal: { side: g.side }, time: 0, frac: 0, side, calm: DEKO && reduceMotion, weit: P.replayweit, fanH: SCHOEN.replaykam ? 2.25 : 0 };
   const sc = g.scorer >= 0 ? game.players[g.scorer] : null;
   const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
   const who = g.own ? 'Eigentor' : sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[g.team];

@@ -3,6 +3,9 @@
 // Außenboden mit einfachem Licht (günstiger als PBR) und eingebackenen Details, weiche gerichtete Schatten.
 // Alles ohne zusätzliche Draw-Calls; ?deko=0 nutzt die alten Materialien aus scene.js/field.js.
 import * as THREE from 'three';
+import { HIMMEL_GLSL_KOPF, HIMMEL_GLSL, WOLKEN_U, WOLKEN_GLSL_KOPF } from './schoen.js';
+// n2-Verschönerung (schoen.js): main.js setzt die Schalter vor dem Laden (Himmel mit Wolkenlücken, Wolkenschatten)
+export const STIMMUNG = { himmel: false, wolken: false };
 
 // Himmel: dieselbe Kugel wie bisher, aber mit Farbraum-Umwandlung (vorher landeten lineare Werte direkt im sRGB-Bild →
 // Himmel viel zu dunkel und „gewittrig“) und sanfter Stimmung: Zenit etwas kühler, Lichthof in Richtung Sonne.
@@ -22,7 +25,7 @@ export function makeSkyDeko(tex, info, sunDir) {
     uniforms: u,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: `uniform sampler2D sky; uniform float cutV; uniform vec3 ground, sunDir, uTop, uSun, uNightTop, uNightHor; uniform float uExpo, uNight;
-      varying vec3 vDir;
+      varying vec3 vDir;${STIMMUNG.himmel ? HIMMEL_GLSL_KOPF : ''}
       void main(){
         vec3 d = normalize(vDir);
         float u = atan(d.z, d.x) / 6.2831853 + 0.5;
@@ -31,6 +34,7 @@ export function makeSkyDeko(tex, info, sunDir) {
         float h = clamp(d.y, 0.0, 1.0), sn = max(dot(d, sunDir), 0.0);
         vec3 day = c * mix(vec3(1.0), uTop, smoothstep(0.06, 0.65, h));
         day *= 1.0 + uSun * (pow(sn, 6.0) * 0.45 + pow(sn, 48.0) * 0.6);
+        ${STIMMUNG.himmel ? 'if (v < cutV - 0.002) ' + HIMMEL_GLSL : ''}
         // Abend: Dämmerungsverlauf (Horizont violett-grau, darüber blau, Zenit tiefblau), warmes Nachglühen nur tief in
         // Sonnenrichtung; Wolken aus dem Foto heben sich leicht ab, Baumreihe und Häuser werden Silhouetten
         float l = dot(c, vec3(0.299, 0.587, 0.114));
@@ -62,12 +66,14 @@ export function patchTurf(mat) {
     uPool: { value: null }, uPoolOn: { value: 0 }, uPoolBox: { value: new THREE.Vector4(-20, -15, 40, 30) },
   };
   mat.userData.u = u;
+  const wk = STIMMUNG.wolken;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
+    if (wk) Object.assign(sh.uniforms, WOLKEN_U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWPos; uniform vec2 uStripe; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;`)
+      varying vec3 vWPos; uniform vec2 uStripe; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;${wk ? WOLKEN_GLSL_KOPF : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 mac = texture2D(map, vMapUv * 0.163 + vec2(0.37, 0.11)).rgb;
         float l = dot(mac, vec3(0.299, 0.587, 0.114));
@@ -77,12 +83,12 @@ export function patchTurf(mat) {
         float s = smoothstep(0.5 - fw, 0.5 + fw, tri) * 2.0 - 1.0;
         vec3 vd = normalize(cameraPosition - vWPos);
         diffuseColor.rgb *= 1.0 - uStripe.x * s - uStripe.y * s * vd.z;
-        if (uPoolOn > 0.5) diffuseColor.rgb *= texture2D(uPool, (vWPos.xz - uPoolBox.xy) / uPoolBox.zw).rgb * 2.0; }`)
+        if (uPoolOn > 0.5) diffuseColor.rgb *= texture2D(uPool, (vWPos.xz - uPoolBox.xy) / uPoolBox.zw).rgb * 2.0;${wk ? '\n        diffuseColor.rgb *= wolkenSchatten(vWPos.xz);' : ''} }`)
       .replace('#include <opaque_fragment>', `{ float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
         outgoingLight += uSheen * pow(1.0 - ndv, 4.0); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'turfDeko';
+  mat.customProgramCacheKey = () => 'turfDeko' + (wk ? 'W' : '');
   mat.needsUpdate = true;
   return u;
 }
@@ -100,12 +106,14 @@ export function outerGroundMaterial(gc, amb) {
   };
   const mat = new THREE.MeshLambertMaterial({ map: gc, color: 0xd8dccf });
   mat.userData.u = u;
+  const wk = STIMMUNG.wolken;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
+    if (wk) Object.assign(sh.uniforms, WOLKEN_U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vGXZ; uniform vec3 uAmb, uAdd, uAlb; uniform sampler2D uDetail; uniform float uDetailOn, uNightK; uniform vec4 uDetailBox; uniform vec3 uPave, uDirt;`)
+      varying vec2 vGXZ; uniform vec3 uAmb, uAdd, uAlb; uniform sampler2D uDetail; uniform float uDetailOn, uNightK; uniform vec4 uDetailBox; uniform vec3 uPave, uDirt;${wk ? WOLKEN_GLSL_KOPF : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       diffuseColor.rgb *= uAlb;
       if (uDetailOn > 0.5) {
@@ -116,10 +124,10 @@ export function outerGroundMaterial(gc, amb) {
         diffuseColor.rgb = mix(diffuseColor.rgb, uPave * (0.88 + 0.12 * n), gDet.r);
         diffuseColor.rgb *= 1.0 - 0.6 * gDet.b;
       }
-      if (uNightK > 0.0) diffuseColor.rgb *= mix(1.0, 0.16 + 0.84 * (1.0 - smoothstep(14.0, 44.0, length(vGXZ * vec2(0.8, 1.0)))), uNightK);`)
+      if (uNightK > 0.0) diffuseColor.rgb *= mix(1.0, 0.16 + 0.84 * (1.0 - smoothstep(14.0, 44.0, length(vGXZ * vec2(0.8, 1.0)))), uNightK);${wk ? '\n      diffuseColor.rgb *= wolkenSchatten(vGXZ);' : ''}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * uAmb + uAdd;');
   };
-  mat.customProgramCacheKey = () => 'groundDeko';
+  mat.customProgramCacheKey = () => 'groundDeko' + (wk ? 'W' : '');
   return mat;
 }
 

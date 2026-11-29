@@ -5,6 +5,7 @@
 // Hechtsprung, am Boden), Jubel/Klatschen. Trainingsleibchen in Teamfarbe wird aus dem Körpermesh erzeugt
 // (Torso-Dreiecke, 2 cm nach außen, gleiche Knochen) → sitzt auf jeder Figur und bewegt sich mit.
 import * as THREE from 'three';
+import { RANDLICHT_GLSL } from './schoen.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -302,8 +303,15 @@ function bibAusFertig(mesh, color, num) {
   return mesh;
 }
 
+// n2-Verschönerung (schoen.js „randlicht“): main.js setzt den Schalter vor dem Laden der Figuren
+export const AV_SCHOEN = { randlicht: false };
 function bibMaterial(color, num) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, map: bibTexture(), side: THREE.DoubleSide });
+  const rl = AV_SCHOEN.randlicht;
+  if (rl && !num) {
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', RANDLICHT_GLSL + '\n#include <lights_fragment_begin>'); };
+    mat.customProgramCacheKey = () => 'bibRand';
+  }
   if (num) {
     const numU = { value: numberTexture(num) }; // n13: Rückennummer zur Laufzeit tauschbar (Zufallsteams), ohne Neukompilieren
     mat.userData.numU = numU;
@@ -314,8 +322,9 @@ function bibMaterial(color, num) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNum; varying vec2 vNum;')
         .replace('#include <map_fragment>', `#include <map_fragment>
           if (vNum.x > 0.0 && vNum.x < 1.0 && vNum.y > 0.0 && vNum.y < 1.0 && fwidth(vNum.x) < 0.25) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), texture2D(uNum, vNum).a * 0.95);`);
+      if (rl) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', RANDLICHT_GLSL + '\n#include <lights_fragment_begin>');
     };
-    mat.customProgramCacheKey = () => 'bibNum';
+    mat.customProgramCacheKey = () => 'bibNum' + (rl ? 'R' : '');
   }
   return mat;
 }
