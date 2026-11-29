@@ -490,8 +490,8 @@ function handleEvents(ev) {
     if (sonderBild) sonderBild.onEvent(e);
     // n2 Sonderregeln: Regel-Karten, Bonus-Stern
     if (e.type === 'regel' && R) {
-      if (e.id === 'gold') hud.flash('Goldener Ball', `Neue Regel: ${Math.round(e.bis - R.clock)} s lang zählt jedes Tor doppelt`, 2.6, DEKO ? 'regel' : '');
-      else hud.flash('Bandentor ×2', 'Neue Regel: Tor nach Bandenkontakt zählt doppelt', 2.6, DEKO ? 'regel' : '');
+      if (e.id === 'gold') hud.flash('Goldener Ball', `Jedes Tor zählt ${Math.round(e.bis - R.clock)} s lang doppelt`, 2.6, DEKO ? 'regel' : '');
+      else hud.flash('Bandentor ×2', 'Tor über die Bande zählt doppelt', 2.6, DEKO ? 'regel' : '');
     } else if (e.type === 'stern' && R && !game.sternGesagt) {
       game.sternGesagt = true; // nur beim ersten Stern ein Banner, danach reicht der Stern selbst
       hud.flash('★ Bonus-Stern', 'Spiel den Ball durch den Stern: dein nächstes Tor zählt doppelt', 2.6, DEKO ? 'regel' : '');

@@ -1,0 +1,85 @@
+{
+ "datum": "2026-11-29T05:16:03",
+ "stand": "n2_ab_spiel_s1",
+ "modus": "ab",
+ "runden": 3,
+ "varianten": [
+  {
+   "name": "vorher",
+   "wurzel": "/tmp/bk_vorher",
+   "zusatz": ""
+  },
+  {
+   "name": "nachher",
+   "wurzel": "/Users/wohnzimmer/dev/.wt/bandenkick-spielspass-bandenkick-n2-umsetzen-grafik",
+   "zusatz": ""
+  }
+ ],
+ "profil": {
+  "drossel": 4,
+  "dpr": 2.6,
+  "sek": 10,
+  "start": "open",
+  "vsync": false
+ },
+ "szenen": {
+  "spiel_s1": {
+   "hoch": {
+    "vorher": {
+     "p50": 4,
+     "p95": 5.2,
+     "fps": 243.6,
+     "calls": 40,
+     "tris": 61514,
+     "runden_p95": [
+      5.8,
+      4.9,
+      5.2
+     ],
+     "fehler": []
+    },
+    "nachher": {
+     "p50": 4.7,
+     "p95": 6,
+     "fps": 203.7,
+     "calls": 43,
+     "tris": 61940,
+     "runden_p95": [
+      6,
+      6,
+      6.5
+     ],
+     "fehler": []
+    }
+   },
+   "quer": {
+    "vorher": {
+     "p50": 4.2,
+     "p95": 5.9,
+     "fps": 216.9,
+     "calls": 40,
+     "tris": 61259,
+     "runden_p95": [
+      6.9,
+      5.9,
+      5
+     ],
+     "fehler": []
+    },
+    "nachher": {
+     "p50": 4.2,
+     "p95": 5.3,
+     "fps": 233.8,
+     "calls": 42,
+     "tris": 61551,
+     "runden_p95": [
+      5.3,
+      5.5,
+      5.2
+     ],
+     "fehler": []
+    }
+   }
+  }
+ }
+}

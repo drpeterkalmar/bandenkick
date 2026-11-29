@@ -485,6 +485,12 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Spielspaß-Ideen + Verschönerung (29.11., Version VERSION_N2E2)** – **Bonus-Stern** (ab 0:25 Spielzeit in der Hälfte vor dem blauen Tor; Ball
+  hindurch → nächstes Tor binnen 20 s zählt doppelt, `?stern=0`), **Regel-Karten** (Goldener Ball: 25 s jedes Tor doppelt, 2. Halbzeit Bandentor ×2,
+  `?regelkarten=0`), **Aufholen** (Orange 2 Tore hinten → Blau schwächer, Blau-Tore nie doppelt, `?aufholen=0`), Banner/Trickname/Abwurf-Leiste
+  überlagern sich nicht mehr (`?trickplatz=0`). Grafik: Wolkenlücken mit blauem Himmel, wärmeres Licht, ziehende Wolkenschatten, Randlicht an den
+  Leibchen, Herbstblätter, Wimpelketten, Staubwolke bei harten Schüssen, Lichtring beim Tor, Siegesfeuerwerk, Konfetti kürzer, Fan-Cam über der
+  Bande – `?schoen=0` = alles aus, `?schoen=-blaetter,-wimpel` einzelne Teile aus. Bericht `BERICHT_spielspass-bandenkick-n2-umsetzen-grafik.md`.
 - **Spielspaß-Prüfung (28.11., Version 0.13.1)** – drei Szenario-Gruppen (Einstieg, Kernschleife, Ende) mit echten Fingertipps, getrennte
   Vision-Richter (13 Punkte M1…D3): Ausgangswert 0,79 → 0,92. Repariert (nur Mechanik/Lesbarkeit): nach dem Abpfiff Knopf **„↻ Neues Spiel“**
   und „Sieg!/Niederlage/Unentschieden“ im Spielstand, Trainings-Karte ohne „Neuer Bestwert!“ bei 0 Treffern und ohne leere „()“

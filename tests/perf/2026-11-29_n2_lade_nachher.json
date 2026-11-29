@@ -1,0 +1,65 @@
+{
+ "datum": "2026-11-29T05:40:04",
+ "stand": "n2_lade_nachher",
+ "wurzel": "/Users/wohnzimmer/dev/.wt/bandenkick-spielspass-bandenkick-n2-umsetzen-grafik",
+ "git": "70da484",
+ "profil": {
+  "drossel": 4,
+  "dpr": 2.6,
+  "sek": 10,
+  "geraete": "hoch,quer",
+  "gpu": "ANGLE/Metal headless",
+  "start": "open",
+  "vsync": false,
+  "zusatz": ""
+ },
+ "szenen": {},
+ "ladegroesse": {
+  "dateien": 85,
+  "roh_mb": 5.29,
+  "gzip_mb": 3.43,
+  "extern": [],
+  "groesste_gzip_kb": [
+   [
+    "assets/hdri/env_1k.hdr",
+    1331
+   ],
+   [
+    "assets/tex/grass_color.jpg",
+    329
+   ],
+   [
+    "assets/tex/turf_normal.jpg",
+    302
+   ],
+   [
+    "assets/tex/turf_color.jpg",
+    203
+   ],
+   [
+    "assets/hdri/sky.jpg",
+    147
+   ],
+   [
+    "lib/three/three.core.min.js",
+    104
+   ],
+   [
+    "lib/three/three.module.min.js",
+    92
+   ],
+   [
+    "assets/tex/grass_normal.jpg",
+    89
+   ],
+   [
+    "assets/kuscheltiere/Katze.glb",
+    80
+   ],
+   [
+    "assets/kuscheltiere/Fuchs.glb",
+    77
+   ]
+  ]
+ }
+}
