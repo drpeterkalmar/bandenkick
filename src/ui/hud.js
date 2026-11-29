@@ -325,9 +325,10 @@ export function buildHud(root, canvas) {
     setStatus(text) { if (text !== lastStatus) { score.innerHTML = text; lastStatus = text; lastScore = ''; } },
     setScore(sc) { score.innerHTML = `Tore ${sc[0] + sc[1]}<small>rechts ${sc[0]} · links ${sc[1]}</small>`; },
     // Spielstand mit Uhr: rest = Restzeit der Halbzeit (s), half 1|2, golden
-    setMatch(sc, rest, half, golden, end, endText = '') {
+    // regel (n2): Zeile mit laufenden Sonderregeln (Goldener Ball, Bandentor ×2, Stern-Bonus) – leer = keine Zeile
+    setMatch(sc, rest, half, golden, end, endText = '', regel = '') {
       const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
-      const html = `<span class="t0">Orange</span> ${sc[0]} : ${sc[1]} <span class="t1">Blau</span><small>${t}</small>`;
+      const html = `<span class="t0">Orange</span> ${sc[0]} : ${sc[1]} <span class="t1">Blau</span><small>${t}</small>${regel && !end ? `<em class="regel">${regel}</em>` : ''}`;
       if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; }
     },
     // Knöpfe als „letzte Hand“ im Torraum umbeschriften: mode '' | 'box' | 'hold'
@@ -352,6 +353,7 @@ export function buildHud(root, canvas) {
         if (cls) void banner.offsetWidth; // Animation neu starten
       }
       banner.classList.add('on'); bannerT = dur;
+      document.body.classList.add('banneran'); // n2: Trickname weicht dem Banner aus (Spielspaß-Prüfung: überlagerten sich)
     },
     // n15 E4: Name des Skill-Moves klein einblenden (ohne Zeitlupe)
     skillInfo(text) { kick.textContent = text; kick.classList.add('on'); kickT = 1.4; },
@@ -410,7 +412,7 @@ export function buildHud(root, canvas) {
       dot.style.left = (50 + cx * 38) + '%'; dot.style.top = (50 - cy * 38) + '%';
     },
     tick(dt) {
-      if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on'); }
+      if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) { banner.classList.remove('on'); document.body.classList.remove('banneran'); } }
       if (trickT > 0) { trickT -= dt; if (trickT <= 0) trick.classList.remove('on'); }
       if (kickT > 0) { kickT -= dt; if (kickT <= 0) kick.classList.remove('on'); }
     },

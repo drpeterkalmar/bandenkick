@@ -447,17 +447,19 @@ export class Rules {
   onGoal(side) {
     const g = this.g;
     const team = side > 0 ? 0 : 1;   // Ball im rechten Tor → Mannschaft 0 trifft
-    g.score[team]++;
+    // n2 Sonderregeln (nur im echten Spiel): Stern-Bonus, Goldener Ball, Bandentor → 2 Punkte
+    const wert = g.sonder ? g.sonder.punkte(team) : null, pts = wert ? wert.pts : 1;
+    g.score[team] += pts;
     let scorer = g.lastTouch;
     // Tormann war nur mit Fingerspitzen/Händen dran und der Ball ging trotzdem rein → Tor für den Schützen
     const saved = scorer >= 0 && this.lastDeflect === scorer && this.lastPlay >= 0 && g.players[this.lastPlay].team === team;
     if (saved) scorer = this.lastPlay;
     const own = scorer >= 0 && g.players[scorer].team !== team; // Eigentor: zuletzt ein Gegner selbst am Ball (Schuss/Pass/Klärung)
     if (own) scorer = -1;
-    this.goals.push({ t: this.clock, team, scorer, own, saved });
+    this.goals.push({ t: this.clock, team, scorer, own, saved, pts });
     this.phase = 'goal'; this.phaseT = 0;
     this.scoredTeam = team; this.clearBackPass();
-    g.events.push({ type: 'goal', side, team, scorer, own, saved, speed: g.ball.v.len() });
+    g.events.push({ type: 'goal', side, team, scorer, own, saved, speed: g.ball.v.len(), pts, gruende: wert ? wert.gruende : [] });
     if (this.golden) this.finish();
   }
 

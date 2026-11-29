@@ -2,6 +2,7 @@
 // Eingaben. Gleiche Welt läuft im Browser (src/main.js) und in den Node-Tests.
 // new Game(P, seed)                      → Einzelspieler wie Nacht 1 (Ball und Käfig, Messungen/Tests)
 // new Game(P, seed, { match: true, … }) → 3 gegen 3 mit Regeln („letzte Hand“, Spielzeit) und Bots
+import { Sonderregeln } from './sonderregeln.js';
 import { makeParams } from './params.js';
 import { Rng } from './rng.js';
 import { Ball } from './ball.js';
@@ -63,6 +64,8 @@ export class Game {
       } else {
         this.rules.firstKickoff = opts.kickoffTeam ?? 0;
         this.rules.kickoff(this.rules.firstKickoff);
+        // n2: Sonderregeln (Stern, Regel-Karten, Aufholen) nur im echten Spiel (main.js), nicht in Tests/Training
+        if (opts.sonder && (params.stern || params.regelkarten || params.aufholen)) this.sonder = new Sonderregeln(this);
       }
       this.events.length = 0;
     } else {
@@ -207,6 +210,7 @@ export class Game {
     }
     if (live) R.chipCheck(); // n7 E1: Heber-Stolpern
     R.post(DT);
+    if (this.sonder) this.sonder.update();
     if (this.human >= 0) this.autoSwitch(inputs[this.human]);
     this.state = R.phase === 'goal' ? 'goal' : R.phase === 'out' ? 'out' : 'play';
     this.t += DT; this.tick++;

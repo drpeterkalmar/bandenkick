@@ -35,6 +35,7 @@ import { GrafikSteuerung, stufenWerte, skalaBereich, startStufe, startSkala, lad
 import { geraeteSchluessel, ladeGeraet, merkeGeraet, messeBilder } from './render/kern/startprobe.js';
 import { bildFlaeche, schattenAusschnitt, randPunkte } from './render/schatten.js';
 import { RuckMessung } from './render/ruckmess.js';
+import { SonderBild, regelZeile } from './render/sonder.js';
 
 const qs = new URLSearchParams(location.search);
 const P = makeParams(location.search);
@@ -80,6 +81,7 @@ const quality = stufenWerte(qLevel, { dpr: devicePixelRatio || 1, schatten2: SCH
 if (isTouch) document.body.classList.add('touch');
 if (DEKO) document.body.classList.add('deko');
 if (P.zeitgross) document.body.classList.add('zeitgross'); // Spielspaß-Prüfung 28.11. [?zeitgross=0]
+if (P.trickplatz) document.body.classList.add('trickplatz'); // n2: Trickname weicht dem Banner aus [?trickplatz=0]
 if (P.treffpunkt) document.body.classList.add('treffpunkt');
 if (P.sprintfrei) document.body.classList.add('sprintfrei'); // n7: kein Sprint-Knopf, Knöpfe neu angeordnet
 if (P.wechsel) document.body.classList.add('wechselknopf'); // n8: ⇄-Knopf nur noch mit ?wechsel=1
@@ -115,7 +117,7 @@ const seed = qs.get('seed') || String(Date.now() % 100000);
 // Challenge (Training): eigene Spielwelt aus src/sim/challenges.js
 let challengeId = qs.get('challenge') && challengeDef(qs.get('challenge')) ? qs.get('challenge') : null;
 const newGame = () => (challengeId ? new Game(P, seed + '_' + challengeId + '_' + (Date.now() % 1000), { challenge: challengeId })
-  : solo ? new Game(P, seed) : new Game(P, seed, { match: true, human: 1, botLevel: P.botLevel }));
+  : solo ? new Game(P, seed) : new Game(P, seed, { match: true, human: 1, botLevel: P.botLevel, sonder: true })); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
 let game = newGame();
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
 const input = new Input(hud);
@@ -313,7 +315,7 @@ const me = () => game.players[Math.max(0, game.human)];
 }
 
 // ---------------- Szene aufbauen ----------------
-let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0, landeDot = null;
+let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0, landeDot = null, sonderBild = null;
 async function boot() {
   const texLoader = new THREE.TextureLoader();
   const tl = (u) => texLoader.loadAsync(u);
@@ -349,6 +351,7 @@ async function boot() {
   landeDot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   landeDot.position.y = 0.025; landeDot.visible = false; landeDot.renderOrder = 3; landeDot.name = 'landepunkt';
   scene.add(landeDot);
+  sonderBild = new SonderBild(scene, { reduceMotion }); // n2: Bonus-Stern, Goldener Ball
   if (A) {
     if (A.satz === 'kuscheltiere') figNach = {};
     for (let team = 0; team < 2; team++) for (let i = 0; i < 3; i++) {
@@ -477,6 +480,17 @@ function handleEvents(ev) {
   const R = game.match ? game.rules : null;
   for (const e of ev) {
     if (deko) deko.onEvent(e, game);
+    if (sonderBild) sonderBild.onEvent(e);
+    // n2 Sonderregeln: Regel-Karten, Bonus-Stern
+    if (e.type === 'regel' && R) {
+      if (e.id === 'gold') hud.flash('Goldener Ball', `Neue Regel: ${Math.round(e.bis - R.clock)} s lang zählt jedes Tor doppelt`, 2.6, DEKO ? 'regel' : '');
+      else hud.flash('Bandentor ×2', 'Neue Regel: Tor nach Bandenkontakt zählt doppelt', 2.6, DEKO ? 'regel' : '');
+    } else if (e.type === 'stern' && R && !game.sternGesagt) {
+      game.sternGesagt = true; // nur beim ersten Stern ein Banner, danach reicht der Stern selbst
+      hud.flash('★ Bonus-Stern', 'Spiel den Ball durch den Stern: dein nächstes Tor zählt doppelt', 2.6, DEKO ? 'regel' : '');
+    } else if (e.type === 'sterngeholt' && R) {
+      hud.flash(e.team === me().team ? '★ Stern!' : '★ Stern für Blau', `${TEAM_NAMES[e.team]}: nächstes Tor zählt doppelt`, 1.6, DEKO ? 'regel' : '');
+    }
     // n13 Comic-Spektakel (Megaferse, Jonglier-Fallrückzieher, Direktabnahme nach dem Lupfer): Einblendung + kurze Zeitlupe mit
     // Kamera-Ruck genau im Trefferpunkt – auch wenn die Action-Momente aus sind (kurz, im Spiel); „Blitze reduzieren“ wird respektiert
     if (e.type === 'comic' && !rp.dir && rp.wait < 0 && mode === 'play') {
@@ -511,7 +525,8 @@ function handleEvents(ev) {
       if (R) {
         const mine = e.team === me().team;
         const tn = !e.own && e.scorer >= 0 ? anzeigeName(game.players[e.scorer]) : null; // n13: Torschütze heißt wie sein Tier
-        hud.flash(mine ? 'TOR!' : 'Gegentor', `${tn ? tn + ' · ' : ''}${TEAM_NAMES[e.team]} · ${Math.round(e.speed * 3.6)} km/h${e.own ? ' · Eigentor' : e.saved ? ' · Tormann war noch dran' : ''}`, 2.4, DEKO ? `tor t${e.team}` : '');
+        const x2 = e.pts > 1 ? `×2 ${e.gruende.map((x) => ({ stern: 'Stern', gold: 'Goldener Ball', bande: 'Bandentor' })[x]).join(' + ')} · ` : ''; // n2
+        hud.flash(mine ? (e.pts > 1 ? 'TOR! ×2' : 'TOR!') : (e.pts > 1 ? 'Gegentor ×2' : 'Gegentor'), `${x2}${tn ? tn + ' · ' : ''}${TEAM_NAMES[e.team]} · ${Math.round(e.speed * 3.6)} km/h${e.own ? ' · Eigentor' : e.saved ? ' · Tormann war noch dran' : ''}`, 2.4, DEKO ? `tor t${e.team}` : '');
       } else { hud.flash('TOR!', `${Math.round(e.speed * 3.6)} km/h`, 2.2, DEKO ? 'tor t0' : ''); hud.setScore(game.score); }
     } else if (e.type === 'out') { // Peter 22.11.: kleine Meldungen im Spiel aus [?meldungen=1 = an]
       if (P.meldungen) hud.flash('Aus', R ? 'Abwurf' : 'Ball kommt zurück', 1.2);
@@ -842,6 +857,7 @@ function frame() {
   gran.points.material.size = 0.05 * pxK;
   if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch',
     live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass() });
+  if (sonderBild) sonderBild.update(dt, game.sonder ? game.sonder.view() : null, ballMesh.position, (mode === 'play' || mode === 'pause') && !rf && !am.an, pxK);
   hud.tick(dt);
   const touchUI = document.body.classList.contains('touch');
   const km = keeperMode();
@@ -855,7 +871,7 @@ function frame() {
     const R = game.rules;
     const rest = R.half === 1 ? R.halfLen - R.clock : 2 * R.halfLen - R.clock;
     const endText = P.endknopf && R.phase === 'end' ? (R.winner < 0 ? 'Unentschieden' : R.winner === pl.team ? 'Sieg!' : 'Niederlage') : '';
-    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end', endText);
+    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end', endText, game.sonder ? regelZeile(game.sonder.view(), pl.team) : '');
     const holder = b.held >= 0 ? game.players[b.held] : null;
     hud.setHold(holder && holder.team === pl.team && holder.id === game.human ? holder.holdT / P.holdMax : -1, holder ? P.holdMax - holder.holdT : 0);
   }

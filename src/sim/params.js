@@ -365,6 +365,18 @@ export const DEFAULTS = {
   // Spielspaß-Prüfung 28.11.: Halbzeit und Restzeit im Spielstand 14 px voll deckend statt 12 px / 85 % (am Handy kaum lesbar), lange
   // Banner-Unterzeilen brechen um statt abgeschnitten zu werden. 0 = alt [?zeitgross=0]
   zeitgross: 1,
+  // Spielspaß n2 (Peter 28.11.: „alles umsetzen“), sonderregeln.js – nur im echten Spiel, Training/Tests unverändert:
+  // Bonus-Stern (D1): ab sternT0 s Spielzeit ein goldener Stern in der Hälfte vor dem blauen Tor, sternDauer s sichtbar; Ball
+  // hindurch → nächstes Tor binnen sternBonus s zählt doppelt; nächster Stern sternAbst s danach. Zeiten für 2-min-Halbzeiten
+  // (wachsen mit ?dauer=). 0 = aus [?stern=0]
+  stern: 1, sternT0: 25, sternAbst: 35, sternDauer: 15, sternR: 1.0, sternBonus: 20,
+  // Regel-Karten (D2): Mitte 1. Halbzeit „Goldener Ball“ (goldDauer s jedes Tor doppelt), 2. Halbzeit „Bandentor doppelt“,
+  // Mitte 2. Halbzeit wieder Goldener Ball. 0 = aus [?regelkarten=0]
+  regelkarten: 1, goldDauer: 25,
+  // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
+  aufholen: 1,
+  // Trickname rückt tiefer, solange ein Banner läuft (Spielspaß-Prüfung: Halbzeit-Banner und Trickname überlagerten sich) [?trickplatz=0]
+  trickplatz: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):
   // Ball im Mittelfeld (≥ mfX m vor der gegnerischen Grundlinie, nicht in der eigenen Hälfte) → der Ein-Knopf spielt den hohen Pass/
   // die Flanke, sobald irgendein Mitspieler anspielbar ist (auch wenn der Stick aufs Tor zeigt); Schuss nur bei Torchance ≥ mfSchuss

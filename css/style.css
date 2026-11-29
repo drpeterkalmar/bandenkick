@@ -46,6 +46,11 @@ body.zeitgross .banner small { white-space: normal; width: min(92vw, 640px); mar
 .trickname { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(0.7); font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.75), 0 0 2px #000; opacity: 0; pointer-events: none; white-space: nowrap; transition: opacity .18s, transform .18s; z-index: 6; }
 .trickname.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 body.hoch .trickname { top: 30%; font-size: 30px; }
+/* n2: läuft ein Banner (Halbzeit, Tor …), steht der Trickname tiefer statt darüber [?trickplatz=0] */
+body.trickplatz.banneran .trickname { top: 58%; } body.hoch.trickplatz.banneran .trickname { top: 56%; }
+/* n2 Sonderregeln: Zeile im Spielstand (Goldener Ball, Bandentor ×2, Stern-Bonus) */
+.score .regel { display: block; font-style: normal; font-weight: 800; font-size: 13px; color: #ffd84a; margin-top: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.score .regel b { color: #ff8a3d; font-weight: 800; } .score .regel i { color: #6aa3ff; font-style: normal; }
 body.quer .banner { top: 21%; font-size: 46px; }
 
 /* --- Touch-Steuerung --- */
@@ -372,3 +377,9 @@ body.einknopf #bPass { display: none; }
   30% { transform: translate(-50%, -50%) rotate(-4deg) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.05); opacity: 0; } }
 @keyframes comicPopSanft { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes comicLines { 0% { opacity: 0; } 10% { opacity: .9; } 100% { opacity: 0; } }
+
+/* n2 Regel-Karte (Goldener Ball, Bandentor, Stern): Banner in Gold, springt auf */
+body.deko .banner.regel { color: #ffe27a; --glow: rgba(255, 196, 40, .9); text-shadow: 0 0 20px var(--glow), 0 3px 14px rgba(0,0,0,.6); }
+body.deko .banner.regel.on { animation: torpop .62s cubic-bezier(.18, 1.5, .4, 1) both; }
+body.quer .banner.regel, body.hoch .banner.regel { font-size: 40px; }
+@media (prefers-reduced-motion: reduce) { body.deko .banner.regel.on { animation: none; } }
