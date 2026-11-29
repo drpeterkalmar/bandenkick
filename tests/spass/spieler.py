@@ -28,10 +28,10 @@ for f in os.listdir(OUT):
 HOOK = """(() => { const G = __game; window.__ev = window.__ev || []; window.__burst = window.__burst || [];
   if (window.__hookGame === G.game) return; window.__hookGame = G.game; const g = G.game, st = g.step.bind(g);
   g.step = (ins) => { const ev = st(ins); for (const e of ev) {
-      if (!['kick','goal','catch','parry','tackle','halftime','end','golden','kickoff','trick','challenge','challengeEnd'].includes(e.type)) continue;
+      if (!['kick','goal','catch','parry','tackle','halftime','end','golden','kickoff','trick','challenge','challengeEnd','stern','sterngeholt','regel','aufholen'].includes(e.type)) continue;
       const mine = e.player === g.human;
       __ev.push({ t: +g.t.toFixed(2), type: e.type, player: e.player, mensch: mine, kind: e.kind || e.tech || '', team: e.team, score: e.score });
-      if (e.type === 'goal' || e.type === 'end' || e.type === 'halftime' || (e.type === 'kick' && mine)) __burst.push(e.type + (e.type === 'kick' ? '_mensch' : ''));
+      if (e.type === 'goal' || e.type === 'end' || e.type === 'halftime' || e.type === 'sterngeholt' || e.type === 'regel' || (e.type === 'kick' && mine)) __burst.push(e.type + (e.type === 'kick' ? '_mensch' : ''));
     } return ev; };
   const b = document.querySelector('.banner'); window.__ban = window.__ban || [];
   if (b && !b.__obs) { b.__obs = true; new MutationObserver(() => { if (b.classList.contains('on') || getComputedStyle(b).opacity > 0.3) { const t = b.textContent.trim(); if (t && __ban[__ban.length - 1] !== t) __ban.push(t); } }).observe(b, { attributes: true, childList: true, subtree: true }); }
@@ -46,6 +46,8 @@ LAGE = """(mode) => { const G = __game, g = G.game, s = G.state(); const me = g.
   if (lit) { // Torwand: stehen bleiben, Stick zur leuchtenden Scheibe (seitlich = flach, schräg vor = hoch), dann Kick
     const sz = Math.sign(lit.z - me.z) || 1; ziel = lit.y > 1 ? [me.x + 1, me.z + sz] : [me.x, me.z + sz];
     was = C.phase === 'run' && dB < 1.3 ? 'zielt auf Scheibe ' + lit.name : 'warten'; kick = was !== 'warten'; }
+  else if (dB < 1.3 && b.p.y < 1.0 && g.sonder && g.sonder.stern && g.sonder.stern.x > me.x - 1 && Math.hypot(g.sonder.stern.x - me.x, g.sonder.stern.z - me.z) < 7) {
+    ziel = [g.sonder.stern.x + 0.6, g.sonder.stern.z]; was = 'Umweg zum Bonus-Stern (n2)'; }
   else if (dB < 1.3 && b.p.y < 1.0) { ziel = [hx, me.z * 0.3]; was = 'mit Ball aufs Tor'; const dT = Math.hypot(hx - me.x, me.z); kick = dT < 9.5 || !g.match; }
   else { ziel = [b.p.x + b.v.x * 0.25, b.p.z + b.v.z * 0.25]; was = 'zum Ball'; }
   let u = 0, v = 0;

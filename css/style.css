@@ -383,3 +383,7 @@ body.deko .banner.regel { color: #ffe27a; --glow: rgba(255, 196, 40, .9); text-s
 body.deko .banner.regel.on { animation: torpop .62s cubic-bezier(.18, 1.5, .4, 1) both; }
 body.quer .banner.regel, body.hoch .banner.regel { font-size: 40px; }
 @media (prefers-reduced-motion: reduce) { body.deko .banner.regel.on { animation: none; } }
+/* n2 (Richter: „Ball in der Hand“-Leiste verdeckte Regel-Zeile/Banner; Torwand-Meldungen hoch abgeschnitten) [?trickplatz=0] */
+body.trickplatz.hoch.regelzeile .holdbar { top: calc(env(safe-area-inset-top, 0px) + 100px); }
+body.trickplatz.quer .holdbar { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+body.trickplatz.hoch .banner { white-space: normal; width: 94vw; line-height: 1.05; }

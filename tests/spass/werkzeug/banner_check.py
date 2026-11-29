@@ -17,7 +17,7 @@ with Server() as srv, sync_playwright() as pw:
     s = Session(pw, srv.base, 'hoch')
     for i, form in enumerate(['hoch', 'quer']):
         if i: s.new_context(form)
-        for q, neu in (('', True), ('&endknopf=0&zeitgross=0', False)):
+        for q, neu in (('', True), ('&endknopf=0&zeitgross=0&trickplatz=0', False)):
             tag = f'{form} {"neu" if neu else "alt"}'
             s.open(f'?nosw&seed=7&q=1&play&nohelp&dauer=0.1{q}')
             # Aufstellungs-Banner wie bei „Neues Spiel“ (lange Unterzeile)

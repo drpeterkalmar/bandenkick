@@ -375,7 +375,7 @@ export const DEFAULTS = {
   regelkarten: 1, goldDauer: 25,
   // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
   aufholen: 1,
-  // Trickname rückt tiefer, solange ein Banner läuft (Spielspaß-Prüfung: Halbzeit-Banner und Trickname überlagerten sich) [?trickplatz=0]
+  // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):
   // Ball im Mittelfeld (≥ mfX m vor der gegnerischen Grundlinie, nicht in der eigenen Hälfte) → der Ein-Knopf spielt den hohen Pass/

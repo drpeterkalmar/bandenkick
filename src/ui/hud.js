@@ -329,7 +329,7 @@ export function buildHud(root, canvas) {
     setMatch(sc, rest, half, golden, end, endText = '', regel = '') {
       const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
       const html = `<span class="t0">Orange</span> ${sc[0]} : ${sc[1]} <span class="t1">Blau</span><small>${t}</small>${regel && !end ? `<em class="regel">${regel}</em>` : ''}`;
-      if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; }
+      if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; document.body.classList.toggle('regelzeile', !!regel && !end); }
     },
     // Knöpfe als „letzte Hand“ im Torraum umbeschriften: mode '' | 'box' | 'hold'
     setKeeperMode(mode, manual = true) {
