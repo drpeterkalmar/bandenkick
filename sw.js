@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '32225a345c';
+const VERSION = '58be670cd2';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -67,6 +67,7 @@ const ASSETS = [
   'src/render/ruckmess.js',
   'src/render/scene.js',
   'src/render/schatten.js',
+  'src/render/schoen.js',
   'src/render/sonder.js',
   'src/render/stimmung.js',
   'src/render/training.js',
