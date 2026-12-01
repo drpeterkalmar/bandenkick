@@ -6,7 +6,7 @@ import os, sys, shutil, hashlib, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ziel = os.path.abspath(sys.argv[1]); kennung = sys.argv[2] if len(sys.argv) > 2 else 'probe'
 for n in os.listdir(ziel) if os.path.isdir(ziel) else []:
-    if n == '.git': continue
+    if n in ('.git', 'README.md'): continue   # die Lies-mich-Datei des Probe-Repos bleibt
     p = os.path.join(ziel, n)
     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 os.makedirs(ziel, exist_ok=True)
