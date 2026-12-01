@@ -50,9 +50,9 @@ Regel der Quelle: Remix erlaubt, mit Link auf das Original). Herkunft dann in `L
 
 Skill `dream-loop`, zusätzlich `3d-webgame-vision-loop`:
 
-1. Zielbild: vom laufenden Spiel ein Foto machen (Quer und Hochkant, Tag und Abend) und daraus per Bildgenerator
-   „dasselbe Bild in bestmöglicher Optik“ erzeugen (am Mac Skill `nano-banana-image`). Das Zielbild an Peter schicken
-   und sofort weiterbauen, ohne auf Antwort zu warten; widerspricht er, wird das Zielbild ersetzt.
+1. Zielbild: kein Bildgenerator und kein Google-Dienst (Peter 01.12.2026: kein Gemini, kein Nano Banana, kein Vertex).
+   Stil-Vorlage sind Fotos der Stuntbahn 1.0.0 (Peters Maßstab: „so wie die stuntbahn“), neben das eigene Foto montiert.
+   Verglichen werden Licht, Farbe, Stimmung, Material und Feinheit, nicht der Bildaufbau.
 2. In einem Zug bauen, dann Runden: Foto vom Testbrowser auf der Grafikkarte (Headless mit
    `--use-angle=metal --enable-unsafe-swiftshader --ignore-gpu-blocklist`, nach dem Start `UNMASKED_RENDERER_WEBGL`
    prüfen, muss „Metal“ enthalten), Selbstprüfung, dann ein blinder Bildprüfer in frischem Kontext mit der gestuften
