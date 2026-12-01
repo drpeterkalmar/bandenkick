@@ -39,4 +39,9 @@ export function inselHell([a, b, r], d, neu = true) {
 // Bisher stand sie hinter der Kamera (aus dem Himmelsfoto, 51° hoch): Schatten kurz und hinter den Figuren versteckt.
 // Richtung 66° zur Längsseite: mindestens 20° neben jeder Bandenrichtung (0°, 45°, 90°), damit kein Bandenschatten zu einem
 // schmalen Keil längs der Bande wird.
+// Abend, Flutlicht: der Mast schräg gegenüber der Kamera führt (echter Schatten, volle Stärke), die drei anderen Masten
+// geben je Figur einen schwachen weichen Schatten. Führungslicht kräftig, Aufhellung schwach – sonst wirkt der Platz taghell.
+// Verworfen nach Foto (Note 4 → 3,5): echter Schatten auf 60 % + weiche auf 40 % („Doppelschatten-Artefakt“) und ein
+// Lichtschein als Ebene am oberen Bildrand („Schleier/Fehler“).
+export const FLUT_KREUZ = 0.26, FLUT_MAST = 1, FLUT_LICHT = 3.3, FLUT_UMGEBUNG = 1.2;
 export const SONNE_NEU = [0.30, 0.66, -0.69];

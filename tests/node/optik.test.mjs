@@ -1,5 +1,5 @@
 // Optik 2: Schalter und Stufenwerte. node tests/node/optik.test.mjs
-import { optikFlags, OPTIK_TEILE, INSEL_ALT, INSEL_NEU, inselGLSL, inselHell, SONNE_NEU, OPTIK, inselBox } from '../../src/render/optik.js';
+import { optikFlags, OPTIK_TEILE, INSEL_ALT, INSEL_NEU, inselGLSL, inselHell, SONNE_NEU, OPTIK, inselBox, FLUT_KREUZ, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from '../../src/render/optik.js';
 import { stufenWerte } from '../../src/render/grafik.js';
 
 let ok = 0, n = 0;
@@ -48,6 +48,11 @@ t('Schattenlänge 0,9–1,4 Figurenhöhen', sch > 0.9 && sch < 1.4, sch);
 const az = Math.atan2(s[2], s[0]) * 180 / Math.PI;
 const neben = Math.min(...[0, 45, 90, 135, 180, -45, -90, -135, -180].map((b) => Math.abs(((az - b + 540) % 360) - 180)));
 t('Sonne mindestens 20° neben jeder Bandenrichtung', neben >= 20, neben);
+
+// Flutlicht: Führungslicht deutlich stärker als die Aufhellung (0.14.1: 2,0 zu 1,8 – der Platz wirkte taghell und flach)
+t('Flutlicht: Führungslicht mindestens 2,5-mal die Aufhellung', FLUT_LICHT / FLUT_UMGEBUNG >= 2.5, FLUT_LICHT / FLUT_UMGEBUNG);
+t('Flutlicht: weiche Nebenschatten schwach (höchstens 30 %)', FLUT_KREUZ > 0 && FLUT_KREUZ <= 0.3);
+t('Flutlicht: führender Mast ist einer der vier', [0, 1, 2, 3].includes(FLUT_MAST));
 
 console.log(ok === n ? `ALLE GRÜN (${ok}/${n})` : `${n - ok} FEHLER von ${n}`);
 process.exit(ok === n ? 0 : 1);

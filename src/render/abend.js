@@ -5,7 +5,7 @@
 // Schatten (1 Draw-Call für alle statt sechs runden Flecken).
 import * as THREE from 'three';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
-import { OPTIK } from './optik.js';
+import { OPTIK, FLUT_KREUZ, FLUT_MAST } from './optik.js';
 
 export const MAST_H = 16.3;
 
@@ -144,11 +144,12 @@ export class SpielerSchatten {
   // figs: Avatare (root, dive); night: Flutlicht
   update(figs, night) {
     let k = 0;
-    this.mat.opacity = night ? (OPTIK.flut ? (this.echt ? 0.26 : 0.6) : 0.5) : 1; // echt = die Figuren werfen abends echte Schatten
+    this.mat.opacity = night ? (OPTIK.flut ? (this.echt ? FLUT_KREUZ : 0.6) : 0.5) : 1; // echt = die Figuren werfen abends echte Schatten
     for (const f of figs) {
       const r = f.root;
       for (let j = 0; j < this.masts.length; j++) {
-        if (!r.visible || (!night && j > 0)) { this.mesh.setMatrixAt(k++, this._zero); continue; }
+        // echt: den Schatten vom führenden Mast wirft die Schattenkarte – hier nur die drei anderen (sonst läge er doppelt)
+        if (!r.visible || (!night && j > 0) || (night && this.echt && j === FLUT_MAST)) { this.mesh.setMatrixAt(k++, this._zero); continue; }
         let yaw, len, w = 1;
         if (night) {
           const [mx, mz] = this.masts[j], dx = r.position.x - mx, dz = r.position.z - mz, d = Math.hypot(dx, dz) || 1;

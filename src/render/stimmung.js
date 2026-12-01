@@ -63,7 +63,7 @@ export function makeSkyDeko(tex, info, sunDir) {
 // Linien-Textur. uPool (Etappe 4): Lichtkegel der Flutlichter als Helligkeitsfaktor.
 export function patchTurf(mat) {
   const u = {
-    uStripe: { value: new THREE.Vector2(0.04, 0.075) }, uSheen: { value: new THREE.Color(0.09, 0.10, 0.085) },
+    uStripe: { value: new THREE.Vector2(...(OPTIK.farbe ? [0.075, 0.06] : [0.04, 0.075])) }, uMac: { value: new THREE.Vector2(...(OPTIK.farbe ? [0.93, 1.06] : [0.84, 1.12])) }, uSheen: { value: new THREE.Color(0.09, 0.10, 0.085) },
     uPool: { value: null }, uPoolOn: { value: 0 }, uPoolBox: { value: new THREE.Vector4(-20, -15, 40, 30) },
   };
   mat.userData.u = u;
@@ -74,11 +74,11 @@ export function patchTurf(mat) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWPos; uniform vec2 uStripe; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;${wk ? WOLKEN_GLSL_KOPF : ''}`)
+      varying vec3 vWPos; uniform vec2 uStripe, uMac; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;${wk ? WOLKEN_GLSL_KOPF : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 mac = texture2D(map, vMapUv * 0.163 + vec2(0.37, 0.11)).rgb;
         float l = dot(mac, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb *= mix(0.84, 1.12, smoothstep(0.12, 0.34, l));
+        diffuseColor.rgb *= mix(uMac.x, uMac.y, smoothstep(0.12, 0.34, l));
         float su = vWPos.x / 2.4, fw = fwidth(su) * 0.75 + 0.03;
         float tri = abs(fract(su * 0.5) * 2.0 - 1.0);
         float s = smoothstep(0.5 - fw, 0.5 + fw, tri) * 2.0 - 1.0;

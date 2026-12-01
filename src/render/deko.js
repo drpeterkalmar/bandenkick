@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { spectatorBake, Zuschauer, SPOTS } from './zuschauer.js';
 import { Konfetti, BallSpur, Rutschspuren, Blitzlichter } from './effekte.js';
 import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } from './abend.js';
-import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox } from './optik.js';
+import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from './optik.js';
 import { LAYOUT } from './umgebung.js';
 import { Schoen, WOLKEN_U } from './schoen.js';
 
@@ -141,14 +141,14 @@ export class Deko {
     const sc = this.scene, tu = this.field.turf.material.userData.u, gu = this.field.outer.material.userData.u;
     if (k && !this.nightEnv) { this.nightEnv = nightEnvironment(this.renderer, LAYOUT.masts); this.pool = poolTexture(LAYOUT.masts); }
     sc.environment = k ? this.nightEnv : this.day.env;
-    sc.environmentIntensity = k ? 1.8 : this.day.envI; // Abend: auf die Tageshelligkeit des Rasens abgeglichen (≈ 88 %, Spieler ≈ 95 %)
+    sc.environmentIntensity = k ? (OPTIK.flut ? FLUT_UMGEBUNG : 1.8) : this.day.envI; // Abend: auf die Tageshelligkeit des Rasens abgeglichen (≈ 88 %, Spieler ≈ 95 %)
     if (sc.fog && this.day.fog) sc.fog.color.copy(k ? new THREE.Color(0.028, 0.03, 0.05) : this.day.fog);
     if (this.sun) {
-      const [mx, mz] = LAYOUT.masts[OPTIK.flut ? 1 : 0]; // Optik 2: der Mast schräg gegenüber der Kamera führt → Schatten fallen ins Bild
+      const [mx, mz] = LAYOUT.masts[OPTIK.flut ? FLUT_MAST : 0]; // Optik 2: der Mast schräg gegenüber der Kamera führt → Schatten fallen ins Bild
       const dir = k ? new THREE.Vector3(mx, MAST_H * (OPTIK.flut ? 1.8 : 1), mz).normalize() : this.sunDir; // Optik 2: steiler → kürzere, klarere Schatten
       this.sun.position.copy(dir).multiplyScalar(40);
       this.sun.color.copy(k ? new THREE.Color(0.88, 0.94, 1.0) : this.day.sunCol); // LED-Flutlicht, kühles Weiß
-      this.sun.intensity = k ? (OPTIK.flut ? 2.6 : 2.0) : this.day.sunI;
+      this.sun.intensity = k ? (OPTIK.flut ? FLUT_LICHT : 2.0) : this.day.sunI;
     }
     if (this.sky) this.sky.material.uniforms.uNight.value = k;
     if (this.F && this.F.wolken) WOLKEN_U.uWolkeK.value = k ? 0 : (OPTIK.sonne ? 0.08 : 0.17); // n2: abends keine Wolkenschatten
