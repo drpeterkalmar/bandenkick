@@ -5,6 +5,7 @@
 // Schatten (1 Draw-Call für alle statt sechs runden Flecken).
 import * as THREE from 'three';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
+import { OPTIK } from './optik.js';
 
 export const MAST_H = 16.3;
 
@@ -44,16 +45,17 @@ export function poolTexture(masts) {
   const W = 128, H = 80, box = [-16, -10, 32, 20];
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), img = g.createImageData(W, H);
-  let mx = 0; const vals = new Float32Array(W * H);
+  let mx = 0, mn = Infinity; const vals = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = box[0] + (i + 0.5) / W * box[2], z = box[1] + (j + 0.5) / H * box[3];
     let s = 0;
     for (const [mxp, mzp] of masts) { const dx = x - mxp * 0.42, dz = z - mzp * 0.42; s += Math.exp(-(dx * dx + dz * dz) / (2 * 9 * 9)); }
     s *= 1 - 0.35 * Math.max(0, Math.hypot(x / 13, z / 8.5) - 0.8);
-    vals[j * W + i] = s; mx = Math.max(mx, s);
+    vals[j * W + i] = s; mx = Math.max(mx, s); mn = Math.min(mn, s);
   }
   for (let k = 0; k < W * H; k++) {
-    const m = 0.8 + 0.3 * (vals[k] / mx); // 0,8 … 1,1
+    // 0,8 … 1,1. Optik 2: auf den wirklichen Wertebereich gespreizt (vals/mx lag nur bei ~0,7…1 → kein sichtbares Lichtfeld): 0,62 … 1,22
+    const m = OPTIK.flut ? 0.62 + 0.6 * ((vals[k] - mn) / Math.max(1e-6, mx - mn)) : 0.8 + 0.3 * (vals[k] / mx);
     const v = Math.round(Math.min(255, m * 0.5 * 255));
     img.data[k * 4] = img.data[k * 4 + 1] = img.data[k * 4 + 2] = v; img.data[k * 4 + 3] = 255;
   }
@@ -142,7 +144,7 @@ export class SpielerSchatten {
   // figs: Avatare (root, dive); night: Flutlicht
   update(figs, night) {
     let k = 0;
-    this.mat.opacity = night ? 0.5 : 1;
+    this.mat.opacity = night ? (OPTIK.flut ? (this.echt ? 0.26 : 0.6) : 0.5) : 1; // echt = die Figuren werfen abends echte Schatten
     for (const f of figs) {
       const r = f.root;
       for (let j = 0; j < this.masts.length; j++) {
@@ -150,7 +152,7 @@ export class SpielerSchatten {
         let yaw, len, w = 1;
         if (night) {
           const [mx, mz] = this.masts[j], dx = r.position.x - mx, dz = r.position.z - mz, d = Math.hypot(dx, dz) || 1;
-          yaw = Math.atan2(-dz, dx); len = Math.min(2.6, 1.8 * d / MAST_H / 1.5); w = 0.93; // Textur-Schatten ≈ 1,5 m bei Maßstab 1
+          yaw = Math.atan2(-dz, dx); len = OPTIK.flut ? Math.min(1.7, 1.15 * d / MAST_H / 1.5) : Math.min(2.6, 1.8 * d / MAST_H / 1.5); w = 0.93; // Textur-Schatten ≈ 1,5 m bei Maßstab 1
         } else { yaw = this.sunYaw; len = w = 1 + (f.dive || 0) * 0.8; }
         this._p.set(r.position.x, 0.006, r.position.z);
         this._q.setFromAxisAngle(this._y, yaw);

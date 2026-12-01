@@ -310,6 +310,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?dachhoehe=6`, `?torbreite=3`, `?torhoehe=2` | Käfig-Maße |
 | `?<Parametername>=Wert` | jeder Wert aus `src/sim/params.js`, z. B. `?keeperDist=0.8`, `?holdMax=8` |
 | `?deko=0` | Aussehen wie Nacht 2e ohne Verschönerung (A/B-Vergleich; Details in `DEKO_BERICHT.md`) |
+| `?optik=1`, `?optik=-nah,-banden` | Optik 2 aus (Aussehen wie 0.14.1) / einzelne Teile aus: `schatten` (Figuren werfen schon auf der Handy-Stufe echte Schatten), `sonne` (Sonne schräg von hinten), `insel` und `flut` (Abend: Käfig als Lichtinsel, echte Figurenschatten), `farbe` (Rasen heller, Weg dunkler, Farbkorrektur), `banden` (Bandenwerbung), `nah` (Quer-Kamera tiefer und näher). Details in `OPTIK2_BERICHT.md` |
 | `?licht=tag` / `abend` / `auto` | Licht der Verschönerung: Tag, Abend mit Flutlicht, automatisch nach Uhrzeit (Standard; im Pause-Menü umschaltbar und gespeichert) |
 | `?q=0/1/2` | Grafikstufe fest (Autopilot aus): 0 niedrig, 1 mittel (Handy), 2 hoch (Echtzeit-Schatten auch der Menschen). Ohne `?q=` regelt der **Qualitäts-Autopilot** (n4) auf- und abwärts: Renderskala → Deko-Effekte → Menschen-Schatten → Stufe; Startwert per Kurzmessung im Ladebildschirm, je Gerät gemerkt |
 | `?autopilot=0`, `?startprobe=0` | alte Automatik (nur abwärts) statt Autopilot; ohne Kurzmessung beim Laden |

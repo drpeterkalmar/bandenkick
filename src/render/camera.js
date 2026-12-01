@@ -1,6 +1,7 @@
 // Kameras je Format: quer = Tribünenblick von der Längsseite (Tore links/rechts), hoch = hinter dem
 // linken Tor mit Blick über das Feld (Tore unten/oben). Folgt Ball und Spieler weich; Menü: langsamer Rundflug.
 import * as THREE from 'three';
+import { OPTIK } from './optik.js';
 
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const _v = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -84,7 +85,10 @@ export class GameCamera {
     const k = 3.2;
     if (this.mode === 'quer') {
       const hx = cage.hx, hz = cage.hz;
-      const lim = Math.max(0, hx + cage.gD - 7.0);
+      // Optik 2: tiefer – flacherer Blick wie im Fernsehen, Figuren höher im Bild. Der flachere Strahl braucht hinten mehr
+      // Boden (4,2 statt 3,1 m hinter der Bande), sonst schneidet der Bildrand die hintere Bande an (zweimal fotografiert).
+      const nah = OPTIK.nah;
+      const lim = Math.max(0, hx + cage.gD - (nah ? 5.8 : 7.0));
       gx = Math.max(-lim, Math.min(lim, gx));
       this.tx = damp(this.tx, gx, k, dt);
       this.tz = damp(this.tz, Math.max(-1.5, Math.min(1.5, gz * 0.2)), k, dt);
@@ -93,8 +97,8 @@ export class GameCamera {
       // Nacht 2c (Feld 24 × 15): mit dem breiteren Feld etwas höher und weiter weg → Figuren ≈ 17 % kleiner im Bild,
       // bei 20 × 13 wie bisher
       const ex = Math.max(0, hz - 6.5);
-      const H = 8.6 + ex * 1.3;
-      const fit = this.fit(H, hz + 0.45 + ex * 0.2 + this.tz, -hz - 2.2 - ex * 0.9 + this.tz);
+      const H = nah ? 7.4 + ex * 1.0 : 8.6 + ex * 1.3;
+      const fit = nah ? this.fit(H, hz + 0.3 + this.tz, -hz - 4.2 - ex * 0.3 + this.tz) : this.fit(H, hz + 0.45 + ex * 0.2 + this.tz, -hz - 2.2 - ex * 0.9 + this.tz);
       c.position.set(this.tx, H, fit.zc);
       this._l = [this.tx, 0, fit.zc - H / Math.tan(fit.beta)];
     } else {
