@@ -71,11 +71,24 @@ Skill `dream-loop`, zusätzlich `3d-webgame-vision-loop`:
 - Spielgefühl unverändert: gleiche Steuerung, gleiche Regeln, Node-Tests grün.
 - Bericht trennt „belegt“ und „nicht belegt“ und endet mit den nächsten Schritten.
 
+## Fotomaschine
+
+Gemessen am 01.12.2026 mit `tests/grafik_tempo.py` (ein Foto der Fotorunde, Handy quer, Stufe 1):
+
+- Laptop rog (Windows, `ssh rog` vom Server aus): 11–13 s je Foto, 55 Bilder pro Sekunde, keine Fehler. Headless-Chrome
+  nimmt dort die eingebaute AMD-Grafik (Direct3D 11), nicht die RTX 3070 Ti; das reicht.
+- Hetzner-Server ohne Grafikkarte (SwiftShader): 160 s je Foto, 0,7 Bilder pro Sekunde.
+
+Am rog liegt dafür ein eigener Klon `C:\Users\drpet\dev\bandenkick-grafik` (Branch `grafik`). Der ältere Klon
+`dev\bandenkick` (Branch `rog-n16`) gehört dem rog-Hermes und bleibt unberührt. Der rog ist ein Laptop und oft aus.
+Am Mac gilt dasselbe mit `--use-angle=metal` (dort noch nicht gemessen).
+
 ## Vorhandenes Werkzeug (Branch `grafik`)
 
 - `tests/grafik_fotos.py name:geraet:query …` (geraet = quer | hoch | desktop): Fotos derselben Szene (Seed 5, Bots);
   `BASE=https://…` fotografiert die veröffentlichte Fassung, `PRE_JS='…'` setzt z. B. eine feste Kamera.
 - `tests/grafik_mess.py foto.png …`: Helligkeit fester Bildbereiche in Zahlen.
+- `tests/grafik_tempo.py [quer|hoch|desktop] [tag|abend] [stufe]`: Sekunden je Foto und Name des Zeichners (Grafikkarte).
 - `tools/probe_bauen.py <zielordner> <kennung>`: Probe-Fassung ohne Service-Worker für das Repo
   `drpeterkalmar/bandenkick-optik` (Probelink https://drpeterkalmar.github.io/bandenkick-optik/).
 - `?optik=1` = Aussehen wie 0.14.1, `?optik=-teil` nimmt einzelne Teile von Optik 2 weg (`src/render/optik.js`).
