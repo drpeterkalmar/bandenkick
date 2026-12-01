@@ -51,13 +51,18 @@ Regel der Quelle: Remix erlaubt, mit Link auf das Original). Herkunft dann in `L
 Skill `dream-loop`, zusätzlich `3d-webgame-vision-loop`:
 
 1. Zielbild: vom laufenden Spiel ein Foto machen (Quer und Hochkant, Tag und Abend) und daraus per Bildgenerator
-   „dasselbe Bild in bestmöglicher Optik“ erzeugen (am Mac Skill `nano-banana-image`). Peter das Zielbild zeigen,
-   bevor gebaut wird.
+   „dasselbe Bild in bestmöglicher Optik“ erzeugen (am Mac Skill `nano-banana-image`). Das Zielbild an Peter schicken
+   und sofort weiterbauen, ohne auf Antwort zu warten; widerspricht er, wird das Zielbild ersetzt.
 2. In einem Zug bauen, dann Runden: Foto vom Testbrowser auf der Grafikkarte (Headless mit
    `--use-angle=metal --enable-unsafe-swiftshader --ignore-gpu-blocklist`, nach dem Start `UNMASKED_RENDERER_WEBGL`
    prüfen, muss „Metal“ enthalten), Selbstprüfung, dann ein blinder Bildprüfer in frischem Kontext mit der gestuften
    Leiter aus dem Skill (Form → Licht und Farbe → Materialien → Feinheiten).
 3. Steht die Note zwei Runden lang (weniger als ein Punkt Gewinn): Strukturwechsel statt Regler.
+4. Kein Mensch in der Schleife: Fable schaut selbst (Foto, Selbstprüfung, eigener Schiedsrichter). Der Schiedsrichter
+   benotet immer gegen das Zielbild, nie gegen eine freie Skala. Bei Optik 2 gab es einen Prüfer ohne Zielbild; er
+   lieferte Mängellisten, und zehn Runden Mängel-Abarbeiten brachten einen halben Punkt.
+5. Kein festes Zeitlimit. Aufhören erst bei Note 7 oder bei echtem Stillstand nach einem Strukturwechsel; die Look-Jobs
+   im November hatten 1,5 Stunden und ließen deshalb Bäume, dichtes Gras, Wasser, Nebel und Lichtstrahlen weg.
 
 ## Abnahme
 
