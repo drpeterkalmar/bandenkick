@@ -9,6 +9,9 @@
 import { STIL } from './stil.js';
 
 const RAND_TAG = 3.6, RAND_ABEND = 2.4, FUELL = 0.05, HUELLE_DICK = 0.04, HUELLE_STARK = 0.3;
+// Krone: alle Fellflächen, die zum Licht zeigen (Scheitel, Ohren, Schultern), bekommen einen warmen Zuschlag – unabhängig vom
+// Blickwinkel. Der reine Randsaum ist bei 50 Pixel Figurenhöhe unter einem Pixel breit und im Spielbild nicht zu sehen.
+const KRONE = 0.3;
 
 function plueschMaterial(ctx) {
   let mat = null;
@@ -59,18 +62,19 @@ export function bauen(ctx) {
   if (!ctx.scene || !ctx.THREE) return null;
   const T = ctx.THREE, mat = plueschMaterial(ctx);
   if (!mat) return { ok: false };
-  const U = { uO3Sun: { value: new T.Vector3(0, 1, 0) }, uO3Rand: { value: new T.Color(1, 0.9, 0.7) }, uO3Fuell: { value: FUELL }, uO3Dick: { value: HUELLE_DICK }, uO3Huelle: { value: HUELLE_STARK } };
+  const U = { uO3Sun: { value: new T.Vector3(0, 1, 0) }, uO3Rand: { value: new T.Color(1, 0.9, 0.7) }, uO3Fuell: { value: FUELL }, uO3Krone: { value: KRONE }, uO3Dick: { value: HUELLE_DICK }, uO3Huelle: { value: HUELLE_STARK } };
   const alt = mat.onBeforeCompile, altKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => {
     if (alt) alt(sh, r);
     Object.assign(sh.uniforms, U);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uO3Sun, uO3Rand; uniform float uO3Fuell;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uO3Sun, uO3Rand; uniform float uO3Fuell, uO3Krone;')
       .replace('#include <aomap_fragment>', `{ vec3 o3V = normalize(vViewPosition), o3L = normalize(uO3Sun);
         float o3r = 1.0 - clamp(dot(normal, o3V), 0.0, 1.0);
         float o3back = clamp(0.5 - 0.5 * dot(o3L, o3V), 0.0, 1.0);          // 1 = Licht kommt von hinter der Figur
         float o3seite = smoothstep(-0.25, 0.5, dot(normal, o3L));           // Rand leuchtet nur auf der Lichtseite
         float o3f = texture2D(uFell, vRest.xy * 34.0).b * 0.5 + texture2D(uFell, vRest.zy * 34.0).b * 0.5;   // Fasern: strähnig, nicht glatt
         float o3k = (pow(o3r, 1.2) * smoothstep(0.0, 0.7, dot(normal, o3L)) + 0.6 * pow(o3r, 3.0) * o3seite) * (0.25 + 0.75 * o3back) * (0.6 + 0.8 * o3f);
+        o3k += uO3Krone * smoothstep(0.15, 0.85, dot(normal, o3L)) * (0.6 + 0.8 * o3f) * clamp(1.0 - 0.95 * dot(diffuseColor.rgb, vec3(0.333)), 0.0, 1.0);   // helles Fell bekommt fast nichts (weiße Köpfe fraßen abends aus)
         reflectedLight.directDiffuse *= mix(1.0, 0.8 + 0.4 * o3f, plFell);
         // gedeckelt (weiße Köpfe fraßen sonst aus); dunkle Pfoten und Stiefel bekommen keinen braunen Hof
         totalEmissiveRadiance += min(plFell * o3k * uO3Rand * mix(diffuseColor.rgb, vec3(1.0), 0.3), vec3(0.9)) * smoothstep(0.0, 0.08, dot(diffuseColor.rgb, vec3(0.333)));

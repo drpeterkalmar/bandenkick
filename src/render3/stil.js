@@ -29,6 +29,7 @@ export const STIL = {
   },
 };
 // Laternen am Heckenrand [x, z]: abends warme Lichtinseln auf Wiese und Weg (platz.js) und leuchtende Köpfe (kulisse.js).
-export const LATERNEN = [[-9, -10.0], [0, -10.0], [9, -10.0], [-9, 10.0], [0, 10.0], [9, 10.0]];
+// Nur an der hinteren Längsseite: vorn stünde der Mast außerhalb des Querbilds, sein Schein am unteren Bildrand las sich als Fehler.
+export const LATERNEN = [[-9, -10.0], [0, -10.0], [9, -10.0]];
 // nur der Schein am Boden, ohne Mast (hinter den Toren stünde der Mast hochkant im Bild)
 export const LATERNEN_SCHEIN = [[-16.2, -4.8], [-16.2, 4.8], [16.2, -4.8], [16.2, 4.8]];
