@@ -291,7 +291,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?spieler=4` | 4 gegen 4 (Tormann + drei Feldspieler); `?spieler=3` = Standard. Im Pause-Menü umschaltbar (gespeichert), `?vierWarte=` Warteplatz des vierten Spielers |
 | `?seitenwechsel=0` | kein Seitenwechsel zur Halbzeit (wie bis 0.15.1) |
 | `?torwartblick=0` | Torwart im Torraum wie bis 0.15.1 (dreht sich in Laufrichtung); `?tbKegel=80`, `?tbSeit=0.85`, `?tbRueck=0.7`, `?tbRand=2.5`, `?tbFuss=2.5` |
-| `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1,5 seit VERSION_W0212, vorher 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
+| `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1,5 seit 0.16.0, vorher 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
 | `?torraum=4`, `?fanghilfe=0` | Radius des Torraums (m), Fanghilfe für den menschlichen Tormann aus (nur mit `?autotorwart=0`) |
 | `?autotorwart=0`, `?autowurf=1` | Auto-Torwart aus (grüne Knöpfe wie Nacht 2b); Sekunden ohne Eingabe bis zum automatischen Abwurf (Nacht 2e: 1, vorher 2) |
 | `?rueckpass=1` | Rückpass wie bis Nacht 2d erlaubt (Tormann als Pass-Empfänger, fängt den Ball vom Mitspieler) |
@@ -502,7 +502,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Wunsch 02.12. (Version VERSION_W0212)** – Peter: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor
+- **Wunsch 02.12. (Version 0.16.0)** – Peter: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor
   sehen“, „Halbzeit verkürzen, Seitenwechsel“, „optional drei Feldspieler“. **Torwart:** Blick im Torraum immer ins Feld, Seitschritt und
   Rückwärtsgehen ohne Körperdrehung (30 Bot-Spiele: Rücken zum Feld 51,5 → 0,05 % der Torraum-Zeit, Gegentore je Spiel +4,9 %, Fangquote
   +2,1 %; `?torwartblick=0`). **Halbzeit** 1,5 statt 2 min (`?dauer=2`), **Seitenwechsel** zur Halbzeit (`?seitenwechsel=0`); die

@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'a96b355345';
+const VERSION = 'bd2165ea5a';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -20,7 +20,9 @@ const ASSETS = [
   'assets/kuscheltiere/Fuchs.glb',
   'assets/kuscheltiere/Hase.glb',
   'assets/kuscheltiere/Katze.glb',
+  'assets/kuscheltiere/Loewe.glb',
   'assets/kuscheltiere/Panda.glb',
+  'assets/kuscheltiere/Pinguin.glb',
   'assets/kuscheltiere/Teddy.glb',
   'assets/kuscheltiere/kuscheltiere.json',
   'assets/tex/grass_color.jpg',
