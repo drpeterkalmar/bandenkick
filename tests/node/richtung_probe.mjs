@@ -1,0 +1,28 @@
+// Prüfsumme eines Bot-Spiels. Zwei Zwecke:
+//  (1) Vergleich zweier Code-Stände: gleiche Zahl = gleiches Verhalten.
+//  (2) Seitentausch: mit „dreh“ startet das Spiel mit getauschten Seiten (game.seite = −1); die Prüfsumme wird über die um 180° gedrehten
+//      Koordinaten gebildet. Ist sie gleich der ohne „dreh“, hängt nichts im Spiel heimlich an „Mannschaft 0 spielt nach +x“.
+// Aufruf: node tests/node/richtung_probe.mjs [seed] [qs] [dreh]
+import { makeParams } from '../../src/sim/params.js';
+import { Game } from '../../src/sim/step.js';
+import { createHash } from 'node:crypto';
+export function pruefsumme(seed = 'probe1', qs = 'dauer=1', dreh = false, opts = {}) {
+  const g = new Game(makeParams(qs), seed, { match: true, human: -1, ...opts });
+  if (dreh) { g.seite = -1; g.rng = new (g.rng.constructor)(seed); g.rules.kickoff(g.rules.firstKickoff); g.events.length = 0; }
+  const s = dreh ? -1 : 1, h = createHash('sha256'), w = (a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  let n = 0, erste = null;
+  while (g.rules.phase !== 'end' && g.t < 400) {
+    g.step([]);
+    if (++n % 12 === 0) {
+      const b = g.ball;
+      const z = `${(s * b.p.x).toFixed(4)},${b.p.y.toFixed(4)},${(s * b.p.z).toFixed(4)};` + g.players.map((p) => `${(s * p.x).toFixed(3)},${(s * p.z).toFixed(3)},${w(p.face + (dreh ? Math.PI : 0)).toFixed(2)}`).join(';');
+      h.update(z);
+      if (opts.spur) opts.spur.push(z);
+    }
+  }
+  return { t: +g.t.toFixed(2), stand: g.score.join(':'), seite: g.seite, summe: h.digest('hex').slice(0, 16) };
+}
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [seed, qs, dreh] = process.argv.slice(2);
+  console.log(seed || 'probe1', JSON.stringify(pruefsumme(seed, qs, dreh === 'dreh')));
+}
