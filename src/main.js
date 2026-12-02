@@ -1,5 +1,5 @@
 // Bandenkick – Start, Spielschleife (Physik fest 120 Hz, Grafik interpoliert), Debug-API window.__game.
-// Standard: 3 gegen 3 mit Bots (Mensch = Orange, Mannschaft 0). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
+// Standard: 3 gegen 3 mit Bots (Mensch = Orange, Mannschaft 0), wählbar 4 gegen 4 (?spieler=4, Pause-Menü). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
 import * as THREE from 'three';
 import { makeParams } from './sim/params.js';
 import { Game, DT } from './sim/step.js';
@@ -28,7 +28,7 @@ import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim
 import { merkeTor, besteTore, highlightFolge, torWert } from './sim/highlights.js';
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
-import { mischeBesetzung, besetzungsRng, tierName } from './sim/besetzung.js';
+import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
@@ -43,6 +43,11 @@ import { SonderBild, regelZeile } from './render/sonder.js';
 
 const qs = new URLSearchParams(location.search);
 const P = makeParams(location.search);
+// Peter 02.12. („optional drei Feldspieler“): 3 gegen 3 (Standard) oder 4 gegen 4 – ?spieler=3|4 (Kurzform für perTeam), sonst die Wahl
+// im Pause-Menü (localStorage bk_spieler, wirkt ab dem nächsten Spiel). Höchstens FIG_PRO je Mannschaft (acht Figuren).
+const FIG_PRO = 4;
+if (!qs.has('spieler') && !qs.has('perTeam')) { const s = localStorage.getItem('bk_spieler'); if (s === '3' || s === '4') P.perTeam = +s; }
+P.perTeam = Math.max(1, Math.min(FIG_PRO, Math.round(P.perTeam) || 3));
 setSchwereKrumen(P.g); setSchwereSpur(P.g); // n13: Effekte fallen mit derselben Schwerkraft wie der Ball (?g=)
 // Verschönerung (Deko, ab 06.10.): ?deko=0 = Aussehen wie Nacht 2e (A/B)
 const DEKO = !!P.deko;
@@ -139,18 +144,38 @@ const input = new Input(hud);
 input.sprintfrei = !!P.sprintfrei;
 const sound = new Sound(); // Nacht 2e: stumm (Stub), kein AudioContext
 
-const BIB_NUMS = [[7, 10, 4], [9, 11, 5]]; // Deko: Rückennummern der Leibchen (Mensch = Orange Mitte → 10)
-// n13 Zufallsteams (Peter 07.11.): bei jedem neuen Match die sechs Tiere neu auf die Plätze verteilen (3 Orange, 3 Blau, auch welches
+const BIB_NUMS = [[7, 10, 4, 8], [9, 11, 5, 6]]; // Deko: Rückennummern der Leibchen je Platz (Mensch = Orange Mitte → 10; 4. Platz nur bei 4 gegen 4)
+// n13 Zufallsteams (Peter 07.11.): bei jedem neuen Match die Tiere neu auf die Plätze verteilen (3 Orange, 3 Blau, auch welches
 // der Mensch steuert); Leibchen/Nummer folgen dem Platz. ?zufallsteams=0 = feste Besetzung wie 0.9.x, ?seed= = reproduzierbar.
+// Peter 02.12. (4 gegen 4): acht Tiere (SAETZE.kuscheltiere.roster4: dazu Löwe und Pinguin), 4 Orange, 4 Blau; bei 3 gegen 3 werden
+// wie bisher die sechs alten Tiere gemischt, die beiden neuen stehen unsichtbar daneben.
 // besetzung[platz] = Tiername (null ohne Kuscheltiere: dann bleiben die alten Namen)
 const ZUFALLSTEAMS = qs.get('zufallsteams') !== '0';
 let besetzung = null, matchNr = 0, figNach = null; // figNach: Tiername → Avatar (je Tier einmal gebaut)
-function mischeTeams() {
-  if (!figNach) return;
-  const R = SAETZE.kuscheltiere.roster;
-  besetzung = mischeBesetzung(R, besetzungsRng(qs.get('seed'), matchNr++), ZUFALLSTEAMS);
-  for (let i = 0; i < 6; i++) { const f = figNach[besetzung[i]]; f.setTeam(i < 3 ? 0 : 1, BIB_NUMS[i < 3 ? 0 : 1][i % 3]); figs[i] = f; if (f.schnitt) f.schnitt(); }
+// Figuren je Mannschaft (Reihenfolge = Plätze) und die übrigen (ungenutzten) Figuren. figs = [Mannschaft 0 auf 0 … n−1, Mannschaft 1 auf
+// n … 2n−1, Rest unsichtbar] mit n = Spieler je Mannschaft (figPro) – so bleibt figs[i] die Figur von game.players[i].
+let figTeam = null, figRest = [], figPro = 3;
+const proTeam = () => (game.challenge || !game.match ? 3 : Math.min(FIG_PRO, Math.max(1, ...[0, 1].map((t) => game.players.filter((p) => p.team === t).length))));
+function ordneFiguren(n) {
+  if (!figTeam) return;
+  figPro = Math.max(1, Math.min(FIG_PRO, n));
+  const rest = [];
+  figs.length = 0;
+  for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); if (f.schnitt) f.schnitt(); } else rest.push(f); });
+  for (let i = 0; i < 2 * figPro; i++) if (!figs[i]) figs[i] = rest.shift() || figRest.find((f) => !figs.includes(f)); // (zu wenige Figuren: nur Lückenfüller)
+  for (const f of [...rest, ...figRest]) if (!figs.includes(f)) figs.push(f);
+  besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null;
   G.besetzung = besetzung;
+}
+function mischeTeams() {
+  const n = proTeam();
+  if (figNach) {
+    const R = n > 3 ? SAETZE.kuscheltiere.roster4 : SAETZE.kuscheltiere.roster;
+    const alle = mischeBesetzung(R, besetzungsRng(qs.get('seed'), matchNr++), ZUFALLSTEAMS), h = alle.length / 2;
+    figTeam = [alle.slice(0, h).map((x) => figNach[x]), alle.slice(h).map((x) => figNach[x])];
+    figRest = Object.values(figNach).filter((f) => !figTeam[0].includes(f) && !figTeam[1].includes(f));
+  }
+  ordneFiguren(n);
 }
 const anzeigeName = (pl, gross = false) => (besetzung && pl ? tierName(besetzung, pl.id, { gross, du: pl.id === game.human }) : null);
 const G = window.__game = {
@@ -175,7 +200,7 @@ function setMode(m) {
   document.body.dataset.mode = m;
   const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help }[m];
   hud.show(card || null);
-  if (m === 'pause') lastShotLine();
+  if (m === 'pause') { lastShotLine(); spielerLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
 const records = {};
@@ -229,6 +254,15 @@ if (!qs.has('easy')) P.easy = localStorage.getItem('bk_easy') === '1' ? 1 : 0;
 const easyBtn = hud.menu.querySelector('[data-act="easy"]');
 const easyLabel = () => { easyBtn.textContent = 'Einfach: ' + (P.easy ? 'an' : 'aus'); };
 easyLabel();
+// Peter 02.12. („optional drei Feldspieler“): Spieler je Mannschaft – Pause-Menü (bk_spieler) und Unterzeile des Startbildschirms;
+// die Wahl gilt ab dem nächsten Spiel (P.perTeam liest erst der nächste new Game)
+function spielerLabel() {
+  const n = P.perTeam, laeuft = game && game.match && !game.challenge ? proTeam() : n;
+  const btn = hud.menu.querySelector('[data-act="spieler"]');
+  if (btn) btn.textContent = `Spieler: ${n} gegen ${n}` + (laeuft !== n ? ' (ab dem nächsten Spiel)' : '');
+  const sub = hud.start.querySelector('.anzahl'); if (sub) sub.textContent = `${n} gegen ${n}`;
+}
+spielerLabel();
 const lichtBtn = hud.menu.querySelector('[data-act="licht"]');
 function lichtLabel() { if (lichtBtn) lichtBtn.textContent = 'Licht: ' + (lichtPref === 'auto' ? `automatisch (${lichtMode() === 'abend' ? 'Abend' : 'Tag'})` : lichtPref === 'abend' ? 'Abend' : 'Tag'); }
 let helpBack = 'menu', helpThen = null;
@@ -243,6 +277,7 @@ function startChallenge(id) {
   rp.wait = -1; hud.editVorbereiten(false);
   document.body.classList.add('challenge');
   game = newGame(); resetPrev(); challengeDone = false; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  ordneFiguren(3); // Peter 02.12.: Übungen stellen die Figuren wie 3 gegen 3 (nach einem Spiel 4 gegen 4 umordnen, nicht neu mischen)
   if (props) props.dispose();
   props = new TrainingProps(scene, { kuschel: FIGUREN === 'kuscheltiere', tierform: TIERFORM });
   setMode('play');
@@ -287,6 +322,7 @@ hud.root.addEventListener('click', (e) => {
   }
   if (a === 'blitze') { blitzeSanft = !blitzeSanft; localStorage.setItem('bk_blitze', blitzeSanft ? '1' : '0'); blitzLabel(); }
   if (a === 'easy') { P.easy = P.easy ? 0 : 1; localStorage.setItem('bk_easy', P.easy ? '1' : '0'); easyLabel(); }
+  if (a === 'spieler') { P.perTeam = P.perTeam >= 4 ? 3 : 4; localStorage.setItem('bk_spieler', String(P.perTeam)); spielerLabel(); } // Peter 02.12.: ab dem nächsten Spiel
   if (a === 'einknopf') { P.einknopf = P.einknopf ? 0 : 1; localStorage.setItem('bk_einknopf2', P.einknopf ? '1' : '0'); einLabel(); }
   if (a === 'cliphoch') { clipHoch = !clipHoch; localStorage.setItem('bk_cliphoch', clipHoch ? '1' : '0'); clipLabel(); }
   if (a === 'clipnochmal') clipNochmal();
@@ -319,7 +355,8 @@ function startPlay(fresh = false) {
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${besetzung[Math.max(0, game.human)]}`, `Orange: ${besetzung.slice(0, 3).join(', ')} · Blau: ${besetzung.slice(3).join(', ')}`, 2.4);
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `Orange: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · Blau: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
+  spielerLabel();
 }
 const me = () => game.players[Math.max(0, game.human)];
 {
@@ -376,16 +413,21 @@ async function boot() {
   sonderBild = new SonderBild(scene, { reduceMotion }); // n2: Bonus-Stern, Goldener Ball
   if (A) {
     if (A.satz === 'kuscheltiere') figNach = {};
-    for (let team = 0; team < 2; team++) for (let i = 0; i < 3; i++) {
-      const R = A.roster || SAETZE.menschen.roster;
-      const av = new Avatar(A, R[team][i % R[team].length], team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, gelenke: qs.get('gelenke') !== '0' && !!P.akro, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
-      figs.push(av); scene.add(av.root);
-      if (figNach) figNach[R[team][i % R[team].length]] = av;
+    // Peter 02.12.: je Mannschaft FIG_PRO Figuren (4 gegen 4); Kuscheltiere aus roster4 (acht verschiedene Tiere), die Menschen
+    // (?figuren=menschen, nur sechs) stellen den vierten Platz doppelt
+    const R = A.roster4 || A.roster || SAETZE.menschen.roster;
+    figTeam = [[], []];
+    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) {
+      const name = R[team][i % R[team].length];
+      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, gelenke: qs.get('gelenke') !== '0' && !!P.akro, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
+      figTeam[team].push(av); scene.add(av.root);
+      if (figNach) figNach[name] = av;
     }
-    if (figNach && game.match) mischeTeams(); // n13: erstes Match
   } else {
-    for (let i = 0; i < 6; i++) { const c = i ? makePlayer(i < 3 ? 0xff6a13 : 0x1f6fff) : capsule; figs.push({ capsule: c }); scene.add(c.group); }
+    figTeam = [[], []];
+    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(team ? 0x1f6fff : 0xff6a13) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
   }
+  if (game.match) mischeTeams(); else ordneFiguren(3); // n13: erstes Match (Zufallsteams)
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {
     deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage });
@@ -419,7 +461,7 @@ async function boot() {
 
 // ---------------- Schleife ----------------
 let acc = 0, last = performance.now() / 1000;
-const prev = { bx: 0, by: 0, bz: 0, px: new Float64Array(8), pz: new Float64Array(8), pf: new Float64Array(8) };
+const prev = { bx: 0, by: 0, bz: 0, px: new Float64Array(2 * FIG_PRO), pz: new Float64Array(2 * FIG_PRO), pf: new Float64Array(2 * FIG_PRO) };
 function resetPrev() { const b = game.ball; prev.bx = b.p.x; prev.by = b.p.y; prev.bz = b.p.z; game.players.forEach((p, i) => { prev.px[i] = p.x; prev.pz[i] = p.z; prev.pf[i] = p.face; }); }
 const edgeQ = [], btnLvl = { pass: false, shot: false };
 // Gesten-Folge der Tests je Spieltakt auswerten (nicht je Bild: ein Bild kann 0,1 s Spielzeit umfassen)
@@ -977,7 +1019,7 @@ function startReplay() {
 }
 // ---------------- n6 Fan-Edit (TikTok-Stil) ----------------
 // Spitznamen je Platz (Mannschaft × Platz wie die Figuren), der Mensch heißt „DU“
-const EDIT_NAMEN = [['MIKA', 'LENI', 'JONAS'], ['TIM', 'ELIF', 'NOAH']];
+const EDIT_NAMEN = [['MIKA', 'LENI', 'JONAS', 'EMMA'], ['TIM', 'ELIF', 'NOAH', 'LUCA']]; // (4. Platz: Peter 02.12., 4 gegen 4)
 const ED_BALL = { x: 0, y: 0, z: 0 }, ED_SCH = { x: 0, z: 0, face: 0 }, ED_V = new THREE.Vector3();
 const ED_NAHFADE = new Set(['keeper', 'netz', 'ecke', 'pfosten']); // Kameras am Netz: Netz nicht ausblenden
 const ED_KNOCHEN = ['Bip01_Head', 'Bip01_Pelvis', 'Bip01_L_Hand', 'Bip01_R_Hand', 'Bip01_L_Foot', 'Bip01_R_Foot'];
@@ -1208,7 +1250,7 @@ function drawPlayers(dt, a, rf = null) {
   const sparen = AV_CULL && !rf && G.ready;
   if (sparen) { CULL.m.multiplyMatrices(gcam.cam.projectionMatrix, gcam.cam.matrixWorldInverse); CULL.f.setFromProjectionMatrix(CULL.m); }
   slot.length = 0;
-  for (const p of game.players) slot[p.team * 3 + cnt[p.team]++] = rf ? Object.assign(rf.players[p.id], { team: p.team }) : p;
+  for (const p of game.players) slot[p.team * figPro + cnt[p.team]++] = rf ? Object.assign(rf.players[p.id], { team: p.team }) : p; // (Peter 02.12.: figPro = 3 oder 4 je Mannschaft)
   for (let i = 0; i < figs.length; i++) {
     const f = figs[i], pl = slot[i];
     const vis = !!pl;
@@ -1409,6 +1451,7 @@ Object.assign(G, {
     document.body.classList.remove('tordesspiels'); rp.hl = null; rp.hlFang = null; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
     if (game.match) mischeTeams();
     resetPrev(); setMode('play'); if (!game.match) game.kickoff();
+    spielerLabel();
   },
   // n6: Simulation synchron bis zum Ereignis typ (mit Aufzeichnung für die Wiederholung), höchstens maxSec Spielzeit
   simBis(maxSec, typ = 'goal') {
@@ -1471,7 +1514,7 @@ Object.assign(G, {
   markerSicht() { return { spieler: !!(marker && marker.visible), traumpass: !!(goldRing && goldRing.visible), tormann: figs.filter((f) => f.ring && f.ring.visible).length }; }, // Peter 21.11.: Test ?marker
   handschuh(i) { const f = figs[i]; return f && f.gloveMat ? { e: f.gloveMat.emissiveIntensity, c: f.gloveMat.color.getHexString(), gloveE: f.gloveE } : null; }, // n7 E1: Test der Müdigkeits-Anzeige
   frozen() { return frozen; },
-  teams() { return figs.map((f, i) => ({ platz: i, tier: f.name || null, team: f.team ?? null, farbe: f.bib ? f.bib.material.color.getHex() : null, num: f.num ?? null, name: anzeigeName(game.players[i]) })); }, // n13 Tests
+  teams() { return figs.slice(0, 2 * figPro).map((f, i) => ({ platz: i, tier: f.name || null, team: f.team ?? null, farbe: f.bib ? f.bib.material.color.getHex() : null, num: f.num ?? null, name: anzeigeName(game.players[i]) })); }, // n13 Tests (Peter 02.12.: nur die Figuren im Spiel, 6 bzw. 8)
   comicNochmal() { if (hud.comicLetzt) hud.comic(hud.comicLetzt, blitzeSanft); return hud.comicLetzt || ''; }, // n13 Tests: Einblendung fürs Foto erneut
   project(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(gcam.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, // n16 Tests: Bildposition
   freezeWhen(src) { G.freezeFn = new Function('g', 'return (' + src + ')'); },

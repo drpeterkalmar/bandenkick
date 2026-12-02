@@ -14,6 +14,7 @@
 // nebeneinander in einer Pose. ?figuren=kuscheltiere|menschen  ?pose=stehen|laufen|sprint|schuss|pass|graetsche|hecht|
 // halten|jubel|klatschen|fallrueck|kopf|kopfball  ?yaw=Grad  ?nah=1 (Köpfe)  ?q=0 (billiger Plüsch)  ?tormann=1  ?t=Sekunden
 // n10: ?tierform=0 = Proportionen wie 0.7.0; Ball sichtbar bei Schuss, Pass, Halten, Kopfball (wie im Spiel gezeichnet)
+// Peter 02.12. (4 gegen 4): ?spieler=4 = alle acht Tiere (dazu Löwe und Pinguin), 4 Orange, 4 Blau
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadAvatarAssets, Avatar, figurenSatz } from './src/render/avatars.js';
@@ -37,7 +38,8 @@ sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8,
 const boden = new THREE.Mesh(new THREE.PlaneGeometry(40, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f7d34, roughness: 0.95 }));
 boden.receiveShadow = true; scene.add(boden);
 const A = await loadAvatarAssets(() => {}, { satz, renderer, billig: qs.get('q') === '0', tierform: qs.get('tierform') === '0' ? 0 : qs.get('tierform') === '1' ? 1 : qs.get('tierform') === '2' ? 2 : 3 });
-const R = A.roster.flat();
+const R = (qs.get('spieler') === '4' && A.roster4 ? A.roster4 : A.roster).flat(), H = R.length / 2;
+const NUMS = R.length === 8 ? [7, 10, 4, 8, 9, 11, 5, 6] : [7, 10, 4, 9, 5, 11]; // wie BIB_NUMS in main.js
 const sp = (o = {}) => ({ face: Math.PI / 2, speed: 0, vx: 0, vz: 0, plant: 0, kickT: 9, kickFoot: 1, techT: 9, tech: '', hand: { mode: 'none', dx: 0, dz: 0, t: 0, T: 0.38 }, jumpY: 0, air: null, fall: null, slide: null, P: { slideGroundT: 0.6 }, ...o });
 const POSEN = {
   stehen: [sp(), {}], laufen: [sp({ speed: 3, vz: 3 }), {}], sprint: [sp({ speed: 7, vz: 7 }), {}],
@@ -62,13 +64,13 @@ const BALL = { schuss: () => [0, 0.11, 0.42], pass: () => [0, 0.11, 0.42], halte
   kopf: () => [0, 2.0, 0.12], kopfball: () => [0, 1.72, 0.14] };
 const [pl, st] = POSEN[pose];
 const figs = R.map((n, i) => {
-  const av = new Avatar(A, n, i < 3 ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: [7, 10, 4, 9, 5, 11][i] } });
+  const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } });
   scene.add(av.root); return av;
 });
 const gap = nah ? 0.62 : 1.25;
 const n = Math.round(T * 60);
-const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6]; return [b[0] + (i - 2.5) * gap, b[1], b[2]]; };
-for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, pl, { x: (i - 2.5) * gap, z: 0, keeper: !!st.keeper || qs.get('tormann') === '1', t: st.t ?? k / 60, ball: bp(av, i), ...st }));
+const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6]; return [b[0] + (i - H + 0.5) * gap, b[1], b[2]]; };
+for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, pl, { x: (i - H + 0.5) * gap, z: 0, keeper: !!st.keeper || qs.get('tormann') === '1', t: st.t ?? k / 60, ball: bp(av, i), ...st }));
 if (BALL[pose]) figs.forEach((av, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 })); m.castShadow = true; m.position.set(...bp(av, i)); scene.add(m); });
 const W = R.length * gap;
 const yaw = yawDeg * Math.PI / 180;

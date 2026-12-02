@@ -216,6 +216,9 @@ export const TIERE = {
   Hase: { ref: 'Sports_Male_03', sex: 'm', bau: hase },
   Panda: { ref: 'Female_Adult_12', sex: 'f', bau: panda },
   Elefant: { ref: 'Sports_Male_04', sex: 'm', bau: elefant },
+  // Peter 02.12. („optional drei Feldspieler“): zwei Tiere mehr für 4 gegen 4 – ein warmes (Orange) und ein kühles (Blau)
+  Loewe: { ref: 'Sports_Male_03', sex: 'm', bau: loewe },
+  Pinguin: { ref: 'Sports_Female_02', sex: 'f', bau: pinguin },
 };
 
 // form = { arm, bein, kopf } (n10) oder null (n9); G.kopfY0 = Kopfhöhe der Vorlage vor dem Absenken (Maßstab der Formen)
@@ -486,6 +489,81 @@ function naegel(G, sd) {
   return [-1, 0, 1].map((k) => fleck(kugel(add(vorn, mul(q, k * m(0.045))), m(0.024)), NAGEL_C));
 }
 const NAGEL_C = hex(0xf3efe6);
+
+// Peter 02.12.: Löwe (warm, für Orange) – goldenes Fell, Mähne als Kragen aus zwölf Zotteln um das Gesicht (eigenes Stück, hinten
+// geschlossen, vorn bis knapp hinter das Gesicht), helle Schnauze mit Schnurrhaar-Polstern, runde Ohren oben aus der Mähne, langer
+// Schwanz mit Quaste
+function loewe(G) {
+  const FELL = 0xdda04a, MAEHNE = 0x9b5526, MAEHNE_HELL = 0xbc6c2e, HELL = 0xf5e2b8;
+  const kc = kopfMitte(G, 0.108, 0.02);
+  const maul = vereint(m(0.02), ell(add(kc, [m(0.038), m(-0.06), m(0.118)]), [m(0.05), m(0.042), m(0.048)]), ell(add(kc, [m(-0.038), m(-0.06), m(0.118)]), [m(0.05), m(0.042), m(0.048)]));
+  const kinn = ell(add(kc, [0, m(-0.09), m(0.095)]), [m(0.045), m(0.03), m(0.04)]);
+  const kopf = vereint(m(0.03), ell(kc, [m(0.165), m(0.15), m(0.145)]), maul, kinn);
+  const bauchFl = ell(add(G.Spine, [0, m(0.07), m(0.2)]), [m(0.13), m(0.16), m(0.08)]);
+  const T = {
+    farbe: () => ({ c: hex(FELL), fell: 1 }),
+    rumpfFarbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck(bauchFl, HELL)] }),
+    beinFarbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck(halbraum([0, -0.006, 0], [0, 1, 0]), HELL)] }),
+  };
+  const fam = grundkoerper(G, T);
+  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: 1700, klasse: 'kopf', farbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck(ell(add(kc, [0, m(-0.068), m(0.112)]), [m(0.095), m(0.06), m(0.065)]), HELL)] }) });
+  const zotteln = [];
+  for (let i = 0; i < 11; i++) { const a = (i + 0.5) / 11 * 2 * Math.PI; zotteln.push(ell(add(kc, [m(0.205) * Math.cos(a), m(0.2) * Math.sin(a) - m(0.012), m(-0.035)]), [m(0.064), m(0.064), m(0.062)])); }
+  // (Zotteln nur leicht verschmolzen: mit stärkerer Glättung las sich die Mähne wie eine glatte Kapuze)
+  const maehne = schnitt(vereint(m(0.02), ell(add(kc, [0, m(-0.005), m(-0.05)]), [m(0.2), m(0.19), m(0.155)]), ...zotteln), halbraum(add(kc, [0, 0, m(0.035)]), [0, 0, 1]), m(0.02));
+  fam.push({ name: 'maehne', sdf: maehne, h: 0.006, tris: 1500, klasse: 'kopf', farbe: (p) => ({ c: lerpC(hex(MAEHNE_HELL), hex(MAEHNE), smooth(m(0.16), m(0.24), len(sub(p, kc)))), fell: 1 }) });
+  const knochen = {};
+  for (const [sd, sg] of [['L', 1], ['R', -1]]) {
+    const o = rundOhr(kopf, kc, sg, { x: 0.5, y: 0.85, r: 0.045, dick: 0.024, raus: 0.085 });
+    const innen = kugel(add(o.c, mul(o.n, m(0.03))), m(0.032));
+    fam.push({ name: 'ohr' + sd, sdf: o.sdf, h: 0.004, tris: 240, klasse: 'ohr' + sd, farbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck(vorn(innen, o.c, o.n), HELL)] }) });
+    knochen['Ohr_' + sd] = o.basis;
+  }
+  fam.push(...kopfTeile(G, T, kopf, { kc, augeX: 0.38, augeY: 0.22, augeR: 0.021, nase: { dir: [0, 0.12, 1], von: add(kc, [0, m(-0.045), 0]), r: [0.03, 0.021, 0.02], farbe: 0x8a4a3c }, mundTiefe: 0.02, mundBreite: 0.026, mundFarbe: 0x4a2a1c }));
+  const b = add(G.Pelvis, [0, m(-0.03), m(-0.15)]);
+  // Schwanz geht nach hinten und biegt am Ende wieder hoch – die Quaste hängt nicht an der Ferse (sah dort aus wie ein Ballen)
+  const pts = [b, add(b, [0, m(-0.09), m(-0.1)]), add(b, [0, m(-0.1), m(-0.22)]), add(b, [0, m(-0.01), m(-0.32)])];
+  const quaste = ell(add(pts[3], [0, m(0.01), m(-0.02)]), [m(0.042), m(0.05), m(0.05)]);
+  fam.push({ name: 'schwanz', sdf: vereint(m(0.012), kette(pts, [m(0.026), m(0.022), m(0.02), m(0.018)]), quaste), h: 0.0045, tris: 300, klasse: 'schwanz',
+    farbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck({ f: (x, y, z) => quaste.f(x, y, z) - m(0.012), bb: quaste.bb }, 0x6e3517)] }) });
+  knochen.Schwanz = add(b, [0, 0, m(0.03)]);
+  return { familien: fam, knochen, farbeFell: FELL };
+}
+
+// Peter 02.12.: Pinguin (kühl, für Blau) – fast schwarzer Rücken und Kopf (Hauch Blau), weißes Gesicht und weißer Bauch, großer oranger
+// Schnabel und orange Füße, schmale Flossen-Ärmchen, zwei kleine gelbe Federbüschel über den Augen (Felsenpinguin, nach hinten
+// gestrichen) an den Ohr-Knochen, die beim Laufen wippen
+function pinguin(G) {
+  const SCHWARZ = 0x202228, WEISS = 0xf5f3ee, ORANGE = 0xffa21c, GELB = 0xf7cf3a;
+  const kc = kopfMitte(G, 0.105, 0.02);
+  const kopf = vereint(m(0.03), ell(kc, [m(0.162), m(0.152), m(0.15)]), ell(add(kc, [0, m(-0.05), m(0.06)]), [m(0.12), m(0.09), m(0.1)]));
+  // ein weißes Gesicht vorn unten (die dunkle Kappe reicht bis knapp über die Augen) – zwei getrennte Flecken wirkten wie eine Eulen-Brille
+  const gesicht = ell(add(kc, [0, m(-0.04), m(0.1)]), [m(0.122), m(0.108), m(0.095)]);
+  const bauch = ell(add(G.Spine, [0, m(0.06), m(0.16)]), [m(0.15), m(0.25), m(0.12)]);
+  const T = {
+    farbe: () => ({ c: hex(SCHWARZ), fell: 1 }),
+    rumpfFarbe: () => ({ c: hex(SCHWARZ), fell: 1, flecken: [fleck(bauch, WEISS)] }),
+    beinFarbe: () => ({ c: hex(SCHWARZ), fell: 1, flecken: [fleck(halbraum([0, -0.015 + m(0.14), 0], [0, 1, 0]), ORANGE)] }),
+    arm: 0.85,
+  };
+  const fam = grundkoerper(G, T);
+  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: 1600, klasse: 'kopf', farbe: () => ({ c: hex(SCHWARZ), fell: 1, flecken: [fleck(gesicht, WEISS)] }) });
+  const sp = strahl(kopf, add(kc, [0, m(-0.035), 0]), [0, -0.08, 1]), sn = grad(kopf.f, sp);
+  const schnabel = kegel(sub(sp, mul(sn, m(0.018))), add(sp, mul(norm([0, -0.22, 1]), m(0.1))), m(0.044), m(0.01));
+  fam.push({ name: 'nase', sdf: schnabel, h: 0.0025, tris: 240, klasse: 'kopf', farbe: () => ({ c: hex(ORANGE), fell: 0.3 }) });
+  const knochen = {};
+  for (const [sd, sg] of [['L', 1], ['R', -1]]) {
+    // Federbüschel: dünn, beginnt über dem Auge und läuft seitlich nach hinten am Kopf entlang (steil nach oben las sich wie Hörner)
+    const o = spitzOhr(kopf, kc, sg, { x: 0.42, y: 0.3, z: 0.75, lang: 0.11, rb: 0.015, rm: 0.019, rs: 0.004, mitte: 0.4, neig: 1.2, zurueck: -2.5, dick: 0.55 });
+    fam.push({ name: 'ohr' + sd, sdf: o.sdf, h: 0.0032, tris: 200, klasse: 'ohr' + sd, farbe: () => ({ c: hex(GELB), fell: 1 }) });
+    knochen['Ohr_' + sd] = o.basis;
+  }
+  fam.push(...kopfTeile(G, T, kopf, { kc, augeX: 0.36, augeY: 0.16, augeR: 0.02, mund: false }));
+  const sc = add(G.Pelvis, [0, m(-0.07), m(-0.15)]);
+  fam.push({ name: 'schwanz', sdf: ell(sc, [m(0.065), m(0.04), m(0.07)], rahmen([0, -0.5, -1])), h: 0.004, tris: 160, klasse: 'schwanz', farbe: () => ({ c: hex(SCHWARZ), fell: 1 }) });
+  knochen.Schwanz = add(sc, [0, m(0.01), m(0.03)]);
+  return { familien: fam, knochen, farbeFell: SCHWARZ };
+}
 
 // ---------------------------------------------------------------- Malen eines Punkts
 // → { aussen: Farbe, innen: Farbe, d: Abstand zur nächsten Kante (negativ = im Fleck), fell, naht }

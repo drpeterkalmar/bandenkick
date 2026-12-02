@@ -203,9 +203,21 @@ export class Bots {
       // nur der Tormann: keine Feldspieler-Rollen
     } else if (this.ownerTeam === 1 - team) {
       set(first.id, 'press'); if (second) set(second.id, 'cover');
+      // Peter 02.12. (4 gegen 4): der dritte Feldspieler deckt ebenfalls (Manndeckung: zwei Decker, zwei Gegenspieler) – vorher
+      // behielt er seine alte Rolle (z. B. „Ballführer“ nach dem Ballverlust). Bei 3 gegen 3 gibt es keinen dritten.
+      for (let i = 2; i < field.length; i++) set(field[i].id, 'cover');
     } else {
       set(first.id, 'chase');
-      if (second) set(second.id, this.ttb[first.id].t < oppBest - 0.1 ? 'support' : 'cover');
+      if (field.length >= 3) {
+        // Peter 02.12. (4 gegen 4), loser Ball: von den beiden anderen bietet sich der vordere an, der hintere sichert ab (Hysterese 1 m).
+        // Gemessen: zwei Decker je Mannschaft deckten sich gegenseitig (vier Feldspieler im Knäuel weit weg vom Ball), und nach der
+        // Zeit zum Ball verteilt tauschten zweiter und dritter ständig die Rollen und liefen durcheinander.
+        const rest = field.filter((p) => p !== first);
+        let [v, h] = this.fwd(team, rest[0].x) >= this.fwd(team, rest[1].x) ? rest : [rest[1], rest[0]];
+        if (this.brain[v.id].role === 'cover' && this.brain[h.id].role === 'support' && this.fwd(team, v.x) - this.fwd(team, h.x) < 1) [v, h] = [h, v];
+        set(v.id, 'support'); set(h.id, 'cover');
+        for (const p of rest.slice(2)) set(p.id, 'cover');
+      } else if (second) set(second.id, this.ttb[first.id].t < oppBest - 0.1 ? 'support' : 'cover');
     }
     for (const p of g.players) if (p.team === team) this.brain[p.id].roleT += 1 / 120;
   }
@@ -369,7 +381,9 @@ export class Bots {
     const k = g.players.filter((p) => p.team === pl.team).indexOf(pl);
     const own = -this.g.vor(pl.team);
     const spots = [[own * (hx - 1.5), 0], [own * 2.2, -2.2], [own * 2.8, 2.4]];
-    const [x, z] = spots[k % 3];
+    // Peter 02.12. (4 gegen 4): der vierte (dritter Feldspieler) wartet zentral vor dem eigenen Tor (P.vierWarte) – vorher lief er
+    // (k % 3 = 0) zum Tormann-Platz; bis 3 je Mannschaft unverändert
+    const [x, z] = k === 3 ? [own * g.P.vierWarte, 0] : spots[k % 3];
     this.moveTo(inp, pl, x, z, false, 1.5);
     return inp;
   }
@@ -901,13 +915,20 @@ export class Bots {
     const g = this.g, b = g.ball, R = g.rules, team = pl.team;
     if (g.P.deckung && this.mannDecken(pl, br, inp)) return;
     const gx = R.goalX(team);
+    // Peter 02.12. (4 gegen 4, zwei Decker): nicht beide auf denselben Gegner. Nur mit mehr als drei je Mannschaft (bei 3 gegen 3 gibt
+    // es einen Decker; der Tormann zählt nicht, seine Rolle kann von früher stehen geblieben sein)
+    let besetzt = null, nTeam = 0;
+    for (const m of g.players) if (m.team === team) nTeam++;
+    if (nTeam > 3) for (const m of g.players) { const mb = this.brain[m.id]; if (m.team === team && m.id !== pl.id && m.id !== R.keeper[team] && mb.role === 'cover' && mb.coverId >= 0) (besetzt || (besetzt = new Set())).add(mb.coverId); }
     let target = null, bestD = 1e9;
     for (const o of g.players) {
       if (o.team === team || o.id === this.owner || o.id === R.keeper[o.team]) continue;
+      if (besetzt && besetzt.has(o.id)) continue;
       if (Math.hypot(o.x - b.p.x, o.z - b.p.z) < 2) continue; // am Ball im Zweikampf: nicht decken
       const d = Math.abs(gx - o.x);
       if (d < bestD) { bestD = d; target = o; }
     }
+    br.coverId = target ? target.id : -1;
     let x, z;
     if (target) { // zwischen Ball und Gegner, etwas zum eigenen Tor versetzt
       x = b.p.x * 0.4 + target.x * 0.6 - 0.8 * this.g.vor(team); z = b.p.z * 0.4 + target.z * 0.6;

@@ -37,7 +37,7 @@ export function buildHud(root, canvas) {
   // Spielen-Knopf, darunter Training/Steuerung. Erklärtext und Steuerungsliste stehen unter „Steuerung“, Credits im Pause-Menü.
   start.innerHTML = `<div class="card start-simpel">
     <h1>Bandenkick</h1>
-    <div class="sub">3 gegen 3 im Käfig – <b style="color:#ff8a3d">Orange</b> gegen <b style="color:#5d9bff">Blau</b></div>
+    <div class="sub"><span class="anzahl">3 gegen 3</span> im Käfig – <b style="color:#ff8a3d">Orange</b> gegen <b style="color:#5d9bff">Blau</b></div>
     <div class="row"><button class="btn big" data-act="play">Spielen</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="help">Steuerung</button></div>
     <div class="small ver">${BUILD}</div>
@@ -51,7 +51,7 @@ export function buildHud(root, canvas) {
       <button class="btn sec" data-act="help">Steuerung</button>
     </div>
     <div class="row"><button class="btn sec" data-act="slowmo">Zeitlupe: an</button><button class="btn sec" data-act="replay">Tor-Wiederholung: Normal</button><button class="btn sec" data-act="licht">Licht: Tag</button></div>
-    <div class="row"><button class="btn sec" data-act="blitze">Blitze reduzieren: aus</button><button class="btn sec" data-act="cliphoch">Clip im Hochformat: aus</button><button class="btn sec" data-act="einknopf">Ein Kick-Knopf: an</button><button class="btn sec" data-act="easy">Einfach: aus</button></div>
+    <div class="row"><button class="btn sec" data-act="blitze">Blitze reduzieren: aus</button><button class="btn sec" data-act="cliphoch">Clip im Hochformat: aus</button><button class="btn sec" data-act="einknopf">Ein Kick-Knopf: an</button><button class="btn sec" data-act="easy">Einfach: aus</button><button class="btn sec" data-act="spieler">Spieler: 3 gegen 3</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button></div>
     <p class="small lastshot"></p>
     <p class="small physics"></p>
@@ -64,7 +64,7 @@ export function buildHud(root, canvas) {
       <li><b>Himmel/Licht:</b> „Suburban Football Field“ von Grzegorz Wronkowski, <a href="https://polyhaven.com/a/suburban_football_field" target="_blank" rel="noopener">Poly Haven</a>, CC0.</li>
       <li><b>Rasen-Texturen:</b> Grass004 und Grass005 von <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a>, CC0 (Kunstrasen umgefärbt, Faser-Normalmap selbst erzeugt).</li>
       <li><b>3D-Bibliothek:</b> <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r186, MIT.</li>
-      <li><b>Kuscheltiere</b> (Teddy, Fuchs, Katze, Hase, Panda, Elefant): eigene Arbeit – aus weichen Grundformen gebaut, mit
+      <li><b>Kuscheltiere</b> (Teddy, Fuchs, Katze, Löwe, Hase, Panda, Elefant, Pinguin): eigene Arbeit – aus weichen Grundformen gebaut, mit
         Plüsch-Stoff, Nähten und Knopfaugen, auf die Skelette der Rocketbox-Figuren gesetzt.</li>
       <li><b>Bewegungen und Skelette</b> (und mit <code>?figuren=menschen</code> die Menschen):
         <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a>
