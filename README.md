@@ -487,7 +487,8 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Optik 3 (02.12., Version 0.15.0)** – neues Aussehen als Standard (Peter: „jaw dropping optics … mit unseren kuscheltieren und unserem
+- **Optik 3 (02.12., Version 0.15.0; nur in diesem Branch – live nach einer Stunde zurückgenommen, `main` ist wieder 0.14.1, siehe
+  `pedidos/optik3-neubau.md`)** – neues Aussehen als Standard (Peter: „jaw dropping optics … mit unseren kuscheltieren und unserem
   gameplay“, am Probelink abgenommen). **Tag:** später Nachmittag im Park – warme Sonne 36° hoch schräg von hinten, blaues Himmelslicht in
   den Schatten, Rasen neu getönt (in der Sonne gelbgrün, im Schatten blaugrün), weichere Schattenkante, das Käfiggestell wirft keine
   Streifenschatten mehr. **Abend:** blaue Stunde unter Flutlicht – Lichtabfall zu den Platzecken, Wiese, Wege und Bäume blau statt schwarz,

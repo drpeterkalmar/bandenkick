@@ -6,6 +6,12 @@ Stand 01.12.2026, geschrieben von Fable (Hermes-Chat) für einen Lauf in Claude 
 abgenommen („bin sehr zufrieden“, „ins live spiel“); seit 0.15.0 ist sie der Standard im Live-Spiel. Offen geblieben sind die
 Plüsch-Wirkung der Figuren und ein Abend, der sich klar als Flutlicht liest (siehe README, Änderungen 0.15.0).
 
+**Nachtrag 02.12.2026, 11:35:** 0.15.0 war eine Stunde live (10:36 bis 11:35). Peter: „Aber die lieben Plüschtiere sind weg, bitte
+rückgängig“. `main` steht wieder auf dem Dateistand von 0.14.1 (Commit 9f8946a), live per Prüfsumme geprüft. Optik 3 bleibt in diesem
+Branch und auf dem Probelink. Was genau fehlte, ist offen: im Testbrowser (ohne Grafikkarte, Pixeldichte 1) stehen in 0.14.1 und
+Optik 3 dieselben sechs Kuscheltiere auf dem Platz. Vor dem nächsten Versuch: Nahaufnahme der Figuren in voller Handy-Auflösung
+gegen 0.14.1 und Peters Blick auf den Probelink am Handy, erst dann live.
+
 ## Ziel
 
 Peter, wörtlich: „jaw dropping optics so wie die stuntbahn die du verbessert hast aber mit unseren kuscheltieren und
