@@ -524,9 +524,10 @@ export const DEFAULTS = {
   // ---------------- Spiel 3 gegen 3 (Plan: „letzte Hand“, Schnellstart, Spielzeit) ----------------
   perTeam: 3,             // Spieler je Mannschaft
   botLevel: 2,            // Stärke der Bots 1 (leicht) … 3 (stark)                  [?bots=]
-  dauer: 2,               // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4 [?dauer=]
+  dauer: 1.5,             // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4; Peter 02.12.: „Halbzeit verkürzen“: 1,5 statt 2 [?dauer=2 = alt]
   golden: 0,              // 1 = bei Gleichstand Golden Goal statt Unentschieden      [?golden=]
   anstoss: 1,             // Anstoß in der Mitte nach Tor (Peter 30.09.; war 0 = Schnellstart, Tormann hat den Ball) [?anstoss=0]
+  seitenwechsel: 1,       // Peter 02.12.: „Halbzeit verkürzen, Seitenwechsel“ – zur Halbzeit tauschen die Mannschaften die Tore (game.seite), keiner in der Golden-Goal-Verlängerung [?seitenwechsel=0 = alt]
   // „Letzte Hand“: hinterster Spieler (kleinster Abstand zur eigenen Torlinie), Wechsel erst, wenn ein anderer
   // mindestens keeperDist näher an der Linie ist, und das mindestens keeperT lang (kein Flackern).
   keeperDist: 0.5,        // m

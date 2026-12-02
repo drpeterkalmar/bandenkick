@@ -631,7 +631,7 @@ export class Player {
     if (shM > 0) {
       let best = null, bd = R;
       for (const o of game.players) { if (o.team === this.team) continue; const d = Math.hypot(o.x - b.p.x, o.z - b.p.z); if (d < bd) { bd = d; best = o; } }
-      if (best) { near = clamp((R - bd) / (R - 0.4), 0, 1); const side = (best.x - this.x) * -dz + (best.z - this.z) * dx; sh = -Math.sign(side || 1) * shM * near; }
+      if (best) { near = clamp((R - bd) / (R - 0.4), 0, 1); const side = (best.x - this.x) * -dz + (best.z - this.z) * dx; sh = -Math.sign(side || game.seite) * shM * near; }
     }
     const L = (0.15 + 0.05 * this.speed) * (P.abschirmen ? 1 - schirmVorlage(P) * near : 1) * this.magnetEng(m); // Vorlage: Stand 0,15 m, 5 m/s 0,4 m
     // Zielpunkt nie in der Bande (Abschirmen an der Bande entlang würde den Ball sonst dagegen drücken)
@@ -1009,7 +1009,7 @@ export class Player {
       // (mit Stick ±90° um die Stick-Richtung, ohne Stick jeder; direkter Weg frei) wie mit dem Pass-Knopf, sonst klären wie bisher
       else if (P.tackleShotD <= 0 && (mate = passCandidates(game, this, sl.stick || [sl.dx, sl.dz], [b.p.x, b.p.z], sl.stick ? 90 : 180).find((c) => !c.bank && !c.virtual && c.lane >= 0.6)))
         this.applyPlan(planPass(game, this, { mode: 'std', power: null, to: mate.id, stick: sl.stick || [sl.dx, sl.dz] }), game, Math.min(rel, P.ctrlRel));
-      else this.kick({ kind: 'clear', api: true, target: [gx * 0.45, b.p.z * 0.4 + (Math.abs(b.p.z) < 1 ? 3 * Math.sign(sl.dz || 1) : 0)], technique: 'vollspann', speed: 16, elev: 18, noise: 1.2, dir: [sl.dx, sl.dz], age: 0 }, game, 0);
+      else this.kick({ kind: 'clear', api: true, target: [gx * 0.45, b.p.z * 0.4 + (Math.abs(b.p.z) < 1 ? 3 * Math.sign(sl.dz || game.seite) : 0)], technique: 'vollspann', speed: 16, elev: 18, noise: 1.2, dir: [sl.dx, sl.dz], age: 0 }, game, 0);
       this.tech = 'graetsche'; this.techT = 0;
       game.events.push({ type: 'tackle', phase: 'hit', result: 'ball', kind: sl.kind, player: this.id, human: game.human === this.id, x: b.p.x, y: b.p.y, z: b.p.z });
     } else if (opp) {
@@ -1162,7 +1162,8 @@ export class Player {
     ball.v.set(dx * speed * ce, speed * se, dz * speed * ce);
     const bxA = -dz, bzA = dx; // d × ŷ = (d.y·0 − d.z·1, d.z·0 − d.x·0, d.x·1 − d.y·0) = (−dz, 0, dx)
     // Vollspann (Treffpunkt Mitte): kaum Drall (± 0,06 U/s) → Flatterball
-    ball.w.set(bxA * spinBack + 0.4 * rng.gauss(), spinSide + 0.4 * rng.gauss(), bzA * spinBack + 0.4 * rng.gauss());
+    // (W2: Zufallsdrall in Weltachsen x/z dreht mit der Seite – zweite Halbzeit = erste, um 180° gedreht)
+    ball.w.set(bxA * spinBack + game.seite * 0.4 * rng.gauss(), spinSide + 0.4 * rng.gauss(), bzA * spinBack + game.seite * 0.4 * rng.gauss());
     if (pd.kind === 'pass' && !pd.spinY) { // Pass: leichter Vorwärtsdrall (rutscht kurz, rollt dann)
       ball.w.set(dz * speed / ball.r * 0.3, 0, -dx * speed / ball.r * 0.3);
     }
@@ -1199,9 +1200,10 @@ export class Player {
     const P = this.P, b = game.ball, s = goalX(game, this) > 0 ? 1 : -1, third = P.fieldL / 6;
     let best = null;
     const cand = [];
-    for (const fx of [-0.6, -0.2, 0.2, 0.6, 0.9]) for (const fz of [-0.6, -0.3, 0, 0.3, 0.6]) cand.push({ x: s * fx * third, z: fz * (game.cage.hz - 1), ecke: false, fx });
+    // (W2: Kandidaten quer zum Feld in gedrehter Reihenfolge · seite – jeder Kandidat bekommt nach dem Seitenwechsel dieselbe Zufallszahl)
+    for (const fx of [-0.6, -0.2, 0.2, 0.6, 0.9]) for (const fz of [-0.6, -0.3, 0, 0.3, 0.6]) cand.push({ x: s * fx * third, z: game.seite * fz * (game.cage.hz - 1), ecke: false, fx });
     // (oder in eine gegnerische Ecke – dort lauern die Abpraller; flacher und härter)
-    for (const sz of [-1, 1]) cand.push({ x: s * (game.cage.hx - 1.8), z: sz * (game.cage.hz - 1.6), ecke: true, fx: 1 });
+    for (const sz of [-1, 1]) cand.push({ x: s * (game.cage.hx - 1.8), z: game.seite * sz * (game.cage.hz - 1.6), ecke: true, fx: 1 });
     for (const c of cand) {
       const D = Math.hypot(c.x - b.p.x, c.z - b.p.z);
       if (D < 4) continue;
@@ -1235,7 +1237,7 @@ export class Player {
     const back = plan.kind === 'pass' && !plan.chip ? -0.3 * speed / ball.r : plan.back || 0;
     setKick(ball, dx, dz, speed, el, back, plan.side || 0);
     if (plan.tech === 'vollspann' || plan.tech === 'volley' || plan.tech === 'dropkick') { // kaum Drall → Flatterball
-      ball.w.x += 0.4 * rng.gauss(); ball.w.y += 0.4 * rng.gauss(); ball.w.z += 0.4 * rng.gauss();
+      ball.w.x += game.seite * 0.4 * rng.gauss(); ball.w.y += 0.4 * rng.gauss(); ball.w.z += game.seite * 0.4 * rng.gauss(); // (W2: · seite wie in kick)
     }
     ball.reseedKnuckle(rng);
     this.touchCd = 0.35;

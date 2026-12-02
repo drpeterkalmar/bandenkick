@@ -183,13 +183,14 @@ export class Rules {
         if (P.fangMax > 0) {
           // n7: Abklatschen bzw. Fausten – zur Seite, an der der Ball am Körper vorbeikommt (mittig: zufällig), schräg nach vorn
           // in den Torraum, nie zurück ins Tor und nicht immer genau zum Schützen
-          const dzb = b.p.z - pl.z, sd = Math.abs(dzb) > 0.08 ? Math.sign(dzb) : (g.rng.next() < 0.5 ? -1 : 1);
+          // (W2: zufällige Seite · seite – nach dem Seitenwechsel dieselbe Seite aus Sicht des Tormanns)
+          const dzb = b.p.z - pl.z, sd = Math.abs(dzb) > 0.08 ? Math.sign(dzb) : (g.rng.next() < 0.5 ? -1 : 1) * g.seite;
           const a = (P.abprallW0 + (P.abprallW1 - P.abprallW0) * g.rng.next()) * Math.PI / 180;
           const sp = rel * (P.abprallMin + (P.abprallMax - P.abprallMin) * g.rng.next()) * (high ? 1.15 : 1);
           b.v.set(out * sp * Math.cos(a), high ? 3 + g.rng.next() * 2 : 0.8 + g.rng.next() * 1.6, sd * sp * Math.sin(a));
         } else {
           const sp = rel * 0.32;
-          const side = g.rng.range(-0.8, 0.8);
+          const side = g.seite * g.rng.range(-0.8, 0.8);
           const l = Math.hypot(1, side);
           b.v.set(out * sp / l, 1.5 + g.rng.next() * 2, (side * sp) / l + b.v.z * 0.2);
         }
@@ -319,10 +320,10 @@ export class Rules {
     const g = this.g, side = g.vor(pl.team), hz = g.cage.hz;
     let cnt = 0, mz = 0, best = -1e9;
     for (const o of g.players) {
-      if (o.team !== pl.team) cnt += o.z > 0 ? 1 : -1;
+      if (o.team !== pl.team) cnt += o.z > 0 ? 1 : o.z < 0 ? -1 : -g.seite; // (W2: z = 0 · seite)
       else if (o.id !== pl.id && side * o.x > best) { best = side * o.x; mz = o.z; }
     }
-    const zs = cnt > 0 ? -1 : cnt < 0 ? 1 : (mz >= 0 ? 1 : -1);
+    const zs = cnt > 0 ? -1 : cnt < 0 ? 1 : (mz > 0 ? 1 : mz < 0 ? -1 : g.seite);
     return [side * 6, zs * (hz - 2.5)];
   }
 
@@ -515,7 +516,12 @@ export class Rules {
       const end = this.halfLen * 2;
       if (!this.golden && this.half === 1 && this.clock >= this.halfLen) {
         this.phase = 'halftime'; this.phaseT = 0; this.half = 2; this.energy = [100, 100];
-        g.events.push({ type: 'halftime', score: [...g.score] });
+        // W2 (Peter 02.12.: „Halbzeit verkürzen, Seitenwechsel“): die Mannschaften tauschen die Tore – game.seite dreht, alles, was eine
+        // Seite braucht, fragt game.vor(team). In der Pause laufen alle in ihre neue Hälfte (Bots.formation), die 2. Halbzeit beginnt
+        // mit dem Anstoß von den neuen Seiten. Nur hier (1. → 2. Halbzeit) – in der Golden-Goal-Verlängerung kein weiterer Wechsel.
+        this.wechsel = !!P.seitenwechsel;
+        if (this.wechsel) { g.seite = -g.seite; if (g.sonder && g.sonder.seitenwechsel) g.sonder.seitenwechsel(); }
+        g.events.push({ type: 'halftime', score: [...g.score], seitenwechsel: this.wechsel, seite: g.seite });
       } else if (!this.golden && this.half === 2 && this.clock >= end) {
         if (P.golden && g.score[0] === g.score[1]) { this.golden = true; g.events.push({ type: 'golden' }); }
         else this.finish();
@@ -524,12 +530,20 @@ export class Rules {
       if (this.golden) return;
       const conceding = 1 - this.scoredTeam;
       if (P.anstoss) this.kickoff(conceding); else this.giveKeeper(conceding);
-    } else if (this.phase === 'halftime' && this.phaseT >= 3) {
+    } else if (this.phase === 'halftime' && this.phaseT >= 3 && (!this.wechsel || this.phaseT >= 7 || this.alleDa())) {
+      // (W2: nach dem Seitenwechsel dauert die Pause, bis alle auf ihren Plätzen in der neuen Hälfte sind – höchstens 7 s)
       this.kickoff(1 - this.firstKickoff);
     } else if (this.phase === 'out' && this.phaseT >= 1.2) {
       // Abwurf: Tormann der Mannschaft, die den Ball nicht zuletzt berührt hat
       this.giveKeeper(this.lastTouchTeam === 0 ? 1 : 0);
     }
+  }
+
+  // W2: Halbzeitpause nach dem Seitenwechsel – sind alle (fast) auf ihren Anstoß-Plätzen in der neuen Hälfte?
+  alleDa() {
+    const g = this.g, B = g.bots;
+    if (!B || !B.formationSpot) return true;
+    return g.players.every((p) => { const [x, z] = B.formationSpot(p.id); return Math.hypot(p.x - x, p.z - z) < 1.0; });
   }
 
   snapshot() {

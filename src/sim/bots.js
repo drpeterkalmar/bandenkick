@@ -295,10 +295,11 @@ export class Bots {
     const s = g.vor(team), mates = g.players.filter((m) => m.team === team && m.id !== kp.id);
     if (!mates.length) return null;
     const opp = g.players.filter((o) => o.team !== team);
-    const zSeite = opp.reduce((a, o) => a + Math.sign(o.z || 0.01), 0); // > 0: mehr Gegner bei z > 0
+    // (W2: Gleichstände und Reihenfolge quer zum Feld · seite – nach dem Seitenwechsel dieselbe Wahl, um 180° gedreht)
+    const zSeite = opp.reduce((a, o) => a + Math.sign(o.z || 0.01 * g.seite), 0); // > 0: mehr Gegner bei z > 0
     let best = null;
     for (const m of mates) for (const fx of [0.5, 2.5, 4.5, 6.5]) for (const fz of [-0.75, -0.45, 0.45, 0.75]) {
-      const x = s * fx, z = fz * (cage.hz - 1);
+      const x = s * fx, z = g.seite * fz * (cage.hz - 1);
       let dO = 9; for (const o of opp) dO = Math.min(dO, Math.hypot(o.x - x, o.z - z));
       const lane = this.laneFree(team, kp.x, kp.z, x, z, kp.id);
       const lauf = Math.hypot(x - m.x, z - m.z);
@@ -307,7 +308,7 @@ export class Bots {
     }
     const sup = mates.find((m) => m.id !== best.runner);
     this._ansp = { team, key, runner: best.runner, x: best.x, z: best.z, t: g.t, support: sup ? sup.id : -1,
-      sx: R.goalX(team) + s * 5.5, sz: -Math.sign(best.z || 1) * Math.min(3, cage.hz - 1.5) };
+      sx: R.goalX(team) + s * 5.5, sz: -Math.sign(best.z || g.seite) * Math.min(3, cage.hz - 1.5) };
     return this._ansp;
   }
   anspielLauf(pl, inp) {
@@ -320,7 +321,7 @@ export class Bots {
       if (!A.supT || g.t - A.supT > 0.3) {
         A.supT = g.t; let best = null;
         for (const fx of [4, 5.5, 7]) for (const fz of [-4, -2.5, 2.5, 4]) {
-          const x = R.goalX(pl.team) + s * fx, z = Math.max(-g.cage.hz + 1, Math.min(g.cage.hz - 1, fz));
+          const x = R.goalX(pl.team) + s * fx, z = Math.max(-g.cage.hz + 1, Math.min(g.cage.hz - 1, g.seite * fz));
           let dO = 9; for (const o of g.players) if (o.team !== pl.team) dO = Math.min(dO, Math.hypot(o.x - x, o.z - z));
           const w = Math.min(dO, 5) - 0.1 * Math.hypot(x - pl.x, z - pl.z) - (Math.sign(z) === Math.sign(A.z) ? 0.8 : 0);
           if (!best || w > best.w) best = { w, x, z };
@@ -363,15 +364,31 @@ export class Bots {
 
   // Außerhalb des Spiels (Torjubel, Halbzeit, Aus): alle laufen auf ihre Anstoß-Plätze in der eigenen Hälfte
   formation(i) {
-    const g = this.g, pl = g.players[i], inp = this.inp[i], hx = g.cage.hx;
+    const g = this.g, pl = g.players[i], inp = this.inp[i];
     inp.pass = false; inp.shootHeld = false; inp.shootRelease = false; inp.dive = false; inp.throw = false; inp.punt = false;
     inp.hand = false; inp.autoCatch = false; inp.sprint = false; inp.speedCap = 0.75;
-    const k = g.players.filter((p) => p.team === pl.team).indexOf(pl);
-    const own = -this.g.vor(pl.team);
-    const spots = [[own * (hx - 1.5), 0], [own * 2.2, -2.2], [own * 2.8, 2.4]];
-    const [x, z] = spots[k % 3];
+    const [x, z] = this.formationSpot(i);
+    const R = g.match ? g.rules : null, dx = x - pl.x;
+    if (R && R.phase === 'halftime' && R.wechsel && Math.abs(dx) > 3) {
+      // W2: Seitenwechsel in der Pause – jede Mannschaft wechselt auf „ihrer“ Spur (z = ±4 m, Orange und Blau gegenüber, mit der
+      // Seite gedreht, abseits der Anstoß-Plätze bei |z| ≤ 2,4 m) und schaut höchstens 4 m voraus. Gerade zum Platz liefen die Tormänner
+      // auf der Mittellinie frontal ineinander und blieben stecken (gemessen: 3 von 6 Pausen endeten erst mit der Zeitgrenze, ein Spieler
+      // noch 11 m vom Platz); dazu schieben sich die Spieler in dieser Pause nicht weg (Game.separate).
+      const spur = g.vor(pl.team) * Math.min(4, g.cage.hz - 1.5);
+      inp.speedCap = 0.9;
+      this.moveTo(inp, pl, pl.x + Math.sign(dx) * Math.min(Math.abs(dx), 4), spur, false, 1.5);
+      return inp;
+    }
     this.moveTo(inp, pl, x, z, false, 1.5);
     return inp;
+  }
+  // Anstoß-Platz in der eigenen Hälfte (W2: auch für das Ende der Halbzeitpause nach dem Seitenwechsel, rules.post)
+  formationSpot(i) {
+    const g = this.g, pl = g.players[i], hx = g.cage.hx;
+    const k = g.players.filter((p) => p.team === pl.team).indexOf(pl);
+    const own = -this.g.vor(pl.team), s = this.g.seite; // (W2: z · seite – nach dem Seitenwechsel die gedrehten Plätze)
+    const spots = [[own * (hx - 1.5), 0], [own * 2.2, s * -2.2], [own * 2.8, s * 2.4]];
+    return spots[k % 3];
   }
 
   moveTo(inp, pl, x, z, urgent = false, slow = 1.2) {
@@ -597,7 +614,7 @@ export class Bots {
     // Schuss: danach hat meist der Tormann den Ball (Wert ≈ 0)
     const eigen = g.P.eigenhaelfte && this.fwd(team, b.p.x) < 0; // n15 E2: aus der eigenen Hälfte kein Torschuss
     if (!eigen && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty)) {
-      const zc = cage.gw - 0.38, kz = kp ? kp.z : 0;
+      const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
       const tz = Math.abs(kz - zc) > Math.abs(kz + zc) ? zc : -zc;
       const lane = this.laneFree(team, b.p.x, b.p.z, gx, tz, kp ? kp.id : -1);
       const kpOff = kp ? clamp(Math.abs(kp.z - tz) / cage.gw, 0, 1) : 1;
@@ -673,7 +690,7 @@ export class Bots {
     }
     // Befreien: weit weg, danach 50:50 – Wert ≈ 0 (besser als Ballverlust vor dem eigenen Tor)
     if (this.fwd(team, b.p.x) < 0) {
-      const tz = (b.p.z > 0 ? -1 : 1) * (cage.hz - 1.5);
+      const tz = (b.p.z > 0 ? -1 : b.p.z < 0 ? 1 : g.seite) * (cage.hz - 1.5);
       opts.push({ kind: 'clear', u: -0.01, act: () => { pl.kickAt({ kind: 'clear', target: [this.fwd(team, 1) * 6, tz], noise: L.noise }); this.stats.clears++; } });
     }
     // Dribbeln: Ball behalten (Chance nach Gegnerdruck) und Raum gewinnen
@@ -705,7 +722,7 @@ export class Bots {
   bankPlan(pl, tx, tz) {
     const g = this.g, b = g.ball, cage = g.cage, r = g.P.ballR;
     let best = null;
-    for (const s of [1, -1]) {
+    for (const s of [g.seite, -g.seite]) {
       const zw = s * (cage.hz - r);
       const d1 = Math.abs(zw - b.p.z), d2 = Math.abs(zw - tz);
       if (d1 < 0.8 || d2 < 0.5) continue;
@@ -737,7 +754,7 @@ export class Bots {
       gg.next = g.t + P.ggTakt;
       const gx = this.oppGoalX(team), dir = Math.sign(gx);
       let best = null, bw = P.ggSchwelle;
-      for (const fwd of [4.5, 6, 7.5]) for (const dz of [0, -2.5, 2.5]) {
+      for (const fwd of [4.5, 6, 7.5]) for (const dz of [0, -2.5 * g.seite, 2.5 * g.seite]) {
         const x = clamp(pl.x + dir * fwd, -cage.hx + 1.2, cage.hx - 1.2), z = clamp(pl.z * 0.7 + dz, -cage.hz + 1, cage.hz - 1);
         if (g.rules.inBox(1 - team, x, z)) continue;
         let n = 0; for (const o of g.players) if (o.team !== team && Math.hypot(o.x - x, o.z - z) < 2.5) n++;
@@ -781,7 +798,7 @@ export class Bots {
       let best = null, bs = -1e9;
       const dir = this.g.vor(team);
       for (let i = 0; i < 12; i++) {
-        const ax = b.p.x + dir * (2 + (i % 4) * 2), az = [-1, 1, 0][Math.floor(i / 4)] * (2.5 + (i % 2)) + b.p.z * 0.2;
+        const ax = b.p.x + dir * (2 + (i % 4) * 2), az = g.seite * [-1, 1, 0][Math.floor(i / 4)] * (2.5 + (i % 2)) + b.p.z * 0.2;
         const x = clamp(ax, -cage.hx + 1.5, cage.hx - 1.5), z = clamp(az, -cage.hz + 1, cage.hz - 1);
         let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
         const lane = this.laneFree(team, b.p.x, b.p.z, x, z);
@@ -819,13 +836,13 @@ export class Bots {
       if (mb.role === 'support' && m.id !== this.owner) { const d = this.fwd(team, m.x) - this.fwd(team, pl.x); if (d > 0.01 || (Math.abs(d) <= 0.01 && m.id < pl.id)) rank++; }
     }
     // Seite: gegenüber dem Ballführer; steht er mittig (|z| < 1), beide Seiten
-    const sides = Math.abs(rz) < 1 ? [1, -1] : [-Math.sign(rz)];
+    const sides = Math.abs(rz) < 1 ? [g.seite, -g.seite] : [-Math.sign(rz)];
     const zs = [];
     for (const s of sides) for (const k of [0, 1, 2, 3]) {
       const z = s * (1.5 + k * 1.6); // 1,5 … 6,3 m von der Mitte
       if (Math.abs(z - rz) >= (rank ? 2.5 : 3.5) && Math.abs(z) <= cage.hz - 1) zs.push(z);
     }
-    if (!zs.length) zs.push(clamp(rz - Math.sign(rz || 1) * 3.5, -cage.hz + 1, cage.hz - 1));
+    if (!zs.length) zs.push(clamp(rz - Math.sign(rz || g.seite) * 3.5, -cage.hz + 1, cage.hz - 1));
     const xs = rank ? [-1, -2.5, -4] : [2, 3.3, 4.6, 6];
     let best = null, bs = -1e9;
     // Peter 22.11. (vorstoss): vordere Anspielstation läuft auch in den freien Raum vor dem gegnerischen Tor (3,5–7 m vor der
@@ -834,7 +851,7 @@ export class Bots {
     if (P.vorstoss && !rank && own && this.fwd(team, b.p.x) > -cage.hx / 3) {
       const gx = this.oppGoalX(team);
       for (const d of [3.5, 4.5, 5.5, 7]) for (const z0 of [-3, -1.5, 0, 1.5, 3]) {
-        const x = gx - dir * d, z = z0;
+        const x = gx - dir * d, z = g.seite * z0;
         if (this.fwd(team, x) <= this.fwd(team, b.p.x) + 1 || R.inBox(1 - team, x, z, 0.3)) continue;
         let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
         const lane = this.laneFree(team, b.p.x, b.p.z, x, z);
@@ -952,8 +969,8 @@ export class Bots {
       return;
     }
     br.throwAt = -1;
-    // Neuer Ball im Spiel: Fang-Sicherheit und Stellungsfehler neu würfeln (Stärke)
-    if (g.lastTouchT !== br.rollT) { br.rollT = g.lastTouchT; br.catchRoll = g.rng.next(); br.diveUsed = false; br.diveWant = 0; br.posErr = K.posErr * clamp(g.rng.gauss(), -2, 2); }
+    // Neuer Ball im Spiel: Fang-Sicherheit und Stellungsfehler neu würfeln (Stärke); W2: Stellungsfehler quer zur Spielrichtung (· seite)
+    if (g.lastTouchT !== br.rollT) { br.rollT = g.lastTouchT; br.catchRoll = g.rng.next(); br.diveUsed = false; br.diveWant = 0; br.posErr = g.seite * K.posErr * clamp(g.rng.gauss(), -2, 2); }
     inp.fumble = br.catchRoll < K.fumble;
     const inOwnBox = R.inBox(team, b.p.x, b.p.z, 0.3);
     // Schuss aufs Tor? Kreuzt der Ball die Linie des Tormanns im Tor-Bereich?

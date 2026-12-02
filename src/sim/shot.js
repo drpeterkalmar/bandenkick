@@ -94,7 +94,8 @@ export function chooseCorner(game, pl, stick = null, from = null) {
   const sideSet = Math.abs(sl) >= 0.3;
   const K = oppKeeper(game, pl);
   let best = null;
-  for (const zs of [-1, 1]) for (const high of [false, true]) {
+  // (W2: Reihenfolge der Ecken dreht mit der Seite – bei gleichem Wert gewinnt nach dem Seitenwechsel dieselbe Ecke aus Sicht des Schützen)
+  for (const zs of [-game.seite, game.seite]) for (const high of [false, true]) {
     const cz = zs * P.shotZ, cy = high ? P.shotHigh : P.shotLow;
     const lat = (gx - Bx) * rx + (cz - Bz) * rz;     // + = Ecke rechts vom Schützen
     let s = high ? 0 : 0.15;

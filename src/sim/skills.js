@@ -182,7 +182,12 @@ export function skillStep(pl, dt, game) {
   if (pl.speed > 0.1) { pl.hx = pl.vx / pl.speed; pl.hz = pl.vz / pl.speed; }
   // Blick: Drehung (Roulette einmal ganz herum) bzw. in Laufrichtung
   const ziel = Math.atan2(s.dz, s.dx) + (s.dreh ? s.seite * s.dreh * 2 * Math.PI * u : 0);
-  pl.face = s.dreh ? ziel : pl.face + clamp(((ziel - pl.face + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, -P.turnCap * dt, P.turnCap * dt);
+  // W2: JS-% behält das Vorzeichen – ist die Blickrichtung über mehrere Umdrehungen aufgelaufen (Argument < 0), lag die Differenz
+  // unter −π und der Spieler drehte sich den langen Weg herum (gemessen mit der Dreh-Probe: Mannschaften, die mit Blick π starten,
+  // trafen das öfter). Gültige Werte bleiben bitgleich.
+  let dw = ((ziel - pl.face + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  if (dw < -Math.PI) dw += 2 * Math.PI;
+  pl.face = s.dreh ? ziel : pl.face + clamp(dw, -P.turnCap * dt, P.turnCap * dt);
   pl.gait += pl.speed * dt / 1.1;
   // Ball am Fuß: weiche Führung zum (Schwung-)Fuß, nicht beim gelupften Regenbogen in der Luft
   if (s.ok && b.held < 0 && game.lastTouch === pl.id && b.p.y < 0.4) {

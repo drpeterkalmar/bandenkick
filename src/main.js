@@ -554,7 +554,7 @@ function handleEvents(ev) {
     } else if (e.type === 'out') { // Peter 22.11.: kleine Meldungen im Spiel aus [?meldungen=1 = an]
       if (P.meldungen) hud.flash('Aus', R ? 'Abwurf' : 'Ball kommt zurück', 1.2);
     } else if (e.type === 'halftime') {
-      hud.flash('Halbzeit', `${TEAM_NAMES[0]} ${e.score[0]} : ${e.score[1]} ${TEAM_NAMES[1]}`, 2.8);
+      hud.flash('Halbzeit', `${TEAM_NAMES[0]} ${e.score[0]} : ${e.score[1]} ${TEAM_NAMES[1]}${e.seitenwechsel ? ' · Seitenwechsel' : ''}`, 2.8); // W2: Unterzeile
       if (R && P.highlights) rp.hl = { art: 'halbzeit', i: -1, warte: 1.2, folge: null, game }; // schönste Tore der 1. Halbzeit
     } else if (e.type === 'golden') {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
@@ -872,13 +872,14 @@ function frame() {
   perf.av.push(performance.now() - tA); if (perf.av.length > 240) perf.av.shift();
   const pl = me();
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
+  gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
   field.update(rf ? rf.ball.net : b.net, gcam.cam, !!(rf && rp.dir && (rp.dir.cur.cam === 'fan' || (rp.dir.edit && ED_NAHFADE.has(rp.dir.cur.cam)))));
   gran.update(dt);
   // n4: Punkt-Größen in Pixeln gelten für den Bildschirm – im verkleinerten Render-Target des Kino-Looks mitskalieren
   const pxK = kino && kino.pipeline && kino.stages.scale ? kino.renderScale : 1;
   gran.points.material.size = 0.05 * pxK;
-  if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch',
+  if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch', hochSeite: gcam.blick,
     live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass(),
     sieg: !rf && game.match && !game.challenge && game.rules.phase === 'end' && game.rules.winner === me().team && document.body.classList.contains('spielende') }); // n2: Siegesfeuerwerk
   if (G.o3) optik3Update(G.o3, dt, { cam: gcam.cam, modus: gcam.mode, pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override });
@@ -1234,7 +1235,8 @@ function drawPlayers(dt, a, rf = null) {
       specialZeit = rf.t - rp.dir.goal.t + (G.jubelVersatz ?? rp.dir.jubelVersatz);
       if (v) armeHoch = 0.9 + 0.1 * Math.sin(rp.dir.real * Math.PI * 2 / 0.46875);
     }
-    const ownGoalX = R ? R.goalX(pl.team) : -99;
+    // W2: in der Wiederholung das eigene Tor zur Zeit der Aufnahme (Highlights der 1. Halbzeit laufen nach dem Seitenwechsel)
+    const ownGoalX = R ? R.goalX(pl.team) * (rf && rf.seite && rf.seite !== game.seite ? -1 : 1) : -99;
     const ready = keeper && b.held < 0 && Math.hypot(b.p.x - ownGoalX, b.p.z) < 9 && pl.speed < 2.5 && pl.hand.mode === 'none';
     if (sparen) CULL.s.center.set(x, 1.0 + (pl.jumpY || 0), z);
     // n5: Wiederholung – nächster Ballkontakt dieses Spielers (≤ 0,12 s), damit der Fuß schon vorher zum Ball greift

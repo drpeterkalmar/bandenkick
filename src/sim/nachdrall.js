@@ -72,7 +72,8 @@ export function ndBot(g, pl, e, chance) {
   const gx = g.vor(pl.team) * g.cage.hx;
   // wo kreuzt der Schuss die Torlinie? Kurve weg vom Tormann
   const k = Math.abs(e.dx) > 1e-3 ? (gx - e.x) / e.dx : 0, zc = e.z + e.dz * k;
-  const away = kp ? Math.sign(zc - kp.z) || 1 : (g.rng.next() < 0.5 ? -1 : 1);
-  const lat = -away * Math.sign(e.dx || 1); // links in Schussrichtung = (dz, −dx): z-Anteil −dx
+  // (W2: Gleichstand und Zufall quer zum Feld · seite – nach dem Seitenwechsel dieselbe Kurve aus Sicht des Schützen)
+  const away = kp ? Math.sign(zc - kp.z) || g.seite : (g.rng.next() < 0.5 ? -1 : 1) * g.seite;
+  const lat = -away * Math.sign(e.dx || g.seite); // links in Schussrichtung = (dz, −dx): z-Anteil −dx
   return { lat: lat * (0.3 + 0.4 * g.rng.next()), lon: 0 };
 }

@@ -1,5 +1,6 @@
 // Kameras je Format: quer = Tribünenblick von der Längsseite (Tore links/rechts), hoch = hinter dem
 // linken Tor mit Blick über das Feld (Tore unten/oben). Folgt Ball und Spieler weich; Menü: langsamer Rundflug.
+// W2: Hochformat nach dem Seitenwechsel hinter dem rechten Tor (blick = game.seite) – der Mensch spielt weiter nach oben.
 import * as THREE from 'three';
 import { OPTIK } from './optik.js';
 import { OPTIK3 } from '../render3/stil.js';
@@ -19,6 +20,7 @@ export class GameCamera {
     this.zoom = 0;              // 0…1 Kurz-Zoom (Zeitlupe bei spektakulären Luftbällen)
     this.fokus = null;          // n6 Action-Moment: { p: [x, y, z], k: 0…1 } – Zoom-Punch: Kamera fährt auf die Szene zu
     this.baseFov = 44;
+    this.blick = 1;             // W2: Hochformat – +1 hinter dem Tor bei −x, Blick nach +x (wie bisher); −1 hinter dem Tor bei +x (2. Halbzeit)
   }
 
   setAspect(aspect, force) {
@@ -107,21 +109,27 @@ export class GameCamera {
         c.position.set(this.tx, Ht, zc); this._l = [this.tx, 0, zc - Ht / Math.tan(beta)];
       }
     } else {
-      const hx = cage.hx, hz = cage.hz;
+      // W2 (Seitenwechsel): die Kamera steht hinter dem Tor, von dem aus Mannschaft 0 angreift, und blickt in deren Angriffsrichtung.
+      // Gerechnet in der um 180° gedrehten Ebene (x, z) · s; der geglättete Blickpunkt (tx, tz) bleibt in Weltkoordinaten – beim
+      // Wechsel ein Schnitt ans andere Ende, kein Schwenk über das Feld. s = 1: bitgleich wie bisher. Der Stick bleibt bildschirmtreu
+      // (groundAxes/stickWelt lesen die Kamera).
+      const hx = cage.hx, hz = cage.hz, s = this.blick < 0 ? -1 : 1;
       const limX = Math.max(0, hx - 3.2), limZ = Math.max(0, hz - 4.6);
+      let lx = s * gx, lz = s * gz;
       // Spieler nie tiefer als 3 m unter dem Blickpunkt (unten rechts liegen die Knöpfe)
-      gx = Math.min(gx, player.x + 3.0);
-      gx = Math.max(-limX, Math.min(limX, gx));
-      gz = Math.max(-limZ, Math.min(limZ, gz));
-      this.tx = damp(this.tx, gx, k, dt);
-      this.tz = damp(this.tz, gz, k * 0.8, dt);
+      lx = Math.min(lx, s * player.x + 3.0);
+      lx = Math.max(-limX, Math.min(limX, lx));
+      lz = Math.max(-limZ, Math.min(limZ, lz));
+      this.tx = damp(this.tx, s * lx, k, dt);
+      this.tz = damp(this.tz, s * lz, k * 0.8, dt);
+      const tx = s * this.tx, tz = s * this.tz;
       // Blickpunkt 2,6 m vor dem Geschehen → Ball/Spieler sitzen im oberen Bilddrittel, frei von den Knöpfen unten
       // Nacht 2c: Abstand wächst mit der Feldbreite (24 × 15: × 1,2 → Figuren ≈ 17 % kleiner; 20 × 13 wie bisher)
       // Optik 3: näher und flacher – Figuren rund ein Fünftel größer, der Blick reicht weiter nach vorn (?o3kam=alt = wie bisher)
       const o3 = OPTIK3.an && OPTIK3.kam !== 'alt';
       const D = (o3 ? 15.0 : 17.5) * (1 + 0.2 * Math.max(0, hz - 6.5)), pitch = (o3 ? 50 : 56) * Math.PI / 180, lead = 2.6;
-      c.position.set(this.tx - lead - Math.cos(pitch) * D, Math.sin(pitch) * D, this.tz * 0.85);
-      this._l = [this.tx - lead, 0, this.tz];
+      c.position.set(s * (tx - lead - Math.cos(pitch) * D), Math.sin(pitch) * D, s * (tz * 0.85));
+      this._l = [s * (tx - lead), 0, s * tz];
     }
     // n6 Zoom-Punch: Kamera fährt aus ihrer Richtung tief an die Szene heran (≈ 5 m, 2,4 m hoch), Blick auf den Fokus
     const F = this.fokus, l = this._l;
