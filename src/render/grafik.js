@@ -21,10 +21,9 @@ export const KOSTEN = { deko: 0.06, menschenschatten: 0.08, stufe: 0.3 };
 // Werte einer Stufe (wie bisher). schatten2 = Kantenlänge der Schattenkarte auf Stufe 2 (?schatten2=1024): die enge
 // Schattenkamera (schatten.js) macht die Karte nur ±10–15,5 m statt ±15,5 m groß (Node-Rechnung, die TV-Kamera sieht fast
 // den ganzen Käfig) – 1024 wäre auf Stufe 2 unschärfer als bisher 2048. TODO n4-Heavy: am Bild + Gate entscheiden.
-// figurenAb = Stufe, ab der die Figuren echte Schatten werfen (Optik 2: 1), radius = Breite der Schattenkante
-export function stufenWerte(level, { dpr = 1, schatten2 = 2048, figurenAb = 2, radius = 3 } = {}) {
+export function stufenWerte(level, { dpr = 1, schatten2 = 2048 } = {}) {
   const l = Math.max(0, Math.min(2, Math.round(+level || 0)));
-  return { level: l, dpr: Math.min(dpr || 1, DPR_CAP[l]), aa: l >= 1, shadows: l >= 1, shadowSize: l >= 2 ? schatten2 : 1024, avatarShadows: l >= figurenAb, schattenRadius: radius };
+  return { level: l, dpr: Math.min(dpr || 1, DPR_CAP[l]), aa: l >= 1, shadows: l >= 1, shadowSize: l >= 2 ? schatten2 : 1024, avatarShadows: l >= 2 };
 }
 
 // Renderskalen-Bereich [min, max, start] je Stufe: aus dem Kino-Look (wenn er die Stufe mit Render-Target zeichnet), sonst direkt

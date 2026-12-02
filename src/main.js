@@ -37,8 +37,6 @@ import { GrafikSteuerung, stufenWerte, skalaBereich, startStufe, startSkala, lad
 import { geraeteSchluessel, ladeGeraet, merkeGeraet, messeBilder } from './render/kern/startprobe.js';
 import { bildFlaeche, schattenAusschnitt, randPunkte } from './render/schatten.js';
 import { RuckMessung } from './render/ruckmess.js';
-import { OPTIK, optikFlags, SONNE_NEU } from './render/optik.js';
-import { OPTIK3, STIL, optik3Flag, optik3Bauen, optik3Licht, optik3Update } from './render3/index.js';
 import { SonderBild, regelZeile } from './render/sonder.js';
 
 const qs = new URLSearchParams(location.search);
@@ -48,9 +46,6 @@ setSchwereKrumen(P.g); setSchwereSpur(P.g); // n13: Effekte fallen mit derselben
 const DEKO = !!P.deko;
 // n2-Verschönerung (Peter 28.11.: „die Grafik überall verschönern“): ?schoen=0 = Look 0.14.0, ?schoen=-teil,… einzelne Teile aus
 const SCHOEN = schoenFlags(qs, DEKO);
-// Optik 2 (Peter 01.12.: „aufs nächste Grafik-Level“): Licht-Regie, ?optik=1 = Aussehen wie 0.14.1 (render/optik.js)
-Object.assign(OPTIK, optikFlags(qs, DEKO)); optik3Flag(qs, DEKO); // Optik 3 (src/render3) ist der Standard und baut auf Optik 2 auf; ?optik=2 oder ?optik=1 schaltet sie ab
-const FIG_AB = OPTIK.schatten ? 1 : 2, STUFEN_OPT = { figurenAb: FIG_AB, radius: OPTIK.schatten ? 1 : 3 };
 STIMMUNG.himmel = SCHOEN.himmel; STIMMUNG.wolken = SCHOEN.wolken; AV_SCHOEN.randlicht = SCHOEN.randlicht;
 // n9: Figuren-Satz – Standard Kuscheltiere, ?figuren=menschen = Rocketbox-Menschen wie bis 0.6.x
 const FIGUREN = figurenSatz(qs.get('figuren'));
@@ -87,7 +82,7 @@ const START = startStufe({ q: qs.has('q') ? qs.get('q') : null, gemerkt: AUTOPIL
 const qLevel = START.stufe;
 // Stufen: 0 niedrig (DPR 1, keine Schattenkarte), 1 mittel (Handy: Blob-Schatten unter den Menschen, Schattenkarte
 // nur für Ball/Käfig), 2 hoch (Desktop: Echtzeit-Schatten auch für die Menschen, 2048²)
-const quality = stufenWerte(qLevel, { dpr: devicePixelRatio || 1, schatten2: SCHATTEN2, ...STUFEN_OPT });
+const quality = stufenWerte(qLevel, { dpr: devicePixelRatio || 1, schatten2: SCHATTEN2 });
 if (isTouch) document.body.classList.add('touch');
 if (DEKO) document.body.classList.add('deko');
 if (P.zeitgross) document.body.classList.add('zeitgross'); // Spielspaß-Prüfung 28.11. [?zeitgross=0]
@@ -116,10 +111,6 @@ const KO = kinoOptionen(qs);
 // Auflösen eines 4-fach-Bildschirmpuffers); Stufe 0 glättete schon bisher nicht.
 const renderer = createRenderer(canvas, { ...quality, aa: quality.aa && !(KO.on && KO.look !== 0) });
 if (SCHOEN.licht) Object.assign(BK_GRADES.tv, { sat: 1.1, vib: 0.18, contrast: 0.17, high: [0.014, 0.007, -0.008] }); // n2: Farbe etwas lebendiger
-if (OPTIK.farbe) {
-  Object.assign(BK_GRADES.tv, { wb: [1.015, 1.0, 0.985], sat: 1.14, vib: 0.2, contrast: 0.2, shadow: [-0.012, 0.0, 0.018], high: [0.02, 0.01, -0.012] });
-  Object.assign(BK_GRADES.tvAbend, { lift: [0.002, 0.004, 0.012], gamma: [0.98, 0.98, 0.97], gain: [1.06, 1.05, 1.06], shadow: [-0.014, 0.0, 0.034], high: [0.016, 0.01, -0.006], sat: 1.12, vib: 0.16, contrast: 0.15 });
-}
 const kino = KO.on ? makeKino(renderer, quality.level, KO) : null;
 if (kino) renderer.info.autoReset = false; // mehrere Durchgänge je Bild → Zähler je Bild selbst zurücksetzen
 // ?skala=0.7…1: feste Renderskala des Kino-Looks (Vergleiche/Tests; der Autopilot regelt sonst selbst)
@@ -265,7 +256,6 @@ let creditsBack = 'menu';
 function setLicht(m) {
   if (deko) deko.setLicht(m);
   kinoLicht(kino, m);
-  if (G.o3) optik3Licht(G.o3, m);
   if (kontakt) kontakt.night = m === 'abend';
 }
 hud.root.addEventListener('click', (e) => {
@@ -342,18 +332,13 @@ async function boot() {
   ]);
   scene.environment = env;
   scene.environmentIntensity = 1.0;
-  const sunDir = OPTIK3.an ? new THREE.Vector3(...STIL.tag.sonne).normalize() : OPTIK.sonne ? new THREE.Vector3(...SONNE_NEU).normalize() : dirFromUV(skyInfo.u, skyInfo.v); // Optik 3: tiefe Sonne (31°), lange Schatten zur Kamera
+  const sunDir = dirFromUV(skyInfo.u, skyInfo.v);
   const sky = DEKO ? makeSkyDeko(skyTex, skyInfo, sunDir) : makeSky(skyTex, skyInfo);
   scene.add(sky);
   const fogCol = new THREE.Color().setRGB(...skyInfo.ground, THREE.SRGBColorSpace).lerp(new THREE.Color().setRGB(...skyInfo.horizon, THREE.SRGBColorSpace), 0.35);
   scene.fog = new THREE.Fog(fogCol, 45, 140);
   const { sun } = makeSun(skyInfo, quality, game.cage);
   if (SCHOEN.licht) { sun.color.setRGB(1.0, 0.9, 0.76); sun.intensity = 1.45; } // n2: wärmere, kräftigere Sonne (Wolkenlücken)
-  if (OPTIK.sonne) { sun.position.copy(sunDir).multiplyScalar(40); sun.intensity = 2.5; scene.environmentIntensity = 0.72; } // Optik 2: Sonne schräg von hinten, kräftiger
-  if (OPTIK3.an) { // Optik 3: warme tiefe Sonne, weniger Himmelslicht, Dunst – vor dem Aufbau der Deko, die sich die Tageswerte merkt
-    const S = STIL.tag; sun.position.copy(sunDir).multiplyScalar(40); sun.color.setRGB(...S.sonneFarbe); sun.intensity = S.sonneStaerke; scene.environmentIntensity = S.umgebung;
-    scene.fog.color.setRGB(...S.dunst); scene.fog.near = S.dunstAb; scene.fog.far = S.dunstBis;
-  }
   scene.add(sun, sun.target);
   G.sun = sun; G.sky = sky;
   field = buildField(P, game.cage, { turfColor, turfNormal, grassColor, grassNormal }, renderer, { deko: DEKO });
@@ -390,7 +375,6 @@ async function boot() {
   if (DEKO) {
     deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage });
     setLicht(lichtMode()); lichtLabel(); G.deko = deko;
-    if (OPTIK3.an) { G.o3 = optik3Bauen({ THREE, scene, renderer, kino, gcam, sun, sky, sunDir, field, deko, figs: figs.filter((f) => f.root), quality, P, cage: game.cage, game, qs, reduceMotion }); optik3Licht(G.o3, lichtMode()); }
   }
   // n4: Kontaktschatten unter Ball und Figuren (ein Draw-Call), ersetzt Ball-Blob und runde Figuren-Flecken
   if (kino && kino.stages.contact && A) {
@@ -881,7 +865,6 @@ function frame() {
   if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch',
     live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass(),
     sieg: !rf && game.match && !game.challenge && game.rules.phase === 'end' && game.rules.winner === me().team && document.body.classList.contains('spielende') }); // n2: Siegesfeuerwerk
-  if (G.o3) optik3Update(G.o3, dt, { cam: gcam.cam, modus: gcam.mode, pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override });
   if (sonderBild) sonderBild.update(dt, game.sonder ? game.sonder.view() : null, ballMesh.position, (mode === 'play' || mode === 'pause') && !rf && !am.an, pxK);
   hud.tick(dt);
   const touchUI = document.body.classList.contains('touch');
@@ -1334,14 +1317,14 @@ const kinoSkaliert = () => !!(kino && kino.pipeline && kino.stages.scale);
 function pixelDichte() { renderer.setPixelRatio(quality.dpr * (grafik && !kinoSkaliert() ? grafik.skala : 1)); }
 function skalaAnwenden(s) { if (kinoSkaliert()) kino.renderScale = s; pixelDichte(); }
 function menschenAnwenden() {
-  quality.avatarShadows = quality.level >= FIG_AB && (!grafik || grafik.menschenAn);
-  for (const f of figs) if (f.setShadows) f.setShadows(quality.avatarShadows && (!f.night || OPTIK.flut));
+  quality.avatarShadows = quality.level >= 2 && (!grafik || grafik.menschenAn);
+  for (const f of figs) if (f.setShadows) f.setShadows(quality.avatarShadows && !f.night);
 }
 function dekoAnwenden() { if (!deko) return; if (quality.level < 1 || (grafik && !grafik.dekoAn)) deko.setLite(); else deko.setFull(); }
 // Grafikstufe zur Laufzeit wechseln (Autopilot): Pixeldichte, Kino-Stufe, Schattenkarte (an/aus = Shader neu), Menschen-
 // Schatten, Deko-Effekte. Die Kantenglättung des Canvas bleibt wie beim Start (Stufe 1/2 glätten im Kino-Look selbst).
 function stufeAnwenden(l) {
-  const w = stufenWerte(l, { dpr: devicePixelRatio || 1, schatten2: SCHATTEN2, ...STUFEN_OPT });
+  const w = stufenWerte(l, { dpr: devicePixelRatio || 1, schatten2: SCHATTEN2 });
   const wechsel = w.shadows !== renderer.shadowMap.enabled;
   Object.assign(quality, w, { aa: quality.aa });
   kinoStufeSetzen(kino, l);

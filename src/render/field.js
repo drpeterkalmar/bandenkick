@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchTurf, outerGroundMaterial, paintTurfWear, wearLines } from './stimmung.js';
-import { OPTIK } from './optik.js';
 
 export const RAL6005 = 0x0f4336;   // Moosgrün (Bande, Gestell)
 const NET_MESH = 0.10;              // m Maschenweite Ballfangnetz
@@ -44,44 +43,6 @@ function boardTexture() {
   return t;
 }
 
-// Optik 2: Bandenwerbung. Acht Felder zu je 3 m × 1 m in einer Textur (erfundene Marken, keine echten Namen oder Logos),
-// oben ein heller Handlauf, unten eine dunkle Stoßleiste. Werbung tragen nur die Längsseiten; Stirnseiten und Eckschrägen
-// bekommen die zweite, einfarbige Zeile der Textur (bunt lasen sich dort die Stöße der Felder als Fehler). Die zweite Zeile
-// steht auf dem Kopf: so stoßen in der Textur zwei dunkle Stoßleisten aneinander, und beim Verkleinern blutet nichts Helles über.
-export const WERBUNG = [
-  ['#f26a1b', '#ffffff', 'BANDENKICK'], ['#103d94', '#ffd23a', 'TEDDY COLA'], ['#f4f4f0', '#c8102e', 'HONIGBÄR'], ['#ffd23a', '#1b1b1f', 'FLAUSCH BANK'],
-  ['#0a8f6a', '#ffffff', 'PLÜSCH & SÖHNE'], ['#c8102e', '#ffffff', 'KNOPFAUGE'], ['#17181d', '#7fe3ff', 'KUSCHEL AIR'], ['#6f3fc8', '#ffffff', 'WATTE SPORT'],
-];
-export const WERBUNG_FELD = 3; // Meter je Feld
-function bandenWerbung() {
-  const PW = 480, H = 160, N = WERBUNG.length;
-  const c = document.createElement('canvas'); c.width = PW * N; c.height = 2 * H;
-  const g = c.getContext('2d');
-  WERBUNG.forEach(([bg, fg, text], i) => {
-    const x = i * PW;
-    g.fillStyle = bg; g.fillRect(x, 0, PW, H);
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(1, 'rgba(0,0,0,0.16)');
-    g.fillStyle = gr; g.fillRect(x, 0, PW, H);
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let px = 78; g.font = `italic 900 ${px}px system-ui, "Helvetica Neue", Arial, sans-serif`;
-    while (g.measureText(text).width > PW - 56 && px > 30) { px -= 3; g.font = `italic 900 ${px}px system-ui, "Helvetica Neue", Arial, sans-serif`; }
-    g.fillText(text, x + PW / 2, H * 0.53);
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x, 0, 4, H); g.fillRect(x + PW - 4, 0, 4, H); // Stoß zwischen zwei Feldern
-  });
-  g.fillStyle = '#12503f'; g.fillRect(0, H, c.width, H);           // zweite Zeile: einfarbig (Moosgrün wie das Gestell), Latten
-  g.fillStyle = 'rgba(0,0,0,0.22)'; for (let i = 1; i < 6; i++) g.fillRect(0, H + Math.round(i * H / 6), c.width, 2);
-  g.fillStyle = '#1a1d20'; g.fillRect(0, H, c.width, 12);          // … ihre Stoßleiste (oben, weil die Zeile auf dem Kopf steht)
-  g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 2 * H - 14, c.width, 3);
-  g.fillStyle = '#e9edf0'; g.fillRect(0, 2 * H - 11, c.width, 11); // … und ihr Handlauf (unten)
-  g.fillStyle = '#e9edf0'; g.fillRect(0, 0, c.width, 11);          // Handlauf (Bild oben = Bande oben)
-  g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 11, c.width, 3);
-  g.fillStyle = '#1a1d20'; g.fillRect(0, H - 12, c.width, 12);     // Stoßleiste am Rasen
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 // Linien + dezente Streifen als Decal-Textur über dem Feld (Maße aus den Parametern → passt zu ?feld=). Deko: Streifen
 // macht der Rasen-Shader (je Blickrichtung), dafür Abnutzung und leicht abgenutzte Linien (stimmung.js)
 function linesTexture(P, pad, deko = false) {
@@ -100,7 +61,7 @@ function linesTexture(P, pad, deko = false) {
   const ao = 0.7 * ppm;
   for (const [x0, z0, x1, z1] of [[-hx, -hz, hx, -hz + 0.7], [-hx, hz - 0.7, hx, hz], [-hx, -hz, -hx + 0.7, hz], [hx - 0.7, -hz, hx, hz]]) {
     const gr = x1 - x0 < 1 ? g.createLinearGradient(X(x0 < 0 ? -hx : hx), 0, X(x0 < 0 ? -hx + 0.7 : hx - 0.7), 0) : g.createLinearGradient(0, Z(z0 < 0 ? -hz : hz), 0, Z(z0 < 0 ? -hz + 0.7 : hz - 0.7));
-    gr.addColorStop(0, `rgba(0,0,0,${OPTIK.farbe ? 0.2 : 0.32})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, 'rgba(0,0,0,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(X(x0), Z(z0), (x1 - x0) * ppm, (z1 - z0) * ppm);
   }
   const out = g;
@@ -228,7 +189,6 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     deko ? outerGroundMaterial(gc, opts.groundAmb || new THREE.Color(0.62, 0.64, 0.62))
       : new THREE.MeshStandardMaterial({ map: gc, normalMap: gn, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, color: 0xd8dccf }));
   outer.position.y = -0.02;
-  if (OPTIK.farbe && outer.material.userData.u) outer.material.userData.u.uPave.value.multiplyScalar(0.62); // Optik 2: Weg dunkler als der Platz
   outer.receiveShadow = true;
   outer.name = 'grass';
   group.add(outer);
@@ -243,8 +203,6 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
   const turfMat = new THREE.MeshStandardMaterial({ map: tc, normalMap: tn, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.86, metalness: 0.0, color: 0xb4beb0 });
   // Großflächige Unruhe (Abnutzung, Granulat-Verteilung): dieselbe Textur 6× größer, schwach eingemischt
   // (Deko: dazu Mähstreifen je Blickrichtung und Faserglanz, stimmung.js)
-  if (OPTIK.farbe) turfMat.color.multiplyScalar(1.3); // Optik 2: Rasen heller und satter wie im Fernsehen – der Platz ist das Hellste im Bild
-  OPTIK.box = [P.fieldL / 2 + 0.45, P.fieldW / 2 + 0.45];
   if (deko) patchTurf(turfMat);
   else turfMat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -270,8 +228,7 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
   group.add(lines);
 
   // --- Bande (alle Segmente in einem Mesh) ---
-  const werbung = OPTIK.banden, bt = werbung ? bandenWerbung() : boardTexture(); bt.anisotropy = aniso;
-  const reihe = WERBUNG.length * WERBUNG_FELD; let lauf = 0;
+  const bt = boardTexture(); bt.anisotropy = aniso;
   const T = 0.07; // Dicke
   const boardGeos = [];
   for (const R of cage.rects) {
@@ -279,21 +236,13 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     const g = new THREE.BoxGeometry(2 * R.hu, 2 * R.hv, T);
     // UV in Metern (Fugen waagrecht)
     const p = g.attributes.position, uv = g.attributes.uv;
-    if (werbung) { // Schrift von beiden Seiten lesbar (Rückseite gespiegelt abwickeln), Höhe 0…1, Reihe läuft rundum weiter
-      const nz = g.attributes.normal;
-      const lang = R.tag === 'side'; // Längsseite
-      for (let i = 0; i < p.count; i++) { const v = (p.getY(i) + R.hv) / (2 * R.hv); uv.setXY(i, (lauf + (nz.getZ(i) < -0.5 ? R.hu - p.getX(i) : p.getX(i) + R.hu)) / reihe, lang ? 0.5 + 0.5 * v : 0.5 * (1 - v)); }
-      if (lang) lauf += Math.ceil(2 * R.hu / WERBUNG_FELD) * WERBUNG_FELD;
-    } else
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) + R.hu, (p.getY(i) + R.hv) * 1.0);
     const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...R.u), new THREE.Vector3(...R.v), new THREE.Vector3(...R.n).negate());
     m.setPosition(new THREE.Vector3(...R.o).addScaledVector(new THREE.Vector3(...R.n), -T / 2));
     g.applyMatrix4(m);
     boardGeos.push(g);
   }
-  const boards = new THREE.Mesh(mergeGeometries(boardGeos), werbung
-    ? new THREE.MeshStandardMaterial({ color: 0xffffff, map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.1, roughness: 0.42, metalness: 0.0 })
-    : new THREE.MeshStandardMaterial({ color: RAL6005, map: bt, roughness: 0.5, metalness: 0.0 }));
+  const boards = new THREE.Mesh(mergeGeometries(boardGeos), new THREE.MeshStandardMaterial({ color: RAL6005, map: bt, roughness: 0.5, metalness: 0.0 }));
   boards.castShadow = true; boards.receiveShadow = true;
   boards.name = 'boards';
   group.add(boards);

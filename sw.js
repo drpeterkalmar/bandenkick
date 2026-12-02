@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '7432006d99';
+const VERSION = '58be670cd2';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -63,7 +63,6 @@ const ASSETS = [
   'src/render/kern/startprobe.js',
   'src/render/kino.js',
   'src/render/kino_logik.js',
-  'src/render/optik.js',
   'src/render/replayfx.js',
   'src/render/ruckmess.js',
   'src/render/scene.js',
@@ -74,11 +73,6 @@ const ASSETS = [
   'src/render/training.js',
   'src/render/umgebung.js',
   'src/render/zuschauer.js',
-  'src/render3/fell.js',
-  'src/render3/index.js',
-  'src/render3/kulisse.js',
-  'src/render3/platz.js',
-  'src/render3/stil.js',
   'src/sim/action.js',
   'src/sim/aero.js',
   'src/sim/air.js',

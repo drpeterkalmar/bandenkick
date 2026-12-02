@@ -5,7 +5,6 @@
 // Hechtsprung, am Boden), Jubel/Klatschen. Trainingsleibchen in Teamfarbe wird aus dem Körpermesh erzeugt
 // (Torso-Dreiecke, 2 cm nach außen, gleiche Knochen) → sitzt auf jeder Figur und bewegt sich mit.
 import * as THREE from 'three';
-import { OPTIK } from './optik.js';
 import { RANDLICHT_GLSL } from './schoen.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -497,7 +496,7 @@ export class Avatar {
     m.color.setHex(TEAM_COLORS[team]);
     if (m.userData.numU && num) m.userData.numU.value = numberTexture(num);
   }
-  setNight(on, shadows) { this.night = on; this.setShadows(on && !OPTIK.flut ? false : shadows); } // Optik 2: auch abends echte Schatten
+  setNight(on, shadows) { this.night = on; this.setShadows(on ? false : shadows); }
 
   // Figur für den Sim-Zustand stellen. st: {x, z, face, speed, vx, vz, plant, plantX, plantZ, kickT, kickFoot,
   // hand, handT, holding, keeper, ready, cheer, human}
