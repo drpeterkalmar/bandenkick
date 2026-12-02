@@ -1,10 +1,12 @@
 #!/bin/bash
 # Bandenkick-Node-Suite am Produktivserver: EIN Strang, niedrige Priorität, RAM-/Last-Bremse. Schon grüne Dateien werden übersprungen.
+# Schwellen mit Abstand zur Coding-Queue (die startet am Server erst ab 2500 MB verfügbar und pausiert unter 1500): Start nur ab
+# 4000 MB verfügbar, Abbruch unter 2000 – betriebliche Jobs gehen vor.
 cd "$(dirname "$0")/.." || exit 1
 OUT=tests/out/voll; mkdir -p $OUT; touch $OUT/ergebnis.txt
 avail() { awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 load1() { cut -d' ' -f1 /proc/loadavg | cut -d. -f1; }
-luft() { n=0; while [ "$(avail)" -lt 2500 ] || [ "$(load1)" -ge 7 ]; do sleep 30; n=$((n+1)); [ $n -gt 80 ] && return 1; done; return 0; }
+luft() { n=0; while [ "$(avail)" -lt 4000 ] || [ "$(load1)" -ge 7 ]; do sleep 30; n=$((n+1)); [ $n -gt 80 ] && return 1; done; return 0; }
 lauf() { # $1 = Name für die Liste, Rest = Kommando
   name=$1; shift
   luft || { echo "98 0s $name (keine Luft: RAM $(avail) MB, Last $(load1))" >> $OUT/ergebnis.txt; return; }
@@ -12,7 +14,7 @@ lauf() { # $1 = Name für die Liste, Rest = Kommando
   setsid nice -n 19 ionice -c3 "$@" > "$OUT/$name.log" 2>&1 &
   pid=$!; ab=0
   while kill -0 $pid 2>/dev/null; do
-    if [ "$(avail)" -lt 1500 ]; then kill -TERM -- -$pid 2>/dev/null; ab=1; fi
+    if [ "$(avail)" -lt 2000 ]; then kill -TERM -- -$pid 2>/dev/null; ab=1; fi
     sleep 5
   done
   wait $pid; rc=$?; [ $ab = 1 ] && rc=99
