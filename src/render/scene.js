@@ -77,5 +77,5 @@ export function sonnenSchatten(sun, quality, cage) {
   cam.near = 5; cam.far = 90; cam.updateProjectionMatrix();
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = quality.schattenRadius || 3;
 }

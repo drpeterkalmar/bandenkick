@@ -32,3 +32,7 @@ tests/shots/n16/*_voll.jpg
 # Spielspaß-Prüfung: Rohbilder der Läufe nicht ins Repo (Richter-Bögen, Spuren, Reparatur-Belege bleiben)
 tests/spass/shots/*/*.jpg
 !tests/spass/shots/reparatur/*.jpg
+
+# Optik 2: Arbeitsfotos und Protokolle der Fotorunden (ausgewählte Vergleiche liegen als JPG daneben)
+tests/shots/grafik/*.png
+tests/*.log

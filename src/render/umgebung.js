@@ -4,6 +4,7 @@
 // Draw-Calls: Bauten 1 (Vertexfarben), Lampengläser 1, Bäume/Büsche 1 (Instancing). Wirft keine Echtzeit-Schatten – die
 // Schatten am Boden sind in die Detail-Textur gemalt. Kameras: Menü-Rundflug (R ≈ 23 m) und Fan-Cam bleiben frei.
 import * as THREE from 'three';
+import { OPTIK, INSEL_NEU, inselGLSL, inselBox } from './optik.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from './stimmung.js';
 
@@ -359,6 +360,17 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   const windows = clubhouse(F, ...L.clubhouse);
   railing(F, ...L.rail, [[8, 26, 1.6]]);
   const smat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
+  // Optik 2, Abend: feste Teile fallen wie der Boden mit dem Abstand vom Käfig ins Dunkel (uInselK = 0 am Tag)
+  const inselU = { uInselK: { value: 0 }, uInsel: { value: new THREE.Vector3(...INSEL_NEU) }, uInselBox: { value: new THREE.Vector3(0, 0, 0) } };
+  smat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, inselU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vInselXZ;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvInselXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vInselXZ; uniform float uInselK; uniform vec3 uInsel, uInselBox;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      gl_FragColor.rgb *= mix(1.0, ${inselGLSL('vInselXZ')}, uInselK);`);
+  };
+  smat.customProgramCacheKey = () => 'umgebungInsel';
   const statics = B.mesh(smat); statics.name = 'umgebung_nah';
   const endL = BL.mesh(smat); endL.name = 'umgebung_links';
   const farStatics = F.mesh(smat); farStatics.name = 'umgebung_bauten';
@@ -400,7 +412,7 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
       glassMat.emissiveIntensity = 2.2 * k;
       glassMat.color.setRGB(0.16 + 0.6 * k, 0.19 + 0.55 * k, 0.22 + 0.4 * k);
       treeMat.uniforms.uLight.value.setRGB(1 - 0.8 * k, 1 - 0.78 * k, 1 - 0.7 * k); treeMat.uniforms.uDesat.value = 0.5 * k;
-      smat.color.setScalar(1 - 0.45 * k);
+      smat.color.setScalar(1 - (OPTIK.insel ? 0.2 : 0.45) * k); inselU.uInselK.value = OPTIK.insel ? k : 0; inselU.uInselBox.value.set(...inselBox());
     },
   };
 }

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { spectatorBake, Zuschauer, SPOTS } from './zuschauer.js';
 import { Konfetti, BallSpur, Rutschspuren, Blitzlichter } from './effekte.js';
 import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } from './abend.js';
+import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from './optik.js';
 import { LAYOUT } from './umgebung.js';
 import { Schoen, WOLKEN_U } from './schoen.js';
 
@@ -45,7 +46,7 @@ export class Deko {
     // Abend (Etappe 4): Flutlicht-Kegel/Glanz (nur Menü/Wiederholung, liegt bei den fernen Teilen), Flutlicht-Schatten
     this.flut = new Flutlicht(this.env.lamps); this.env.far.add(this.flut.group);
     this.schatten = new SpielerSchatten(LAYOUT.masts, sunDir, 6); scene.add(this.schatten.mesh);
-    this.day = { env: scene.environment, fog: scene.fog ? scene.fog.color.clone() : null, sunCol: sun ? sun.color.clone() : null, sunI: sun ? sun.intensity : 1,
+    this.day = { envI: scene.environmentIntensity, env: scene.environment, fog: scene.fog ? scene.fog.color.clone() : null, sunCol: sun ? sun.color.clone() : null, sunI: sun ? sun.intensity : 1,
       amb: field.outer.material.userData.u ? field.outer.material.userData.u.uAmb.value.clone() : null, sheen: field.turf.material.userData.u ? field.turf.material.userData.u.uSheen.value.clone() : null };
     this.night = 0; this.licht = 'tag';
     // feste Teile: keine Matrix-Neuberechnung je Bild (die Zuschauer kommen später dazu, siehe _stepFans)
@@ -140,21 +141,22 @@ export class Deko {
     const sc = this.scene, tu = this.field.turf.material.userData.u, gu = this.field.outer.material.userData.u;
     if (k && !this.nightEnv) { this.nightEnv = nightEnvironment(this.renderer, LAYOUT.masts); this.pool = poolTexture(LAYOUT.masts); }
     sc.environment = k ? this.nightEnv : this.day.env;
-    sc.environmentIntensity = k ? 1.8 : 1.0; // Abend: auf die Tageshelligkeit des Rasens abgeglichen (≈ 88 %, Spieler ≈ 95 %)
+    sc.environmentIntensity = k ? (OPTIK.flut ? FLUT_UMGEBUNG : 1.8) : this.day.envI; // Abend: auf die Tageshelligkeit des Rasens abgeglichen (≈ 88 %, Spieler ≈ 95 %)
     if (sc.fog && this.day.fog) sc.fog.color.copy(k ? new THREE.Color(0.028, 0.03, 0.05) : this.day.fog);
     if (this.sun) {
-      const [mx, mz] = LAYOUT.masts[0];
-      const dir = k ? new THREE.Vector3(mx, MAST_H, mz).normalize() : this.sunDir;
+      const [mx, mz] = LAYOUT.masts[OPTIK.flut ? FLUT_MAST : 0]; // Optik 2: der Mast schräg gegenüber der Kamera führt → Schatten fallen ins Bild
+      const dir = k ? new THREE.Vector3(mx, MAST_H * (OPTIK.flut ? 1.8 : 1), mz).normalize() : this.sunDir; // Optik 2: steiler → kürzere, klarere Schatten
       this.sun.position.copy(dir).multiplyScalar(40);
       this.sun.color.copy(k ? new THREE.Color(0.88, 0.94, 1.0) : this.day.sunCol); // LED-Flutlicht, kühles Weiß
-      this.sun.intensity = k ? 2.0 : this.day.sunI;
+      this.sun.intensity = k ? (OPTIK.flut ? FLUT_LICHT : 2.0) : this.day.sunI;
     }
     if (this.sky) this.sky.material.uniforms.uNight.value = k;
-    if (this.F && this.F.wolken) WOLKEN_U.uWolkeK.value = k ? 0 : 0.17; // n2: abends keine Wolkenschatten
+    if (this.F && this.F.wolken) WOLKEN_U.uWolkeK.value = k ? 0 : (OPTIK.sonne ? 0.08 : 0.17); // n2: abends keine Wolkenschatten
     if (tu) { tu.uPoolOn.value = k; if (this.pool) { tu.uPool.value = this.pool.tex; tu.uPoolBox.value.copy(this.pool.box); } tu.uSheen.value.copy(this.day.sheen).multiplyScalar(k ? 0.45 : 1); }
-    if (gu) { gu.uNightK.value = k; gu.uAmb.value.copy(this.day.amb).multiplyScalar(k ? 0.32 : 1); }
+    if (gu) { if (!this.day.add) this.day.add = gu.uAdd.value.clone(); gu.uAdd.value.copy(this.day.add).multiplyScalar(k && OPTIK.insel ? 0.35 : 1); gu.uNightK.value = k; if (gu.uInsel) { gu.uInsel.value.set(...(OPTIK.insel ? INSEL_NEU : INSEL_ALT)); gu.uInselBox.value.set(...inselBox()); } gu.uAmb.value.copy(this.day.amb).multiplyScalar(k ? 0.32 : 1); }
     this.env.setNight(k);
-    if (this.fans) this.fans.mat.uniforms.uLight.value.setRGB(1 - 0.36 * k, 1 - 0.35 * k, 1 - 0.27 * k);
+    { const bm = this.field.boards && this.field.boards.material; if (bm && bm.emissiveMap) bm.emissiveIntensity = k ? 1.35 : 0.1; } // Optik 2: LED-Banden
+    if (this.fans) { const f = OPTIK.insel ? 1.75 : 1; this.fans.mat.uniforms.uLight.value.setRGB(1 - 0.36 * f * k, 1 - 0.35 * f * k, 1 - 0.27 * f * k); } // Optik 2: Zuschauer stehen im Streulicht, nicht im vollen Licht
     this._fansLight = k;
     for (const f of this.figs) if (f.setNight) f.setNight(!!k, this.quality.avatarShadows);
   }
@@ -211,6 +213,6 @@ export class Deko {
     }
     // Spieler-Schatten: tags nur, wenn die Menschen keine Echtzeit-Schatten werfen (Stufe 2), abends immer
     this.schatten.mesh.visible = this.figs.length > 0 && (!!this.night || !this.quality.avatarShadows);
-    if (this.schatten.mesh.visible) this.schatten.update(this.figs, this.night);
+    if (this.schatten.mesh.visible) { this.schatten.echt = !!this.night && OPTIK.flut && this.quality.avatarShadows; this.schatten.update(this.figs, this.night); }
   }
 }

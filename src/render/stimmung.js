@@ -3,6 +3,7 @@
 // Außenboden mit einfachem Licht (günstiger als PBR) und eingebackenen Details, weiche gerichtete Schatten.
 // Alles ohne zusätzliche Draw-Calls; ?deko=0 nutzt die alten Materialien aus scene.js/field.js.
 import * as THREE from 'three';
+import { OPTIK, inselGLSL } from './optik.js';
 import { HIMMEL_GLSL_KOPF, HIMMEL_GLSL, WOLKEN_U, WOLKEN_GLSL_KOPF } from './schoen.js';
 // n2-Verschönerung (schoen.js): main.js setzt die Schalter vor dem Laden (Himmel mit Wolkenlücken, Wolkenschatten)
 export const STIMMUNG = { himmel: false, wolken: false };
@@ -62,7 +63,7 @@ export function makeSkyDeko(tex, info, sunDir) {
 // Linien-Textur. uPool (Etappe 4): Lichtkegel der Flutlichter als Helligkeitsfaktor.
 export function patchTurf(mat) {
   const u = {
-    uStripe: { value: new THREE.Vector2(0.04, 0.075) }, uSheen: { value: new THREE.Color(0.09, 0.10, 0.085) },
+    uStripe: { value: new THREE.Vector2(...(OPTIK.farbe ? [0.075, 0.06] : [0.04, 0.075])) }, uMac: { value: new THREE.Vector2(...(OPTIK.farbe ? [0.93, 1.06] : [0.84, 1.12])) }, uSheen: { value: new THREE.Color(0.09, 0.10, 0.085) },
     uPool: { value: null }, uPoolOn: { value: 0 }, uPoolBox: { value: new THREE.Vector4(-20, -15, 40, 30) },
   };
   mat.userData.u = u;
@@ -73,11 +74,11 @@ export function patchTurf(mat) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWPos; uniform vec2 uStripe; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;${wk ? WOLKEN_GLSL_KOPF : ''}`)
+      varying vec3 vWPos; uniform vec2 uStripe, uMac; uniform vec3 uSheen; uniform sampler2D uPool; uniform float uPoolOn; uniform vec4 uPoolBox;${wk ? WOLKEN_GLSL_KOPF : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 mac = texture2D(map, vMapUv * 0.163 + vec2(0.37, 0.11)).rgb;
         float l = dot(mac, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb *= mix(0.84, 1.12, smoothstep(0.12, 0.34, l));
+        diffuseColor.rgb *= mix(uMac.x, uMac.y, smoothstep(0.12, 0.34, l));
         float su = vWPos.x / 2.4, fw = fwidth(su) * 0.75 + 0.03;
         float tri = abs(fract(su * 0.5) * 2.0 - 1.0);
         float s = smoothstep(0.5 - fw, 0.5 + fw, tri) * 2.0 - 1.0;
@@ -103,6 +104,7 @@ export function outerGroundMaterial(gc, amb) {
     uDetail: { value: null }, uDetailOn: { value: 0 }, uDetailBox: { value: new THREE.Vector4(-40, -30, 80, 60) },
     uPave: { value: new THREE.Color(0.165, 0.158, 0.148) }, uDirt: { value: new THREE.Color(0.15, 0.115, 0.075) },
     uNightK: { value: 0 }, // Abend: außerhalb des Flutlichts dunkler
+    uInsel: { value: new THREE.Vector3(14, 44, 0.16) }, uInselBox: { value: new THREE.Vector3(0, 0, 0) }, // Optik 2: Lichtinsel – setzt deko.setLicht
   };
   const mat = new THREE.MeshLambertMaterial({ map: gc, color: 0xd8dccf });
   mat.userData.u = u;
@@ -113,7 +115,7 @@ export function outerGroundMaterial(gc, amb) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vGXZ; uniform vec3 uAmb, uAdd, uAlb; uniform sampler2D uDetail; uniform float uDetailOn, uNightK; uniform vec4 uDetailBox; uniform vec3 uPave, uDirt;${wk ? WOLKEN_GLSL_KOPF : ''}`)
+      varying vec2 vGXZ; uniform vec3 uAmb, uAdd, uAlb; uniform sampler2D uDetail; uniform float uDetailOn, uNightK; uniform vec3 uInsel, uInselBox; uniform vec4 uDetailBox; uniform vec3 uPave, uDirt;${wk ? WOLKEN_GLSL_KOPF : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       diffuseColor.rgb *= uAlb;
       if (uDetailOn > 0.5) {
@@ -124,7 +126,7 @@ export function outerGroundMaterial(gc, amb) {
         diffuseColor.rgb = mix(diffuseColor.rgb, uPave * (0.88 + 0.12 * n), gDet.r);
         diffuseColor.rgb *= 1.0 - 0.6 * gDet.b;
       }
-      if (uNightK > 0.0) diffuseColor.rgb *= mix(1.0, 0.16 + 0.84 * (1.0 - smoothstep(14.0, 44.0, length(vGXZ * vec2(0.8, 1.0)))), uNightK);${wk ? '\n      diffuseColor.rgb *= wolkenSchatten(vGXZ);' : ''}`)
+      if (uNightK > 0.0) diffuseColor.rgb *= mix(1.0, ${inselGLSL('vGXZ')}, uNightK);${wk ? '\n      diffuseColor.rgb *= wolkenSchatten(vGXZ);' : ''}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * uAmb + uAdd;');
   };
   mat.customProgramCacheKey = () => 'groundDeko' + (wk ? 'W' : '');
@@ -155,6 +157,7 @@ export function paintTurfWear(g, X, Z, ppm, P) {
       const x = s * (hx - Math.abs(gauss()) * 1.1 - 0.05), z = gauss() * 1.35;
       if (Math.abs(x) > hx - 0.02) continue;
       const light = rnd() < 0.3;
+      if (!light && OPTIK.farbe) continue; // Optik 2: kein dunkles Granulat – las sich im Bild als Schattenrauschen
       dot(x, z, 1 + rnd() * 1.6, light ? `rgba(${LIGHT},${0.06 + rnd() * 0.1})` : `rgba(${DARK},${0.16 + rnd() * 0.24})`);
     }
   }
@@ -163,14 +166,16 @@ export function paintTurfWear(g, X, Z, ppm, P) {
   for (let i = 0; i < 220; i++) dot(gauss() * 0.35, gauss() * 0.35, 1 + rnd() * 1.5, rnd() < 0.3 ? `rgba(${LIGHT},0.12)` : `rgba(${DARK},0.24)`);
   // Granulat wandert an die Bande und in die Ecken
   const sides = [[-hx, -hz, hx, -hz, 0, 1], [-hx, hz, hx, hz, 0, -1], [-hx, -hz, -hx, hz, 1, 0], [hx, -hz, hx, hz, -1, 0]];
-  for (let i = 0; i < 7000; i++) {
+  for (let i = 0; i < (OPTIK.farbe ? 0 : 7000); i++) { // Optik 2: kein Granulat-Saum – las sich im Bild als verrauschter Schatten
     const S = sides[rnd() < 0.62 ? (rnd() < 0.5 ? 0 : 1) : (rnd() < 0.5 ? 2 : 3)];
     const t = rnd(), d = Math.abs(gauss()) * 0.16 + 0.01;
     const x = S[0] + (S[2] - S[0]) * t + S[4] * d, z = S[1] + (S[3] - S[1]) * t + S[5] * d;
     if (S[4] && Math.abs(z) < P.goalW / 2 + 0.1) continue; // nicht im Tor
     dot(x, z, 1 + rnd() * 1.8, `rgba(${DARK},${0.25 + rnd() * 0.35})`);
   }
-  for (const [cx, cz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) {
+  // Optik 2: keine Granulat-Haufen in den vier Rechteck-Ecken. Seit den abgeschrägten Ecken liegen diese Punkte AUSSERHALB der
+  // Eckbande auf dem Randstreifen – das war der „gesprenkelte Schattenfleck“ (drei Fotos, gleiche Stelle bei anderer Sonne).
+  for (const [cx, cz] of OPTIK.farbe ? [] : [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) {
     blot(cx, cz, 0.9, 0.9, DARK, 0.16);
     for (let i = 0; i < 700; i++) {
       const r = -Math.log(1 - rnd() * 0.98) * 0.22, a = rnd() * Math.PI / 2;
