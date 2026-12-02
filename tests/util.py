@@ -9,7 +9,9 @@ UA = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like G
 PIXEL7_HOCH = dict(viewport={"width": 412, "height": 915}, device_scale_factor=2.625, is_mobile=True, has_touch=True, user_agent=UA)
 PIXEL7_QUER = dict(viewport={"width": 915, "height": 412}, device_scale_factor=2.625, is_mobile=True, has_touch=True, user_agent=UA)
 DESKTOP = dict(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
-DEVICES = {'hoch': PIXEL7_HOCH, 'quer': PIXEL7_QUER, 'desktop': DESKTOP}
+# klein/kleinhoch: Handy-Ausschnitt mit Pixeldichte 1 – auf Rechnern ohne Grafikkarte (SwiftShader) rund 7-mal weniger Pixel je Foto
+KLEIN_QUER = dict(PIXEL7_QUER, device_scale_factor=1); KLEIN_HOCH = dict(PIXEL7_HOCH, device_scale_factor=1)
+DEVICES = {'hoch': PIXEL7_HOCH, 'quer': PIXEL7_QUER, 'desktop': DESKTOP, 'klein': KLEIN_QUER, 'kleinhoch': KLEIN_HOCH}
 # WebGL headless über die echte GPU (ANGLE/Metal) statt SwiftShader; SwiftShader erzwingen: WEBGL=swiftshader
 GPU_ARGS = ["--use-angle=metal", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
 # Plattform-Weiche (n4, rog17): unter Windows ANGLE über Direct3D 11 statt Metal

@@ -38,7 +38,7 @@ import { geraeteSchluessel, ladeGeraet, merkeGeraet, messeBilder } from './rende
 import { bildFlaeche, schattenAusschnitt, randPunkte } from './render/schatten.js';
 import { RuckMessung } from './render/ruckmess.js';
 import { OPTIK, optikFlags, SONNE_NEU } from './render/optik.js';
-import { OPTIK3, optik3Flag, optik3Bauen, optik3Licht, optik3Update } from './render3/index.js';
+import { OPTIK3, STIL, optik3Flag, optik3Bauen, optik3Licht, optik3Update } from './render3/index.js';
 import { SonderBild, regelZeile } from './render/sonder.js';
 
 const qs = new URLSearchParams(location.search);
@@ -342,7 +342,7 @@ async function boot() {
   ]);
   scene.environment = env;
   scene.environmentIntensity = 1.0;
-  const sunDir = OPTIK.sonne ? new THREE.Vector3(...SONNE_NEU).normalize() : dirFromUV(skyInfo.u, skyInfo.v);
+  const sunDir = OPTIK3.an ? new THREE.Vector3(...STIL.tag.sonne).normalize() : OPTIK.sonne ? new THREE.Vector3(...SONNE_NEU).normalize() : dirFromUV(skyInfo.u, skyInfo.v); // Optik 3: tiefe Sonne (31°), lange Schatten zur Kamera
   const sky = DEKO ? makeSkyDeko(skyTex, skyInfo, sunDir) : makeSky(skyTex, skyInfo);
   scene.add(sky);
   const fogCol = new THREE.Color().setRGB(...skyInfo.ground, THREE.SRGBColorSpace).lerp(new THREE.Color().setRGB(...skyInfo.horizon, THREE.SRGBColorSpace), 0.35);
@@ -350,6 +350,10 @@ async function boot() {
   const { sun } = makeSun(skyInfo, quality, game.cage);
   if (SCHOEN.licht) { sun.color.setRGB(1.0, 0.9, 0.76); sun.intensity = 1.45; } // n2: wärmere, kräftigere Sonne (Wolkenlücken)
   if (OPTIK.sonne) { sun.position.copy(sunDir).multiplyScalar(40); sun.intensity = 2.5; scene.environmentIntensity = 0.72; } // Optik 2: Sonne schräg von hinten, kräftiger
+  if (OPTIK3.an) { // Optik 3: warme tiefe Sonne, weniger Himmelslicht, Dunst – vor dem Aufbau der Deko, die sich die Tageswerte merkt
+    const S = STIL.tag; sun.position.copy(sunDir).multiplyScalar(40); sun.color.setRGB(...S.sonneFarbe); sun.intensity = S.sonneStaerke; scene.environmentIntensity = S.umgebung;
+    scene.fog.color.setRGB(...S.dunst); scene.fog.near = S.dunstAb; scene.fog.far = S.dunstBis;
+  }
   scene.add(sun, sun.target);
   G.sun = sun; G.sky = sky;
   field = buildField(P, game.cage, { turfColor, turfNormal, grassColor, grassNormal }, renderer, { deko: DEKO });
