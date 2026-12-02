@@ -1,5 +1,5 @@
 // Oberfläche: Anzeige oben, Meldungen, Touch-Knöpfe, Start-/Menü-/Credits-Karten (alles Deutsch).
-import { BUILD } from '../build.js';
+import { BUILD, VERSION } from '../build.js';
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
@@ -40,7 +40,7 @@ export function buildHud(root, canvas) {
     <div class="sub"><span class="anzahl">3 gegen 3</span> im Käfig – <b style="color:#ff8a3d">Orange</b> gegen <b style="color:#5d9bff">Blau</b></div>
     <div class="row"><button class="btn big" data-act="play">Spielen</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="help">Steuerung</button></div>
-    <div class="small ver">${BUILD}</div>
+    <div class="small ver">Version ${VERSION} · Build ${BUILD}</div>
   </div>`;
   const menu = h('div', 'overlay');
   menu.innerHTML = `<div class="card">

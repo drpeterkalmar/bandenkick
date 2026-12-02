@@ -1,6 +1,6 @@
 # Schreibt sw.js neu: Precache-Liste aller Spieldateien + Inhalts-Hash als Version (Cache-Busting),
 # dazu src/build.js (Version im Spiel). Nach jeder Änderung an Spieldateien: python3 tools/update_sw.py
-import hashlib, os
+import hashlib, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 files = ['index.html', 'manifest.webmanifest', 'css/style.css']
 for d in ['src', 'lib', 'icons', 'assets']:
@@ -15,10 +15,14 @@ h = hashlib.sha256()
 for f in files:
     if f == 'src/build.js': continue  # enthält selbst die Version
     h.update(f.encode()); h.update(open(os.path.join(ROOT, f), 'rb').read())
+# Peter 02.12.: „Ich sehe die Versionsnummer nie, nur komische Buchstaben und Zahlen“ – die Nummer aus package.json steht mit in
+# build.js (Startmenü zeigt „Version 0.16.1 · Build …“) und geht in den Hash ein
+nummer = json.load(open(os.path.join(ROOT, 'package.json'), encoding='utf-8'))['version']
+h.update(nummer.encode())
 ver = h.hexdigest()[:10]
 tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
 out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)  # LF auch unter Windows
-open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\n")
+open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\nexport const VERSION = '{nummer}';\n")
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)
-print('sw.js Version', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')
+print('Version', nummer, '· sw.js', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')
