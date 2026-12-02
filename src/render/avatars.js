@@ -58,6 +58,14 @@ const W_IK = 30;     // Fuß-IK beim Ballkontakt: Versatz zum Ball über eine Fe
 const IK_MAX = 0.35; // … und höchstens 0,35 m weit: weiter in 2–3 Bildern zum Ball zu greifen ist selbst ein Sprung
 const IK_MAX_LUFT = 0.6; // n11: Luftball (Volley, Fallrückzieher, Salto-Hacke) – die Pose bringt das Bein nur grob hin
 const IKZ = [0, 0, 0];
+// W1 (Peter 02.12.): Nachstellschritt des Torwarts – Anteil des Zyklus je Schwungbein (Rest: beide Füße am Boden), Phase der
+// geschlossenen Stellung (Start), engster Knöchelabstand quer, Hub des Schwungfußes und längster Querweg je Zyklus (alle × Beinlänge;
+// schneller wird dann nur die Schrittfolge – breiter als ~1,2 Beinlängen steht kein Torwart), Körper tiefer um (SS_TIEF + SS_WIPP ×
+// Spreizung) × Querweg (Knie bleiben gebeugt, im weiten Stand am tiefsten)
+const SS_Q = 0.4, SS_RUHE = 0.9, SS_ENG = 0.42, SS_HUB = 0.2, SS_SMAX = 0.7, SS_TIEF = 0.16, SS_WIPP = 0.15;
+const ss01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Spreizung der Füße im Nachstellschritt bei Phase u: 0 = engste Stellung, 1 = weiteste (Führungsfuß eben aufgesetzt)
+const ssSpreiz = (u) => (u < SS_Q ? ease(u / SS_Q) : u < 2 * SS_Q ? 1 - ease((u - SS_Q) / SS_Q) : 0);
 // Sicherheitsnetz (Inertialisierung, n5 im Spiel aus – kostet am Handy-Profil ~1 fps quer, ?traeg=1 schaltet es zu; Node-
 // Tests nutzen es weiter): springt ein Knochen (lokale Drehung) in einem Bild weiter als TR_GRENZE rad je 1/60 s
 // bzw. der Körperschwerpunkt (Neigungs-Gruppe) weiter als TR_WEG m, hält die Figur die alte Pose als Versatz und baut ihn mit TR_TAU s ab – egal, welche
@@ -471,6 +479,7 @@ export class Avatar {
       this.ruhe = { knoechel: h('Foot'), zeh: h('Toe0') };
     }
     this.kickPunkt = null; this.ktPrev = 9; this.ikZeit = 0; this.ikN = 0;
+    this.tbS = 0; this.ssU = SS_RUHE; this.ssS = 0.3; this.beinLen = 0; // W1: Gewicht, Phase und Schrittweg des Nachstellschritts
   }
 
   // n4 (Audit #8): Begrenzungskugel je Teil-Mesh aus der Ruhepose, auf mindestens BOUND_R Meter (Welt) vergrößert, damit
@@ -503,7 +512,7 @@ export class Avatar {
   // hand, handT, holding, keeper, ready, cheer, human}
   // n5: Schnitt (Wiederholung beginnt/endet) – Glättungen springen im nächsten Bild direkt auf den neuen Zustand, statt
   // aus der alten Szene herüberzublenden (z. B. Jubel-Pose in den Anlauf der Wiederholung)
-  schnitt() { this.vorKick = false; this.kickVor = null; this.sofort = true; this.vGl = null; this.yawGl = null; this.tpGl = null; this.ikNull(); this.trNeu = true; this.diveSeite = null; this.vGlV = 0; this.sonderW = {}; this.prevFace = null; this.turnRate = 0; this.kickPunkt = null; this.ktPrev = 9; }
+  schnitt() { this.vorKick = false; this.kickVor = null; this.sofort = true; this.vGl = null; this.yawGl = null; this.tpGl = null; this.ikNull(); this.trNeu = true; this.diveSeite = null; this.vGlV = 0; this.sonderW = {}; this.prevFace = null; this.turnRate = 0; this.kickPunkt = null; this.ktPrev = 9; this.tbS = 0; this.ssU = SS_RUHE; }
   ikNull() { for (const s of ['L', 'R']) { this.ikOff[s].fill(0); this.ikVel[s].fill(0); } }
   update(dt, pl, st) {
     let face = st.face ?? pl.face; // n5: zwischen den Spieltakten interpoliert (main.js), sonst Stand des letzten Takts
@@ -536,8 +545,11 @@ export class Avatar {
     const ds = sofort ? 1 : dt; // Glättungen: nach einem Schnitt sofort am Ziel
     const turn = this.prevFace === null ? 0 : wrap(face - this.prevFace) / Math.max(dt, 1e-3); this.prevFace = face;
     this.turnRate += (turn - this.turnRate) * Math.min(1, ds * 8);
+    // Peter 02.12. (W1): Torwart im Torraum geht rückwärts (Gehzyklus rückwärts) und seitlich (Nachstellschritt, seitschritt),
+    // ohne den Körper zu drehen; null = wie bisher (?torwartblick=0, Feldspieler)
+    const tb = this.torwartGang(pl, st, face, ds, dt);
     // ---- Lauf-Blend nach Tempo ----
-    const v = pl.speed, M = this.meta;
+    const v = tb ? tb.v : pl.speed, M = this.meta;
     // n10: kürzere Beine (beinF) → kürzere Schritte: Gangart und Schrittweg je Zyklus × beinF (höhere Schrittfrequenz, kein Gleiten)
     const bf = this.schrittF, sp = this._sp || (this._sp = { walk: M.walk.speed * bf, jog: M.jog.speed * bf, run: M.run.speed * bf, sprint: M.sprint.speed * bf });
     const w = laufGewichte(0, sp, this._w || (this._w = {}));
@@ -549,12 +561,15 @@ export class Avatar {
       vEff = this.vGl;
     }
     laufGewichte(vEff, sp, w);
+    // (W1: rückwärts höchstens im Trab-Zyklus – schneller wird nur die Schrittfolge, rückwärts gesprintet wird nicht)
+    const rueckDeckel = tb && tb.rueck ? sp.jog : Infinity;
+    if (vEff > rueckDeckel) laufGewichte(rueckDeckel, sp, w);
     // Schrittweg je Zyklus (gemessenes Clip-Tempo × Dauer) → Phase so, dass die Füße nicht gleiten. n5: Phase wie n4 aus dem
     // echten Tempo und der Schrittlänge dazu (Füße bleiben stehen), nur die Pose-Gewichte sind geglättet
-    const wP = vEff === vRoh ? w : laufGewichte(vRoh, sp, this._wP || (this._wP = {}));
+    const wP = vEff === vRoh && vRoh <= rueckDeckel ? w : laufGewichte(Math.min(vRoh, rueckDeckel), sp, this._wP || (this._wP = {}));
     let cyc = 0, ws = 0;
     for (const c of LOCO) { cyc += wP[c] * sp[c] * M[c].duration; ws += wP[c]; }
-    if (ws > 0.01) { cyc /= ws; this.phase = (this.phase + vRoh * dt / Math.max(0.3, cyc)) % 1; }
+    if (ws > 0.01) { cyc /= ws; const dp = vRoh * dt / Math.max(0.3, cyc); this.phase = tb && tb.rueck ? (this.phase + 1 - (dp % 1)) % 1 : (this.phase + dp) % 1; }
     // Sonderbewegung (Jubel, Klatschen, Warten, Tormann bereit) überblendet alles
     const want = st.special || null;
     if (want !== this.specialName) {
@@ -580,8 +595,8 @@ export class Avatar {
     }
     const lw = 1 - sw;
     for (const c of LOCO) { const a = this.act[c]; a.time = ((this.phase + this.phase0[c]) % 1) * this.clips[c].duration; a.setEffectiveWeight(w[c] * lw); }
-    // Tormann-Bereitschaft: etwas in die Hocke (crouch-Clip leicht beigemischt)
-    this.ready += ((st.ready ? 1 : 0) - this.ready) * Math.min(1, ds * 5);
+    // Tormann-Bereitschaft: etwas in die Hocke (crouch-Clip leicht beigemischt); W1: im Torraum immer eine Grundhaltung (tb.grund)
+    this.ready += ((st.ready ? 1 : tb ? tb.grund : 0) - this.ready) * Math.min(1, ds * 5);
     this.act.idle.setEffectiveWeight(w.idle * lw * (1 - this.ready * 0.4));
     this.act.crouch.setEffectiveWeight(w.idle * lw * this.ready * 0.4);
     for (const [n, a] of this.actListe) {
@@ -625,7 +640,7 @@ export class Avatar {
       g.legs = tp.legs; this.tp = g;
     } else if (tp) this.tp = tp;
     this.root.position.y = pl.jumpY || 0;
-    const proc = plantK > 0.01 || this.lean > 0.01 || this.trAn > 0 || this.kickVor !== null || this.vorKick || (this.schwung || 0) > 0.01 || Math.abs(this.leanP) + Math.abs(this.leanR) > 0.01 || this.dive > 0.01 || kt < 0.4 || this.holdW > 0.01 || this.ready > 0.05 || this.tpW > 0.01 || (st.armeHoch || 0) > 0.01; // n6: Jubel-Arme brauchen die prozeduralen Schichten
+    const proc = plantK > 0.01 || this.lean > 0.01 || this.trAn > 0 || this.kickVor !== null || this.vorKick || (this.schwung || 0) > 0.01 || Math.abs(this.leanP) + Math.abs(this.leanR) > 0.01 || this.dive > 0.01 || kt < 0.4 || this.holdW > 0.01 || this.ready > 0.05 || this.tpW > 0.01 || (st.armeHoch || 0) > 0.01 || this.tbS > 0.01; // n6: Jubel-Arme brauchen die prozeduralen Schichten (W1: Nachstellschritt)
     this.gloves[0].visible = this.gloves[1].visible = !!st.keeper;
     // n7 E1: Handschuhe leuchten mit der Tormann-Energie (müde: matter, unter 60 deutlich schwächer und grauer)
     if (st.keeper && st.energie !== this.gloveE) {
@@ -669,6 +684,7 @@ export class Avatar {
       roll = seite * (1.25 + 0.28 * fl) * this.dive;
       this.tilt.position.y = this.hh - 0.55 * this.dive + 0.32 * fl;
     } else this.tilt.position.y = this.hh - 0.08 * this.lean / 0.45; // im Stemmschritt leicht in die Knie
+    if (this.tbS > 0.01) this.tilt.position.y -= this.tbS * this.ssS * (SS_TIEF + SS_WIPP * ssSpreiz(this.ssU)); // W1: im Nachstellschritt tiefer (Knie gebeugt)
     // Technik-Pose überblendet Neigung/Absenken
     const T = this.tp, tw = this.tpW;
     if (T && tw > 0.01) {
@@ -743,6 +759,7 @@ export class Avatar {
     // n6 Fan-Edit: Jubel mit hochgerissenen Armen (V über dem Kopf), st.armeHoch 0…1
     const ah = st.armeHoch || 0;
     if (ah > 0.01) for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; this.rotBoneWorld(BN[s].UpperArm, 'side', -2.55 * ah); this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * 0.5 * ah); this.rotBoneWorld(BN[s].Forearm, 'side', -0.25 * ah); }
+    if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
     if (this.ik && this.gelenke) this.ausfall(kt);
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
@@ -877,6 +894,87 @@ export class Avatar {
     const k = need * w / (d || 1);
     this.root.position.x += dx * k; this.root.position.y += Math.max(0, dy) * k; this.root.position.z += dz * k;
     this.root.updateMatrixWorld(true);
+  }
+
+  // W1 (Peter 02.12.: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor sehen“): Gangart der
+  // letzten Hand im Torraum. An mit ?torwartblick (pl.P) für den Tormann im Blick-Zustand (pl.blick === 1 – live aus der Sim, in der
+  // Wiederholung aus der Aufzeichnung), solange er auf den Füßen ist. Bewegung relativ zum gezeichneten Körper:
+  // entlang a (vorn +), quer l (zur rechten Seite der Figur +). Rückgabe {v: Tempo der Lauf-Clips = |a|, rueck: Clips rückwärts,
+  // grund: Grundhaltung 0…1} oder null (aus: alles wie bisher). Nebenbei this.tbS = Gewicht des Nachstellschritts (quer ab 30°
+  // neben der Blickrichtung ein, ab 53° ganz, ab 0,12 m/s quer), this.ssU = seine Phase (läuft mit dem Querweg vor oder zurück –
+  // Richtungswechsel ohne Sprung), this.ssS = Querweg je Zyklus (mit dem Tempo länger, höchstens SS_SMAX Beinlängen).
+  torwartGang(pl, st, face, ds, dt) {
+    const hm = pl.hand ? pl.hand.mode : 'none';
+    const an = !!(pl.P && pl.P.torwartblick) && !!st.keeper && pl.blick === 1 && hm !== 'dive' && hm !== 'ground' &&
+      !pl.slide && !pl.fall && !(pl.air && pl.air.go);
+    let ziel = 0, out = null, l = 0;
+    if (an) {
+      const c = Math.cos(face), s = Math.sin(face), vx = pl.vx || 0, vz = pl.vz || 0;
+      const a = vx * c + vz * s, v = Math.hypot(vx, vz);
+      l = -vx * s + vz * c;
+      if (this.ik && v > 1e-3) ziel = ss01(0.5, 0.8, Math.abs(l) / v) * ss01(0.12, 0.35, Math.abs(l));
+      out = { v: Math.abs(a), rueck: a < -0.05, grund: st.holding ? 0 : 0.7 };
+    }
+    this.tbS += (ziel - this.tbS) * Math.min(1, ds * 8);
+    if (this.tbS < 2e-3 && !ziel) { this.tbS = 0; this.ssU = SS_RUHE; return out; }
+    if (!this.beinLen) this.beinLaenge();
+    this.ssS = this.beinLen * Math.min(SS_SMAX, 0.45 + 0.25 * Math.abs(l));
+    this.ssU = (((this.ssU + l * dt / this.ssS) % 1) + 1) % 1;
+    return out;
+  }
+  beinLaenge() {
+    const [T, C, F] = this.bein.R;
+    this.root.updateMatrixWorld(true);
+    IK.a.setFromMatrixPosition(T.matrixWorld); IK.b.setFromMatrixPosition(C.matrixWorld); IK.c.setFromMatrixPosition(F.matrixWorld);
+    this.beinLen = IK.a.distanceTo(IK.b) + IK.b.distanceTo(IK.c);
+  }
+  // W1: Nachstellschritt über die Bein-IK (nach Clips und Arm-Schichten, vor der Boden-IK). Querachse e = zur rechten Seite der Figur.
+  // Je Zyklus (Phase u): rechter Fuß schwingt in [0, q), linker in [q, 2q), danach stehen beide (Nachstellen). Ein stehender Fuß wandert
+  // relativ zum Körper genau mit dem Querweg zurück – er steht auf dem Rasen, kein Gleiten –, der schwingende setzt x1 neben seiner
+  // Grundstellung wieder auf und hebt dabei bis SS_HUB Beinlängen ab. Nach rechts führt so der rechte Fuß (Seitschritt), der linke
+  // stellt nach; läuft die Phase rückwärts (Bewegung nach links), wird derselbe Ablauf zum Nachstellschritt nach links. Kein
+  // Überkreuzen: die Füße kommen sich höchstens bis auf die Spur der Grundhaltung nahe (mindestens SS_ENG Beinlängen zwischen den Knöcheln),
+  // weitester Stand = Spur + Querweg je Zyklus. Ausgang ist die Pose der Clips (Grundhaltung), Gewicht this.tbS.
+  seitschritt() {
+    const w = this.tbS, u = this.ssU, S = this.ssS, q = SS_Q;
+    const yaw = this.root.rotation.y, ex = -Math.cos(yaw), ez = Math.sin(yaw); // rechts der Figur (Welt)
+    const FR = this.bein.R[2], FL = this.bein.L[2];
+    IK.a.setFromMatrixPosition(FR.matrixWorld); IK.b.setFromMatrixPosition(FL.matrixWorld);
+    const breit = (IK.a.x - IK.b.x) * ex + (IK.a.z - IK.b.z) * ez; // Fußabstand quer in der Pose der Clips
+    const D = q * S + Math.max(0, SS_ENG * this.beinLen - breit), lauf = (1 - q) * S, hub = SS_HUB * this.beinLen;
+    const x1R = lauf / 2 + D / 2, x1L = lauf / 2 - D / 2;
+    // (Schwung: in Weltlage weich von Abheben bis Aufsetzen – Weg S, davon q·S vom Körper mitgenommen –, sonst schleifte der Fuß
+    // beim Abheben und Aufsetzen mit dem Körpertempo über den Rasen; quer erst, wenn er abgehoben hat, und vor dem Aufsetzen fertig)
+    const swing = (x1, k) => x1 - lauf + S * ease((k - 0.12) / 0.76) - q * S * k;
+    let oR, oL, hR = 0, hL = 0;
+    if (u < q) { const k = u / q; oR = swing(x1R, k); hR = hub * Math.sin(Math.PI * k); } else oR = x1R - (u - q) * S;
+    if (u >= q && u < 2 * q) { const k = (u - q) / q; oL = swing(x1L, k); hL = hub * Math.sin(Math.PI * k); } else oL = x1L - ((u - 2 * q + 1) % 1) * S;
+    this.ssLage = { R: oR, L: oL, hR, hL }; // (Tests)
+    // Höhe: Knöchel auf dem Rasen (die Pose der Clips steht in der Hocke tiefer, die Boden-IK höbe den Fuß danach nur bis zum Boden –
+    // der Hub ginge verloren), Körper ist um tief abgesenkt, dazu der Hub des Schwungfußes
+    const tief = w * S * (SS_TIEF + SS_WIPP * ssSpreiz(u)), boden = this.ruhe.knoechel - 0.005;
+    IK.c.setFromMatrixPosition(FR.matrixWorld);
+    this.beinAuf('R', IK.c.x + ex * oR * w, Math.max(IK.c.y + tief, boden) + hR * w, IK.c.z + ez * oR * w);
+    IK.c.setFromMatrixPosition(FL.matrixWorld);
+    this.beinAuf('L', IK.c.x + ex * oL * w, Math.max(IK.c.y + tief, boden) + hL * w, IK.c.z + ez * oL * w);
+  }
+  // W1: Bein s mit dem Knöchel auf (tx, ty, tz) (Welt) stellen – Zwei-Knochen-IK mit Gelenkgrenzen wie fussIK, der Fuß behält seine
+  // Welt-Ausrichtung
+  beinAuf(s, tx, ty, tz) {
+    const [T, C, F] = this.bein[s];
+    IK.a.setFromMatrixPosition(T.matrixWorld); IK.b.setFromMatrixPosition(C.matrixWorld); IK.c.setFromMatrixPosition(F.matrixWorld);
+    if (this.gelenke) { const z = begrenzeZiel(IK.a.toArray(), IK.a.distanceTo(IK.b), IK.b.distanceTo(IK.c), [tx, ty, tz], this.koerperAchsen(), s === 'R' ? 1 : -1); tx = z[0]; ty = z[1]; tz = z[2]; }
+    const L = zweiKnochen(IK.a.toArray(), IK.b.toArray(), IK.c.toArray(), [tx, ty, tz], this.koerperAchsen().fwd);
+    for (const b of [T, C, F]) if (!this.touched.has(b)) this.touched.set(b, b.quaternion.clone());
+    T.matrixWorld.decompose(IK.p, IK.qT, IK.s); C.matrixWorld.decompose(IK.p, IK.qC, IK.s); F.matrixWorld.decompose(IK.p, IK.qF, IK.s);
+    T.parent.matrixWorld.decompose(IK.p, IK.qP, IK.s);
+    IK.qH.fromArray(L.qHuefte); IK.qK.fromArray(L.qKnie);
+    IK.hip.multiplyQuaternions(IK.qH, IK.qT);
+    IK.knee.multiplyQuaternions(IK.qH, IK.qK).multiply(IK.qC);
+    T.quaternion.copy(IK.qP.invert().multiply(IK.hip));
+    C.quaternion.copy(IK.qP.copy(IK.hip).invert().multiply(IK.knee));
+    F.quaternion.copy(IK.qP.copy(IK.knee).invert().multiply(IK.qF));
+    T.updateMatrixWorld(true);
   }
   // n11: Körperachsen (Welt) aus root + tilt: vorn, oben, rechts (Becken-Rahmen für die Gelenkgrenzen)
   koerperAchsen() {
