@@ -64,7 +64,17 @@ def licht(s):
     s.new_context('klein'); s.open(SPIEL + '&q=1&licht=tag', timeout=LANG)
     s.ev("__game.game.rules.phase = 'play'"); s.wait_sim(1.5, timeout=LANG)
     s.ev("__game.freeze(true)"); s.frames(4, timeout=LANG)
-    a = foto(s, 'licht_a_tag'); ia = s.ev(INFO)
+    # freeze hält nur das Spiel an, die Kamera gleitet noch nach. Erst fotografieren, wenn feste Punkte im Bild stillstehen –
+    # sonst sind die Fotos vor und nach dem Lichtwechsel um einige Pixel versetzt und schmale Messfelder an Kanten schlagen aus
+    # (live gesehen: 5 Pixel Versatz, „Wand links“ 8 von 255 daneben, mit Versatz herausgerechnet 1).
+    PUNKTE = "__game.project([0, 0, 0]).concat(__game.project([14, 0, 8]), __game.project([-14, 0, -8]))"
+    alt, ruhig, runden = s.ev(PUNKTE), False, 0
+    for runden in range(1, 41):
+        s.frames(3, timeout=LANG); neu = s.ev(PUNKTE)
+        ruhig = max(abs(x - y) for x, y in zip(alt, neu)) < 0.2; alt = neu
+        if ruhig: break
+    ok(ruhig, f'Kamera steht vor dem ersten Foto (nach {runden} × 3 Bildern)')
+    a = foto(s, 'licht_a_tag'); ia = s.ev(INFO); vor = s.ev(PUNKTE)
     klick = "document.querySelector('[data-act=\"licht\"]').click()"
     s.ev(klick); s.frames(5, timeout=LANG)
     lab = s.ev("document.querySelector('[data-act=\"licht\"]').textContent")
@@ -74,6 +84,8 @@ def licht(s):
     lab = s.ev("document.querySelector('[data-act=\"licht\"]').textContent")
     ok(lab.strip() == 'Licht: Tag', f'Knopf wieder auf Tag ({lab})')
     c = foto(s, 'licht_c_tag'); ic = s.ev(INFO)
+    nach = s.ev(PUNKTE)
+    ok(max(abs(x - y) for x, y in zip(vor, nach)) < 0.5, f'Kamera unverändert zwischen den Tag-Fotos (größte Verschiebung {max(abs(x - y) for x, y in zip(vor, nach)):.2f} Pixel)')
     # Bloom nur abends: tagsüber legte er einen Schein um die Kuscheltiere (las sich als Glanz) und kostet fünf Durchgänge je Bild
     if ia.get('kino') is not None:
         ok('bloom' not in ia['kino'] and 'bloom' in ib['kino'] and 'bloom' not in ic['kino'], f"Bloom nur abends (Tag {'bloom' in ia['kino']}, Abend {'bloom' in ib['kino']}, wieder Tag {'bloom' in ic['kino']})")
