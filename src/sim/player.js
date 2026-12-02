@@ -135,9 +135,26 @@ export class Player {
     return [this.x + Math.cos(this.face) * this.P.footAhead, this.z + Math.sin(this.face) * this.P.footAhead];
   }
 
+  // Peter 02.12. (W1, ?torwartblick=0 = aus): halber Kegel (rad) um die Richtung weg vom eigenen Tor, in dem der Körper der letzten
+  // Hand bleibt – im eigenen Torraum tbKegel°, davor über tbRand m linear bis 180°; π = frei (kein Tormann, zu weit draußen,
+  // Übung ohne Hände, ohne Regeln)
+  blickKegel(game) {
+    const P = this.P, R = game.rules;
+    if (!P.torwartblick || !game.match || !R || R.keeper[this.team] !== this.id || R.handsOffTeam === this.team) return Math.PI;
+    const d = Math.hypot(this.x - R.goalX(this.team), this.z) - P.torraum, k = P.tbKegel * DEG;
+    if (d <= 0) return k;
+    return d >= P.tbRand ? Math.PI : k + (Math.PI - k) * d / P.tbRand;
+  }
+  // Tempo-Faktor für die Laufrichtung (dx, dz) relativ zum Blick: vorwärts 1, seitlich tbSeit, rückwärts tbRueck, dazwischen weich
+  tbTempo(dx, dz) {
+    const P = this.P, c = dx * Math.cos(this.face) + dz * Math.sin(this.face);
+    return P.tbSeit + ((c >= 0 ? 1 : P.tbRueck) - P.tbSeit) * c * c;
+  }
+
   step(dt, inp, game) {
     const P = this.P, ball = game.ball, t = game.t;
     this.touchCd -= dt; this.mitT -= dt; this.kickT += dt; this.touchT += dt; this.clearT += dt; this.plantT += dt; this.techT += dt;
+    this.blick = 0; // Peter 02.12. (W1): Torwartblick – 0 aus, 1 Blick ins Feld, 2 Ausnahme (Ball hinter ihm, Fuß); gesetzt unten
     // Sprung (Kopfball, Absprung beim Fallrückzieher): Füße über dem Boden
     if (this.jumpY > 0 || this.jumpV > 0) { this.jumpY += this.jumpV * dt; this.jumpV -= P.g * dt; if (this.jumpY <= 0) { this.jumpY = 0; this.jumpV = 0; } }
     // n15 E1: Kick-Druck während Grätsche/Fallen (danach am Boden) geht nicht verloren – er wartet, bis der Spieler wieder steht
@@ -225,6 +242,14 @@ export class Player {
     const bx = ball.p.x - this.x, bz = ball.p.z - this.z;
     const bd = Math.hypot(bx, bz);
     this.dribbling = (t - this.lastTouchT) < 3.0 && bd < 5 && ball.p.y < 1.0;
+    // Peter 02.12. (W1): Torwartblick – letzte Hand im (bzw. kurz vor dem) eigenen Torraum: Körper im Kegel ± kegel um die Richtung
+    // weg vom eigenen Tor (tbBasis). Ausnahme (blick 2): Ball liegt nah hinter ihm und er muss ihn mit dem Fuß spielen
+    const kegel = this.blickKegel(game);
+    const tbBasis = kegel < Math.PI ? (game.vor(this.team) > 0 ? 0 : Math.PI) : 0;
+    if (kegel < Math.PI) {
+      const hinten = bd > 0.05 && Math.abs(wrap(Math.atan2(bz, bx) - tbBasis)) > kegel;
+      this.blick = !held && (this.pending || this.charging) && bd < P.tbFuss && hinten ? 2 : 1;
+    }
 
     // --- Hilfe: zieht zum Ball, solange der Stick grob dorthin zeigt; deutliche Eingabe → sofort frei ---
     let dirX = sx, dirZ = sz;
@@ -308,6 +333,7 @@ export class Player {
       if (this.hand.mode === 'hold') vd = Math.min(vd, P.vRun * 0.6); // mit Ball in der Hand nur gehen
       if (inp.speedCap) vd *= inp.speedCap;                              // Bot-Stärke
       if (this.stumbleT > 0) vd *= 0.3;                                  // gestolpert (Grätsche des Gegners)
+      if (this.blick === 1) vd *= this.tbTempo(dirX, dirZ);              // Peter 02.12. (W1): seitlich/rückwärts etwas langsamer
       if (carry) vd = this.speed;   // weiterlaufen: Tempo halten (nach allen Faktoren, sonst schrumpft es je Takt)
       if (recv) vd = recvV;
     }
@@ -341,6 +367,11 @@ export class Player {
     else if (s > 0.6) fAng = hAng;
     else if (want) fAng = Math.atan2(sz, sx);
     else if (bd < 3 && bd > 0.2) fAng = Math.atan2(bz, bx);
+    // Peter 02.12. (W1): Torwartblick – zum Ball (Ball in der eigenen Hand: ins Feld; Kick zielt: wie bisher), begrenzt auf den Kegel
+    if (this.blick === 1) {
+      const ziel = ball.held === this.id ? tbBasis : aimGoal || aimPass ? fAng : bd > 0.3 ? Math.atan2(bz, bx) : this.face;
+      fAng = tbBasis + clamp(wrap(ziel - tbBasis), -kegel, kegel);
+    }
     this.face += clamp(wrap(fAng - this.face), -P.turnCap * dt, P.turnCap * dt);
     this.gait += s * dt / 1.1;
 

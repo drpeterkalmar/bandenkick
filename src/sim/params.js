@@ -545,6 +545,20 @@ export const DEFAULTS = {
   autoTorwart: 1,         // Mensch als letzte Hand: Fangen/Hechten automatisch (Stärke = alte Bot-Stufe 2), Knöpfe
                           // nur mit Ball (Abwurf/Abschlag); 0 = grüne Tormann-Knöpfe wie Nacht 2b       [?autotorwart=0]
   autoWurf: 1.0,          // s ohne Eingabe mit Ball in der Hand, dann wirft der Auto-Torwart selbst ab (Nacht 2e: 1 statt 2) [?autowurf=]
+  // Peter 02.12.: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor sehen“ (22.11.: er stand
+  // bei Torschüssen teils mit dem Rücken zum Feld, „weil er offenbar nicht rückwärts gehen kann“). Die letzte Hand im eigenen
+  // Torraum (Bot, Auto-Torwart, Mensch mit Stick, auch mit Ball in der Hand und im Training) schaut ins Feld: Körper zum Ball, höchstens
+  // tbKegel° neben der Richtung weg vom eigenen Tor, Drehung wie immer höchstens turnCap rad/s. Gelaufen wird unabhängig vom Blick
+  // (Seitschritt, rückwärts) – seitlich × tbSeit, rückwärts × tbRueck so schnell wie vorwärts. Übergang: bis tbRand m vor dem Torraum
+  // wird der Kegel linear bis 180° weiter (kein Ruck beim Betreten und Verlassen). Ausnahme: Ball liegt hinter ihm (außerhalb des
+  // Kegels, ≤ tbFuss m) und er muss ihn mit dem Fuß spielen (Kick vorgemerkt) – dann darf er sich drehen. Hechten, Fangen, Abwurf und
+  // Abschlag wie bisher. 0 = Blick in Laufrichtung wie bis 0.15.1 (auch die Figuren)
+  torwartblick: 1,        //                                                                         [?torwartblick=0]
+  tbKegel: 80,            // ° halber Kegel um die Richtung weg vom eigenen Tor                       [?tbKegel=]
+  tbSeit: 0.85,           // × Tempo seitlich (Seitschritt)                                           [?tbSeit=]
+  tbRueck: 0.7,           // × Tempo rückwärts                                                        [?tbRueck=]
+  tbRand: 2.5,            // m Übergang vor dem Torraum
+  tbFuss: 2.5,            // m Ausnahme nur für einen so nahen Ball
   tormann: 0,             // Stärke der CPU-Tormänner 1…3 (Zwischenwerte erlaubt), 0 = wie die Mannschaft [?tormann=]
   catchReach: 0.92,       // m Reichweite der Hände waagrecht (Körpermitte → Ball, mit Strecken; Nacht 2b: 1,0 → 0,92)
   catchLow: 0.12,         // m … bis zu dieser Höhe (Ballmitte) aufnehmen …

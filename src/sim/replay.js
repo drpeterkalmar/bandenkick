@@ -62,7 +62,7 @@ export class ReplayRecorder {
       B[q + 20] = a ? a.tc - game.t : 0; B[q + 21] = a ? a.cy : f && f.cy != null ? f.cy : 0; // (n11: nach dem Treffpunkt die Höhe für die Treff-Pose)
       B[q + 22] = f ? TECH_ID[f.tech] || 0 : 0; B[q + 23] = f ? f.t : 0; B[q + 24] = f ? f.dur : 0;
       B[q + 25] = s ? (s.phase === 'slide' ? 1 : 2) : 0; B[q + 26] = s ? s.t : 0;
-      B[q + 27] = R && R.keeper[p.team] === p.id && R.handsOffTeam !== p.team ? 1 : 0;
+      B[q + 27] = R && R.keeper[p.team] === p.id && R.handsOffTeam !== p.team ? (p.blick === 1 ? 2 : 1) : 0; // W1: 2 = Tormann mit Blick ins Feld (Gangart der Figur)
     }
     this.head = (this.head + 1) % this.cap;
     if (this.count < this.cap) this.count++;
@@ -122,7 +122,7 @@ export class ReplayRecorder {
       } else p.air = null;
       if (B[q0 + 22]) { const fl = p._fall || (p._fall = {}); fl.tech = TECHS[B[q0 + 22]]; fl.t = B[q0 + 23] + a / REC_HZ; fl.dur = B[q0 + 24]; fl.cy = !B[q0 + 17] && B[q0 + 21] ? B[q0 + 21] : null; p.fall = fl; } else p.fall = null;
       if (B[q0 + 25]) { const sl = p._slide || (p._slide = {}); sl.phase = SLIDE[B[q0 + 25]]; sl.t = B[q0 + 26] + a / REC_HZ; p.slide = sl; } else p.slide = null;
-      p.keeper = !!B[q0 + 27];
+      p.keeper = !!B[q0 + 27]; p.blick = B[q0 + 27] === 2 ? 1 : 0;
     }
     return out;
   }
