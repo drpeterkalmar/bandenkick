@@ -18,7 +18,7 @@ def ok(cond, msg):
     if not cond: fails.append(msg)
 
 O3 = "(() => { const o = window.__game && __game.o3; return o ? { aus: o.aus, teile: Object.keys(o.teile || {}) } : null; })()"
-INFO = "(() => { const i = __game.info(); return { calls: i.calls, dreiecke: i.triangles, punkte: i.points, programme: i.programs, stufe: i.quality.level, schatten: i.shadows }; })()"
+INFO = "(() => { const i = __game.info(); return { calls: i.calls, dreiecke: i.triangles, punkte: i.points, programme: i.programs, stufe: i.quality.level, schatten: i.shadows, kino: i.kino ? i.kino.stages : null }; })()"
 
 def foto(s, name):
     p = os.path.join(OUT, 'o3r_' + name + '.png'); s.pg.screenshot(path=p, timeout=240000); return p
@@ -73,13 +73,16 @@ def licht(s):
     s.ev(klick); s.ev(klick); s.frames(5, timeout=LANG)   # Abend → automatisch → Tag (unabhängig von der Uhrzeit)
     lab = s.ev("document.querySelector('[data-act=\"licht\"]').textContent")
     ok(lab.strip() == 'Licht: Tag', f'Knopf wieder auf Tag ({lab})')
-    c = foto(s, 'licht_c_tag')
+    c = foto(s, 'licht_c_tag'); ic = s.ev(INFO)
+    # Bloom nur abends: tagsüber legte er einen Schein um die Kuscheltiere (las sich als Glanz) und kostet fünf Durchgänge je Bild
+    if ia.get('kino') is not None:
+        ok('bloom' not in ia['kino'] and 'bloom' in ib['kino'] and 'bloom' not in ic['kino'], f"Bloom nur abends (Tag {'bloom' in ia['kino']}, Abend {'bloom' in ib['kino']}, wieder Tag {'bloom' in ic['kino']})")
     # Tag nach dem Umweg über den Abend muss wie der Tag davor aussehen (Spiel angehalten, also dieselbe Szene)
     for nm, box in [('ganzes Bild', None), ('Rasen', (0.61, 0.41, 0.83, 0.56)), ('Umgebung oben links', (0.0, 0.15, 0.065, 0.27)), ('Bande vorn', (0.2, 0.88, 0.7, 0.98)), ('Wand links', (0.005, 0.36, 0.045, 0.56))]:
         ma, mb, mc = mittel(a, box), mittel(b, box), mittel(c, box)
         d = max(abs(x - y) for x, y in zip(ma, mc))
         ok(d <= 5, f'Tag → Abend → Tag, {nm}: vorher {ma}, Abend {mb}, nachher {mc} (Abweichung {d:.1f} von 255)')
-    print('  Draw-Calls Tag/Abend:', ia, ib, flush=True)
+    print('  Draw-Calls Tag/Abend:', {k: v for k, v in ia.items() if k != 'kino'}, {k: v for k, v in ib.items() if k != 'kino'}, flush=True)
     stand(s, 'Lichtwechsel')
 
 def tor(s):
@@ -109,11 +112,11 @@ def stufen(s):
     for name, dev, q in [('q0_tag', 'klein', 'q=0&licht=tag'), ('q2_desktop_abend', 'desktop', 'q=2&licht=abend'), ('q1_tag', 'klein', 'q=1&licht=tag')]:
         s.new_context(dev); s.open(SPIEL + '&' + q, timeout=LANG)
         s.ev("__game.game.rules.phase = 'play'"); s.wait_sim(1.5, timeout=LANG); s.frames(3, timeout=LANG)
-        foto(s, name); werte[name] = s.ev(INFO); stand(s, 'Stufe ' + name)
+        foto(s, name); werte[name] = {k: v for k, v in s.ev(INFO).items() if k != 'kino'}; stand(s, 'Stufe ' + name)
     for name, dev, q in [('q0_tag', 'klein', 'q=0&licht=tag'), ('q1_tag', 'klein', 'q=1&licht=tag')]:
         s.new_context(dev); s.open(SPIEL + '&optik=2&' + q, timeout=LANG)
         s.ev("__game.game.rules.phase = 'play'"); s.wait_sim(1.5, timeout=LANG); s.frames(3, timeout=LANG)
-        werte[name + ' Optik 2'] = s.ev(INFO); stand(s, 'Optik 2 ' + name, o3_an=False)
+        werte[name + ' Optik 2'] = {k: v for k, v in s.ev(INFO).items() if k != 'kino'}; stand(s, 'Optik 2 ' + name, o3_an=False)
     for k, v in werte.items(): print('  %-22s %s' % (k, json.dumps(v)), flush=True)
 
 def drehen(s):

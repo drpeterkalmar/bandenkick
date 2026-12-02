@@ -9,7 +9,7 @@ JS = """(() => { const g = __game, gl = g.renderer.getContext(), out = { fehler:
   let pl = null, turf = null, wiese = null;
   g.scene.traverse((o) => { if (!o.material) return; if (!pl && o.material.name === 'plush_body') pl = o.material; if (o.name === 'turf') turf = o.material; if (o.name === 'grass') wiese = o.material; });
   const T = g.o3 && g.o3.teile || {};
-  out.fell = pl ? { imProgramm: quelle(pl).includes('o3k'), schluessel: pl.customProgramCacheKey(), sonne: T.fell && T.fell.U ? T.fell.U.uO3Sun.value.toArray().map((v) => +v.toFixed(2)) : null, rand: T.fell && T.fell.U ? T.fell.U.uO3Rand.value.toArray().map((v) => +v.toFixed(2)) : null } : 'kein Plüsch-Material';
+  out.fell = pl ? { imProgramm: quelle(pl).includes('uO3Stoff'), leibchen: T.fell ? T.fell.leibchenN : null, leibchenImProgramm: (() => { const f = (g.figs || []).find((x) => x && x.bib); return f ? quelle(f.bib.material).includes('uO3Stoff') : null; })(), stoff: T.fell && T.fell.U ? T.fell.U.uO3Stoff.value.toArray() : null, schluessel: pl.customProgramCacheKey(), sonne: T.fell && T.fell.U ? T.fell.U.uO3Sun.value.toArray().map((v) => +v.toFixed(2)) : null, rand: T.fell && T.fell.U ? T.fell.U.uO3Rand.value.toArray().map((v) => +v.toFixed(2)) : null } : 'kein Plüsch-Material';
   out.rasen = turf ? { imProgramm: quelle(turf).includes('uO3Rasen'), nacht: quelle(turf).includes('uO3Nacht') } : null;
   out.wiese = wiese ? { imProgramm: quelle(wiese).includes('uO3Wiese'), laternen: quelle(wiese).includes('o3lat +=') } : null;
   out.farbe = !!(T.platz && T.platz.farbe); out.grade = g.kino ? g.kino.grade : null; out.bloom = g.kino ? [g.kino.stages.bloom, g.kino.bloomThreshold, g.kino.bloomStrength] : null;

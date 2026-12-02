@@ -12,6 +12,11 @@ Branch und auf dem Probelink. Was genau fehlte, ist offen: im Testbrowser (ohne 
 Optik 3 dieselben sechs Kuscheltiere auf dem Platz. Vor dem nächsten Versuch: Nahaufnahme der Figuren in voller Handy-Auflösung
 gegen 0.14.1 und Peters Blick auf den Probelink am Handy, erst dann live.
 
+**Nachtrag 02.12.2026, Nachmittag:** Peter konnte nicht sagen, welche Fassung er gesehen hatte, und wollte „die schönste Version
+mit Plüschtieren“ live sehen, mit Buildnummer. Die Nahaufnahme gegen 0.14.1 zeigte, was den Kuscheltieren fehlte (blaues Füll-Licht,
+starke Blautönung der Tiefen, Glanz durch Sonne, Randsaum und Bloom). `src/render3/fell.js` ist deshalb neu: eigenes Licht für Stoff.
+Stand und Belege im README unter Änderungen 0.15.1.
+
 ## Ziel
 
 Peter, wörtlich: „jaw dropping optics so wie die stuntbahn die du verbessert hast aber mit unseren kuscheltieren und
