@@ -211,16 +211,16 @@ function cellRect(col, row) {
 // Billboards (Achse senkrecht, drehen sich zur Kamera): Instanz = Position, Größe, Atlas-Zelle, Phase/Spiegel/Helligkeit/Wind.
 // Alpha-to-Coverage bei Kantenglättung (weiche Ränder), sonst harter Schnitt. Nebel wie die Szene.
 export function billboardMaterial(map, aa) {
-  const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uHideX: { value: -1e4 }, uDesat: { value: 0 } }]);
+  const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uDesat: { value: 0 } }]);
   u.uMap.value = map;
   return new THREE.ShaderMaterial({
     uniforms: u, fog: true, alphaToCoverage: !!aa, transparent: false,
     defines: aa ? { A2C: 1 } : {},
     vertexShader: `attribute vec3 iPos; attribute vec2 iSize; attribute vec4 iCell; attribute vec4 iMisc;
-      uniform float uTime, uHideX; varying vec2 vUv; varying float vTint;
+      uniform float uTime, uHideX, uHideS; varying vec2 vUv; varying float vTint;
       #include <fog_pars_vertex>
       void main() {
-        if (iPos.x < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        if (iPos.x * uHideS < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor)
         vec3 tc = cameraPosition - iPos; tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
         vec3 right = vec3(tc.z, 0.0, -tc.x);
         float sway = sin(uTime * 1.1 + iMisc.x) * iMisc.w * position.y * position.y;
@@ -348,15 +348,16 @@ export function paintGroundDetail(L, sunDir, spots) {
 export function buildUmgebung({ aa, sunDir, spots = [] }) {
   const L = LAYOUT, group = new THREE.Group(); group.name = 'umgebung';
   const far = new THREE.Group(); far.name = 'umgebung_fern'; group.add(far);
-  // BL: hinter dem linken Tor (hochkant liegt es unter der Kamera → im Spiel ausgeblendet)
-  const B = new Builder(), BL = new Builder(), F = new Builder(), lamps = [];
+  // BL: hinter dem linken Tor (hochkant liegt es unter der Kamera → im Spiel ausgeblendet); W2: BR hinter dem rechten Tor – dort
+  // steht die Hochformat-Kamera nach dem Seitenwechsel
+  const B = new Builder(), BL = new Builder(), BR = new Builder(), F = new Builder(), lamps = [];
   for (const [x, z] of L.masts) lamps.push(...floodMast(F, x, z));
-  for (const [x, z, yaw] of L.benches) bench(x < -13 ? BL : B, x, z, yaw);
+  for (const [x, z, yaw] of L.benches) bench(x < -13 ? BL : x > 13 ? BR : B, x, z, yaw);
   // Taschen, Flaschen, Ballnetz, Mülleimer an den Bänken hinter den Toren und an den Längsseiten
-  bag(B, 17.0, -6.9, 0.3, COL.orange); bag(B, 17.3, -6.4, 1.4, COL.blue); bottle(B, 16.3, -4.5, COL.blue); bottle(B, 16.4, -4.3, COL.red);
+  bag(BR, 17.0, -6.9, 0.3, COL.orange); bag(BR, 17.3, -6.4, 1.4, COL.blue); bottle(BR, 16.3, -4.5, COL.blue); bottle(BR, 16.4, -4.3, COL.red);
   bag(BL, -17.0, 6.9, -0.4, COL.blue); ballNet(BL, -16.4, 7.2); bottle(BL, -16.3, 4.5, COL.white);
   bag(B, -6.4, 12.9, 1.2, COL.red); bottle(B, -3.8, 12.3, COL.orange); bag(B, 7.3, -13.1, 0.2, COL.orange);
-  bin(B, 17.0, -4.2); bin(BL, -17.0, 4.2); bin(B, -7.2, 12.8);
+  bin(BR, 17.0, -4.2); bin(BL, -17.0, 4.2); bin(B, -7.2, 12.8);
   const windows = clubhouse(F, ...L.clubhouse);
   railing(F, ...L.rail, [[8, 26, 1.6]]);
   const smat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
@@ -373,10 +374,11 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   smat.customProgramCacheKey = () => 'umgebungInsel';
   const statics = B.mesh(smat); statics.name = 'umgebung_nah';
   const endL = BL.mesh(smat); endL.name = 'umgebung_links';
+  const endR = BR.mesh(smat); endR.name = 'umgebung_rechts';
   const farStatics = F.mesh(smat); farStatics.name = 'umgebung_bauten';
-  group.add(statics, endL); far.add(farStatics);
-  // Menü und Wiederholung zeigen alles: dort ein gemeinsames Mesh statt drei (weniger Draw-Calls)
-  const allStatics = new THREE.Mesh(mergeGeometries([statics.geometry, endL.geometry, farStatics.geometry]), smat);
+  group.add(statics, endL, endR); far.add(farStatics);
+  // Menü und Wiederholung zeigen alles: dort ein gemeinsames Mesh statt vier (weniger Draw-Calls)
+  const allStatics = new THREE.Mesh(mergeGeometries([statics.geometry, endL.geometry, endR.geometry, farStatics.geometry]), smat);
   allStatics.name = 'umgebung_alles'; allStatics.visible = false; group.add(allStatics);
   // Gläser der Strahler (8) und Fenster des Vereinsheims: getrennt, damit sie am Abend leuchten können
   const G = new Builder();
@@ -397,13 +399,14 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   far.add(trees); group.add(bushes, allBill);
   const detail = paintGroundDetail(L, sunDir, spots);
   return {
-    group, far, statics, endL, glass, trees, bushes, lamps, detail, treeCanvas: A.canvas,
-    // inGame: Spielkamera (Fernes ist dort nie im Bild) → ausblenden; hoch: hinter dem eigenen (linken) Tor nichts zeigen
-    update(dt, t, inGame, hoch) {
+    group, far, statics, endL, endR, glass, trees, bushes, lamps, detail, treeCanvas: A.canvas,
+    // inGame: Spielkamera (Fernes ist dort nie im Bild) → ausblenden; hoch: hinter dem Tor, hinter dem die Kamera steht, nichts zeigen
+    // (W2: seite = Blickrichtung der Hochformat-Kamera, +1 hinter dem linken Tor wie bisher, −1 nach dem Seitenwechsel hinter dem rechten)
+    update(dt, t, inGame, hoch, seite = 1) {
       treeMat.uniforms.uTime.value = t; far.visible = !inGame;
-      const hide = inGame && hoch; treeMat.uniforms.uHideX.value = hide ? -13 : -1e4;
+      const hide = inGame && hoch; treeMat.uniforms.uHideX.value = hide ? -13 : -1e4; treeMat.uniforms.uHideS.value = seite < 0 ? -1 : 1;
       // im Spiel: nahe Teile einzeln (Fernes aus, hochkant auch hinter dem eigenen Tor); sonst je ein Sammel-Mesh
-      statics.visible = bushes.visible = inGame; endL.visible = inGame && !hoch;
+      statics.visible = bushes.visible = inGame; endL.visible = inGame && !(hoch && seite >= 0); endR.visible = inGame && !(hoch && seite < 0);
       farStatics.visible = trees.visible = false; allStatics.visible = allBill.visible = !inGame;
     },
     // Abend (Etappe 4): 0 = Tag … 1 = Flutlicht

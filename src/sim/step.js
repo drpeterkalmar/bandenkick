@@ -88,8 +88,10 @@ export class Game {
   }
 
   // Aufstellung zum Anstoß: je Mannschaft hinten (letzte Hand), Mitte, Flügel; Gegner ≥ 2 m vom Ball
+  // W2: nach dem Seitenwechsel (seite = −1) ist die Aufstellung die der ersten Halbzeit, um 180° gedreht (z · seite) – so spielt die
+  // zweite Halbzeit genau wie die erste, nur gedreht (tests/node/dreh_probe.mjs)
   setupKickoff(team) {
-    const b = this.ball, hx = this.cage.hx, n = this.P.perTeam;
+    const b = this.ball, hx = this.cage.hx, n = this.P.perTeam, s = this.seite;
     b.place(0, b.r, 0); b.held = -1;
     const cnt = [0, 0];
     for (const pl of this.players) {
@@ -98,8 +100,8 @@ export class Game {
       const att = pl.team === team;
       pl.resetHands(); pl.pending = null; pl.charging = false;
       if (k === 0) pl.place(own * (hx - 1.3), 0, face);
-      else if (k === 1) pl.place(att ? own * 0.42 : own * 3.0, att ? 0 : -1.4, face);
-      else pl.place(own * (att ? 2.6 : 4.2), (k % 2 ? 1 : -1) * (att ? 2.4 : 1.6) + (k > 2 ? 2 : 0), face);
+      else if (k === 1) pl.place(att ? own * 0.42 : own * 3.0, s * (att ? 0 : -1.4), face);
+      else pl.place(own * (att ? 2.6 : 4.2), s * ((k % 2 ? 1 : -1) * (att ? 2.4 : 1.6) + (k > 2 ? 2 : 0)), face);
     }
     void n;
     this.lastTouch = -1; this.passTo = -1; this.abstoss = null;
@@ -305,13 +307,16 @@ export class Game {
   // Spieler berühren sich: Körper (Radius 0,3 m) schieben sich auseinander, Aufprall-Anteil wird gebremst
   separate() {
     const ps = this.players, R2 = 0.6;
+    // W2: beim Seitenwechsel in der Halbzeitpause gehen die Mannschaften aneinander vorbei (Bots.formation: getrennte Spuren) –
+    // Körper schieben sich nicht weg, sonst blockiert einer, der schon auf seinem Platz steht, den Weg des anderen
+    if (this.match && this.rules.phase === 'halftime' && this.rules.wechsel) return;
     for (let i = 0; i < ps.length; i++) {
       for (let j = i + 1; j < ps.length; j++) {
         const a = ps[i], c = ps[j];
         let dx = c.x - a.x, dz = c.z - a.z;
         const d = Math.hypot(dx, dz);
         if (d >= R2) continue;
-        if (d < 1e-6) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+        if (d < 1e-6) { dx = this.seite; dz = 0; } else { dx /= d; dz /= d; } // (W2: · seite)
         const push = (R2 - d) / 2;
         a.x -= dx * push; a.z -= dz * push; c.x += dx * push; c.z += dz * push;
         const rv = (c.vx - a.vx) * dx + (c.vz - a.vz) * dz;

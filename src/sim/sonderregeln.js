@@ -3,7 +3,7 @@
 // Ballgefühl ändern sich nicht, nur die Wertung (Tor zählt 1 oder 2) und – beim Aufholen – die Stärke der blauen Bots.
 //
 //  • Bonus-Stern (D1 „Entscheidung in der ersten Minute“, ?stern=0): ab sternT0 s Spielzeit schwebt alle sternAbst s für
-//    sternDauer s ein goldener Stern in der Hälfte vor dem Tor, auf das Orange spielt. Wer den Ball hindurchführt oder -spielt
+//    sternDauer s ein goldener Stern in der Hälfte vor dem Tor, auf das Orange spielt (W2: nach dem Seitenwechsel die andere Hälfte). Wer den Ball hindurchführt oder -spielt
 //    (letzte Berührung), dessen nächstes Tor binnen sternBonus s zählt doppelt. Umweg zum Stern = Risiko (Ball verlieren,
 //    Zeit) gegen Belohnung. Ersatz für die Idee „Wagnis-Schuss durch langes Halten“: Peters Vorgabe „keine Drück-Dauer-
 //    Steuerung“ und „aus dem Mittelfeld Flanke statt Schuss“ (n17) schließen Halten und Fernschuss-Wahl aus.
@@ -24,7 +24,7 @@ export class Sonderregeln {
     this.g = game; this.P = P;
     this.rng = new Rng('sonder-' + game.seed);
     this.halfLen = game.rules.halfLen;
-    // Zeiten wachsen mit der Halbzeitlänge (Standard 2 min; ?dauer=0.5 → alles ein Viertel)
+    // Zeiten wachsen mit der Halbzeitlänge (Bezug 2 min; W2: Standard jetzt 1,5 min → alles drei Viertel; ?dauer=0.5 → ein Viertel)
     this.k = this.halfLen / 120;
     this.stern = null;            // {x, z, bis} sichtbarer Stern
     this.sternNext = P.stern ? P.sternT0 * this.k : Infinity;
@@ -68,8 +68,9 @@ export class Sonderregeln {
     for (let t = 0; t < 2; t++) if (this.bonus[t] && c >= this.bonus[t].bis) { this.bonus[t] = null; ev.push({ type: 'sternende', team: t }); }
     // Bonus-Stern
     if (!this.stern && c >= this.sternNext) {
-      const hx = g.cage.hx, hz = g.cage.hz;
-      const x = hx * (0.15 + 0.35 * this.rng.next()), z = (hz - 2.5) * 0.7 * (2 * this.rng.next() - 1);
+      // (W2: vor dem Tor, auf das Orange spielt – nach dem Seitenwechsel die andere Hälfte, um 180° gedreht: · seite)
+      const hx = g.cage.hx, hz = g.cage.hz, s = g.seite;
+      const x = s * hx * (0.15 + 0.35 * this.rng.next()), z = s * (hz - 2.5) * 0.7 * (2 * this.rng.next() - 1);
       this.stern = { x, z, bis: c + P.sternDauer * this.k };
       this.sternNext = Infinity; this.stats.sterne++;
       ev.push({ type: 'stern', x, z, bis: this.stern.bis });
@@ -87,6 +88,12 @@ export class Sonderregeln {
       }
     }
     this.aufholen();
+  }
+
+  // W2: Seitenwechsel zur Halbzeit (rules.post) – ein sichtbarer Stern dreht mit dem Feld und bleibt vor dem Tor, auf das Orange spielt
+  seitenwechsel() {
+    const s = this.stern;
+    if (s) { s.x = -s.x; s.z = -s.z; }
   }
 
   // Punkte für ein Tor von `team` (vor dem Hochzählen gerufen) + Gründe; verbraucht den Stern-Bonus

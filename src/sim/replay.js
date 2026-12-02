@@ -27,7 +27,7 @@ const KEEP_EV = new Set(['kick', 'air', 'airstart', 'goal', 'catch', 'parry', 'd
 const PF = ['x', 'z', 'face', 'speed', 'vx', 'vz', 'kickT', 'kickFoot', 'plant', 'jumpY', 'techT', 'tech', 'hand', 'handT', 'handTT',
   'handDx', 'handDz', 'air', 'airGo', 'airT0', 'airTc', 'airCy', 'fall', 'fallT', 'fallDur', 'slide', 'slideT', 'keeper'];
 const NPF = PF.length;
-const HF = 20; // Kopf: t, Ball x y z, Drehlage q0…q3, v x y z, gehalten, frei, Netz-Ausbeulung (Tiefe, x y z, Normale)
+const HF = 20; // Kopf: t, Ball x y z, Drehlage q0…q3, v x y z, gehalten, Seite (W2: game.seite, vorher frei), Netz-Ausbeulung (Tiefe, x y z, Normale)
 
 export class ReplayRecorder {
   constructor(nPlayers, secs = REC_SECS) {
@@ -47,7 +47,8 @@ export class ReplayRecorder {
     this.tAbs[i] = game.t;
     B[o] = 0; B[o + 1] = b.p.x; B[o + 2] = b.p.y; B[o + 3] = b.p.z;
     B[o + 4] = b.q[0]; B[o + 5] = b.q[1]; B[o + 6] = b.q[2]; B[o + 7] = b.q[3];
-    B[o + 8] = b.v.x; B[o + 9] = b.v.y; B[o + 10] = b.v.z; B[o + 11] = b.held; B[o + 12] = 0;
+    B[o + 8] = b.v.x; B[o + 9] = b.v.y; B[o + 10] = b.v.z; B[o + 11] = b.held;
+    B[o + 12] = game.seite || 1; // W2: Seite zur Zeit der Aufnahme – Highlights der 1. Halbzeit laufen nach dem Seitenwechsel
     const nt = b.net;
     B[o + 13] = nt ? nt.depth : 0;
     if (nt && nt.depth > 0) { B[o + 14] = nt.x; B[o + 15] = nt.y; B[o + 16] = nt.z; B[o + 17] = nt.n[0]; B[o + 18] = nt.n[1]; B[o + 19] = nt.n[2]; }
@@ -98,6 +99,7 @@ export class ReplayRecorder {
     let ql = 0; for (let j = 0; j < 4; j++) { ball.q[j] = B[o0 + 4 + j] * (1 - a) + B[o1 + 4 + j] * s1; ql += ball.q[j] ** 2; }
     ql = Math.sqrt(ql) || 1; for (let j = 0; j < 4; j++) ball.q[j] /= ql;
     ball.v.x = lerp(8); ball.v.y = lerp(9); ball.v.z = lerp(10); ball.held = B[o0 + 11];
+    out.seite = B[o0 + 12] || 1; // W2: game.seite zur Zeit der Aufnahme (+1: Mannschaft 0 spielt nach +x)
     const net = ball.net || (ball.net = { depth: 0, x: 0, y: 0, z: 0, n: [0, 1, 0] });
     const oN = B[o1 + 13] > B[o0 + 13] ? o1 : o0; // Netz-Ausbeulung des Takts mit der tieferen Delle
     net.depth = B[o0 + 13] + (B[o1 + 13] - B[o0 + 13]) * a; net.x = B[oN + 14]; net.y = B[oN + 15]; net.z = B[oN + 16];

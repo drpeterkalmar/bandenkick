@@ -188,17 +188,18 @@ export class Deko {
       }
     }
   }
-  // ctx.inGame: Spielkamera im Spiel/Pause (keine Wiederholung, keine Test-Kamera); ctx.hoch: Hochformat-Kamera
+  // ctx.inGame: Spielkamera im Spiel/Pause (keine Wiederholung, keine Test-Kamera); ctx.hoch: Hochformat-Kamera;
+  // ctx.hochSeite (W2): +1 Hochformat-Kamera hinter dem linken Tor (wie bisher), −1 nach dem Seitenwechsel hinter dem rechten
   update(dt, ctx = {}) {
     if (this._fanJob) this._stepFans();
     this.t += dt;
-    this.env.update(dt, this.t, !!ctx.inGame, !!ctx.hoch);
+    this.env.update(dt, this.t, !!ctx.inGame, !!ctx.hoch, ctx.hochSeite || 1);
     if (this.schoen) {
       if (!this.reduce) WOLKEN_U.uWolkeT.value = this.t;
       const h = this.renderer.getDrawingBufferSize(this._v2s || (this._v2s = new THREE.Vector2())).y;
       this.schoen.update(dt, { inGame: !!ctx.inGame, hoch: !!ctx.hoch, cam: ctx.cam, sieg: !!ctx.sieg, px: (ctx.cam ? h / (2 * Math.tan(ctx.cam.fov * Math.PI / 360)) / 900 : 1) * (ctx.pxK || 1) });
     }
-    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4);
+    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1);
     if (this.pendingStars && ctx.cam && !ctx.live) this._celebrateNow(ctx.cam);
     if (!this.paused && !ctx.paused) { this.konfetti.update(dt); this.fetzen.update(dt); }
     this.spuren.update(dt);

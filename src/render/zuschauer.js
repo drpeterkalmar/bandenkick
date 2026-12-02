@@ -125,18 +125,18 @@ export class Zuschauer {
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
       uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
-      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 },
+      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 },
     }]);
     u.uMap.value = atlas.tex;
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
       vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
-        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX; uniform vec2 uGrid, uSize;
+        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS; uniform vec2 uGrid, uSize;
         varying vec2 vUv; varying float vTint;
         #include <fog_pars_vertex>
         void main() {
-          if (iPos.x < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          if (iPos.x * uHideS < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor)
           vec3 tc = cameraPosition - iPos; tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
           vec2 face = vec2(sin(iA.x), cos(iA.x));
           bool front = dot(face, tc.xz) > -0.25;
@@ -190,8 +190,9 @@ export class Zuschauer {
   goal() { this.ex = 1; this.exT = 0; }
   // Pfostenschuss, Parade, Abpfiff: kurzer Beifall
   applause(k = 0.6, dur = 1.6) { this.clap = Math.max(this.clap, k); this.clapDur = dur; }
-  update(dt, hideX = -1e4) {
-    this.mat.uniforms.uHideX.value = hideX;
+  // hideX: Zuschauer mit x · hideS < hideX ausblenden (Hochformat: hinter dem Tor unter der Kamera; W2: hideS = −1 nach dem Seitenwechsel)
+  update(dt, hideX = -1e4, hideS = 1) {
+    this.mat.uniforms.uHideX.value = hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
     this.t += dt; this.exT += dt;
     if (this.mat.uniforms.uAppear.value < 1) this.mat.uniforms.uAppear.value = Math.min(1, this.mat.uniforms.uAppear.value + dt / 0.7);
     if (this.ex > 0) this.ex = Math.max(0, this.ex - dt / 6);
