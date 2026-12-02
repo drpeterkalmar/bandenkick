@@ -4,7 +4,7 @@
 // Schnittstelle: bauen(ctx), licht(ctx, modus), update(ctx, dt, info) wie die anderen Teile.
 import { STIL } from './stil.js';
 
-const RAND_TAG = 2.4, RAND_ABEND = 1.5, FUELL = 0.16;
+const RAND_TAG = 5.5, RAND_ABEND = 3.2, FUELL = 0.05;
 
 function plueschMaterial(ctx) {
   let mat = null;
@@ -29,9 +29,13 @@ export function bauen(ctx) {
       .replace('#include <aomap_fragment>', `{ vec3 o3V = normalize(vViewPosition), o3L = normalize(uO3Sun);
         float o3r = 1.0 - clamp(dot(normal, o3V), 0.0, 1.0);
         float o3back = clamp(0.5 - 0.5 * dot(o3L, o3V), 0.0, 1.0);          // 1 = Licht kommt von hinter der Figur
-        float o3seite = clamp(dot(normal, o3L) * 0.5 + 0.62, 0.0, 1.0);     // Rand leuchtet auf der Lichtseite
-        float o3k = pow(o3r, 1.6) * (0.3 + 0.7 * o3back) * o3seite;
-        totalEmissiveRadiance += plFell * o3k * uO3Rand * mix(diffuseColor.rgb, vec3(1.0), 0.5);
+        float o3seite = smoothstep(-0.25, 0.5, dot(normal, o3L));           // Rand leuchtet nur auf der Lichtseite
+        float o3f = texture2D(uFell, vRest.xy * 34.0).b * 0.5 + texture2D(uFell, vRest.zy * 34.0).b * 0.5;   // Fasern: der Rand leuchtet strähnig, nicht als glatte Linie
+        // Gegenlicht breit statt als dünne Kante: bei 50 Pixel Figurenhöhe ist ein reiner Randsaum unter einem Pixel breit.
+        // Flächen, die zum Licht zeigen UND schräg zur Kamera stehen (Scheitel, Ohren, Schultern, Rücken), glühen warm.
+        float o3k = (pow(o3r, 1.2) * smoothstep(0.0, 0.7, dot(normal, o3L)) + 0.6 * pow(o3r, 3.0) * o3seite) * (0.25 + 0.75 * o3back) * (0.6 + 0.8 * o3f);
+        reflectedLight.directDiffuse *= mix(1.0, 0.8 + 0.4 * o3f, plFell);
+        totalEmissiveRadiance += plFell * o3k * uO3Rand * mix(diffuseColor.rgb, vec3(1.0), 0.3) * smoothstep(0.0, 0.08, dot(diffuseColor.rgb, vec3(0.333)));   // dunkle Pfoten und Stiefel bekommen keinen braunen Hof
         reflectedLight.indirectDiffuse += plFell * uO3Fuell * diffuseColor.rgb * (1.0 - 0.6 * o3r); }
       #include <aomap_fragment>`);
   };

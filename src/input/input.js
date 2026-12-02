@@ -32,13 +32,14 @@ export class Input {
       const r = zone.getBoundingClientRect();
       t.ox = r.left + Math.min(110, r.width * 0.42); t.oy = r.bottom - Math.min(120, r.height * 0.4);
       place(t.ox, t.oy); knob.style.transform = ''; base.classList.remove('on');
+      base.style.visibility = r.width > 0 ? '' : 'hidden'; // Optik 3: solange die Touch-Fläche noch keine Größe hat, säße der Kreis halb in der Bildecke oben links
     };
     const cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (_) { /* synthetische Events */ } };
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (t.stickId !== null) return;
       t.stickId = e.pointerId; t.ox = e.clientX; t.oy = e.clientY; t.sx = 0; t.sy = 0;
-      place(t.ox, t.oy); base.classList.add('on'); cap(zone, e);
+      place(t.ox, t.oy); base.style.visibility = ''; base.classList.add('on'); cap(zone, e);
       this.lastTouch = this.now; document.body.classList.add('touch');
     });
     const moveStick = (e) => {

@@ -5,7 +5,7 @@
 //            im Menü-Rundflug stünde sie zwischen Kamera und Käfig)
 //   Blumen   Blumeninseln in der Wiese um den Käfig (ein Draw-Call, Punkte), nie auf Weg, Sockel oder Trampelpfad
 // Schnittstelle: bauen(ctx), licht(ctx, modus), update(ctx, dt, info) wie die anderen Teile.
-import { STIL, OPTIK3 } from './stil.js';
+import { STIL, OPTIK3, LATERNEN } from './stil.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -59,6 +59,12 @@ const BLUMEN_FS = `uniform vec3 uLight; varying vec4 vC;
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
+  }`;
+const HOF_VS = `uniform float uPx; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(1.7 * uPx / max(0.1, -mv.z), 2.0, 220.0); }`;
+const HOF_FS = `void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard; float a = pow(1.0 - r, 2.5);
+    gl_FragColor = vec4(vec3(1.0, 0.66, 0.30) * a * 0.9, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }`;
 // Blütenfarben (linear): Margerite, Butterblume, Klee rosa, Glockenblume, Mohn
 const BLUETEN = [[0.95, 0.95, 0.88], [1.0, 0.72, 0.05], [0.95, 0.35, 0.55], [0.42, 0.36, 0.95], [0.9, 0.08, 0.05]];
@@ -150,6 +156,19 @@ export function bauen(ctx) {
     blumen.frustumCulled = false; blumen.name = 'o3_blumen';
     ctx.scene.add(blumen); st.blumen = blumen; st.BU = BU; st.anzahl = P.length / 3;
   }
+  // --- Laternen am Heckenrand: Mast und Kugel (je ein Draw-Call), abends warmer Lichthof (Punkte) ---
+  if (LATERNEN.length) {
+    const n = LATERNEN.length, M = new T.Matrix4(), hp = [];
+    const mast = new T.InstancedMesh(new T.CylinderGeometry(0.04, 0.06, 3.0, 6), new T.MeshStandardMaterial({ color: 0x1b2723, roughness: 0.6, metalness: 0.3 }), n);
+    const kugel = new T.InstancedMesh(new T.SphereGeometry(0.17, 10, 8), new T.MeshBasicMaterial({ color: 0xd9d6cc }), n);
+    LATERNEN.forEach(([x, z], i) => { mast.setMatrixAt(i, M.makeTranslation(x, 1.5, z)); kugel.setMatrixAt(i, M.makeTranslation(x, 3.12, z)); hp.push(x, 3.12, z); });
+    mast.name = 'o3_laternen'; kugel.name = 'o3_laternenlicht'; mast.frustumCulled = kugel.frustumCulled = false;
+    const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(hp, 3));
+    const HU = { uPx: { value: 400 } };
+    const hof = new T.Points(hg, new T.ShaderMaterial({ uniforms: HU, vertexShader: HOF_VS, fragmentShader: HOF_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    hof.frustumCulled = false; hof.visible = false; hof.name = 'o3_laternenhof';
+    ctx.scene.add(mast, kugel, hof); st.lat = { mast, kugel, hof, HU };
+  }
   return st;
 }
 
@@ -159,7 +178,11 @@ export function licht(ctx, modus) {
   st.U.uNight.value = abend ? 1 : 0;
   if (ctx.sky) ctx.sky.visible = false;
   // Blumen: tags im warmen Sonnenlicht, abends in der Dämmerung gedämpft und kühl
-  if (st.BU) st.BU.uLight.value.setRGB(...(abend ? [0.20, 0.23, 0.34] : [1.0, 0.93, 0.8]));
+  if (st.BU) st.BU.uLight.value.setRGB(...(abend ? [0.07, 0.09, 0.16] : [1.0, 0.93, 0.8]));
+  if (st.lat) { st.lat.kugel.material.color.setRGB(...(abend ? [3.2, 2.1, 0.9] : [0.72, 0.70, 0.64])); st.lat.hof.visible = abend; }
+  // Hecken und Bäume: abends blaue Silhouetten statt Schwarz (deko.setLicht hat sie gerade auf 20 % gestellt)
+  const tm = ctx.deko && ctx.deko.env && ctx.deko.env.trees && ctx.deko.env.trees.material;
+  if (tm && tm.uniforms && tm.uniforms.uLight && abend) { tm.uniforms.uLight.value.setRGB(0.26, 0.36, 0.62); tm.uniforms.uDesat.value = 0.3; }
 }
 
 export function update(ctx, dt, info) {
@@ -171,6 +194,6 @@ export function update(ctx, dt, info) {
   if (st.BU) {
     st.BU.uT.value = ctx.reduceMotion ? 0 : st.t;
     const cam = info && info.cam, el = ctx.renderer && ctx.renderer.domElement;
-    if (cam && el) st.BU.uPx.value = el.height * (info.pxK || 1) * 0.5 / Math.tan((cam.fov || 46) * Math.PI / 360);
+    if (cam && el) { st.BU.uPx.value = el.height * (info.pxK || 1) * 0.5 / Math.tan((cam.fov || 46) * Math.PI / 360); if (st.lat) st.lat.HU.uPx.value = st.BU.uPx.value; }
   }
 }
