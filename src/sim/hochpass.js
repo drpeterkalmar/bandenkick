@@ -191,7 +191,7 @@ export function bestLob(game, pl, from, m, runPath, { curve = true, maxU = 26, y
     if (!cands || !best || cands.length < 2) return best;
     // n15 E7 (Peter 14.11.: „höhere flanken“): Flanke = hoher Pass von außen (≤ 4 m an der Längsbande) zu einem Treffpunkt ≤ 9 m vor dem
     // gegnerischen Tor → Scheitel-Ziel × flankehoch (Ankunft weiter in Kopf-/Volleyhöhe, Abfang-Schutz zählt weiter zuerst)
-    const gx = pl.team === 0 ? cage.hx : -cage.hx;
+    const gx = game.vor(pl.team) * cage.hx;
     const flanke = P.flankehoch > 1 && Math.abs(from[1]) > cage.hz - 4 && Math.hypot(gx - best.meet[0], best.meet[1]) < 9;
     const aZ = P.passhoch * (flanke ? P.flankehoch : 1) * best.apex;
     // (nur Bahnen, die fast so sicher sind wie die bisherige Wahl – Abfang-Schutz zuerst)

@@ -31,13 +31,13 @@ export class Rules {
   }
 
   // ---------- Geometrie ----------
-  goalX(team) { return team === 0 ? -this.g.cage.hx : this.g.cage.hx; }
-  lineDist(pl) { return pl.team === 0 ? pl.x + this.g.cage.hx : this.g.cage.hx - pl.x; }
+  goalX(team) { return -this.g.vor(team) * this.g.cage.hx; }
+  lineDist(pl) { return this.g.cage.hx + this.g.vor(pl.team) * pl.x; }
   // Liegt (x, z) im Torraum der Mannschaft? Halbkreis Radius torraum um die Tormitte, feldseitig.
   inBox(team, x, z, tol = 0) {
     const gx = this.goalX(team), R = this.g.P.torraum + tol;
     const dx = x - gx;
-    if ((team === 0 && dx < -0.05) || (team === 1 && dx > 0.05)) return false;
+    if (dx * this.g.vor(team) < -0.05) return false;
     return dx * dx + z * z <= R * R;
   }
   // Darf dieser Spieler gerade die Hände benutzen? Nur die letzte Hand, nur im eigenen Torraum.
@@ -68,7 +68,7 @@ export class Rules {
   markKick(pl, dx, dz, to = -1) {
     const g = this.g, P = g.P;
     if (P.rueckpass || g.challenge || this.keeper[pl.team] === pl.id) return;
-    const gx = this.goalX(pl.team), side = pl.team === 0 ? 1 : -1, b = g.ball;
+    const gx = this.goalX(pl.team), side = g.vor(pl.team), b = g.ball;
     const near = Math.hypot(b.p.x - gx, b.p.z) < P.torraum + 3;
     if (to === this.keeper[pl.team] || dx * side < -0.2 || near) { this.backPass = pl.team; this.backPassFrom = pl.id; this.bpTold = false; }
   }
@@ -156,7 +156,7 @@ export class Rules {
         dPass = rl > 1 ? Math.abs(ex * rz - ez * rx) / rl : d;
       }
       if (inp.tip && dPass > reach * (1 - inp.tip) && rel > 13) {
-        const out = team === 0 ? 1 : -1, k = 0.55 + 0.25 * clamp((dPass / reach - (1 - inp.tip)) / inp.tip, 0, 1);
+        const out = this.g.vor(team), k = 0.55 + 0.25 * clamp((dPass / reach - (1 - inp.tip)) / inp.tip, 0, 1);
         b.v.set(b.v.x * k + out * 1.2, b.v.y * k + 0.8, b.v.z * k);
         b.w.scale(0.5); b.contact = false;
         pl.touchCd = 0.4; pl.catchCd = g.t + 0.35;
@@ -179,7 +179,7 @@ export class Rules {
       }
       if (parry) {
         // Abwehren: Ball prallt von den Händen ab (weg vom Tor, gedämpft)
-        const out = team === 0 ? 1 : -1, high = b.p.y >= P.faustH;
+        const out = this.g.vor(team), high = b.p.y >= P.faustH;
         if (P.fangMax > 0) {
           // n7: Abklatschen bzw. Fausten – zur Seite, an der der Ball am Körper vorbeikommt (mittig: zufällig), schräg nach vorn
           // in den Torraum, nie zurück ins Tor und nicht immer genau zum Schützen
@@ -260,7 +260,7 @@ export class Rules {
     // Im Torraum bleiben
     const gx = this.goalX(pl.team), R = P.torraum - 0.35;
     let dx = pl.x - gx, dz = pl.z;
-    const side = pl.team === 0 ? 1 : -1;
+    const side = this.g.vor(pl.team);
     if (dx * side < 0.35) dx = 0.35 * side;
     const l = Math.hypot(dx, dz);
     if (l > R) { dx *= R / l; dz *= R / l; }
@@ -306,7 +306,7 @@ export class Rules {
         lane = Math.min(lane, Math.hypot(o.x - pl.x - ex * t, o.z - pl.z - ez * t));
       }
       if (needLane && (lane < minLane || free < minFree || ((minLane > 1.5 || strict) && this.interceptable(pl, m)))) continue;
-      const fwd = (pl.team === 0 ? m.x : -m.x);
+      const fwd = this.g.vor(pl.team) * m.x;
       const s = Math.min(free, 5) * 1.2 + Math.min(lane, 3) * 1.5 + fwd * 0.15 - Math.abs(Math.sqrt(L2) - 8) * 0.2;
       if (s > bs) { bs = s; best = m; }
     }
@@ -316,7 +316,7 @@ export class Rules {
   // Nacht 2e: Abschlag in die freiere Hälfte – Zielpunkt in der gegnerischen Hälfte auf der Seite (z), auf der weniger
   // Gegner stehen (bei Gleichstand die Seite des am weitesten vorn stehenden Mitspielers)
   freeHalfAim(pl) {
-    const g = this.g, side = pl.team === 0 ? 1 : -1, hz = g.cage.hz;
+    const g = this.g, side = g.vor(pl.team), hz = g.cage.hz;
     let cnt = 0, mz = 0, best = -1e9;
     for (const o of g.players) {
       if (o.team !== pl.team) cnt += o.z > 0 ? 1 : -1;
@@ -446,7 +446,7 @@ export class Rules {
   // ---------- Ablauf: Tor, Aus, Uhr, Halbzeit, Ende ----------
   onGoal(side) {
     const g = this.g;
-    const team = side > 0 ? 0 : 1;   // Ball im rechten Tor → Mannschaft 0 trifft
+    const team = side * this.g.vor(0) > 0 ? 0 : 1;   // Ball im Tor, auf das Mannschaft 0 spielt → Mannschaft 0 trifft
     // n2 Sonderregeln (nur im echten Spiel): Stern-Bonus, Goldener Ball, Bandentor → 2 Punkte
     const wert = g.sonder ? g.sonder.punkte(team) : null, pts = wert ? wert.pts : 1;
     g.score[team] += pts;
@@ -481,10 +481,10 @@ export class Rules {
     this.updateKeepers(0, true);
     const pl = g.players[this.keeper[team]];
     if (!pl) return;
-    const gx = this.goalX(team), side = team === 0 ? 1 : -1;
-    if (!this.inBox(team, pl.x, pl.z, -0.4)) pl.place(gx + side * 1.4, clamp(pl.z, -1.5, 1.5), team === 0 ? 0 : Math.PI);
+    const gx = this.goalX(team), side = this.g.vor(team);
+    if (!this.inBox(team, pl.x, pl.z, -0.4)) pl.place(gx + side * 1.4, clamp(pl.z, -1.5, 1.5), side > 0 ? 0 : Math.PI);
     pl.hand.mode = 'hold'; pl.holdT = 0; pl.pending = null; this.clearBackPass();
-    pl.face = team === 0 ? 0 : Math.PI;
+    pl.face = side > 0 ? 0 : Math.PI;
     g.ball.held = pl.id; g.ball.v.set(0, 0, 0); g.ball.w.set(0, 0, 0);
     this.carry();
     this.touch(pl);

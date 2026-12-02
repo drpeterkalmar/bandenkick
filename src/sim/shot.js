@@ -13,7 +13,7 @@ import { perfektAbnahme } from './perfekt.js';
 // vom Tor weg, vorher traf das freie Training das Tor nur wegen der verkehrten Blickrichtung)
 export function attackGoalX(game, pl) {
   const hx = game.cage.hx;
-  if (game.match) return pl.team === 0 ? hx : -hx;
+  if (game.match) return game.vor(pl.team) * hx;
   if (pl.air && pl.air.goalX != null) return pl.air.goalX;
   return Math.cos(pl.face) >= 0 ? hx : -hx;
 }

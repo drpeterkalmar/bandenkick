@@ -69,7 +69,7 @@ export function ndStep(g, st, inp, dt) {
 export function ndBot(g, pl, e, chance) {
   if (!(chance > 0) || g.rng.next() >= chance) return null;
   const kpId = g.rules && g.rules.keeper ? g.rules.keeper[1 - pl.team] : -1, kp = kpId >= 0 ? g.players[kpId] : null;
-  const gx = pl.team === 0 ? g.cage.hx : -g.cage.hx;
+  const gx = g.vor(pl.team) * g.cage.hx;
   // wo kreuzt der Schuss die Torlinie? Kurve weg vom Tormann
   const k = Math.abs(e.dx) > 1e-3 ? (gx - e.x) / e.dx : 0, zc = e.z + e.dz * k;
   const away = kp ? Math.sign(zc - kp.z) || 1 : (g.rng.next() < 0.5 ? -1 : 1);

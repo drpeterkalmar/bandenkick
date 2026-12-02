@@ -18,7 +18,7 @@ function segDist(px, pz, ax, az, bx, bz) {
 export function perfektWertung(game, from, to, bx, bz, mx, mz) {
   const P = game.P, R = game.rules;
   if (!game.match || !R || !to || to.team !== from.team || to.id === from.id) return { w: 0, ok: false };
-  const gx = to.team === 0 ? game.cage.hx : -game.cage.hx;
+  const gx = game.vor(to.team) * game.cage.hx;
   const D = Math.hypot(gx - mx, mz), len = Math.hypot(mx - bx, mz - bz);
   let frei = 9, weg = 9, pass = 9;
   const kp = R.keeper[1 - to.team];

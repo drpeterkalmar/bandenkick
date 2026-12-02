@@ -21,7 +21,7 @@ const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); retu
 // Gegner näher als d am Spieler?
 const oppNear = (game, pl, d) => game.players.some((o) => o.team !== pl.team && Math.hypot(o.x - pl.x, o.z - pl.z) < d);
 // Tor, auf das der Spieler spielt (wie shot.js attackGoalX, ohne Import-Zyklus)
-const goalX = (game, pl) => (game.match ? (pl.team === 0 ? game.cage.hx : -game.cage.hx) : (Math.cos(pl.face) >= 0 ? game.cage.hx : -game.cage.hx));
+const goalX = (game, pl) => (game.match ? game.vor(pl.team) * game.cage.hx : (Math.cos(pl.face) >= 0 ? game.cage.hx : -game.cage.hx));
 
 // n14: Vorlage unter Druck kürzer – schirmVorlage × 1 + 0,3·(schirm − 1), höchstens 0,7
 const schirmVorlage = (P) => Math.min(0.7, P.schirmVorlage * (1 + 0.3 * Math.max(0, P.schirm - 1)));
@@ -1066,7 +1066,7 @@ export class Player {
         return plan;
       }
       if (w && w.art === 'drehen') { // Drehung zum Tor (Pirouette), danach der normale Schuss im Kegel
-        const gx = this.team === 0 ? game.cage.hx : -game.cage.hx;
+        const gx = game.vor(this.team) * game.cage.hx;
         this.face = Math.atan2(-game.ball.p.z, gx - game.ball.p.x);
         game.events.push({ type: 'drehschuss', player: this.id, ang: w.ang });
       }

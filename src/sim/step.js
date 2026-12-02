@@ -22,6 +22,7 @@ export class Game {
   constructor(params = makeParams({}), seed = 1, opts = {}) {
     this.P = params;
     this.seed = seed;
+    this.seite = 1;                 // +1: Mannschaft 0 spielt nach +x (verteidigt das Tor bei −x); −1 nach dem Seitenwechsel
     this.rng = new Rng(seed);
     this.cage = buildCage(params);
     this.events = [];
@@ -75,6 +76,9 @@ export class Game {
     }
   }
 
+  // Spielrichtung einer Mannschaft: +1 = spielt nach +x, −1 = nach −x. Alles, was „vorn“, „eigenes Tor“ oder „Torraum“ braucht, fragt hier
+  vor(team) { return team === 0 ? this.seite : -this.seite; }
+
   kickoff() {
     if (this.match) { this.rules.kickoff(this.rules.kickoffTeam); return; }
     const b = this.ball, pl = this.players[0];
@@ -90,7 +94,7 @@ export class Game {
     const cnt = [0, 0];
     for (const pl of this.players) {
       const k = cnt[pl.team]++;
-      const own = pl.team === 0 ? -1 : 1, face = pl.team === 0 ? 0 : Math.PI;
+      const own = -this.vor(pl.team), face = own < 0 ? 0 : Math.PI;
       const att = pl.team === team;
       pl.resetHands(); pl.pending = null; pl.charging = false;
       if (k === 0) pl.place(own * (hx - 1.3), 0, face);
