@@ -62,7 +62,7 @@ const IKZ = [0, 0, 0];
 // geschlossenen Stellung (Start), engster Knöchelabstand quer, Hub des Schwungfußes und längster Querweg je Zyklus (alle × Beinlänge;
 // schneller wird dann nur die Schrittfolge – breiter als ~1,2 Beinlängen steht kein Torwart), Körper tiefer um (SS_TIEF + SS_WIPP ×
 // Spreizung) × Querweg (Knie bleiben gebeugt, im weiten Stand am tiefsten)
-const SS_Q = 0.4, SS_RUHE = 0.9, SS_ENG = 0.35, SS_HUB = 0.2, SS_SMAX = 0.7, SS_TIEF = 0.12, SS_WIPP = 0.15;
+const SS_Q = 0.4, SS_RUHE = 0.9, SS_ENG = 0.42, SS_HUB = 0.2, SS_SMAX = 0.7, SS_TIEF = 0.16, SS_WIPP = 0.15;
 const ss01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Spreizung der Füße im Nachstellschritt bei Phase u: 0 = engste Stellung, 1 = weiteste (Führungsfuß eben aufgesetzt)
 const ssSpreiz = (u) => (u < SS_Q ? ease(u / SS_Q) : u < 2 * SS_Q ? 1 - ease((u - SS_Q) / SS_Q) : 0);
