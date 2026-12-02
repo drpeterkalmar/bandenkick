@@ -502,7 +502,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Vier Wünsche vom 02.12. abends (Version VERSION_ABEND)** – Peter: „stell 4v4 auf standard. Und wenn ein spieler mittig vor dem tor steht
+- **Vier Wünsche vom 02.12. abends (Version 0.16.2)** – Peter: „stell 4v4 auf standard. Und wenn ein spieler mittig vor dem tor steht
   soll er nicht seitlich abgeben sondern aufs tor schießen“, „schalt den komischen stern ab. Und 2x golden goal nur in den letzten 30s der
   2. Halbzeit“.
   - **4 gegen 4 ist Standard**: ohne Schalter und ohne gespeicherte Wahl startet das Spiel 4 gegen 4 (`src/main.js`); 3 gegen 3 über das
