@@ -29,7 +29,19 @@ Als App installierbar (PWA), läuft offline.
   1 s ohne Eingabe ab (vorher 2 s). `?halten=0` = Nacht 2d, `?halten=1.5` = etwas länger (Sekunden bis zum Abwurf).
 - **Nach einem Tor:** kurzer Jubel, alle laufen in ihre Hälfte, dann **Anstoß in der Mitte** (seit 30.09.;
   `?anstoss=0` = Schnellstart: der Tormann der Mannschaft, die das Tor bekommen hat, hat den Ball in der Hand).
-- **Spielzeit** 2 × 2 min (n8, Peter 26.10.: „Halbzeitlänge halbieren“; bis n7 2 × 4 min, `?dauer=4`), Anzeige Spielstand und Restzeit, Pfiffe zu Halbzeit und Ende,
+- **Seitenwechsel zur Halbzeit (Peter 02.12.):** in der Pause laufen alle in ihre neue Hälfte, die zweite Halbzeit beginnt mit Anstoß
+  von den neuen Seiten; in der Golden-Goal-Verlängerung kein weiterer Wechsel. Im Hochformat steht die Kamera danach hinter dem anderen
+  Tor, der Stick bleibt bildschirmbezogen. `?seitenwechsel=0` = ohne Wechsel.
+- **Torwart im Torraum (Peter 02.12.: „soll im Torraum auch seitlich und rückwärts gehen können und immer weg vom Tor sehen“):** die
+  letzte Hand schaut im eigenen Torraum immer ins Feld – der Körper folgt dem Ball, höchstens 80° neben der Richtung weg vom eigenen
+  Tor – und geht dort im Nachstellschritt seitlich (85 % Tempo) und rückwärts (70 %), ohne sich umzudrehen. Nur wenn der Ball nah hinter
+  ihm liegt und er ihn mit dem Fuß spielen muss, dreht er sich um. Gilt für Bots, Auto-Torwart, Stick und Torwart-Übungen.
+  `?torwartblick=0` = wie bisher; `?tbKegel=`, `?tbSeit=`, `?tbRueck=` regeln Kegel und Tempo.
+- **Wählbar 4 gegen 4 (Peter 02.12.: „optional drei Feldspieler“):** im Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (gespeichert, gilt ab
+  dem nächsten Spiel) oder `?spieler=4` – Tormann und drei Feldspieler je Mannschaft; Standard bleibt 3 gegen 3. Dafür gibt es zwei neue
+  Kuscheltiere, **Löwe** und **Pinguin**; die Zufallsteams mischen dann alle acht Tiere. Mit drei Feldspielern teilen sich die Bots in
+  Pressing, Anspielstation und Absicherung bzw. zwei Manndecker auf.
+- **Spielzeit** 2 × 1,5 min (Peter 02.12.: „Halbzeit verkürzen“; bis 0.15.1 2 × 2 min = `?dauer=2`, bis n7 2 × 4 min = `?dauer=4`), Anzeige Spielstand und Restzeit, Pfiffe zu Halbzeit und Ende,
   **Golden Goal** bei Gleichstand mit `?golden=1`.
 - **Kuscheltiere (n9, Peter 01.11.: „ersetze alle menschen (auch spieler) durch kuscheltiere“):** Orange spielt mit warmen
   Fellen – **Teddy** (du), **Fuchs**, **Katze** –, Blau mit kühlen – **Hase**, **Panda**, **Elefant**. Weicher Plüsch mit
@@ -276,7 +288,10 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?akro=0` | n11 aus: alles wie 0.8.0 (Abprall, Sprünge, Effet, flache Pässe, Tipp/Doppeltipp). Einzeln: `?abprall=0.621`, `?sprungkraft=0.6`, `?effet=10`, `?hochpass=0`, `?salto=0`, `?autotech=0`, `?gelenke=0`; `?einknopf=1` = Ein-Kick-Knopf-Test (auch im Pause-Menü) |
 | `?solo=1` | Training allein (Ball und Käfig wie Nacht 1) |
 | `?bots=1` … `3` | Stärke der Bots (Reaktion, Tempo, Streuung, Fangsicherheit, Fehlerquote), Standard 2 |
-| `?dauer=4`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 2 seit n8, vorher 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
+| `?spieler=4` | 4 gegen 4 (Tormann + drei Feldspieler); `?spieler=3` = Standard. Im Pause-Menü umschaltbar (gespeichert), `?vierWarte=` Warteplatz des vierten Spielers |
+| `?seitenwechsel=0` | kein Seitenwechsel zur Halbzeit (wie bis 0.15.1) |
+| `?torwartblick=0` | Torwart im Torraum wie bis 0.15.1 (dreht sich in Laufrichtung); `?tbKegel=80`, `?tbSeit=0.85`, `?tbRueck=0.7`, `?tbRand=2.5`, `?tbFuss=2.5` |
+| `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1,5 seit VERSION_W0212, vorher 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
 | `?torraum=4`, `?fanghilfe=0` | Radius des Torraums (m), Fanghilfe für den menschlichen Tormann aus (nur mit `?autotorwart=0`) |
 | `?autotorwart=0`, `?autowurf=1` | Auto-Torwart aus (grüne Knöpfe wie Nacht 2b); Sekunden ohne Eingabe bis zum automatischen Abwurf (Nacht 2e: 1, vorher 2) |
 | `?rueckpass=1` | Rückpass wie bis Nacht 2d erlaubt (Tormann als Pass-Empfänger, fängt den Ball vom Mitspieler) |
@@ -487,6 +502,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Wunsch 02.12. (Version VERSION_W0212)** – Peter: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor
+  sehen“, „Halbzeit verkürzen, Seitenwechsel“, „optional drei Feldspieler“. **Torwart:** Blick im Torraum immer ins Feld, Seitschritt und
+  Rückwärtsgehen ohne Körperdrehung (30 Bot-Spiele: Rücken zum Feld 51,5 → 0,05 % der Torraum-Zeit, Gegentore je Spiel +4,9 %, Fangquote
+  +2,1 %; `?torwartblick=0`). **Halbzeit** 1,5 statt 2 min (`?dauer=2`), **Seitenwechsel** zur Halbzeit (`?seitenwechsel=0`); die
+  Spielrichtung steht dafür zentral in `game.vor(team)`, versteckte Seitenannahmen sind behoben (`tests/node/dreh_probe.mjs`: zweite
+  Halbzeit spielt wie die erste, nur gedreht). **4 gegen 4** wählbar (`?spieler=4`, Pause-Menü), neue Kuscheltiere Löwe und Pinguin.
+  Mit allen drei Schaltern aus (`?torwartblick=0&seitenwechsel=0&dauer=2`) spielt 3 gegen 3 bitgleich wie 0.15.1
+  (`tests/node/richtung_probe.mjs`). Auftrag: `pedidos/wunsch-0212.md`.
 - **Optik 3 (02.12., Version 0.15.1)** – neues Aussehen als Standard (Peter: „jaw dropping optics … mit unseren kuscheltieren und unserem
   gameplay“). **Tag:** später Nachmittag im Park – warme Sonne 36° hoch schräg von hinten, blaues Himmelslicht, Rasen neu getönt, weichere
   Schattenkante, das Käfiggestell wirft keine Streifenschatten mehr. **Abend:** blaue Stunde unter Flutlicht – Lichtabfall zu den
