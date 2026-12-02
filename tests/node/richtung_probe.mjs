@@ -6,6 +6,9 @@
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { createHash } from 'node:crypto';
+// Alle Schalter seit 0.15.1, die ein Bot-Spiel verändern, auf „alt“: damit liefert die Probe die Prüfsummen des Basis-Stands
+// (a1 c303cb28dc66ed00, b2 b888d3c93ee5121f). Neue Schalter, die das Spiel der Bots ändern, hier ergänzen.
+export const ALT_QS = 'seitenwechsel=0&torwartblick=0&mitteschuss=0';
 export function pruefsumme(seed = 'probe1', qs = 'dauer=1', dreh = false, opts = {}) {
   const g = new Game(makeParams(qs), seed, { match: true, human: -1, ...opts });
   if (dreh) { g.seite = -1; g.rng = new (g.rng.constructor)(seed); g.rules.kickoff(g.rules.firstKickoff); g.events.length = 0; }

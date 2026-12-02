@@ -77,6 +77,8 @@ export function torWinkel(P, gx, x, z) {
   return Math.abs(Math.atan2(z + gw, dx) - Math.atan2(z - gw, dx)) / DEG;
 }
 export const eckZone = (P, gx, x, z) => Math.abs(gx - x) <= P.eckX && Math.abs(z) >= P.goalW / 2 + P.eckRand && torWinkel(P, gx, x, z) < P.eckWinkel;
+// Peter 02.12. (mitteschuss): mittig vor dem gegnerischen Tor – ≤ mitteX m vor der Grundlinie, seitlich ≤ halbe Torbreite + mitteRand m
+export const mitteZone = (P, gx, x, z) => Math.abs(gx - x) <= P.mitteX && Math.abs(z) <= P.goalW / 2 + P.mitteRand;
 export const eigeneHaelfte = (game, pl) => game.match && !game.challenge && Math.sign(attackGoalX(game, pl)) * game.ball.p.x < 0;
 export function einKnopfArt(game, pl, stick = null) {
   const b = game.ball, gx = attackGoalX(game, pl), D = Math.hypot(gx - b.p.x, b.p.z);
@@ -86,6 +88,8 @@ export function einKnopfArt(game, pl, stick = null) {
     const c = passCandidates(game, pl, a, [b.p.x, b.p.z], stick ? 60 : 180).find((m) => !m.bank && !m.virtual && m.lane >= 0.6);
     return c ? 'pass' : 'shot';
   }
+  // Peter 02.12. (mitteschuss): mittig vor dem Tor immer Schuss – kein Abspiel zur Seite, egal wohin Stick oder Körper zeigen
+  if (game.P.mitteschuss && game.match && !game.challenge && mitteZone(game.P, gx, b.p.x, b.p.z)) return 'shot';
   // n16 B: Eckzone → Flanke (hoher Pass vor das Tor, Pass-Planer wählt Mitspieler/Raum Richtung Tor), Schuss nur bei guter Chance
   // oder leerem Tor; kein Mitspieler anspielbar → wie bisher
   if (game.P.eckflanke && eckZone(game.P, gx, b.p.x, b.p.z)) {

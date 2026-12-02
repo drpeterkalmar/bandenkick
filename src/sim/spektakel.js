@@ -77,7 +77,10 @@ export function schussWahl(game, pl) {
   if (ang <= P.schusskegel) return null;
   const b = game.ball, gx = attackGoalX(game, pl), D = Math.hypot(gx - b.p.x, b.p.z);
   const opts = [];
-  const lu = lupferZiel(game, pl);
+  // Peter 02.12. (mitteschuss): mittig vor dem Tor kein Lupfer-Pass zum Mitspieler – dort wird geschossen (Drehung zum Tor, Megaferse,
+  // Fallrückzieher bleiben); gleiche Zone wie akro.js mitteZone
+  const mitte = P.mitteschuss && Math.abs(gx - b.p.x) <= P.mitteX && Math.abs(b.p.z) <= P.goalW / 2 + P.mitteRand;
+  const lu = mitte ? null : lupferZiel(game, pl);
   if (lu) opts.push({ art: 'lupfer', chance: 0.25 + 0.35 * lu.wert, rang: 4, to: lu.to, plan: lu.plan });
   const hinten = ang >= 180 - P.schusskegel;
   const bot = game.human !== pl.id;

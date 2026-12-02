@@ -9,11 +9,21 @@ import { report } from './report.mjs';
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { rows.push({ name, value, lo, hi, unit, target, ok: value >= lo && value <= hi, note }); };
 const yes = (name, c, note = '') => check(name, c ? 1 : 0, 1, 1, '', 1, note);
-const P = makeParams('');
-const neu = (qs = '', seed = 3) => new Game(makeParams(qs), seed, { match: true, human: 1, botLevel: 2, sonder: true });
+const ALT = 'stern=1&goldEnde=0'; // Regeln wie bis 0.16.1 (Peter 02.12.: Stern aus, Goldener Ball nur in den letzten 30 s)
+const P = makeParams(ALT);
+const neu = (qs = '', seed = 3) => new Game(makeParams(ALT + (qs ? '&' + qs : '')), seed, { match: true, human: 1, botLevel: 2, sonder: true });
 const bis = (g, t, f) => { let n = 0; while (g.rules.clock < t && n++ < 120 * 400) { g.step([]); if (f) f(g.events); } };
 
-yes('Standard: stern 1, regelkarten 1, aufholen 1, trickplatz 1; ?…=0 schaltet aus',
+yes('Standard seit 0.16.2: stern 0, goldEnde 30 (Peter 02.12.)', makeParams('').stern === 0 && makeParams('').goldEnde === 30 && makeParams('').regelkarten === 1);
+{ // neuer Standard im Spiel: kein Stern, eine Karte „Goldener Ball“ 30 s vor dem Abpfiff bis zum Ende, kein Bandentor ×2
+  const g = new Game(makeParams('dauer=1'), 3, { match: true, human: 1, botLevel: 2, sonder: true }); const ev = [];
+  let n = 0; while (g.rules.phase !== 'end' && n++ < 120 * 400) { for (const e of g.step([])) if (['stern', 'regel', 'regelende'].includes(e.type)) ev.push({ ...e, t: g.rules.clock, half: g.rules.half }); if (g.rules.clock >= 119.5) break; }
+  const r = ev.filter((e) => e.type === 'regel');
+  yes('Standard: kein Stern, genau eine Karte „Goldener Ball“ bei 1:30 von 2:00 (zweite Halbzeit) bis zum Abpfiff, kein Bandentor ×2',
+    !ev.some((e) => e.type === 'stern') && r.length === 1 && r[0].id === 'gold' && Math.abs(r[0].t - 90) < 0.1 && r[0].half === 2 && Math.abs(r[0].bis - 120) < 1e-6 && !!g.sonder.gold && !ev.some((e) => e.type === 'regelende'),
+    JSON.stringify(r.map((e) => [e.id, +e.t.toFixed(1), e.bis])));
+}
+yes('alt (stern=1&goldEnde=0): stern 1, regelkarten 1, aufholen 1, trickplatz 1; ?…=0 schaltet aus',
   P.stern === 1 && P.regelkarten === 1 && P.aufholen === 1 && P.trickplatz === 1 &&
   makeParams('stern=0').stern === 0 && makeParams('regelkarten=0').regelkarten === 0 && makeParams('aufholen=0').aufholen === 0 && makeParams('trickplatz=0').trickplatz === 0);
 yes('ohne opts.sonder (Tests, Training) und mit allen Reglern aus: keine Sonderregeln',

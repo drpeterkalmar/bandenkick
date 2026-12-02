@@ -502,6 +502,23 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Vier Wünsche vom 02.12. abends (Version VERSION_ABEND)** – Peter: „stell 4v4 auf standard. Und wenn ein spieler mittig vor dem tor steht
+  soll er nicht seitlich abgeben sondern aufs tor schießen“, „schalt den komischen stern ab. Und 2x golden goal nur in den letzten 30s der
+  2. Halbzeit“.
+  - **4 gegen 4 ist Standard**: ohne Schalter und ohne gespeicherte Wahl startet das Spiel 4 gegen 4 (`src/main.js`); 3 gegen 3 über das
+    Pause-Menü oder `?spieler=3`. `perTeam` in `params.js` bleibt 3 (Node-Tests und Messreihen), die Browser-Tests öffnen ohne ausdrückliche
+    Wahl mit `?spieler=3` (`tests/util.py`).
+  - **Mittig vor dem Tor wird geschossen** (`mitteschuss`, `?mitteschuss=0` = alt): Zone ≤ 8 m vor der Grundlinie, seitlich halbe Torbreite
+    + 1,5 m. Dort wählt der Ein-Knopf immer den Schuss (vorher Pass, wenn der Stick zur Seite zeigte), der Schuss-Tipp seitlich zum Tor wird
+    eine Drehung zum Tor statt eines Lupfer-Passes zum Mitspieler, und die Bots spielen von dort nicht mehr ab (Schuss oder noch ein
+    Schritt). Messung 6 Bot-Spiele 4 gegen 4: Abspiele aus der Zone 1,2 → 0 je Spiel, Schüsse aus der Zone 10,8 → 11,3, Tore 10 → 9,7.
+    Test `tests/node/mitteschuss.test.mjs`.
+  - **Bonus-Stern aus** (`stern` 0, `?stern=1` = an).
+  - **Goldener Ball nur in den letzten 30 Sekunden der zweiten Halbzeit**, bis zum Abpfiff (`goldEnde` 30); die Karten zur Mitte der
+    Halbzeiten und „Bandentor ×2“ entfallen (`?goldEnde=0` = Karten wie vorher).
+  - Tests: Die Prüfsummen-Vergleiche mit dem Basis-Stand nehmen jetzt alle Alt-Schalter zusammen (`ALT_QS` in
+    `tests/node/richtung_probe.mjs`); nach dem Zusammenführen von Torwart, Seitenwechsel und 4 gegen 4 passten sie einzeln nicht mehr.
+    `tools/suite_ein_strang.sh` nimmt einzelne Dateien und einen eigenen Ergebnis-Ordner.
 - **Versionsnummer im Startmenü (02.12., Version 0.16.1)** – Peter: „Ich sehe die Versionsnummer nie, nur komische Buchstaben und
   Zahlen“. Unter den Knöpfen steht jetzt „Version x.y.z · Build …“ statt nur der Build-Kennung; `tools/update_sw.py` schreibt die Nummer
   aus `package.json` mit nach `src/build.js`.

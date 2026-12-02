@@ -78,6 +78,9 @@ class Session:
         self.pg.on("requestfailed", lambda r: (self.warnings if 'ERR_ABORTED' in str(r.failure) else self.errors).append("REQFAIL " + r.url + " " + str(r.failure)))
         self.pg.on("console", lambda m: (self.console.append(m.type + ": " + m.text), self.errors.append("CONSOLE " + m.text) if m.type == "error" else None))
     def open(self, q='?nosw', timeout=120000):
+        # Peter 02.12. abends: im Spiel ist 4 gegen 4 Standard. Die Browser-Tests sind für 3 gegen 3 geschrieben → ohne ausdrückliche Wahl
+        # öffnen sie mit ?spieler=3; s.standard_spieler = True öffnet wirklich ohne Schalter (w3_rauch.py „menue“)
+        if not getattr(self, 'standard_spieler', False) and 'spieler=' not in q and 'perTeam=' not in q: q += ('&' if '?' in q else '?') + 'spieler=3'
         t0 = time.time()
         self.pg.goto(self.base + 'index.html' + q, timeout=timeout)
         self.pg.wait_for_function("window.__game && window.__game.ready && window.__game.frames > 3", timeout=timeout)

@@ -369,10 +369,15 @@ export const DEFAULTS = {
   // Bonus-Stern (D1): ab sternT0 s Spielzeit ein goldener Stern in der Hälfte vor dem blauen Tor, sternDauer s sichtbar; Ball
   // hindurch → nächstes Tor binnen sternBonus s zählt doppelt; nächster Stern sternAbst s danach. Zeiten für 2-min-Halbzeiten
   // (wachsen mit ?dauer=). 0 = aus [?stern=0]
-  stern: 1, sternT0: 25, sternAbst: 35, sternDauer: 15, sternR: 1.0, sternBonus: 20,
+  // Peter 02.12.: „schalt den komischen stern ab“ → Standard 0 [?stern=1 = an]
+  stern: 0, sternT0: 25, sternAbst: 35, sternDauer: 15, sternR: 1.0, sternBonus: 20,
   // Regel-Karten (D2): Mitte 1. Halbzeit „Goldener Ball“ (goldDauer s jedes Tor doppelt), 2. Halbzeit „Bandentor doppelt“,
   // Mitte 2. Halbzeit wieder Goldener Ball. 0 = aus [?regelkarten=0]
   regelkarten: 1, goldDauer: 25,
+  // Peter 02.12.: „2x golden goal nur in den letzten 30s der 2. Halbzeit“ – der Goldene Ball (jedes Tor zählt doppelt) läuft nur noch
+  // in den letzten goldEnde Sekunden der zweiten Halbzeit (echte Sekunden, bis zum Abpfiff); die Karten „Goldener Ball“ zur Mitte der
+  // Halbzeiten und „Bandentor doppelt“ entfallen. 0 = Karten wie bis 0.16.1 [?goldEnde=0]
+  goldEnde: 30,
   // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
   aufholen: 1,
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
@@ -382,6 +387,11 @@ export const DEFAULTS = {
   // die Flanke, sobald irgendein Mitspieler anspielbar ist (auch wenn der Stick aufs Tor zeigt); Schuss nur bei Torchance ≥ mfSchuss
   // oder leerem Tor. 0 = Stand 0.12.1 [?mfflanke=0]
   mfflanke: 1, mfX: 8, mfSchuss: 0.65,
+  // Peter 02.12.: „wenn ein spieler mittig vor dem tor steht soll er nicht seitlich abgeben sondern aufs tor schießen“ (akro.js
+  // mitteZone): Ball mittig vor dem gegnerischen Tor (≤ mitteX m vor der Grundlinie, seitlich höchstens halbe Torbreite + mitteRand m)
+  // → der Ein-Knopf schießt immer, auch wenn der Stick zur Seite zeigt; Bots spielen von dort keinen Pass zum Mitspieler (sie
+  // schießen oder gehen noch einen Schritt). Nicht in Übungen. 0 = alt [?mitteschuss=0]
+  mitteschuss: 1, mitteX: 8, mitteRand: 1.5,
   // Peter 22.11.: „Mitspieler sollen mehr in den freien Raum vors Tor laufen“ (bots.js supportSpot): hat die eigene Mannschaft den
   // Ball (nicht im eigenen Drittel), sucht die vordere Anspielstation auch freie Plätze 3,5–7 m vor dem gegnerischen Tor (außerhalb
   // des Torraums), Bonus vorK für Tornähe, und sprintet hin. 0 = Stand 0.12.1 [?vorstoss=0]

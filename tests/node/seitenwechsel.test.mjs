@@ -8,7 +8,7 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';
-import { pruefsumme } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS } from './richtung_probe.mjs';
 import { vergleich } from './dreh_probe.mjs';
 import { playGame } from './selfplay.mjs';
 import { report } from './report.mjs';
@@ -59,9 +59,10 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 {
   const { g } = zweiteHalbzeit();
   g.rules.phase = 'play'; g.events.length = 0;
+  const vorher = g.score[0]; // (das Bot-Spiel bis zur Pause kann schon Tore haben – gezählt wird der Zuwachs)
   g.rules.onGoal(-1);
   const e = g.events.find((x) => x.type === 'goal');
-  yes('2. Halbzeit: Ball im Tor bei −x → Tor für Orange', e && e.team === 0 && g.score[0] === 1, e ? `Stand ${g.score.join(':')}` : '–');
+  yes('2. Halbzeit: Ball im Tor bei −x → Tor für Orange', e && e.team === 0 && g.score[0] === vorher + 1, e ? `Stand ${g.score.join(':')} (vorher ${vorher} für Orange)` : '–');
   const h = new Game(makeParams('dauer=0.25'), 7, { match: true, human: -1 }); h.rules.phase = 'play'; h.events.length = 0; h.rules.onGoal(-1);
   yes('1. Halbzeit: Ball im Tor bei −x → Tor für Blau (wie bisher)', h.score[1] === 1 && h.score[0] === 0);
   // echter Schuss ins Tor bei −x durch die Physik (goalSide), Orange-Spieler zuletzt am Ball
@@ -126,13 +127,14 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 }
 
 // 7) Bonus-Stern vor dem Tor, auf das Orange spielt – nach dem Wechsel bei −x; ein sichtbarer Stern dreht mit
+// (Stern seit 0.16.2 standardmäßig aus, Peter 02.12. → hier ausdrücklich ?stern=1)
 {
-  const g = new Game(makeParams('dauer=0.5'), 3, { match: true, human: 1, botLevel: 2, sonder: true });
+  const g = new Game(makeParams('dauer=0.5&stern=1'), 3, { match: true, human: 1, botLevel: 2, sonder: true });
   const st = [];
   while (g.rules.phase !== 'end' && g.t < 200) for (const e of g.step([])) if (e.type === 'stern') st.push({ x: e.x, half: g.rules.half, seite: g.seite });
   const h1 = st.filter((s) => s.seite === 1), h2 = st.filter((s) => s.seite === -1);
   yes('Bonus-Stern: 1. Halbzeit bei x > 0, 2. Halbzeit bei x < 0 (vor dem blauen Tor)', h1.length > 0 && h2.length > 0 && h1.every((s) => s.x > 0) && h2.every((s) => s.x < 0), `Sterne x: ${st.map((s) => f2(s.x)).join(' ')}`);
-  const k = new Game(makeParams('dauer=0.5'), 3, { match: true, human: 1, botLevel: 2, sonder: true });
+  const k = new Game(makeParams('dauer=0.5&stern=1'), 3, { match: true, human: 1, botLevel: 2, sonder: true });
   k.sonder.stern = { x: 4, z: 1.5, bis: 999 }; k.rules.clock = k.rules.halfLen - DT / 2; k.rules.phase = 'play';
   k.step([]);
   yes('sichtbarer Stern zur Halbzeit: dreht mit dem Feld (x, z → −x, −z)', k.seite === -1 && k.sonder.stern && k.sonder.stern.x === -4 && k.sonder.stern.z === -1.5);
@@ -181,9 +183,10 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 
 // 9) ?seitenwechsel=0 = Basis-Stand (Prüfsumme über ein Bot-Spiel)
 {
-  const a = pruefsumme('a1', 'dauer=1&seitenwechsel=0'), b = pruefsumme('b2', 'dauer=1&seitenwechsel=0');
-  yes('?seitenwechsel=0: Prüfsumme a1 = c303cb28dc66ed00 (Basis 0.15.1 + vor)', a.summe === 'c303cb28dc66ed00', a.summe);
-  yes('?seitenwechsel=0: Prüfsumme b2 = b888d3c93ee5121f', b.summe === 'b888d3c93ee5121f', b.summe);
+  // (zusammengeführt mit W1/W3 und den Wünschen vom Abend: alle Alt-Schalter zusammen, ALT_QS)
+  const a = pruefsumme('a1', 'dauer=1&' + ALT_QS), b = pruefsumme('b2', 'dauer=1&' + ALT_QS);
+  yes('alle Alt-Schalter (' + ALT_QS + '): Prüfsumme a1 = c303cb28dc66ed00 (Basis 0.15.1 + vor)', a.summe === 'c303cb28dc66ed00', a.summe);
+  yes('alle Alt-Schalter: Prüfsumme b2 = b888d3c93ee5121f', b.summe === 'b888d3c93ee5121f', b.summe);
 }
 
 // 10) Dreh-Probe: Spiel mit getauschten Seiten (seite = −1 ab Anpfiff) trifft dieselben Entscheidungen wie das normale (um 180° gedreht)

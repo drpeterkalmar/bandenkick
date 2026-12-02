@@ -7,6 +7,8 @@
 //    (letzte Berührung), dessen nächstes Tor binnen sternBonus s zählt doppelt. Umweg zum Stern = Risiko (Ball verlieren,
 //    Zeit) gegen Belohnung. Ersatz für die Idee „Wagnis-Schuss durch langes Halten“: Peters Vorgabe „keine Drück-Dauer-
 //    Steuerung“ und „aus dem Mittelfeld Flanke statt Schuss“ (n17) schließen Halten und Fernschuss-Wahl aus.
+// Stand 02.12. abends (Peter): Bonus-Stern standardmäßig aus (stern 0); Goldener Ball nur noch in den letzten goldEnde = 30 s der zweiten
+// Halbzeit bis zum Abpfiff, keine Karten zur Mitte der Halbzeiten, kein „Bandentor ×2“ (goldEnde 0 = Karten wie unten beschrieben).
 //  • Regel-Karten (D2 „Neues alle 1–2 min“, ?regelkarten=0): zur Hälfte jeder Halbzeit „Goldener Ball“ (goldDauer s lang zählt
 //    jedes Tor doppelt), mit Beginn der 2. Halbzeit „Bandentore zählen doppelt“ (bis zur Hälfte der 2. Halbzeit).
 //  • Aufholen (Balance für Einsteiger, ?aufholen=0): liegt Orange (Mensch) mit 2 Toren hinten, spielen die blauen Bots eine
@@ -31,11 +33,15 @@ export class Sonderregeln {
     this.bonus = [null, null];    // je Mannschaft {bis} – nächstes Tor zählt doppelt
     this.gold = null;             // {bis} Goldener Ball
     this.bande = null;            // {bis} Bandentore doppelt
-    this.karten = P.regelkarten ? [
+    // Peter 02.12. (goldEnde): Goldener Ball nur in den letzten goldEnde Sekunden der zweiten Halbzeit, bis zum Abpfiff (frühestens ab
+    // deren Beginn); keine Karte zur Mitte der Halbzeiten, kein „Bandentor doppelt“. goldEnde 0 = Karten wie bis 0.16.1
+    this.karten = !P.regelkarten ? [] : P.goldEnde > 0 ? [
+      { t: Math.max(this.halfLen, 2 * this.halfLen - P.goldEnde), id: 'gold', bis: 2 * this.halfLen },
+    ] : [
       { t: this.halfLen * 0.5, id: 'gold' },
       { t: this.halfLen, id: 'bande' },
       { t: this.halfLen * 1.5, id: 'gold' },
-    ] : [];
+    ];
     this.kick = null;             // letzter Schuss/Pass {team, bande}
     this.aufholStufe = 0;         // 0 | 0,5 | 1 (Stufen, die Blau schwächer spielt)
     this.baseL = game.bots ? game.bots.L[1] : null;
@@ -58,7 +64,7 @@ export class Sonderregeln {
     // Regel-Karten
     while (this.karten.length && c >= this.karten[0].t) {
       const k = this.karten.shift();
-      if (k.id === 'gold') this.gold = { bis: c + P.goldDauer * this.k };
+      if (k.id === 'gold') this.gold = { bis: k.bis ?? c + P.goldDauer * this.k };
       else this.bande = { bis: this.halfLen * 1.5 };
       this.stats.karten++;
       ev.push({ type: 'regel', id: k.id, bis: k.id === 'gold' ? this.gold.bis : this.bande.bis });

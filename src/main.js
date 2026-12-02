@@ -1,5 +1,5 @@
 // Bandenkick – Start, Spielschleife (Physik fest 120 Hz, Grafik interpoliert), Debug-API window.__game.
-// Standard: 3 gegen 3 mit Bots (Mensch = Orange, Mannschaft 0), wählbar 4 gegen 4 (?spieler=4, Pause-Menü). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
+// Standard: 4 gegen 4 mit Bots (Mensch = Orange, Mannschaft 0), wählbar 3 gegen 3 (?spieler=3, Pause-Menü). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
 import * as THREE from 'three';
 import { makeParams } from './sim/params.js';
 import { Game, DT } from './sim/step.js';
@@ -43,10 +43,12 @@ import { SonderBild, regelZeile } from './render/sonder.js';
 
 const qs = new URLSearchParams(location.search);
 const P = makeParams(location.search);
-// Peter 02.12. („optional drei Feldspieler“): 3 gegen 3 (Standard) oder 4 gegen 4 – ?spieler=3|4 (Kurzform für perTeam), sonst die Wahl
+// Peter 02.12. („optional drei Feldspieler“): 3 gegen 3 oder 4 gegen 4 (Standard, siehe unten) – ?spieler=3|4 (Kurzform für perTeam), sonst die Wahl
 // im Pause-Menü (localStorage bk_spieler, wirkt ab dem nächsten Spiel). Höchstens FIG_PRO je Mannschaft (acht Figuren).
 const FIG_PRO = 4;
-if (!qs.has('spieler') && !qs.has('perTeam')) { const s = localStorage.getItem('bk_spieler'); if (s === '3' || s === '4') P.perTeam = +s; }
+// Peter 02.12. abends: „stell 4v4 auf standard“ – ohne Schalter und ohne gespeicherte Wahl 4 gegen 4 (?spieler=3 = 3 gegen 3; der Wert
+// perTeam in params.js bleibt 3, damit Node-Tests und Messreihen vergleichbar bleiben)
+if (!qs.has('spieler') && !qs.has('perTeam')) { const s = localStorage.getItem('bk_spieler'); P.perTeam = s === '3' || s === '4' ? +s : 4; }
 P.perTeam = Math.max(1, Math.min(FIG_PRO, Math.round(P.perTeam) || 3));
 setSchwereKrumen(P.g); setSchwereSpur(P.g); // n13: Effekte fallen mit derselben Schwerkraft wie der Ball (?g=)
 // Verschönerung (Deko, ab 06.10.): ?deko=0 = Aussehen wie Nacht 2e (A/B)
@@ -548,7 +550,8 @@ function handleEvents(ev) {
     if (sonderBild) sonderBild.onEvent(e);
     // n2 Sonderregeln: Regel-Karten, Bonus-Stern
     if (e.type === 'regel' && R) {
-      if (e.id === 'gold') hud.flash('Goldener Ball', `Jedes Tor zählt ${Math.round(e.bis - R.clock)} s lang doppelt`, 2.6, DEKO ? 'regel' : '');
+      // (Peter 02.12., goldEnde: nur noch in den letzten 30 s der zweiten Halbzeit, bis zum Abpfiff)
+      if (e.id === 'gold') hud.flash('Goldener Ball', P.goldEnde > 0 ? `Letzte ${Math.round(e.bis - R.clock)} Sekunden: jedes Tor zählt doppelt` : `Jedes Tor zählt ${Math.round(e.bis - R.clock)} s lang doppelt`, 2.6, DEKO ? 'regel' : '');
       else hud.flash('Bandentor ×2', 'Tor über die Bande zählt doppelt', 2.6, DEKO ? 'regel' : '');
     } else if (e.type === 'stern' && R && !game.sternGesagt) {
       game.sternGesagt = true; // nur beim ersten Stern ein Banner, danach reicht der Stern selbst

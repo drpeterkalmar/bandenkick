@@ -18,7 +18,7 @@ import { ReplayRecorder, ReplayDirector, replayCamera, findContact } from '../..
 import { FanEdit, editCamera, EDIT_DELAY } from '../../src/sim/fanedit.js';
 import { merkeTor, highlightFolge, torWert } from '../../src/sim/highlights.js';
 import { mischeBesetzung, besetzungsRng, tierName } from '../../src/sim/besetzung.js';
-import { pruefsumme } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS } from './richtung_probe.mjs';
 import { playGame } from './selfplay.mjs';
 import { messeSpiel, zusammen } from './vier_probe.mjs';
 import { spieler } from './avatar_spieler.mjs';
@@ -33,7 +33,8 @@ const N = +(process.argv[2] || 6);
 // ---------------------------------------------------------------- 1) Schalter, 3 gegen 3 unverändert
 yes('Standard 3 je Mannschaft, ?spieler=4 → 4, ?spieler=3 → 3, ?perTeam=4 → 4',
   makeParams('').perTeam === 3 && makeParams('spieler=4').perTeam === 4 && makeParams('spieler=3').perTeam === 3 && makeParams('perTeam=4').perTeam === 4);
-const a1 = pruefsumme('a1', 'dauer=1'), b2 = pruefsumme('b2', 'dauer=1'), a1s3 = pruefsumme('a1', 'dauer=1&spieler=3');
+// (zusammengeführt mit W1/W2 und den Wünschen vom Abend: Vergleich mit dem Basis-Stand nur mit allen Alt-Schaltern, ALT_QS)
+const a1 = pruefsumme('a1', 'dauer=1&' + ALT_QS), b2 = pruefsumme('b2', 'dauer=1&' + ALT_QS), a1s3 = pruefsumme('a1', 'dauer=1&spieler=3&' + ALT_QS);
 yes('3 gegen 3 unverändert: Prüfsumme a1 (dauer=1)', a1.summe === 'c303cb28dc66ed00', a1.summe);
 yes('3 gegen 3 unverändert: Prüfsumme b2 (dauer=1)', b2.summe === 'b888d3c93ee5121f', b2.summe);
 yes('?spieler=3 = Standard (Prüfsumme a1)', a1s3.summe === a1.summe, a1s3.summe);

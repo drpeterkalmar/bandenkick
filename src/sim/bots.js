@@ -11,7 +11,7 @@ import { bankRatio } from './kickplan.js';
 import { shotFeatures, shotQuality } from './shot.js';
 import { planAir, airPassSlack } from './air.js';
 import { planPass } from './pass.js';
-import { eckZone } from './akro.js';
+import { eckZone, mitteZone } from './akro.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // nachdrall (n7 E2): Anteil der Schüsse mit Nachdrall vom Tormann weg
@@ -627,7 +627,10 @@ export class Bots {
     const lose = this.loseVal(team, b.p.x, b.p.z);
     // Schuss: danach hat meist der Tormann den Ball (Wert ≈ 0)
     const eigen = g.P.eigenhaelfte && this.fwd(team, b.p.x) < 0; // n15 E2: aus der eigenen Hälfte kein Torschuss
-    if (!eigen && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty)) {
+    // Peter 02.12. (mitteschuss): mittig vor dem Tor ist der Schuss immer eine Option, und von dort gibt es kein Abspiel zum Mitspieler
+    // (unten, vor der Wahl)
+    const mitte = !!g.P.mitteschuss && !g.challenge && !eigen && mitteZone(g.P, gx, b.p.x, b.p.z);
+    if (!eigen && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty || mitte)) {
       const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
       const tz = Math.abs(kz - zc) > Math.abs(kz + zc) ? zc : -zc;
       const lane = this.laneFree(team, b.p.x, b.p.z, gx, tz, kp ? kp.id : -1);
@@ -712,6 +715,10 @@ export class Bots {
     const kc = this.keepChance(pl, dgx / dgl, dgz / dgl);
     const ahead = this.keepVal(team, b.p.x + dgx / dgl * 2.5, b.p.z + dgz / dgl * 2.5);
     opts.push({ kind: 'dribble', u: kc * ahead + (1 - kc) * lose + (first ? -0.01 : 0), act: null });
+    if (mitte) { // (mitteschuss) mittig vor dem Tor fallen Pass, Chip und Bandenpass zum Mitspieler weg – es bleibt Schuss oder noch ein Schritt
+      const s = opts.find((o) => o.kind === 'shot');
+      if (s) for (let i = opts.length - 1; i >= 0; i--) if (opts[i].kind === 'pass' || opts[i].kind === 'chip' || opts[i].kind === 'bank') opts.splice(i, 1);
+    }
     // Wahl: bester Wert, mit Fehlerquote der Stärke gelegentlich eine andere Option
     opts.sort((a, c) => c.u - a.u);
     let pick = opts[0];

@@ -2,7 +2,7 @@
 #  vier:   ?spieler=4&dauer=0.25 – acht Figuren sichtbar und im Bild (4 Orange, 4 Blau, acht verschiedene Tiere, Rückennummern, Namen),
 #          danach Bot-Spiel (newGame bots) per simBis bis zum Abpfiff, Wiederholung/Highlights laufen an, 0 Seitenfehler
 #  menue:  Auswahl im Pause-Menü („Spieler: 3 gegen 3 / 4 gegen 4“), gespeichert (localStorage bk_spieler), wirkt ab dem nächsten Spiel,
-#          bleibt nach dem Neuladen, ?spieler=3 gewinnt gegen die gespeicherte Wahl; ohne Wahl 3 gegen 3
+#          bleibt nach dem Neuladen, ?spieler=4 gewinnt gegen die gespeicherte Wahl; ohne Wahl 4 gegen 4 (Peter 02.12. abends)
 #  tor:    Figur i steht bei Spieler i; Tor-Wiederholung (klassisch, im Kontakt angehalten): acht Figuren, Schützen-Figur am Kontaktpunkt
 #  fanedit: Fan-Edit eines Bot-Tors mit acht Spielern, angehalten
 #  zahlen: Zeichenaufrufe und Dreiecke 3 gegen 3 / 4 gegen 4 bei gleicher fester Kamera (Anstoß)
@@ -79,35 +79,37 @@ def vier(s):
     ok(s.ev(SICHTBAR) == 8, f'nach dem Abpfiff 8 Figuren sichtbar ({s.ev(SICHTBAR)})')
 
 def menue(s):
+    s.standard_spieler = True                             # ohne ?spieler: der Standard des Spiels (util.open hängt sonst spieler=3 an)
     s.new_context('quer'); s.open(SPIEL, timeout=LANG)   # neuer Kontext: nichts gespeichert
     s.frames(3, timeout=LANG)
-    ok(len(s.state()['players']) == 6 and len(s.ev("__game.teams()")) == 6, 'ohne Wahl: 3 gegen 3, sechs Figuren')
-    ok(s.ev(SICHTBAR) == 6, f'6 Figuren sichtbar, die zwei neuen Tiere versteckt ({s.ev(SICHTBAR)})')
-    ok(s.ev("document.querySelector('.anzahl').textContent") == '3 gegen 3', 'Startbildschirm: „3 gegen 3“')
+    ok(len(s.state()['players']) == 8 and len(s.ev("__game.teams()")) == 8, 'ohne Wahl: 4 gegen 4, acht Figuren (Standard seit 0.16.2)')
+    ok(s.ev(SICHTBAR) == 8, f'8 Figuren sichtbar ({s.ev(SICHTBAR)})')
+    ok(s.ev("document.querySelector('.anzahl').textContent") == '4 gegen 4', 'Startbildschirm: „4 gegen 4“')
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
     ok(s.ev("__game.mode()") == 'pause', 'Pause-Menü offen')
     L = "document.querySelector('[data-act=\"spieler\"]').textContent"
-    ok(s.ev(L) == 'Spieler: 3 gegen 3', f'Knopf: {s.ev(L)}')
+    ok(s.ev(L) == 'Spieler: 4 gegen 4', f'Knopf: {s.ev(L)}')
     s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)
-    ok(s.ev(L) == 'Spieler: 4 gegen 4 (ab dem nächsten Spiel)', f'umgeschaltet: {s.ev(L)}')
-    ok(s.ev("localStorage.getItem('bk_spieler')") == '4', 'gespeichert (bk_spieler = 4)')
-    ok(len(s.state()['players']) == 6, 'laufendes Spiel bleibt 3 gegen 3')
+    ok(s.ev(L) == 'Spieler: 3 gegen 3 (ab dem nächsten Spiel)', f'umgeschaltet: {s.ev(L)}')
+    ok(s.ev("localStorage.getItem('bk_spieler')") == '3', 'gespeichert (bk_spieler = 3)')
+    ok(len(s.state()['players']) == 8, 'laufendes Spiel bleibt 4 gegen 4')
     foto(s, 'menue_wahl')
     s.tap('[data-act="newgame"]'); s.frames(4, timeout=LANG)
-    ok(len(s.state()['players']) == 8 and s.ev(SICHTBAR) == 8, f"„Neu starten“: 4 gegen 4, 8 Figuren sichtbar ({len(s.state()['players'])})")
+    ok(len(s.state()['players']) == 6 and s.ev(SICHTBAR) == 6, f"„Neu starten“: 3 gegen 3, 6 Figuren sichtbar, die zwei neuen Tiere versteckt ({len(s.state()['players'])})")
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
-    ok(s.ev(L) == 'Spieler: 4 gegen 4', f'Knopf im neuen Spiel: {s.ev(L)}')
+    ok(s.ev(L) == 'Spieler: 3 gegen 3', f'Knopf im neuen Spiel: {s.ev(L)}')
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
     s.open(SPIEL, timeout=LANG); s.frames(3, timeout=LANG)
-    ok(len(s.state()['players']) == 8, 'nach dem Neuladen: Wahl bleibt (4 gegen 4)')
-    ok(s.ev("document.querySelector('.anzahl').textContent") == '4 gegen 4', 'Startbildschirm: „4 gegen 4“')
-    s.open(SPIEL + '&spieler=3', timeout=LANG); s.frames(3, timeout=LANG)
-    ok(len(s.state()['players']) == 6 and s.ev("localStorage.getItem('bk_spieler')") == '4', '?spieler=3 gewinnt gegen die gespeicherte Wahl (und ändert sie nicht)')
+    ok(len(s.state()['players']) == 6, 'nach dem Neuladen: Wahl bleibt (3 gegen 3)')
+    ok(s.ev("document.querySelector('.anzahl').textContent") == '3 gegen 3', 'Startbildschirm: „3 gegen 3“')
+    s.open(SPIEL + '&spieler=4', timeout=LANG); s.frames(3, timeout=LANG)
+    ok(len(s.state()['players']) == 8 and s.ev("localStorage.getItem('bk_spieler')") == '3', '?spieler=4 gewinnt gegen die gespeicherte Wahl (und ändert sie nicht)')
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
-    s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # 3 → 4 (Schalter-Wert war 3) …
-    s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # … → 3
-    ok(s.ev("localStorage.getItem('bk_spieler')") == '3', 'zurückgestellt (bk_spieler = 3)')
+    s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # 4 → 3 (Schalter-Wert war 4) …
+    s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # … → 4
+    ok(s.ev("localStorage.getItem('bk_spieler')") == '4', 'zurückgestellt (bk_spieler = 4)')
     keine_fehler(s, 'Menü-Auswahl')
+    s.standard_spieler = False
 
 ZUORDNUNG = "(() => { const g = __game.game; let m = 0; g.players.forEach((p, i) => { const f = __game.figs[i]; m = Math.max(m, Math.hypot(f.root.position.x - p.x, f.root.position.z - p.z)); }); return m; })()"
 
