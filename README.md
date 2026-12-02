@@ -502,7 +502,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Versionsnummer im Startmenü (02.12., Version VERSION_VNR)** – Peter: „Ich sehe die Versionsnummer nie, nur komische Buchstaben und
+- **Versionsnummer im Startmenü (02.12., Version 0.16.1)** – Peter: „Ich sehe die Versionsnummer nie, nur komische Buchstaben und
   Zahlen“. Unter den Knöpfen steht jetzt „Version x.y.z · Build …“ statt nur der Build-Kennung; `tools/update_sw.py` schreibt die Nummer
   aus `package.json` mit nach `src/build.js`.
 - **Wunsch 02.12. (Version 0.16.0)** – Peter: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor
