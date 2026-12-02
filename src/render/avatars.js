@@ -24,11 +24,15 @@ export const ROSTER = [['Sports_Male_02', 'Sports_Female_02', 'Male_Adult_10'], 
 // n9 (Peter 01.11.2026: „ersetze alle menschen (auch spieler) durch kuscheltiere“): Stofftiere auf denselben Skeletten
 // (tools/build_kuscheltiere.mjs). Name → Bewegungs-Satz der Rocketbox-Vorlage. Orange = warme Felle (Teddy, Fuchs, Katze),
 // Blau = kühle Felle (Hase, Panda, Elefant). ?figuren=menschen = Rocketbox-Menschen wie bis 0.6.x
-export const KUSCHELTIERE = { Teddy: 'm', Fuchs: 'f', Katze: 'm', Hase: 'm', Panda: 'f', Elefant: 'm' };
+// Peter 02.12. („optional drei Feldspieler“): für 4 gegen 4 zwei neue Tiere – Löwe (warm, Orange) und Pinguin (kühl, Blau); roster4 =
+// Aufstellung mit vier je Mannschaft. Bei 3 gegen 3 spielen weiter nur die sechs aus roster.
+export const KUSCHELTIERE = { Teddy: 'm', Fuchs: 'f', Katze: 'm', Hase: 'm', Panda: 'f', Elefant: 'm', Loewe: 'm', Pinguin: 'f' };
 export const SAETZE = {
   menschen: { roster: ROSTER, ordner: 'assets/avatars', boundR: 1.25 },
-  kuscheltiere: { roster: [['Teddy', 'Fuchs', 'Katze'], ['Hase', 'Panda', 'Elefant']], ordner: 'assets/kuscheltiere', boundR: 1.4 },
+  kuscheltiere: { roster: [['Teddy', 'Fuchs', 'Katze'], ['Hase', 'Panda', 'Elefant']], roster4: [['Teddy', 'Fuchs', 'Katze', 'Loewe'], ['Hase', 'Panda', 'Elefant', 'Pinguin']], ordner: 'assets/kuscheltiere', boundR: 1.4 },
 };
+// Peter 02.12.: die beiden neuen Tiere gibt es nur in der aktuellen Form (assets/kuscheltiere) – mit ?tierform=0/1/2 kommen sie von dort
+export const NEUE_TIERE = new Set(['Loewe', 'Pinguin']);
 // n10 (Peter 02.11.: „tiere haben größere köpfe und kürzere ärmchen und beinchen“): Kindchenschema-Figuren in
 // assets/kuscheltiere, die n9-Proportionen (0.7.0) für ?tierform=0 in assets/kuscheltiere_n9
 export const ORDNER_TIERFORM0 = 'assets/kuscheltiere_n9';
@@ -91,9 +95,9 @@ async function ktx2Lader(renderer) {
 export async function loadAvatarAssets(onProgress = () => {}, opts = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const satz = SAETZE[opts.satz] ? opts.satz : 'menschen';
-  const names = [...new Set(SAETZE[satz].roster.flat())];
+  const names = [...new Set((SAETZE[satz].roster4 || SAETZE[satz].roster).flat())]; // (Peter 02.12.: alle acht Tiere, 4 gegen 4 ist im Menü wählbar)
   const ordner = satz === 'kuscheltiere' && opts.tierform === 0 ? ORDNER_TIERFORM0 : satz === 'kuscheltiere' && opts.tierform === 1 ? ORDNER_TIERFORM1 : satz === 'kuscheltiere' && opts.tierform === 2 ? ORDNER_TIERFORM2 : SAETZE[satz].ordner;
-  const pfad = (n) => `${ordner}/${n}.glb`;
+  const pfad = (n) => `${NEUE_TIERE.has(n) ? SAETZE[satz].ordner : ordner}/${n}.glb`;
   let ktx = null;
   if (KTX2_AVATARE && opts.ktx !== false && opts.renderer) { try { ktx = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(await ktx2Lader(opts.renderer)); } catch (e) { ktx = null; } }
   const ladeFigur = (n) => (ktx && KTX2_AVATARE[n] ? ktx.loadAsync(KTX2_AVATARE[n]).then((g) => ((g.userData.ktx2 = true), g)).catch(() => loader.loadAsync(pfad(n))) : loader.loadAsync(pfad(n)));
@@ -104,7 +108,7 @@ export async function loadAvatarAssets(onProgress = () => {}, opts = {}) {
     Promise.all(['m', 'f'].map((s) => fetch(`assets/anims/${s}.json`).then((r) => r.json()))),
     Promise.all(names.map((n) => ladeFigur(n).then((g) => (tick(), [n, g])))),
   ]);
-  const A = { avatars: Object.fromEntries(avatars), clips: {}, meta: { m: meta[0], f: meta[1] }, phase: {}, satz, roster: SAETZE[satz].roster };
+  const A = { avatars: Object.fromEntries(avatars), clips: {}, meta: { m: meta[0], f: meta[1] }, phase: {}, satz, roster: SAETZE[satz].roster, roster4: SAETZE[satz].roster4 || null };
   if (satz === 'kuscheltiere') for (const g of Object.values(A.avatars)) plueschMaterial(g.scene, opts);
   A.ktx2 = avatars.filter(([, g]) => g.userData.ktx2).length;
   ['m', 'f'].forEach((s, i) => { A.clips[s] = Object.fromEntries(anims[i].animations.map((c) => [c.name, c])); });

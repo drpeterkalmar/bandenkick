@@ -520,6 +520,10 @@ export const DEFAULTS = {
   // Verschönerung (Peter 05.10.: „mehr Details und Eye Candy“, reine Optik): Himmel, Rasen, Schatten, Umgebung,
   // Zuschauer, Effekte. 0 = Aussehen wie Nacht 2e (A/B-Vergleich)                                        [?deko=0]
   deko: 1,
+  // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform
+  // für perTeam; Standard bleibt perTeam: 3 unten) oder Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (localStorage bk_spieler, gilt ab
+  // dem nächsten Spiel). Anstoß-Aufstellung mit drei Feldspielern: ANSTOSS4 in step.js. Die Werte hier wirken nur mit vier je Mannschaft:
+  vierWarte: 5.2,         // m von der Mittellinie Richtung eigenes Tor: Platz des dritten Feldspielers in Pausen (Torjubel, Halbzeit, Aus)
 
   // ---------------- Spiel 3 gegen 3 (Plan: „letzte Hand“, Schnellstart, Spielzeit) ----------------
   perTeam: 3,             // Spieler je Mannschaft
@@ -666,6 +670,7 @@ export const N14_AUS = 'effet=18&passhoch=1&passtempo=1&passraum=0&schirm=1&luft
 export const N15_AUS = 'kickimmer=0&graetschklug=0&eigenhaelfte=0&megafersecut=1&schusscam=0&skills=0&akro2=0&easy=0&effet2=0&flankehoch=1&anspiel=0&ballfuehrung=0';
 // Kurzformen für Peter (deutsch) → interne Namen
 export const ALIASES = {
+  spieler: 'perTeam', // Peter 02.12. („optional drei Feldspieler“): ?spieler=4 = 4 gegen 4, ?spieler=3 = Standard
   graetschklug: 'graetschKlug', dach: 'roof', sprint: 'vSprint', lauf: 'vRun', antritt: 'tauAcc0', wende: 'aLat', hilfe: 'assist',
   schuss: 'shotMax', pass: 'passSpeed', bande: 'boardEn', netz: 'netH', dachhoehe: 'roofH',
   abprall: 'turfEn', rollen: 'turfRoll0', effet: 'spinMax', torbreite: 'goalW', torhoehe: 'goalH',

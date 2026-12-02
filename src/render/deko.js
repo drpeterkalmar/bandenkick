@@ -45,7 +45,7 @@ export class Deko {
     if (quality.level < 1) this.setLite(); // niedrigste Stufe: schlanke Effekte wie bei der Auto-Drosselung
     // Abend (Etappe 4): Flutlicht-Kegel/Glanz (nur Menü/Wiederholung, liegt bei den fernen Teilen), Flutlicht-Schatten
     this.flut = new Flutlicht(this.env.lamps); this.env.far.add(this.flut.group);
-    this.schatten = new SpielerSchatten(LAYOUT.masts, sunDir, 6); scene.add(this.schatten.mesh);
+    this.schatten = new SpielerSchatten(LAYOUT.masts, sunDir, Math.max(6, figs.length)); scene.add(this.schatten.mesh); // (Peter 02.12.: bis acht Figuren, 4 gegen 4)
     this.day = { envI: scene.environmentIntensity, env: scene.environment, fog: scene.fog ? scene.fog.color.clone() : null, sunCol: sun ? sun.color.clone() : null, sunI: sun ? sun.intensity : 1,
       amb: field.outer.material.userData.u ? field.outer.material.userData.u.uAmb.value.clone() : null, sheen: field.turf.material.userData.u ? field.turf.material.userData.u.uSheen.value.clone() : null };
     this.night = 0; this.licht = 'tag';

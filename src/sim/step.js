@@ -17,6 +17,10 @@ import { makeChallenge, challengeDef } from './challenges.js';
 export const HZ = 120;
 const P_immer = (P) => !!(P.kickimmer && P.einknopf && P.autotech);
 export const DT = 1 / HZ;
+// Peter 02.12. („optional drei Feldspieler“): Anstoß-Aufstellung bei 4 gegen 4 für die Feldspieler 1–3 als [Abstand zur Mittellinie
+// Richtung eigenes Tor, z] – [anstoßende Mannschaft, Gegner]. Anstoß: Mitte am Ball, zwei Flügel; Gegner: Mitte (3 m vor dem Ball,
+// Regel ≥ 2 m) und zwei Halbverteidiger. Der Tormann (Platz 0) steht wie bei 3 gegen 3.
+export const ANSTOSS4 = [[[0.42, 0], [2.6, -2.4], [2.6, 2.4]], [[3.0, 0], [4.4, -2.4], [4.4, 2.4]]];
 
 export class Game {
   constructor(params = makeParams({}), seed = 1, opts = {}) {
@@ -90,20 +94,22 @@ export class Game {
   // Aufstellung zum Anstoß: je Mannschaft hinten (letzte Hand), Mitte, Flügel; Gegner ≥ 2 m vom Ball
   // W2: nach dem Seitenwechsel (seite = −1) ist die Aufstellung die der ersten Halbzeit, um 180° gedreht (z · seite) – so spielt die
   // zweite Halbzeit genau wie die erste, nur gedreht (tests/node/dreh_probe.mjs)
+  // (Peter 02.12., 4 gegen 4: drei Feldspieler je Mannschaft → ANSTOSS4; bis 3 je Mannschaft unverändert)
   setupKickoff(team) {
-    const b = this.ball, hx = this.cage.hx, n = this.P.perTeam, s = this.seite;
+    const b = this.ball, hx = this.cage.hx, s = this.seite;
     b.place(0, b.r, 0); b.held = -1;
-    const cnt = [0, 0];
+    const cnt = [0, 0], pro = [0, 0];
+    for (const pl of this.players) pro[pl.team]++;
     for (const pl of this.players) {
       const k = cnt[pl.team]++;
       const own = -this.vor(pl.team), face = own < 0 ? 0 : Math.PI;
       const att = pl.team === team;
       pl.resetHands(); pl.pending = null; pl.charging = false;
       if (k === 0) pl.place(own * (hx - 1.3), 0, face);
+      else if (pro[pl.team] >= 4 && k <= 3) { const [x, z] = ANSTOSS4[att ? 0 : 1][k - 1]; pl.place(own * x, s * z, face); }
       else if (k === 1) pl.place(att ? own * 0.42 : own * 3.0, s * (att ? 0 : -1.4), face);
       else pl.place(own * (att ? 2.6 : 4.2), s * ((k % 2 ? 1 : -1) * (att ? 2.4 : 1.6) + (k > 2 ? 2 : 0)), face);
     }
-    void n;
     this.lastTouch = -1; this.passTo = -1; this.abstoss = null;
   }
 
