@@ -1,4 +1,4 @@
-// Optik 3: neue Darstellung aus einem Guss, schaltbar mit ?optik=3 (ohne den Schalter bleibt alles wie Optik 2).
+// Optik 3: neue Darstellung aus einem Guss, seit 0.15.0 der Standard (?optik=2 = Optik 2, ?optik=1 = Aussehen wie 0.14.1).
 // Spiellogik (src/sim) bleibt unberührt; die Teile hängen sich an die fertige Szene. Ein Fehler in einem Teil legt das
 // Spiel nicht lahm: er wird gemeldet (window.__errors) und der Teil bleibt aus.
 import * as fell from './fell.js';

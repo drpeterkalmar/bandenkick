@@ -49,7 +49,7 @@ const DEKO = !!P.deko;
 // n2-Verschönerung (Peter 28.11.: „die Grafik überall verschönern“): ?schoen=0 = Look 0.14.0, ?schoen=-teil,… einzelne Teile aus
 const SCHOEN = schoenFlags(qs, DEKO);
 // Optik 2 (Peter 01.12.: „aufs nächste Grafik-Level“): Licht-Regie, ?optik=1 = Aussehen wie 0.14.1 (render/optik.js)
-Object.assign(OPTIK, optikFlags(qs, DEKO)); optik3Flag(qs, DEKO); // ?optik=3 = Optik 3 (src/render3), baut auf Optik 2 auf
+Object.assign(OPTIK, optikFlags(qs, DEKO)); optik3Flag(qs, DEKO); // Optik 3 (src/render3) ist der Standard und baut auf Optik 2 auf; ?optik=2 oder ?optik=1 schaltet sie ab
 const FIG_AB = OPTIK.schatten ? 1 : 2, STUFEN_OPT = { figurenAb: FIG_AB, radius: OPTIK.schatten ? 1 : 3 };
 STIMMUNG.himmel = SCHOEN.himmel; STIMMUNG.wolken = SCHOEN.wolken; AV_SCHOEN.randlicht = SCHOEN.randlicht;
 // n9: Figuren-Satz – Standard Kuscheltiere, ?figuren=menschen = Rocketbox-Menschen wie bis 0.6.x

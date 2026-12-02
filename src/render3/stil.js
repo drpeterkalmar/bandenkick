@@ -1,4 +1,6 @@
-// Optik 3 – Stil-Vorgaben an einer Stelle (Schalter ?optik=3). Die Teile (fell.js, kulisse.js, platz.js) lesen von hier.
+// Optik 3 – Stil-Vorgaben an einer Stelle. Die Teile (fell.js, kulisse.js, platz.js) lesen von hier.
+// Seit 0.15.0 der Standard (Peter 02.12.2026: „ins Live-Spiel“). ?optik=2 = Optik 2, ?optik=1 = Aussehen wie 0.14.1;
+// auch ?optik=-teil (einzelne Teile von Optik 2 aus, render/optik.js) schaltet Optik 3 ab. Ohne Deko (?deko=0) ist sie aus.
 // Bildidee: später Nachmittag im Park. Tiefe, warme Sonne schräg von hinten, lange Schatten zur Kamera, blauer Himmel mit
 // Wolken über einer dichten Baumkulisse mit Dunst in der Tiefe; die Kuscheltiere stehen im Gegenlicht und haben einen
 // leuchtenden Flausch-Rand. Abend: blaue Stunde, der Platz als Lichtinsel unter Flutlicht, warme Laternen am Heckenrand.
@@ -8,7 +10,8 @@
 // Fernsehen (Park im Bild, dafür verdeckt die nahe Bande mehr Feld) – zum Ausprobieren ?o3kam=tv; 'alt' = beide Kameras wie Optik 2.
 export const OPTIK3 = { an: false, kam: 'nah' };
 export function optik3Flag(qs, deko = true) {
-  OPTIK3.an = !!deko && !!qs && qs.get('optik') === '3';
+  const v = qs && qs.get ? qs.get('optik') : null;
+  OPTIK3.an = !!deko && (v == null || v === '' || v === '3');
   const k = qs && qs.get ? qs.get('o3kam') : null; OPTIK3.kam = k === 'tv' || k === 'alt' ? k : 'nah';
   return OPTIK3.an;
 }

@@ -310,7 +310,8 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?dachhoehe=6`, `?torbreite=3`, `?torhoehe=2` | Käfig-Maße |
 | `?<Parametername>=Wert` | jeder Wert aus `src/sim/params.js`, z. B. `?keeperDist=0.8`, `?holdMax=8` |
 | `?deko=0` | Aussehen wie Nacht 2e ohne Verschönerung (A/B-Vergleich; Details in `DEKO_BERICHT.md`) |
-| `?optik=1`, `?optik=-nah,-banden` | Optik 2 aus (Aussehen wie 0.14.1) / einzelne Teile aus: `schatten` (Figuren werfen schon auf der Handy-Stufe echte Schatten), `sonne` (Sonne schräg von hinten), `insel` und `flut` (Abend: Käfig als Lichtinsel, echte Figurenschatten), `farbe` (Rasen heller, Weg dunkler, Farbkorrektur), `banden` (Bandenwerbung), `nah` (Quer-Kamera tiefer und näher). Details in `OPTIK2_BERICHT.md` |
+| `?optik=2`, `?optik=1`, `?optik=-nah,-banden` | Optik 3 aus: Optik 2 (Stand vor 0.15.0 auf dem Probelink) / Aussehen wie 0.14.1 / Optik 2 ohne einzelne Teile: `schatten` (Figuren werfen schon auf der Handy-Stufe echte Schatten), `sonne` (Sonne schräg von hinten), `insel` und `flut` (Abend: Käfig als Lichtinsel, echte Figurenschatten), `farbe` (Rasen heller, Weg dunkler, Farbkorrektur), `banden` (Bandenwerbung), `nah` (Quer-Kamera tiefer und näher). Details in `src/render/optik.js` |
+| `?o3=-fell,-kulisse,-platz`, `?o3kam=tv` / `alt`, `?o3huelle=1` | Optik 3 (Standard seit 0.15.0, `src/render3/`): einzelne Teile aus (`platz` = Licht, Rasen, Wiese, Farbkorrektur; `kulisse` = Himmel, Bäume, Hecke, Blumen, Laternen; `fell` = warmes Gegenlicht auf den Kuscheltieren) / Quer-Kamera flach wie im Fernsehen bzw. beide Kameras wie Optik 2 / Flausch-Hülle um die Figuren als Versuch (ein Draw-Call je Tier) |
 | `?licht=tag` / `abend` / `auto` | Licht der Verschönerung: Tag, Abend mit Flutlicht, automatisch nach Uhrzeit (Standard; im Pause-Menü umschaltbar und gespeichert) |
 | `?q=0/1/2` | Grafikstufe fest (Autopilot aus): 0 niedrig, 1 mittel (Handy), 2 hoch (Echtzeit-Schatten auch der Menschen). Ohne `?q=` regelt der **Qualitäts-Autopilot** (n4) auf- und abwärts: Renderskala → Deko-Effekte → Menschen-Schatten → Stufe; Startwert per Kurzmessung im Ladebildschirm, je Gerät gemerkt |
 | `?autopilot=0`, `?startprobe=0` | alte Automatik (nur abwärts) statt Autopilot; ohne Kurzmessung beim Laden |
@@ -486,6 +487,20 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Optik 3 (02.12., Version 0.15.0)** – neues Aussehen als Standard (Peter: „jaw dropping optics … mit unseren kuscheltieren und unserem
+  gameplay“, am Probelink abgenommen). **Tag:** später Nachmittag im Park – warme Sonne 36° hoch schräg von hinten, blaues Himmelslicht in
+  den Schatten, Rasen neu getönt (in der Sonne gelbgrün, im Schatten blaugrün), weichere Schattenkante, das Käfiggestell wirft keine
+  Streifenschatten mehr. **Abend:** blaue Stunde unter Flutlicht – Lichtabfall zu den Platzecken, Wiese, Wege und Bäume blau statt schwarz,
+  Laternen an der hinteren Längsseite, Banden gedämpft. **Park:** gerechneter Himmel mit Wolken, Baumring im Dunst, Hecke, Blumeninseln,
+  Sandwege. **Figuren:** warmer Zuschlag auf allen Fellflächen, die zum Licht zeigen. **Kamera:** hochkant näher und flacher (Figuren
+  größer). Der Stick-Kreis hängt vor der ersten Berührung nicht mehr in der Bildecke. Nur Darstellung: Spiellogik (`src/sim`), Steuerung und
+  Ton sind unverändert. Bildprüfer bei gleicher Szene: Optik 2 Tag 5 / Abend 5, Optik 3 Tag 5–6 / Abend 5–6 (er schwankt um etwa einen
+  Punkt); gemessen ist der Rasen wärmer (Rot − Blau +18 → +46) und der Figurenschatten kühler (+6 → −18). **Nicht erreicht:** die Figuren
+  lesen sich weiter eher als Plastik denn als Plüsch, der Abend liest sich nicht klar als Flutlicht. Baut auf Optik 2 auf (echte
+  Figurenschatten ab der Handy-Stufe, Bandenwerbung, tiefere Quer-Kamera, `src/render/optik.js`). Zurück: `?optik=2` = Optik 2,
+  `?optik=1` = Aussehen wie 0.14.1. Code in `src/render3/` (`stil.js` = alle Vorgaben an einer Stelle), Tests `tests/node/optik3.test.mjs`,
+  `tests/o3_rauch.py` (Rauchtest im Browser: Menü, Start, Lichtwechsel, Tor-Wiederholung, Übung, Stufen, Drehen), Auftrag
+  `pedidos/optik3-neubau.md`.
 - **Spielspaß-Ideen + Verschönerung (29.11., Version 0.14.1)** – **Bonus-Stern** (ab 0:25 Spielzeit in der Hälfte vor dem blauen Tor; Ball
   hindurch → nächstes Tor binnen 20 s zählt doppelt, `?stern=0`), **Regel-Karten** (Goldener Ball: 25 s jedes Tor doppelt, 2. Halbzeit Bandentor ×2,
   `?regelkarten=0`), **Aufholen** (Orange 2 Tore hinten → Blau schwächer, Blau-Tore nie doppelt, `?aufholen=0`), Banner/Trickname/Abwurf-Leiste

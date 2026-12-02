@@ -3,11 +3,13 @@ import { OPTIK3, STIL, optik3Flag, optik3Bauen, optik3Licht, optik3Update } from
 import { optikFlags, OPTIK_TEILE } from '../../src/render/optik.js';
 let ok = 0, n = 0; const t = (name, c, info = '') => { n++; if (c) ok++; else console.log('FEHLER', name, info); };
 const qs = (s) => new URLSearchParams(s);
-t('Standard: Optik 3 aus', optik3Flag(qs('')) === false && OPTIK3.an === false);
-t('?optik=2 und ?optik=1: aus', !optik3Flag(qs('optik=2')) && !optik3Flag(qs('optik=1')));
+t('Standard (ohne Schalter): Optik 3 an', optik3Flag(qs('')) === true && OPTIK3.an === true);
+t('?optik=2, ?optik=1 und ?optik=0: aus', !optik3Flag(qs('optik=2')) && !optik3Flag(qs('optik=1')) && !optik3Flag(qs('optik=0')) && OPTIK3.an === false);
+t('?optik=-insel (Teile von Optik 2 einzeln aus): Optik 3 aus', !optik3Flag(qs('optik=-insel')) && !optik3Flag(qs('optik=-nah,-banden')));
+t('ohne Deko: aus, auch ohne Schalter', optik3Flag(qs(''), false) === false);
 t('?optik=3: an', optik3Flag(qs('optik=3')) === true && OPTIK3.an === true);
 t('?optik=3 ohne Deko: aus', optik3Flag(qs('optik=3'), false) === false);
-t('?optik=3 lässt alle Teile von Optik 2 an', OPTIK_TEILE.every((k) => optikFlags(qs('optik=3'))[k]));
+t('?optik=3 und der Standard lassen alle Teile von Optik 2 an', OPTIK_TEILE.every((k) => optikFlags(qs('optik=3'))[k] && optikFlags(qs(''))[k]));
 for (const m of ['tag', 'abend']) {
   const s = STIL[m].sonne, L = Math.hypot(...s), h = Math.asin(s[1] / L) * 180 / Math.PI;
   t(m + ': Sonne vor der Quer-Kamera (z < 0) und nicht hinter der Hoch-Kamera (x > 0)', s[2] / L < -0.3 && s[0] / L > 0.2, s.join());

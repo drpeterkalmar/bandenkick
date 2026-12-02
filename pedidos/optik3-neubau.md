@@ -2,6 +2,10 @@
 
 Stand 01.12.2026, geschrieben von Fable (Hermes-Chat) für einen Lauf in Claude Code am Mac (mit Grafikkarte).
 
+**Nachtrag 02.12.2026:** Fable hat Optik 3 im Direktauftrag selbst gebaut (kein Lauf am Mac). Peter hat sie am Probelink
+abgenommen („bin sehr zufrieden“, „ins live spiel“); seit 0.15.0 ist sie der Standard im Live-Spiel. Offen geblieben sind die
+Plüsch-Wirkung der Figuren und ein Abend, der sich klar als Flutlicht liest (siehe README, Änderungen 0.15.0).
+
 ## Ziel
 
 Peter, wörtlich: „jaw dropping optics so wie die stuntbahn die du verbessert hast aber mit unseren kuscheltieren und
