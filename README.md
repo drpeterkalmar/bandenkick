@@ -290,6 +290,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?bots=1` … `3` | Stärke der Bots (Reaktion, Tempo, Streuung, Fangsicherheit, Fehlerquote), Standard 2 |
 | `?spieler=4` | 4 gegen 4 (Tormann + drei Feldspieler); `?spieler=3` = Standard. Im Pause-Menü umschaltbar (gespeichert), `?vierWarte=` Warteplatz des vierten Spielers |
 | `?seitenwechsel=0` | kein Seitenwechsel zur Halbzeit (wie bis 0.15.1) |
+| `?hechtfeld=0` | Hechtsprung kippt wie bis 0.16.2 (Rolle mit falschem Vorzeichen); `?hechtFeld=0.45` Anteil nach vorn ins Feld |
 | `?torwartblick=0` | Torwart im Torraum wie bis 0.15.1 (dreht sich in Laufrichtung); `?tbKegel=80`, `?tbSeit=0.85`, `?tbRueck=0.7`, `?tbRand=2.5`, `?tbFuss=2.5` |
 | `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1,5 seit 0.16.0, vorher 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
 | `?torraum=4`, `?fanghilfe=0` | Radius des Torraums (m), Fanghilfe für den menschlichen Tormann aus (nur mit `?autotorwart=0`) |
@@ -502,6 +503,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Torwart hechtet weg vom Tor (Version 0.16.3)** – Peter 03.12.: „lass mal den torwart auf die andere seite = weg von tor hechten
+  bzw umfallen das sieht realistischer aus“. Gemessen: die Figur kippte beim Hechtsprung immer zur Gegenseite der Flugrichtung
+  (Vorzeichenfehler der Rolle) und mit schrägem Torwartblick teils ins eigene Tor. Neu (`src/render/avatars.js`, nur Darstellung, Sim
+  unverändert): der Körper fällt in Flugrichtung, ohne Anteil zum eigenen Tor, dazu `hechtFeld` (0,45 ≈ 25–35°) nach vorn ins Feld; Kopf
+  zeigt exakt in diese Richtung, auch am Boden. `?hechtfeld=0` = alt, `?hechtFeld=` regelt den Vorwärts-Anteil. Test
+  `tests/node/hecht.test.mjs` (144 Lagen, alle Figuren, beide Tore/Seiten, Blick 0/±0,8): Kopf zur Hechtseite ≥ 0,93, Richtung Feld ≥ 0,58;
+  alter Stand 100 % zur Gegenseite. Browser: `tests/hecht_richtung_mess.py` (6/6 zur Hechtseite und ins Feld, alt 0/6),
+  Fotos `tests/hecht_richtung_bilder.py`.
 - **Vier Wünsche vom 02.12. abends (Version 0.16.2)** – Peter: „stell 4v4 auf standard. Und wenn ein spieler mittig vor dem tor steht
   soll er nicht seitlich abgeben sondern aufs tor schießen“, „schalt den komischen stern ab. Und 2x golden goal nur in den letzten 30s der
   2. Halbzeit“.

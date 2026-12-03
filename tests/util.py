@@ -97,7 +97,7 @@ class Session:
         os.makedirs(d, exist_ok=True)
         # Fotos für das Repo (tests/shots/final) als JPG, Arbeitsfotos als PNG
         p = os.path.join(d, f'{name}.jpg' if sub == 'final' else f'{name}.png')
-        self.pg.screenshot(path=p, **({'type': 'jpeg', 'quality': 82} if sub == 'final' else {}))
+        self.pg.screenshot(path=p, timeout=180000, **({'type': 'jpeg', 'quality': 82} if sub == 'final' else {}))
         return p
     def frames(self, n=3, timeout=60000):
         f0 = self.ev("window.__game.frames")

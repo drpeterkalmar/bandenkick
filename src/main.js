@@ -1518,6 +1518,7 @@ Object.assign(G, {
   landepunkt() { return landePunkt.zustand(); }, // Peter 22.11.: Test ?landepunkt
   markerSicht() { return { spieler: !!(marker && marker.visible), traumpass: !!(goldRing && goldRing.visible), tormann: figs.filter((f) => f.ring && f.ring.visible).length }; }, // Peter 21.11.: Test ?marker
   handschuh(i) { const f = figs[i]; return f && f.gloveMat ? { e: f.gloveMat.emissiveIntensity, c: f.gloveMat.color.getHexString(), gloveE: f.gloveE } : null; }, // n7 E1: Test der Müdigkeits-Anzeige
+  kipp(i) { const f = figs[i]; if (!f || !f.tilt) return null; f.root.updateMatrixWorld(true); const e = f.tilt.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; return [e[4] / l, e[5] / l, e[6] / l]; }, // Peter 03.12. Test: Richtung Füße→Kopf (Hechtsprung weg vom Tor)
   frozen() { return frozen; },
   teams() { return figs.slice(0, 2 * figPro).map((f, i) => ({ platz: i, tier: f.name || null, team: f.team ?? null, farbe: f.bib ? f.bib.material.color.getHex() : null, num: f.num ?? null, name: anzeigeName(game.players[i]) })); }, // n13 Tests (Peter 02.12.: nur die Figuren im Spiel, 6 bzw. 8)
   comicNochmal() { if (hud.comicLetzt) hud.comic(hud.comicLetzt, blitzeSanft); return hud.comicLetzt || ''; }, // n13 Tests: Einblendung fürs Foto erneut

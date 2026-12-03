@@ -516,7 +516,7 @@ export class Avatar {
   // hand, handT, holding, keeper, ready, cheer, human}
   // n5: Schnitt (Wiederholung beginnt/endet) – Glättungen springen im nächsten Bild direkt auf den neuen Zustand, statt
   // aus der alten Szene herüberzublenden (z. B. Jubel-Pose in den Anlauf der Wiederholung)
-  schnitt() { this.vorKick = false; this.kickVor = null; this.sofort = true; this.vGl = null; this.yawGl = null; this.tpGl = null; this.ikNull(); this.trNeu = true; this.diveSeite = null; this.vGlV = 0; this.sonderW = {}; this.prevFace = null; this.turnRate = 0; this.kickPunkt = null; this.ktPrev = 9; this.tbS = 0; this.ssU = SS_RUHE; }
+  schnitt() { this.vorKick = false; this.kickVor = null; this.sofort = true; this.vGl = null; this.yawGl = null; this.tpGl = null; this.ikNull(); this.trNeu = true; this.diveSeite = null; this.diveW = null; this.vGlV = 0; this.sonderW = {}; this.prevFace = null; this.turnRate = 0; this.kickPunkt = null; this.ktPrev = 9; this.tbS = 0; this.ssU = SS_RUHE; }
   ikNull() { for (const s of ['L', 'R']) { this.ikOff[s].fill(0); this.ikVel[s].fill(0); } }
   update(dt, pl, st) {
     let face = st.face ?? pl.face; // n5: zwischen den Spieltakten interpoliert (main.js), sonst Stand des letzten Takts
@@ -683,9 +683,25 @@ export class Avatar {
       // am Boden; Flugdauer je Hechtsprung (hand.T)
       const h = pl.hand, fl = h.mode === 'dive' ? Math.sin(Math.PI * Math.min(1, h.t / (h.T || 0.38))) : 0;
       // n5: Seite beim Absprung merken – beim Aufstehen dreht der Tormann sich, die Seite kippte dann in einem Bild um
-      let seite = side >= 0 ? -1 : 1;
-      if (this.glatt) { if (this.diveSeite === null || (this.dive < 0.05 && diveMode)) this.diveSeite = seite; seite = this.diveSeite; }
-      roll = seite * (1.25 + 0.28 * fl) * this.dive;
+      const PP = pl.P;
+      if (PP && PP.hechtfeld) {
+        // Peter 03.12.: Körper fällt in Flugrichtung und weg vom eigenen Tor (Feld = Richtung zur Mittellinie, der Tormann hechtet nur im
+        // eigenen Torraum). Fallrichtung beim Absprung in Weltkoordinaten merken (Aufstehen dreht den Tormann), je Bild in den Körper
+        // umrechnen: Kopf zeigt exakt in Fallrichtung w, gekippt um A (Euler YXZ: roll = −asin(sin A·links), pitch = atan2(sin A·vor, cos A))
+        if (!this.glatt || this.diveW === null || this.diveW === undefined || (this.dive < 0.05 && diveMode)) {
+          const nx = pl.x > 0 ? -1 : 1, dn = dx * nx;
+          let wx = dx - Math.min(0, dn) * nx + (PP.hechtFeld ?? 0.45) * nx, wz = dz;
+          const wl = Math.hypot(wx, wz) || 1; this.diveW = [wx / wl, wz / wl];
+        }
+        const f = pl.face, wx = this.diveW[0], wz = this.diveW[1];
+        const vor = wx * Math.cos(f) + wz * Math.sin(f), links = wx * Math.sin(f) - wz * Math.cos(f);
+        const A = (1.25 + 0.28 * fl) * this.dive, sA = Math.sin(A);
+        roll = -Math.asin(Math.max(-1, Math.min(1, sA * links))); pitch = Math.atan2(sA * vor, Math.cos(A));
+      } else {
+        let seite = side >= 0 ? -1 : 1;
+        if (this.glatt) { if (this.diveSeite === null || (this.dive < 0.05 && diveMode)) this.diveSeite = seite; seite = this.diveSeite; }
+        roll = seite * (1.25 + 0.28 * fl) * this.dive;
+      }
       this.tilt.position.y = this.hh - 0.55 * this.dive + 0.32 * fl;
     } else this.tilt.position.y = this.hh - 0.08 * this.lean / 0.45; // im Stemmschritt leicht in die Knie
     if (this.tbS > 0.01) this.tilt.position.y -= this.tbS * this.ssS * (SS_TIEF + SS_WIPP * ssSpreiz(this.ssU)); // W1: im Nachstellschritt tiefer (Knie gebeugt)
@@ -696,7 +712,8 @@ export class Avatar {
       this.tilt.position.y = this.tilt.position.y * (1 - tw) + (this.hh + T.drop + (this.senk + this.kopfSenk) * (T.hop || 0)) * tw; // n10: Kopfball mit Hüpfer (n14: + tieferer Kopf)
     }
     // n9: liegend (Hechtsprung, Grätsche, Fallrückzieher) den dickeren Plüsch-Körper anheben, damit er nicht im Rasen steckt
-    const liegt = Math.min(1, Math.max(0, (Math.max(Math.abs(pitch), Math.abs(roll)) - 0.45) / 0.8));
+    const kippW = this.dive > 0.01 && pl.P && pl.P.hechtfeld ? Math.acos(Math.cos(pitch) * Math.cos(roll)) : Math.max(Math.abs(pitch), Math.abs(roll)); // Peter 03.12.: schräg gekippt zählt der echte Winkel
+    const liegt = Math.min(1, Math.max(0, (kippW - 0.45) / 0.8));
     this.tilt.position.y += this.senk * liegt; // n10: liegend so hoch wie mit langen Beinen (Rumpf ist gleich dick)
     if (this.dicke) {
       this.tilt.position.y += this.dicke * liegt;

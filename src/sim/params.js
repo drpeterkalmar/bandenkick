@@ -569,6 +569,11 @@ export const DEFAULTS = {
   // Kegels, ≤ tbFuss m) und er muss ihn mit dem Fuß spielen (Kick vorgemerkt) – dann darf er sich drehen. Hechten, Fangen, Abwurf und
   // Abschlag wie bisher. 0 = Blick in Laufrichtung wie bis 0.15.1 (auch die Figuren)
   torwartblick: 1,        //                                                                         [?torwartblick=0]
+  // Peter 03.12.: „torwart auf die andere seite = weg vom tor hechten bzw umfallen, das sieht realistischer aus“. Gemessen: die Figur
+  // kippte beim Hechtsprung zur Gegenseite der Flugrichtung (Vorzeichenfehler der Rolle) und mit schrägem Blick ins Tor. Neu: der Körper
+  // fällt in Flugrichtung, ohne Anteil zum eigenen Tor, plus hechtFeld × Richtung ins Feld. 0 = Rolle wie bis 0.16.2
+  hechtfeld: 1,           //                                                                         [?hechtfeld=0]
+  hechtFeld: 0.45,        // Anteil Richtung ins Feld (0 = rein seitlich, 1 ≈ 45° nach vorn)          [?hechtFeld=]
   tbKegel: 80,            // ° halber Kegel um die Richtung weg vom eigenen Tor                       [?tbKegel=]
   tbSeit: 0.85,           // × Tempo seitlich (Seitschritt)                                           [?tbSeit=]
   tbRueck: 0.7,           // × Tempo rückwärts                                                        [?tbRueck=]
