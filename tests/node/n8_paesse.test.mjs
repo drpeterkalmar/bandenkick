@@ -11,7 +11,10 @@ import { messen } from './stickbild.mjs';
 import { spielPaesse, auswerten } from './passspiel_probe.mjs';
 import { report } from './report.mjs';
 // n11: prüft das Verhalten bis 0.8.0 (Akrobatik-Nacht aus, ?akro=0) – das Neue prüft n11.test.mjs
-process.env.BK_BASIS = 'akro=0';
+// 02.12. (Seitenwechsel, Torwart im Torraum): Mess-Basis ohne beide. Der simulierte Mensch (passspiel_probe.mjs) läuft und zielt fest
+// auf das Tor bei +x und spielte nach dem Wechsel aufs eigene Tor; mit dem neuen Torwart im Torraum kommen in BEIDEN Varianten mehr
+// Pässe an (alt 22 → 32 %, neu 39 → 44 %), der Abstand – das misst dieser Test – sank damit von 16,7 auf 11,8 Punkte.
+process.env.BK_BASIS = 'akro=0&seitenwechsel=0&torwartblick=0';
 
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };

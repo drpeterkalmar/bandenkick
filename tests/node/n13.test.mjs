@@ -2,7 +2,10 @@
 // Zufallsteams + Tiernamen. Aufruf: node tests/node/n13.test.mjs
 // n14: prüft das Verhalten dieser Etappe auf dem Stand 0.10.0 – alle n14-Regler aus (ausdrückliche Werte gewinnen)
 import { N14_AUS } from '../../src/sim/params.js';
-process.env.BK_BASIS = N14_AUS; // (Umgebung: gilt auch in den Mess-Prozessen)
+// 02.12. (Seitenwechsel, Torwart im Torraum): Mess-Basis ohne beide – die Bot-Probe (n7_probe.mjs) rechnet „vorwärts“ fest nach
+// Mannschaft (fwd, Tor bei ±x) und wertet zweite Halbzeiten nach dem Wechsel falsch aus (Hochpässe 0,79 statt 0,92–0,95, Bot-Pässe
+// −3,4 statt −1,6 … +2,2 Punkte)
+process.env.BK_BASIS = N14_AUS + '&seitenwechsel=0&torwartblick=0'; // (Umgebung: gilt auch in den Mess-Prozessen)
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { Rng } from '../../src/sim/rng.js';
