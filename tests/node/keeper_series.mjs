@@ -11,7 +11,10 @@ import { pathToFileURL } from 'node:url';
 
 const idle = { ...EMPTY_INPUT, passDown: false, shotDown: false };
 export function keeperSeries(K, n = 120, qs = '', vLo = 14, vHi = 22, spitz = false) {
-  const g = new Game(makeParams(`${qs}&tormann=${K}`), 9, { match: true, human: 0, perTeam: [1, 1], botLevels: [2, 2] });
+  // (02.12., Seitenwechsel: die Serie läuft in EINEM Spiel über die Halbzeit und stellt Tormann und Ball jedes Mal fest vor das Tor bei +x;
+  // nach dem Wechsel gehört dieses Tor dem Schützen – der Tormann stand dann ohne Torraum da und ließ 34 von 120 Schüssen durch.
+  // Die Serie prüft den Tormann, nicht den Wechsel → hier fest ohne Seitenwechsel; ausdrückliche Werte in qs gewinnen)
+  const g = new Game(makeParams(`seitenwechsel=0&${qs}&tormann=${K}`), 9, { match: true, human: 0, perTeam: [1, 1], botLevels: [2, 2] });
   const rng = new Rng(21), gx = g.cage.hx, sh = g.players[0], kp = g.players[1];
   const c = { goal: 0, catch: 0, parry: 0, miss: 0, n: 0, dive: 0, wide: 0, wideDive: 0, diveSave: 0 };
   for (let k = 0; k < n; k++) {
