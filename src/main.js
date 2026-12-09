@@ -31,7 +31,8 @@ import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DE
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
 import { PenaltyAnzeige, penaltySchluss } from './ui/penalty_anzeige.js'; // Wunsch 09.12.: Penalty-Schießen bei Unentschieden
-import { TEAM_COLORS } from './render/teamfarben.js'; // Wunsch 09.12.: Teamfarben
+import { TEAM_COLORS, AKTIV, STANDARD, setzeTeamFarben, paarFuerSpiel, farbRng, wahlAusUrl, wahlLaden, wahlSpeichern } from './render/teamfarben.js'; // Wunsch 09.12.: Teamfarben
+import { buildFarbwahl } from './ui/farbwahl.js';
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
@@ -205,7 +206,7 @@ function setMode(m) {
   document.body.dataset.mode = m;
   const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help }[m];
   hud.show(card || null);
-  if (m === 'pause') { lastShotLine(); spielerLabel(); }
+  if (m === 'pause') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
 const records = {};
@@ -268,6 +269,29 @@ function spielerLabel() {
   const sub = hud.start.querySelector('.anzahl'); if (sub) sub.textContent = `${n} gegen ${n}`;
 }
 spielerLabel();
+// Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Wahl „Meine Farbe“ / „Gegner“ am Startbild und im Pause-Menü
+// (src/ui/farbwahl.js, localStorage bk_farben), wirkt ab dem nächsten Spiel; ?farben=rot,blau | ?farben=zufall (eine Farbe allein = gegen
+// Zufall); ?farbwahl=0 = ohne Wahl, Orange gegen Blau wie bis 0.16.x. Gewürfelt wird nur bei einem neuen Spiel (nicht zur Halbzeit,
+// nicht nach Toren) aus einem eigenen Strom der Darstellung (mit ?seed= reproduzierbar), nie aus game.rng. Palette und Paar-Prüfung:
+// src/render/teamfarben.js. Übungen nehmen die gewählte eigene Farbe.
+const FARBWAHL = qs.get('farbwahl') !== '0';
+let farbWahl = FARBWAHL ? wahlAusUrl(qs.get('farben')) || wahlLaden(localStorage) : { mein: STANDARD[0], gegner: STANDARD[1] }, farbNr = 0;
+const farbUi = FARBWAHL ? buildFarbwahl([{ karte: hud.start.querySelector('.card'), vor: hud.start.querySelector('.card .row') },
+  { karte: hud.menu.querySelector('.card'), vor: [...hud.menu.querySelectorAll('.card .row')].find((r) => r.querySelector('[data-act="trainmenu"]')), pause: true }],
+{ wahl: () => farbWahl, setze: (w) => { farbWahl = w; wahlSpeichern(localStorage, w); farbLabel(); } }) : null;
+function farbLabel() { if (farbUi) farbUi.zeige(farbWahl, !!(game && game.match && !game.challenge && mode !== 'menu')); }
+function farbenNeuesSpiel() {
+  const [a, b] = paarFuerSpiel(farbWahl, farbRng(qs.get('seed'), farbNr++));
+  setzeTeamFarben(a, b);
+  if (figTeam) ordneFiguren(figPro); // Leibchen, Rückennummern, Kapseln in der neuen Paarung (gleiche Besetzung)
+  farbLabel();
+}
+farbLabel();
+// Tests (Wunsch 09.12.): laufende Paarung, Wahl, Zustand der Farbpunkte; farbWahl(w) wählt wie ein Tipp (gespeichert, ab dem nächsten Spiel)
+Object.assign(G, {
+  farben: () => ({ aktiv: [...AKTIV], namen: [...TEAM_NAMES], leib: [...TEAM_COLORS], wahl: { ...farbWahl }, an: FARBWAHL, ui: farbUi ? farbUi.zustand() : null }),
+  farbWahl(w) { farbWahl = { ...farbWahl, ...w }; wahlSpeichern(localStorage, farbWahl); farbLabel(); return { ...farbWahl }; },
+});
 const lichtBtn = hud.menu.querySelector('[data-act="licht"]');
 function lichtLabel() { if (lichtBtn) lichtBtn.textContent = 'Licht: ' + (lichtPref === 'auto' ? `automatisch (${lichtMode() === 'abend' ? 'Abend' : 'Tag'})` : lichtPref === 'abend' ? 'Abend' : 'Tag'); }
 let helpBack = 'menu', helpThen = null;
@@ -282,6 +306,7 @@ function startChallenge(id) {
   rp.wait = -1; hud.editVorbereiten(false);
   document.body.classList.add('challenge');
   game = newGame(); resetPrev(); challengeDone = false; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  farbenNeuesSpiel(); // Wunsch 09.12.: Übungen in der gewählten eigenen Farbe
   ordneFiguren(3); // Peter 02.12.: Übungen stellen die Figuren wie 3 gegen 3 (nach einem Spiel 4 gegen 4 umordnen, nicht neu mischen)
   if (props) props.dispose();
   props = new TrainingProps(scene, { kuschel: FIGUREN === 'kuscheltiere', tierform: TIERFORM });
@@ -356,7 +381,7 @@ function startPlay(fresh = false) {
   if (rp.dir) endReplay();
   document.body.classList.remove('tordesspiels', 'spielende');
   rp.wait = -1; hud.editVorbereiten(false);
-  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt
+  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
@@ -432,6 +457,7 @@ async function boot() {
     figTeam = [[], []];
     for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(TEAM_COLORS[team]) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
   }
+  farbenNeuesSpiel(); // Wunsch 09.12.: Teamfarben des ersten Spiels
   if (game.match) mischeTeams(); else ordneFiguren(3); // n13: erstes Match (Zufallsteams)
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {

@@ -5,7 +5,7 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 
 ## Etappen
 - F1 Palette als eine Quelle, alle festen Stellen umgestellt, Standard unverändert Orange/Blau – erledigt
-- F2 Wahl im Menü und am Startbild, Zufall, Paar-Prüfung – offen
+- F2 Wahl im Menü und am Startbild, Zufall, Paar-Prüfung – erledigt (Browser-Prüfung in F4)
 - F3 Tor-Liste Spielzeit m:ss statt Minute (eigener Commit) – offen
 - F4 Browser-Fotos – offen
 
@@ -28,6 +28,18 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
   sonder.js (Regel-Zeile), deko.js (`TEAM`), schoen.js (Wimpel, Torwelle, Feuerwerk), penalty_anzeige.js (`FARBE`, Rand für dunkle
   Farben), torliste.js (Farben der Zeilen), css/style.css (Spielstand, Regel-Zeile, Tor-Banner-Leuchten, Knopf „Neues Spiel“).
 - Bleibt fest: Trainings-Hütchen (training.js, Auftrag), Ballmaschinen-Rad, Taschen/Flaschen der Umgebung, Bandenwerbung.
+
+## F2: Wahl am Startbild und im Pause-Menü (`src/ui/farbwahl.js`, Einhängepunkte in main.js)
+- Je Karte zwei Reihen „Meine Farbe“ und „Gegner“: 8 Farbpunkte + 🎲 (Zufall), je 48 × 48 px, gewählt = weißer Ring mit ✓,
+  unzulässige Gegner ausgegraut und durchgestrichen. Wählt man eine eigene Farbe, die den Gegner ausschließt, springt der Gegner
+  auf einen passenden (erst Blau, dann Orange, dann die Liste).
+- Startbild: Zeile „4 gegen 4 im Käfig – Orange gegen Blau“ zeigt die Wahl (🎲 Zufall); quer am Handy steht die Wahl rechts neben
+  Titel und Knöpfen (Raster), hoch darunter. Pause-Menü: vor der Zeile „Training“, Hinweis „Neue Farben ab dem nächsten Spiel“.
+- Gespeichert in `localStorage bk_farben` ({mein, gegner}, je Farbe oder 'zufall'); URL `?farben=rot,blau`, `?farben=zufall`,
+  `?farben=rot` (= Rot gegen Zufall); unbekannte Namen (z. B. gruen) → gespeicherte Wahl. `?farbwahl=0` = keine Wahl, Orange/Blau.
+- Gewürfelt wird nur beim neuen Spiel (`startPlay(true)`, Übung, erstes Spiel beim Laden), nie zur Halbzeit oder nach Toren; Strom
+  `farbRng(seed, nr)` (FNV + mulberry32, mit `?seed=` reproduzierbar, sonst Math.random), nie `game.rng`.
+- Tests im Browser: `__game.farben()` (laufende Paarung, Namen, Leibchen, Wahl, Zustand der Punkte), `__game.farbWahl({mein, gegner})`.
 
 ## Prüfung (Paar und Einzelfarbe)
 - Abstand CIEDE2000 auf den Leibchenfarben (sRGB → CIELAB D65), Rot-Grün-Schwäche nach Machado/Oliveira/Fernandes 2009
