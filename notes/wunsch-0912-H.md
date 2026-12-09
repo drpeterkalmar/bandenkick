@@ -66,6 +66,12 @@ Lauf 3 (364 s, Server unter Last ≈ 10, alles grün): wie Lauf 2, dazu Halbzeit
 Lauf `alt` (eigener Aufruf, 222 s, alles grün): `?hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0` → Halbzeit 2 Clips als
 Fan-Edit trotz „Normal“, Abpfiff 3 Clips als Fan-Edit ohne Szenen, kein „⚽ Tore“ (Knopf und Menü), „Tor des Spiels“ da, 0 Fehler.
 
+Lauf 4 (nach dem letzten Code-Schritt 27d948d: keine Szenen nach der regulären Spielzeit ohne Golden Goal): abgebrochen mit
+Rückgabe 143 (Speicher-Käfig 1151 MB, Server unter Last ≈ 18, 450 MB frei; Start 73 s statt 13 s), Abbruch kurz nach der Halbzeit.
+Die eine geänderte Zeile ist nur in Node geprüft (`torliste.test.mjs` 48/48 mit derselben Bedingung).
+Bildprüfer auf die Fotos aus Lauf 3 (liegen jetzt auf der Platte): wie oben – „⚽ Tore · 4 Tore“ mit ✕, vier Zeilen 1' 1:0 Elefant …
+3:1 Panda, Innenrist · km/h, unterstrichene Zahl, Teamfarben, gelbe ▶; er wundert sich über „alle Tore in Minute 1“.
+
 ## Prüfsummen (nach H4, ohne Schalter und mit `hlSpeicher=0&hlHalb=2&hlEnde=3&torliste=0&hlszenen=0`)
 `richtung_probe.mjs a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2 dauer=1` → 1:2, ecaf4268419fdf48 (= Basis, beide Male).
 
