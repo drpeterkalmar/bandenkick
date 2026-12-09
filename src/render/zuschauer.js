@@ -184,7 +184,7 @@ export class Zuschauer {
       fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_fragment>
         void main() {
-          float sicht = min(uAppear, vVis);  // sanft einblenden; Wunsch 09.12.: weich ausblenden vor Spielstand/Menüknopf
+          float sicht = min(uAppear, vVis);  // sanft einblenden (Wunsch 09.12.: vVis 0 = ausgeblendet, siehe zuschauer_plaetze.js)
           if (sicht < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > sicht) discard;
           vec4 c = texture2D(uMap, vUv);
           c.rgb /= max(c.a, 0.02);                                   // Kanten aus dem Atlas ohne dunklen Saum
@@ -217,7 +217,7 @@ export class Zuschauer {
   update(dt, hideX = -1e4, hideS = 1, sicht = null) {
     this.mat.uniforms.uHideX.value = this.plaetze ? -1e4 : hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
     if (this.plaetze) {
-      sichtbarkeit(this._v, this.plaetze, this.zelle, sicht);
+      sichtbarkeit(this._v, this.plaetze, this.zelle, sicht, this.vis);
       let neu = false;
       for (let i = 0; i < this.n; i++) if (this._v[i] !== this.vis[i]) { this.vis[i] = this._v[i]; neu = true; }
       if (neu) { this.visAttr.needsUpdate = true; this.visNeu = true; }

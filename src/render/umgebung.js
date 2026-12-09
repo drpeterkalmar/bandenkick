@@ -336,7 +336,7 @@ export function paintGroundDetail(L, sunDir, spots) {
   for (const [x, z] of L.masts) path(gB, [[x, z], [x + dx * 16 * cot, z + dz * 16 * cot]], 0.28, 0.35);
   rect(gB, hx + dx * 1.2, hz + dz * 1.2, -hy, -3.6, -1.6, 7.4, 3.4, 0.5);
   for (const [x, z] of L.benches) blob(gB, x + dx * 0.3, z + dz * 0.3, 1.2, 0.55, 0.45);
-  for (const s of spots) blob(gB, s.x + dx * 0.5, s.z + dz * 0.5, 0.8, 0.4, 0.5, rot);
+  for (const s of spots) blob(gB, s.x + dx * 0.5, s.z + dz * 0.5, 0.8, 0.4, s.schatten ?? 0.5, rot); // Wunsch 09.12.: neue Plätze schwächer (schatten)
   const t = new THREE.CanvasTexture(out);
   t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter;
   return { tex: t, box: new THREE.Vector4(-40, -30, 80, 60), canvas: out };

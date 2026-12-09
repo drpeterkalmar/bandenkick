@@ -91,6 +91,38 @@ def mess(s, res):
     res['mess'] = dict(werte=werte, mittel={k: {f: mittel(k, f) for f in ('rafMs', 'cpuMs', 'renderMs', 'wandMsJeBild', 'calls')} for k in 'AB'})
     log('mess mittel', json.dumps(res['mess']['mittel']))
 
+def mess2(s, res, runden=24):
+    # Bildzeit der Szene ohne Grafikkarte: renderer.render(scene) mit gl.finish() davor und danach (SwiftShader rastert erst dann
+    # fertig), Zustand A/B wechselt jedes zweite Bild – Schwankungen der Rechnerlast treffen beide gleich. Gewertet: Median
+    # (das erste Bild nach jedem Wechsel zählt nicht).
+    s.ev("""(() => { const g = __game, r = g.renderer, gl = r.getContext(); if (g._messOrig) return true;
+      const orig = r.render.bind(r), out = { A: [], B: [] }; let k = 'B', skip = 1;
+      g._messOrig = orig; g._messOut = out; g._messSet = (x) => { k = x; skip = 1; };
+      r.render = function (sc, cam) { if (sc !== g.scene || !g._messOn) return orig(sc, cam);
+        gl.finish(); const t0 = performance.now(); orig(sc, cam); gl.finish(); const dt = performance.now() - t0;
+        if (skip > 0) skip--; else out[k].push(dt); };
+      g._messOn = true; return true; })()""")
+    A = """(() => { const sc = __game.scene, f = sc.getObjectByName('boards'), n = sc.getObjectByName('boards_nah'), u = f.material.userData.bande;
+      f.material.transparent = false; f.material.depthWrite = true; u.uNah.value = 2; u.uDeck.value = 1; u.uKante.value = 1; f.castShadow = true;
+      f.material.needsUpdate = true; n.material.visible = false; __game.deko.fans.setCount(20); __game._messSet('A'); return true; })()"""
+    B = """(() => { const sc = __game.scene, f = sc.getObjectByName('boards'), n = sc.getObjectByName('boards_nah'), u = f.material.userData.bande;
+      f.material.transparent = true; f.material.depthWrite = false; u.uNah.value = 0; u.uDeck.value = __game.game.P.bandeDeck; u.uKante.value = __game.game.P.bandeKante; f.castShadow = false;
+      f.material.needsUpdate = true; n.material.visible = true; __game.deko.fans.setCount(__game.deko.fanZahl); __game._messSet('B'); return true; })()"""
+    C = A.replace("__game.deko.fans.setCount(20); __game._messSet('A')", "__game.deko.fans.setCount(__game.deko.fanZahl); __game._messSet('C')")
+    s.ev("__game._messOut.C = __game._messOut.C || []")
+    for i in range(runden):
+        s.ev(A); s.frames(3, timeout=300000)
+        s.ev(B); s.frames(3, timeout=300000)
+        s.ev(C); s.frames(3, timeout=300000)
+    s.ev(B); s.frames(2, timeout=300000)
+    out = s.ev("(() => { __game._messOn = false; return __game._messOut; })()")
+    med = lambda a: sorted(a)[len(a) // 2] if a else None
+    m = {k: dict(n=len(v), median=round(med(v), 2) if v else None, mittel=round(sum(v) / len(v), 2) if v else None) for k, v in out.items()}
+    if m['A']['median'] and m['B']['median']: m['B_zu_A'] = round(m['B']['median'] / m['A']['median'], 3)
+    if m.get('C') and m['C']['median'] and m['B']['median']: m['B_zu_C'] = round(m['B']['median'] / m['C']['median'], 3)
+    m['calls'] = s.ev("__game.info().calls")
+    res['mess2'] = m; log('mess2 (Szene mit gl.finish, ms; A alt, B neu, C deckende Bande + 72 Zuschauer)', json.dumps(m))
+
 def sortier(s, res):
     # feste Blickwinkel wie in der Wiederholung (Test-Kamera: alle Zuschauer sichtbar, wie in der Wiederholung)
     for motiv, pos, look in (('fancam', [15.9, 1.65, 3.3], [11.2, 0.8, 0.2]), ('tv', [0.0, 7.6, 20.0], [0.0, 0.7, -1.0])):
@@ -110,14 +142,15 @@ with Server() as srv, sync_playwright() as pw:
         s.ev("__game.game.rules.phase = 'play'")
         s.pg.wait_for_function("__game.deko && __game.deko.ready", timeout=600000)
         log('Zuschauer bereit %.0f s' % (time.time() - t_start))
-        for licht in ('tag', 'abend'):
+        for licht in (('tag',) if 'nurmess' in opts else ('tag', 'abend')):
             if licht == 'abend':
                 s.ev("document.querySelector('[data-act=\"licht\"]').click()"); s.frames(10, timeout=400000)
-            for motiv in ('nah', 'totale'):
+            for motiv in (() if 'nurmess' in opts else ('nah', 'totale')):
                 szene(s, motiv); foto(s, motiv, licht, res)
             if licht == 'tag' and form == 'quer' and 'sortier' in opts: sortier(s, res)
             if licht == 'tag' and form == 'quer' and 'spur' in opts: spur(s, licht, res)
             if licht == 'tag' and 'mess' in opts: szene(s, 'totale'); mess(s, res)
+            if licht == 'tag' and 'mess2' in opts: szene(s, 'totale'); mess2(s, res)
         if 'seitenwechsel' in opts and form == 'hoch':
             s.ev("__game.game.seite = -1"); szene(s, 'nah')
             z = s.ev("""(() => { const f = __game.deko.fans, P = f.plaetze || [], v = f.vis; let hinten = 0, vorn = 0;

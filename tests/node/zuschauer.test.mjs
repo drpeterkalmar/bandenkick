@@ -45,8 +45,8 @@ const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
   info('je Zone', PL.length, '', Object.entries(zonen).map(([k, v]) => `${k} ${v}`).join(', '));
   let dmin = Infinity; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) dmin = Math.min(dmin, Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z));
   check('kleinster Abstand zweier Zuschauer (keine zwei übereinander)', dmin, Z.ABSTAND_MIN, Infinity, 'm', Z.ABSTAND_MIN);
-  const imFeld = PL.filter((p) => Math.abs(p.x) < cage.hx + cage.gD + 0.6 && Math.abs(p.z) < cage.hz + 0.6).length;
-  check('keiner im Käfig (mit Toren, Gestell, Netz + 0,6 m)', imFeld, 0, 0, '', 0);
+  const imFeld = PL.filter((p) => Math.abs(p.x) < cage.hx + cage.gD + 0.6 && Math.abs(p.z) < cage.hz + Z.KAEFIG_RAND).length;
+  check('keiner im Käfig (Tore + 0,6 m, Bande + 0,4 m: hinter Gestell und Netz)', imFeld, 0, 0, '', 0);
   check('keiner auf Bank, Busch, Laterne, Weg, Fan-Cam, Hecke', PL.filter((p) => !Z.platzFrei(p.x, p.z, cage)).length, 0, 0, '', 0);
   check('größter Abstand zur Platzmitte (Rundflug der Menü-Kamera frei)', Math.max(...PL.map((p) => Math.hypot(p.x, p.z))), 0, Z.MENUE_R, 'm');
   const kids = PL.filter((p) => p.kid).length;
@@ -68,7 +68,7 @@ const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
   let schlecht = 0;
   for (const feld of ['20x13', '30x18', '16x10']) {
     const c2 = new Game(makeParams('feld=' + feld), 1, { match: true, human: 0 }).cage;
-    for (const p of zuschauerAufstellung(72, c2)) if (Math.abs(p.x) < c2.hx + c2.gD + 0.6 && Math.abs(p.z) < c2.hz + 0.6) schlecht++;
+    for (const p of zuschauerAufstellung(72, c2)) if (Math.abs(p.x) < c2.hx + c2.gD + 0.6 && Math.abs(p.z) < c2.hz + Z.KAEFIG_RAND) schlecht++;
   }
   check('?feld=20x13/30x18/16x10: keiner im Käfig', schlecht, 0, 0);
 }
@@ -86,7 +86,7 @@ const kam = (form, W, H, blick, ball, pl) => {
 const pvVon = (cam) => new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
 for (const satz of ['kuscheltiere', 'menschen']) {
   const zelle = ZELLE[satz];
-  let verdeckt = 0, kameraseite = 0, hinterHud = 0, faelle = 0, weich = 0;
+  let verdeckt = 0, kameraseite = 0, hinterHud = 0, faelle = 0, flackern = 0;
   const imBild = { quer: [], hoch: [] }, fernImBild = [];
   for (const [form, W, H] of [['quer', 844, 390], ['quer', 915, 412], ['hoch', 390, 844], ['hoch', 412, 915]]) {
     for (const blick of form === 'hoch' ? [1, -1] : [1]) {
@@ -94,11 +94,18 @@ for (const satz of ['kuscheltiere', 'menschen']) {
         const ball = [bx * blick, bz * blick], cam = kam(form, W, H, blick, ball, [ball[0] - blick, ball[1]]);
         const s = { an: true, hoch: form === 'hoch', seite: blick, cage, cam: cam.position.toArray(), pv: pvVon(cam), w: W, h: H, hud: hudFuer(W) };
         const v = Z.sichtbarkeit(new Float32Array(PL.length), PL, zelle, s);
+        // Wackeln (Torjubel): Kamera 20 Bilder lang ±2 cm seitlich – mit der Schwelle (aus < HUD_AUS, an ≥ HUD_EIN) wechselt keiner hin und her
+        { const w = Float32Array.from(v), w2 = new Float32Array(PL.length), wechsel = new Int32Array(PL.length);
+          for (let k = 0; k < 20; k++) {
+            const c2 = cam.clone(); c2.position.x += k % 2 ? 0.02 : -0.02; c2.updateMatrixWorld(); c2.matrixWorldInverse.copy(c2.matrixWorld).invert();
+            Z.sichtbarkeit(w2, PL, zelle, { ...s, cam: c2.position.toArray(), pv: pvVon(c2) }, w);
+            for (let i = 0; i < PL.length; i++) { if (w2[i] !== w[i]) wechsel[i]++; w[i] = w2[i]; }
+          }
+          for (const x of wechsel) if (x > 1) flackern++; }
         let n = 0, nf = 0; faelle++;
         const C = cam.position;
         PL.forEach((p, i) => {
           if (v[i] <= 0) return;
-          if (v[i] < 1) weich++;
           const r = Z.bildRechteck(p, zelle, s);
           if (!r || r[2] < 0 || r[0] > W || r[3] < 0 || r[1] > H) return;   // nicht im Bild
           n++; if (p.zone === 'fern') nf++;
@@ -121,7 +128,7 @@ for (const satz of ['kuscheltiere', 'menschen']) {
   check(`${sat}: sichtbarer Zuschauer hinter Spielstand oder Menüknopf`, hinterHud, 0, 0, '', 0);
   info(`${sat}: Zuschauer im Querbild (min/Mittel/max je Kamerastellung)`, imBild.quer.reduce((a, b) => a + b, 0) / imBild.quer.length, '', `${Math.min(...imBild.quer)}/${(imBild.quer.reduce((a, b) => a + b, 0) / imBild.quer.length).toFixed(1)}/${Math.max(...imBild.quer)}; davon ferne Längsseite Mittel ${(fernImBild.reduce((a, b) => a + b, 0) / fernImBild.length).toFixed(1)}`);
   info(`${sat}: Zuschauer im Hochbild (min/Mittel/max)`, imBild.hoch.reduce((a, b) => a + b, 0) / imBild.hoch.length, '', `${Math.min(...imBild.hoch)}/${(imBild.hoch.reduce((a, b) => a + b, 0) / imBild.hoch.length).toFixed(1)}/${Math.max(...imBild.hoch)}`);
-  info(`${sat}: weich ausgeblendet am Spielstand/Menüknopf (Fälle)`, weich);
+  check(`${sat}: Wackeln der Kamera (±2 cm, 20 Bilder): Zuschauer, die mehr als einmal wechseln`, flackern, 0, 0, '', 0, `Schwelle aus < ${Z.HUD_AUS} px, an ≥ ${Z.HUD_EIN} px`);
 }
 // Vergleich: die alten 20 Plätze in derselben Rechnung (wie viele waren im Spielbild?)
 {

@@ -10,7 +10,7 @@
 //   nah        Längsseite der Querkamera, hinter der Hecke (im Spiel ausgeblendet, im Menü und in der Wiederholung zu sehen)
 //   torLinks/torRechts  hinter den Toren, hinter dem Standplatz der Fan-Cam (Wiederholung) und neben Bank, Taschen, Büschen
 // Im Spiel ausgeblendet (sichtbarkeit): quer die Kameraseite (z > hz + 0,3), hochkant hinter dem Tor unter der Kamera (auch nach
-// dem Seitenwechsel), dazu jeder, dessen Bild hinter Spielstand oder Menüknopf läge (weicher Rand HUD_RAND px statt Ploppen).
+// dem Seitenwechsel), dazu jeder, dessen Bild Spielstand oder Menüknopf berührt (mit Schwelle gegen Flackern, HUD_AUS/HUD_EIN).
 // Kinder kleiner wie bisher (0,66), Personen bzw. Kuscheltiere so verteilt, dass Nachbarn verschieden sind.
 
 export const ALT_ZAHL = 20;        // bis zu so vielen: die alten festen Plätze (zuschauer.js SPOTS), Verhalten wie bisher
@@ -18,8 +18,12 @@ export const ABSTAND_MIN = 0.8;    // m zwischen zwei Zuschauern
 export const MENUE_R = 19.4;       // m: höchster Abstand von der Platzmitte – der Rundflug der Menü-Kamera (R ≈ 23 m) bleibt frei
 export const KIND_ANTEIL = 0.2;    // wie bei den alten Plätzen (4 von 20)
 export const FIGUR_BREITE = 0.7;   // Anteil der Atlas-Zelle, den eine Figur in der Breite wirklich füllt (Prüfung Spielstand/Menü)
+export const FIGUR_HOEHE = 0.9;    // … und in der Höhe (die Zelle lässt über erhobenen Armen und Ohren Luft)
 export const SPRUNG = 0.24;        // m höchster Hüpfer beim Torjubel (zuschauer.js Vertex-Shader)
-export const HUD_RAND = 24;        // px weicher Übergang vor Spielstand und Menüknopf
+// Abstand zu Spielstand und Menüknopf in px: wer näher kommt, ist weg; wieder da erst ab HUD_EIN (kein Flackern beim Wackeln
+// der Kamera). Hart statt weich: ein Punktraster-Auflösen am Rand ließ im Hochformat die ganze Reihe hinter dem Tor löchrig
+// wirken (Foto 09.12.).
+export const HUD_AUS = 4, HUD_EIN = 14;
 
 // Feste Teile der Anlage, an denen niemand steht: [x, z, r] (Werte aus umgebung.js LAYOUT und render3/stil.js LATERNEN; der
 // Node-Test vergleicht sie mit dort). Bänke und Büsche großzügig, Taschen/Flaschen/Mülleimer knapp.
@@ -54,7 +58,8 @@ export function fanCamPunkte(cage) {
 export function zonen(cage) {
   const { hx, hz, gD } = cage, xe = hx + gD;
   return [
-    { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.8), -(hz + 1.6)], zitter: 0.2 },
+    // dicht an Bande und Netz: der obere Bildrand der Querkamera liegt nur 1,5–4,5 m hinter der fernen Bande (Kopf sonst angeschnitten)
+    { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.55), -(hz + 1.25)], zitter: 0.12 },
     { name: 'fernHinten', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [-(hz + 5.8), -(hz + 4.2)] },
     { name: 'nah', n: 12, x: [-(hx + 1.5), hx + 1.5], z: [hz + 4.2, hz + 5.8] },
     { name: 'torRechts', n: 12, x: [xe + 3.6, xe + 6.3], z: [-3.6, 5.8] },
@@ -70,10 +75,11 @@ const abstandStrecke = (x, z, [ax, az], [bx, bz]) => {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
   return Math.hypot(x - ax - t * dx, z - az - t * dz);
 };
+export const KAEFIG_RAND = 0.4;    // m Abstand zur Bandenebene (Gestell und Netz stehen 0,12 m dahinter)
 // frei? (Käfig, Hindernisse, Wege, Fan-Cam, Rundflug, Hecke)
 export function platzFrei(x, z, cage) {
   const { hx, hz, gD } = cage;
-  if (Math.abs(x) < hx + gD + 0.6 && Math.abs(z) < hz + 0.6) return false;            // Käfig mit Toren, Gestell und Netz
+  if (Math.abs(x) < hx + gD + 0.6 && Math.abs(z) < hz + KAEFIG_RAND) return false;     // Käfig mit Toren, Gestell und Netz
   if (Math.hypot(x, z) > MENUE_R) return false;
   if (Math.abs(x) < hx + 3 && Math.abs(Math.abs(z) - (hz + 3.3)) < 0.75) return false;   // Hecke (Optik 3) an den Längsseiten
   for (const [hx0, hz0, r] of HINDERNISSE) if (Math.hypot(x - hx0, z - hz0) < r) return false;
@@ -103,8 +109,11 @@ export function zuschauerPlaetze(n, cage, seed = 912) {
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   const zahl = [0, 0, 0, 0, 0, 0];
   out.forEach((p, i) => {
-    p.kid = R() < KIND_ANTEIL ? 1 : 0;
+    p.kid = i % Math.round(1 / KIND_ANTEIL) === 2 ? 1 : 0;   // jedes fünfte (Reihenfolge ist gemischt) – wie bei den alten Plätzen 4 von 20
     p.g = p.kid ? 0.66 : +(0.93 + R() * 0.12).toFixed(3);
+    // eingebackener Schattenfleck am Boden (umgebung.js) halb so stark wie bei den alten Plätzen: ist ein Zuschauer vor Spielstand
+    // oder Menüknopf ausgeblendet, bleibt sonst ein dunkler Fleck ohne Figur stehen
+    p.schatten = 0.25;
     let best = 0, bw = Infinity;
     for (let a = 0; a < 6; a++) {
       let w = zahl[a] + R() * 0.5;
@@ -116,11 +125,12 @@ export function zuschauerPlaetze(n, cage, seed = 912) {
   return out;
 }
 
-// Sichtbarkeit je Zuschauer im aktuellen Bild (0 = aus, 1 = ganz, dazwischen weich ausgeblendet). s = {
+// Sichtbarkeit je Zuschauer im aktuellen Bild (0 = aus, 1 = sichtbar). s = {
 //   an: Spielkamera im Spiel (sonst alle sichtbar: Menü, Wiederholung, Test-Kamera), hoch, seite (+1/−1, Hochformat),
 //   cage { hx, hz, gD }, cam [x, y, z], pv: Projektion × Ansicht (16 Zahlen, spaltenweise wie three.js), w, h: Bildgröße in px,
 //   hud: [[links, oben, rechts, unten], …] in px (Spielstand, Menüknopf) }. zelle = Atlas-Zelle [Breite, Höhe] in m.
-export function sichtbarkeit(out, plaetze, zelle, s) {
+// vorher: Sichtbarkeit des letzten Bildes (Schwelle mit Abstand: aus unter HUD_AUS px, wieder an ab HUD_EIN px)
+export function sichtbarkeit(out, plaetze, zelle, s, vorher = null) {
   const n = plaetze.length;
   if (!s || !s.an) { out.fill(1, 0, n); return out; }
   const { hx, hz, gD } = s.cage, seite = s.seite < 0 ? -1 : 1;
@@ -129,11 +139,10 @@ export function sichtbarkeit(out, plaetze, zelle, s) {
     if (s.hoch ? p.x * seite < -(hx + gD) : p.z > hz + 0.3) { out[i] = 0; continue; } // Kameraseite
     let v = 1;
     if (s.hud && s.hud.length && s.pv) {
-      const r = bildRechteck(p, zelle, s);
+      const r = bildRechteck(p, zelle, s), grenze = vorher && vorher[i] < 0.5 ? HUD_EIN : HUD_AUS;
       if (r) for (const h of s.hud) {
         if (!h || h[2] <= h[0]) continue;
-        const sep = Math.max(h[0] - r[2], r[0] - h[2], h[1] - r[3], r[1] - h[3]);
-        v = Math.min(v, Math.max(0, Math.min(1, sep / HUD_RAND)));
+        if (Math.max(h[0] - r[2], r[0] - h[2], h[1] - r[3], r[1] - h[3]) < grenze) { v = 0; break; }
       }
     }
     out[i] = v;
@@ -144,7 +153,7 @@ export function sichtbarkeit(out, plaetze, zelle, s) {
 // Bildrechteck [links, oben, rechts, unten] (px) der Figur eines Zuschauers (Tafel dreht sich waagrecht zur Kamera wie im Shader),
 // null, wenn eine Ecke hinter der Kamera liegt
 export function bildRechteck(p, zelle, s) {
-  const g = p.g || 1, hw = 0.5 * zelle[0] * g * FIGUR_BREITE, H = zelle[1] * g + SPRUNG, m = s.pv;
+  const g = p.g || 1, hw = 0.5 * zelle[0] * g * FIGUR_BREITE, H = zelle[1] * g * FIGUR_HOEHE + SPRUNG, m = s.pv;
   let tx = s.cam[0] - p.x, tz = s.cam[2] - p.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
   const rx = tz * hw, rz = -tx * hw;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
