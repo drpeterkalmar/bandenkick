@@ -7,7 +7,7 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 - F1 Palette als eine Quelle, alle festen Stellen umgestellt, Standard unverändert Orange/Blau – erledigt
 - F2 Wahl im Menü und am Startbild, Zufall, Paar-Prüfung – erledigt (Browser-Prüfung in F4)
 - F3 Tor-Liste Spielzeit m:ss statt Minute (eigener Commit) – erledigt
-- F4 Browser-Fotos – offen
+- F4 Browser-Fotos – Lauf 1 grün (menue, spiel, zufall); Lauf 2 (nah, alt) siehe unten
 
 ## F1: eine Quelle `src/render/teamfarben.js`
 - Palette (8 Farben): Orange, Blau, Rot, Gelb, Violett, Pink, Weiß, Schwarz. Je Farbe: `leib` (Leibchen 3D), `hell` (Konfetti),
@@ -58,6 +58,37 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 ## Tests
 - `tests/node/teamfarben.test.mjs` (neu): 41/41 grün (Palette, CIEDE2000-Prüfwerte, Rasen/Tormann, Paar-Tabelle, Zufall 4000
   Ziehungen, Seed-Folge, URL/Speicher, Namen in Texten, Hörer, Rückkehr zum Standard, Suche nach festen Farben/Namen).
+- `tests/node/torliste.test.mjs`: 50/50 grün (mit den zwei neuen Zeilen zu m:ss).
+- Vergleichswerte (Simulation unverändert): `richtung_probe.mjs a1 dauer=1` → 0:5, `48af8ae235ddc63d`; `b2 dauer=1` → 1:2,
+  `ecaf4268419fdf48` – beide wie verlangt.
+- Browser: `tests/w8_farben.py` (Schritte menue, spiel, zufall; eigener Aufruf alt = ?farbwahl=0) – siehe unten.
+
+## F4: Browser (`tests/w8_farben.py`, SwiftShader über browser_lauf.sh, 844×390 bzw. 390×844, dpr 1)
+Lauf 1 (`menue spiel zufall`, ein Seitenaufruf, 186 s nach rund 20 min Warten auf die Sperre): ALLE GRÜN, 0 Seitenfehler.
+- Startbild: 18 Punkte, 48 px, Standard Orange/Blau markiert, mit Orange ausgegraut Orange/Rot/Gelb; Tipp Rot → ausgegraut
+  Orange/Rot/Pink; Violett schließt Blau aus → Gegner springt auf Orange; ausgegrauter Punkt (Pink zu Rot) tut nichts; Rot gegen
+  Weiß gespeichert (`bk_farben`), Zeile „Rot gegen Weiß“, laufende Paarung bleibt bis zum nächsten Spiel; quer ohne Rollen
+  (Karte 58–332 px von 390), hoch 48 px.
+- Spiel 1 (Rot/Weiß): Banner „Du bist Fuchs | Rot: Elefant, Fuchs, Panda · Weiß: Hase, Katze, Teddy“, alle 6 Leibchen in der
+  Teamfarbe, Rückennummer 0,92 (Rot) / 0,03 (Weiß), Spielstand „Rot 0 : 0 Weiß“ in rgb(255, 92, 92) / rgb(255, 255, 255);
+  erstes Tor (simBis): Banner „TOR! | Panda (du) · Rot · 125 km/h“, Klasse `tor t0`, Leuchten rgba(255, 50, 50, .95); Paarung
+  bleibt nach dem Tor.
+- Pause-Menü: Rot/Weiß markiert; 🎲 für beide → nichts ausgegraut, Hinweis „Neue Farben ab dem nächsten Spiel“; „Neu starten“ →
+  Pink/Weiß (zulässig, im ersten Versuch anders); Leibchen, Nummern, Spielstand stimmen; bis zur Halbzeit (2:1, 3 Tore) bleibt die
+  Paarung, Banner „Halbzeit | Pink 2 : 1 Weiß · Seitenwechsel“.
+
+Fotos (tests/shots/w8/, nicht im Repo) und Urteil des Bildprüfers auf „Was ist zu sehen?“:
+- `farbwahl_quer.png`: Startmenü, links Titel/„3 gegen 3 im Käfig – Rot gegen Weiß“ (Rot rot hervorgehoben)/Spielen/Training/
+  Steuerung, rechts „Meine Farbe“ (Rot gewählt, Häkchen, weißer Ring) und „Gegner“ (Weiß gewählt; Orange, Rot, Pink
+  durchgestrichen und abgedunkelt), Würfel auf Regenbogenring.
+- `farbwahl_hoch.png`: dasselbe hochkant, beide Reihen, Orange/Rot/Pink beim Gegner ausgegraut und durchgestrichen.
+- `spiel_rot_weiss.png`: Spiel kurz nach Anpfiff, „Rot 0 : 0 Weiß“ (Rot in Rot), Banner „Du bist Fuchs“ mit Aufstellung.
+  Nachfrage mit Ausschnitt: Figur am Mittelkreis „überwiegend rot“; Westen der kleinen Figuren sonst nicht sicher erkennbar.
+- `tor_rot_weiss.png`: „TOR!“ mit rotem Leuchten, „Panda (du) · Rot · 125 km/h“, „Rot 1 : 0 Weiß“, rotes und weißes Konfetti.
+  Nachfrage mit Ausschnitt: Westen bei dieser Kamera-Entfernung nicht erkennbar (Figuren nur wenige Pixel).
+- `pause_farben_quer.png`: Pause-Menü, „Meine Farbe“ und „Gegner“ je mit gewähltem Würfel, „Neue Farben ab dem nächsten Spiel“.
+- `spiel_zufall.png`: „Pink 0 : 0 Weiß“, Aufstellung Pink/Weiß, „weißer Hase im pinken Trikot“.
+- `halbzeit_zufall.png`: „Halbzeit | Pink 2 : 1 Weiß · Seitenwechsel“, „Kuscheltiere in pinken Trikots“, helle Gegner.
 
 ## Offen
 (wird ergänzt)
