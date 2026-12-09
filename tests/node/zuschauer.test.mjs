@@ -1,0 +1,144 @@
+// Wunsch 09.12.2026 (Peter: „Und mehr Zuschauer“, „Und mach die Bande 75% transparent“): Plätze der Zuschauer (Anzahl,
+// Abstand, keiner im Feld, frei von Anlage und Kameras), Sichtbarkeit in der Spielkamera (Kameraseite frei, nichts hinter
+// Spielstand und Menüknopf, kein Zuschauer verdeckt das Feld) und die Schalter ?zuschauerZahl= / ?bandeDeck=.
+// Aufruf: node tests/node/zuschauer.test.mjs   (Ausgabe als Tabelle, JSON unter tests/out/zuschauer.json)
+import { report } from './report.mjs';
+await import('./three_hook.mjs');
+const THREE = await import('three');
+const { makeParams } = await import('../../src/sim/params.js');
+const { Game } = await import('../../src/sim/step.js');
+const { OPTIK, optikFlags } = await import('../../src/render/optik.js');
+const { optik3Flag } = await import('../../src/render3/stil.js');
+const { GameCamera } = await import('../../src/render/camera.js');
+const Z = await import('../../src/render/zuschauer_plaetze.js');
+const { SPOTS, zuschauerAufstellung, ZELLE } = await import('../../src/render/zuschauer.js');
+const { LAYOUT } = await import('../../src/render/umgebung.js');
+const { LATERNEN } = await import('../../src/render3/stil.js');
+
+const rows = [];
+const check = (name, value, lo, hi, unit = '', target = null, note = '') => rows.push({ name, value, lo, hi, unit, target, ok: value >= lo && value <= hi, note });
+const yes = (name, ok, note = '') => rows.push({ name, value: ok ? 1 : 0, lo: 1, hi: 1, unit: '', target: 1, ok: !!ok, note });
+const info = (name, value, unit = '', note = '') => rows.push({ name, value, lo: -Infinity, hi: Infinity, unit, target: null, ok: true, note });
+
+const qs = new URLSearchParams('');
+Object.assign(OPTIK, optikFlags(qs, true)); optik3Flag(qs, true);   // Standard im Browser: Optik 2 + Optik 3
+const P = makeParams('');
+const cage = new Game(P, 1, { match: true, human: 0 }).cage;
+
+// 1) Schalter
+{
+  check('zuschauerZahl Standard', P.zuschauerZahl, 72, 72, '', 72, 'Peter 09.12.: „Und mehr Zuschauer“ (vorher 20)');
+  check('?zuschauerZahl=20 → 20', makeParams('zuschauerZahl=20').zuschauerZahl, 20, 20, '', 20);
+  check('bandeDeck Standard (Deckkraft der Bande)', P.bandeDeck, 0.25, 0.25, '', 0.25, 'Peter 09.12.: „Und mach die Bande 75% transparent“');
+  check('?bandeDeck=1 → deckend wie bisher', makeParams('bandeDeck=1').bandeDeck, 1, 1, '', 1);
+  info('Handlauf-Deckkraft bandeKante', P.bandeKante);
+  info('Zuschauer auf der niedrigsten Stufe (zuschauerSpar)', P.zuschauerSpar);
+  const alt = zuschauerAufstellung(20, cage);
+  yes('?zuschauerZahl=20: genau die alten 20 Plätze (SPOTS) in alter Reihenfolge', alt.length === 20 && alt.every((s, i) => s === SPOTS[i]));
+}
+
+// 2) Aufstellung
+const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
+{
+  check('Anzahl Plätze (Standard)', PL.length, 72, 72, '', 72);
+  const zonen = {}; for (const p of PL) zonen[p.zone] = (zonen[p.zone] || 0) + 1;
+  info('je Zone', PL.length, '', Object.entries(zonen).map(([k, v]) => `${k} ${v}`).join(', '));
+  let dmin = Infinity; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) dmin = Math.min(dmin, Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z));
+  check('kleinster Abstand zweier Zuschauer (keine zwei übereinander)', dmin, Z.ABSTAND_MIN, Infinity, 'm', Z.ABSTAND_MIN);
+  const imFeld = PL.filter((p) => Math.abs(p.x) < cage.hx + cage.gD + 0.6 && Math.abs(p.z) < cage.hz + 0.6).length;
+  check('keiner im Käfig (mit Toren, Gestell, Netz + 0,6 m)', imFeld, 0, 0, '', 0);
+  check('keiner auf Bank, Busch, Laterne, Weg, Fan-Cam, Hecke', PL.filter((p) => !Z.platzFrei(p.x, p.z, cage)).length, 0, 0, '', 0);
+  check('größter Abstand zur Platzmitte (Rundflug der Menü-Kamera frei)', Math.max(...PL.map((p) => Math.hypot(p.x, p.z))), 0, Z.MENUE_R, 'm');
+  const kids = PL.filter((p) => p.kid).length;
+  check('Kinder (kleiner, Größe 0,66)', kids / PL.length, 0.1, 0.3, '', 0.2, `${kids} von ${PL.length}; alt 4 von 20`);
+  yes('Kinder kleiner als Erwachsene', PL.every((p) => (p.kid ? p.g === 0.66 : p.g >= 0.93 && p.g <= 1.05)));
+  const arts = [0, 0, 0, 0, 0, 0]; for (const p of PL) arts[p.art]++;
+  check('Personen/Tiere gleichmäßig (seltenste / häufigste)', Math.min(...arts) / Math.max(...arts), 0.7, 1, '', 1, arts.join('/'));
+  let gleich = 0; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) if (PL[i].art === PL[j].art && Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z) < 1.2) gleich++;
+  check('Nachbarn (< 1,2 m) mit gleicher Person/gleichem Tier', gleich, 0, 2, 'Paare', 0);
+  const b = JSON.stringify(zuschauerAufstellung(72, cage)) === JSON.stringify(PL);
+  yes('fester Zufallsstrom: zweimal gezogen = gleich', b);
+  // Anfang der Liste (niedrigste Grafikstufe) rundum verteilt
+  const spar = PL.slice(0, P.zuschauerSpar), sz = {}; for (const p of spar) sz[p.zone] = (sz[p.zone] || 0) + 1;
+  yes(`niedrigste Stufe: die ersten ${P.zuschauerSpar} decken alle Zonen ab`, Object.keys(sz).length === Object.keys(zonen).length, Object.entries(sz).map(([k, v]) => `${k} ${v}`).join(', '));
+  // Hindernisliste stimmt mit der Anlage überein
+  const hat = (x, z) => Z.HINDERNISSE.some(([a, b]) => Math.abs(a - x) < 0.01 && Math.abs(b - z) < 0.01);
+  yes('Hindernisse = Bänke + nahe Büsche aus umgebung.js LAYOUT, Laternen aus render3', LAYOUT.benches.every(([x, z]) => hat(x, z)) && LAYOUT.bushes.filter(([x, z]) => Math.hypot(x, z) < 22 && Math.abs(x) < 18).every(([x, z]) => hat(x, z)) && LATERNEN.every(([x, z]) => hat(x, z)));
+  // andere Feldgrößen: keiner im Käfig
+  let schlecht = 0;
+  for (const feld of ['20x13', '30x18', '16x10']) {
+    const c2 = new Game(makeParams('feld=' + feld), 1, { match: true, human: 0 }).cage;
+    for (const p of zuschauerAufstellung(72, c2)) if (Math.abs(p.x) < c2.hx + c2.gD + 0.6 && Math.abs(p.z) < c2.hz + 0.6) schlecht++;
+  }
+  check('?feld=20x13/30x18/16x10: keiner im Käfig', schlecht, 0, 0);
+}
+
+// 3) Spielkamera: Kameraseite frei, kein Zuschauer verdeckt das Feld, nichts hinter Spielstand und Menüknopf
+// HUD wie in css/style.css: Spielstand oben links (10 px Rand, ≈ 175 × 52 px), Menüknopf oben rechts (48 × 48 px, 10 px Rand) –
+// hier großzügig; im Spiel misst deko.js die echten Rechtecke.
+const hudFuer = (w) => [[6, 4, 204, 66], [w - 62, 4, w - 6, 60]];
+const kam = (form, W, H, blick, ball, pl) => {
+  const c = new GameCamera(W / H, cage); c.setAspect(W / H, form); c.blick = blick;
+  for (let i = 0; i < 300; i++) c.update(1 / 60, { x: ball[0], z: ball[1], vx: 0, vz: 0 }, { x: pl[0], z: pl[1] }, 'play');
+  c.cam.updateMatrixWorld(); c.cam.updateProjectionMatrix(); c.cam.matrixWorldInverse.copy(c.cam.matrixWorld).invert();
+  return c.cam;
+};
+const pvVon = (cam) => new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+for (const satz of ['kuscheltiere', 'menschen']) {
+  const zelle = ZELLE[satz];
+  let verdeckt = 0, kameraseite = 0, hinterHud = 0, faelle = 0, weich = 0;
+  const imBild = { quer: [], hoch: [] }, fernImBild = [];
+  for (const [form, W, H] of [['quer', 844, 390], ['quer', 915, 412], ['hoch', 390, 844], ['hoch', 412, 915]]) {
+    for (const blick of form === 'hoch' ? [1, -1] : [1]) {
+      for (const bx of [-11, -8, -4, 0, 4, 8, 11]) for (const bz of [-6.5, -3, 0, 3, 6.5]) {
+        const ball = [bx * blick, bz * blick], cam = kam(form, W, H, blick, ball, [ball[0] - blick, ball[1]]);
+        const s = { an: true, hoch: form === 'hoch', seite: blick, cage, cam: cam.position.toArray(), pv: pvVon(cam), w: W, h: H, hud: hudFuer(W) };
+        const v = Z.sichtbarkeit(new Float32Array(PL.length), PL, zelle, s);
+        let n = 0, nf = 0; faelle++;
+        const C = cam.position;
+        PL.forEach((p, i) => {
+          if (v[i] <= 0) return;
+          if (v[i] < 1) weich++;
+          const r = Z.bildRechteck(p, zelle, s);
+          if (!r || r[2] < 0 || r[0] > W || r[3] < 0 || r[1] > H) return;   // nicht im Bild
+          n++; if (p.zone === 'fern') nf++;
+          if (form === 'quer' ? p.z > cage.hz + 0.3 : p.x * blick < -(cage.hx + cage.gD)) kameraseite++;
+          for (const hr of s.hud) if (r[0] < hr[2] && r[2] > hr[0] && r[1] < hr[3] && r[3] > hr[1]) hinterHud++;
+          // Strahl Kamera → Kopf bzw. Körpermitte weiter bis zum Boden: landet er im Feld, verdeckt der Zuschauer Spielfeld
+          for (const y of [zelle[1] * (p.g || 1), 0.5 * zelle[1] * (p.g || 1)]) {
+            if (y >= C.y) continue;
+            const k = C.y / (C.y - y), gx = C.x + (p.x - C.x) * k, gz = C.z + (p.z - C.z) * k;
+            if (Math.abs(gx) < cage.hx && Math.abs(gz) < cage.hz) { verdeckt++; break; }
+          }
+        });
+        imBild[form].push(n); if (form === 'quer') fernImBild.push(nf);
+      }
+    }
+  }
+  const sat = satz === 'kuscheltiere' ? 'Kuscheltiere' : 'Menschen';
+  check(`${sat}: sichtbarer Zuschauer auf der Kameraseite (${faelle} Kamerastellungen quer/hoch, beide Seiten)`, kameraseite, 0, 0, '', 0);
+  check(`${sat}: sichtbarer Zuschauer verdeckt das Spielfeld (Strahl Kamera → Kopf/Mitte endet im Feld)`, verdeckt, 0, 0, '', 0);
+  check(`${sat}: sichtbarer Zuschauer hinter Spielstand oder Menüknopf`, hinterHud, 0, 0, '', 0);
+  info(`${sat}: Zuschauer im Querbild (min/Mittel/max je Kamerastellung)`, imBild.quer.reduce((a, b) => a + b, 0) / imBild.quer.length, '', `${Math.min(...imBild.quer)}/${(imBild.quer.reduce((a, b) => a + b, 0) / imBild.quer.length).toFixed(1)}/${Math.max(...imBild.quer)}; davon ferne Längsseite Mittel ${(fernImBild.reduce((a, b) => a + b, 0) / fernImBild.length).toFixed(1)}`);
+  info(`${sat}: Zuschauer im Hochbild (min/Mittel/max)`, imBild.hoch.reduce((a, b) => a + b, 0) / imBild.hoch.length, '', `${Math.min(...imBild.hoch)}/${(imBild.hoch.reduce((a, b) => a + b, 0) / imBild.hoch.length).toFixed(1)}/${Math.max(...imBild.hoch)}`);
+  info(`${sat}: weich ausgeblendet am Spielstand/Menüknopf (Fälle)`, weich);
+}
+// Vergleich: die alten 20 Plätze in derselben Rechnung (wie viele waren im Spielbild?)
+{
+  const zelle = ZELLE.kuscheltiere, alt = SPOTS.map((s) => ({ ...s, g: s.kid ? 0.66 : 1 }));
+  const imBild = [];
+  for (const bx of [-11, -8, -4, 0, 4, 8, 11]) for (const bz of [-6.5, -3, 0, 3, 6.5]) {
+    const cam = kam('quer', 844, 390, 1, [bx, bz], [bx - 1, bz]);
+    const s = { an: false, cam: cam.position.toArray(), pv: pvVon(cam), w: 844, h: 390 };
+    imBild.push(alt.filter((p) => { const r = Z.bildRechteck(p, zelle, s); return r && r[2] > 0 && r[0] < 844 && r[3] > 0 && r[1] < 390 && p.z < cage.hz; }).length);
+  }
+  info('alte 20 Plätze: davon im Querbild (Mittel, ferne Seite + Tore)', imBild.reduce((a, b) => a + b, 0) / imBild.length, '', `min ${Math.min(...imBild)}, max ${Math.max(...imBild)}`);
+}
+// Sichtbarkeit außerhalb des Spiels (Menü, Wiederholung, Test-Kamera): alle
+{
+  const v = Z.sichtbarkeit(new Float32Array(PL.length), PL, ZELLE.kuscheltiere, { an: false });
+  yes('Menü/Wiederholung/Test-Kamera: alle sichtbar', v.every((x) => x === 1));
+}
+
+const ok = report('Zuschauer und Bande (Wunsch 09.12. Teil O)', rows, 'zuschauer');
+process.exit(ok ? 0 : 1);

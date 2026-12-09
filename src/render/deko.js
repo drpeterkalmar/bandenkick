@@ -3,7 +3,7 @@
 // Bilder = alles pausiert). ?deko=0 erzeugt nichts davon.
 import { buildUmgebung } from './umgebung.js';
 import * as THREE from 'three';
-import { spectatorBake, Zuschauer, SPOTS } from './zuschauer.js';
+import { spectatorBake, Zuschauer, zuschauerAufstellung } from './zuschauer.js';
 import { Konfetti, BallSpur, Rutschspuren, Blitzlichter } from './effekte.js';
 import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } from './abend.js';
 import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from './optik.js';
@@ -18,12 +18,16 @@ const TURF = [C(0x0d0d0c), C(0x2f6a22), C(0x5f9a3a)]; // Gummigranulat, Faser du
 const freeze = (root) => root.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; o.updateMatrixWorld(true); });
 
 export class Deko {
-  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [], schoen = null, cage = null }) {
+  // zuschauer: Zahl der Zuschauer (P.zuschauerZahl, Wunsch 09.12.; ohne Angabe die alten 20 Plätze), spar: höchstens so viele auf Stufe 0
+  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [], schoen = null, cage = null, zuschauer = 20, spar = 40 }) {
     this.scene = scene; this.quality = quality; this.reduce = !!reduceMotion; this.t = 0;
     this.field = field; this.sun = sun; this.sky = sky; this.figs = figs; this.sunDir = sunDir.clone();
     const t0 = performance.now(); this.timing = {};
     const aa = !!quality.aa;
-    this.env = buildUmgebung({ aa, sunDir, spots: SPOTS });
+    // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Plätze für Zuschauer, Boden (Trampelstellen, Schatten) und Blitzlichter
+    this.cage = cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 };
+    this.plaetze = zuschauerAufstellung(zuschauer, this.cage); this.spar = spar;
+    this.env = buildUmgebung({ aa, sunDir, spots: this.plaetze });
     scene.add(this.env.group);
     this.timing.umgebung = performance.now() - t0;
     // Außenboden: Betonsockel, Wege und Schatten aus der Detail-Textur
@@ -36,7 +40,7 @@ export class Deko {
     this.konfetti = new Konfetti(640, schoen && schoen.konfetti ? { life: 5 } : {}); // n2: Konfetti liegt 5 statt 9 s
     this.F = schoen;
     this.schoen = schoen && schoen.an && cage ? new Schoen(scene, schoen, { cage, quality, reduceMotion }) : null;
-    if (schoen && schoen.wolken) WOLKEN_U.uWolkeK.value = 0.17; this.spur = new BallSpur(); this.spuren = new Rutschspuren(); this.blitze = new Blitzlichter(SPOTS);
+    if (schoen && schoen.wolken) WOLKEN_U.uWolkeK.value = 0.17; this.spur = new BallSpur(); this.spuren = new Rutschspuren(); this.blitze = new Blitzlichter(this.plaetze);
     // Rasenfetzen: Gummigranulat (schwarz) und Faserstücke (grün), klein und schwer, nach 1,6 s weg
     this.fetzen = new Konfetti(240, { w: 0.045, h: 0.03, k: 3.2, vt: 3.5, flut: 0.0, life: 1.6 });
     scene.add(this.konfetti.mesh, this.spur.mesh, this.spuren.mesh, this.blitze.points, this.fetzen.mesh);
@@ -161,11 +165,44 @@ export class Deko {
     for (const f of this.figs) if (f.setNight) f.setNight(!!k, this.quality.avatarShadows);
   }
   // Auto-Drosselung (main.js autoQuality): weniger Konfetti und Rasenfetzen, keine Blitzlichter
-  setLite() { this.lite = true; this.amount = Math.min(this.amount, 0.35); this.blitzeOff = true; if (this.schoen) this.schoen.setLite(true); }
+  setLite() { this.lite = true; this.amount = Math.min(this.amount, 0.35); this.blitzeOff = true; if (this.schoen) this.schoen.setLite(true); this._fanZahl(); }
   // n4 Qualitäts-Autopilot: wieder volle Effekte (wie im Konstruktor), wenn Luft ist
-  setFull() { this.lite = false; this.amount = (this.quality.level >= 1 ? 1 : 0.6) * (this.reduce ? 0.3 : 1); this.blitzeOff = false; if (this.schoen) this.schoen.setLite(false); }
+  setFull() { this.lite = false; this.amount = (this.quality.level >= 1 ? 1 : 0.6) * (this.reduce ? 0.3 : 1); this.blitzeOff = false; if (this.schoen) this.schoen.setLite(false); this._fanZahl(); }
+  // Wunsch 09.12.: auf der niedrigsten Grafikstufe nur die ersten `spar` Zuschauer der neuen Aufstellung (rundum verteilt)
+  _fanZahl() {
+    const neu = this.plaetze.length > 0 && this.plaetze[0].art != null;
+    const n = neu && this.quality.level < 1 ? Math.min(this.plaetze.length, this.spar) : this.plaetze.length;
+    this.fanZahl = n;
+    if (this.fans) this.fans.setCount(n);
+    if (this.blitze && neu) this.blitze.points.geometry.setDrawRange(0, n);
+  }
   // fertig: Zuschauer gerendert und ganz eingeblendet (Tests warten darauf)
   get ready() { return !this._fanJob && (!this.fans || this.fans.mat.uniforms.uAppear.value >= 1); }
+  // Wunsch 09.12.: Lage für die Sichtbarkeit der Zuschauer (zuschauer_plaetze.js sichtbarkeit) – Spielkamera, Kameraseite und die
+  // Rechtecke von Spielstand und Menüknopf (aus dem DOM, alle 20 Bilder neu gemessen)
+  _sicht(ctx) {
+    const s = this._s || (this._s = { an: false, cage: this.cage, cam: [0, 0, 0], pv: null, w: 1, h: 1, hud: [], m: new THREE.Matrix4() });
+    const cam = ctx.cam;
+    s.an = !!ctx.inGame && !!cam;
+    if (!s.an) { this._hudN = 0; return s; }
+    s.hoch = !!ctx.hoch; s.seite = ctx.hochSeite || 1;
+    cam.updateMatrixWorld();
+    s.m.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix); s.pv = s.m.elements;
+    s.cam[0] = cam.position.x; s.cam[1] = cam.position.y; s.cam[2] = cam.position.z;
+    if (!(this._hudN-- > 0)) {
+      this._hudN = 20; s.hud.length = 0;
+      const el = this.renderer.domElement, c = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (c && c.width > 0 && typeof document !== 'undefined') {
+        s.w = c.width; s.h = c.height;
+        for (const sel of ['.hud-top .score', '.hud-top .iconbtn']) {
+          const e = document.querySelector(sel); if (!e || e.offsetParent === null) continue;
+          const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+          s.hud.push([r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]);
+        }
+      }
+    }
+    return s;
+  }
   _stepFans() {
     const j = this._fanJob;
     if (j.state === 'wait' && ++j.frames >= 3) {
@@ -181,9 +218,9 @@ export class Deko {
       this.timing.zuschauerBild = Math.max(this.timing.zuschauerBild || 0, performance.now() - t0);
       if (j.c >= j.bake.count) {
         this.atlas = j.bake.finish();
-        this.fans = new Zuschauer(this.atlas, { aa: j.aa, calm: this.reduce });
+        this.fans = new Zuschauer(this.atlas, { aa: j.aa, calm: this.reduce, spots: this.plaetze });
         this.scene.add(this.fans.mesh); freeze(this.fans.mesh);
-        this._fanJob = null;
+        this._fanJob = null; this._fanZahl();
         if (this._fansLight) this.fans.mat.uniforms.uLight.value.setRGB(0.64, 0.65, 0.73);
       }
     }
@@ -199,7 +236,7 @@ export class Deko {
       const h = this.renderer.getDrawingBufferSize(this._v2s || (this._v2s = new THREE.Vector2())).y;
       this.schoen.update(dt, { inGame: !!ctx.inGame, hoch: !!ctx.hoch, cam: ctx.cam, sieg: !!ctx.sieg, px: (ctx.cam ? h / (2 * Math.tan(ctx.cam.fov * Math.PI / 360)) / 900 : 1) * (ctx.pxK || 1) });
     }
-    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1);
+    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1, this.fans.plaetze ? this._sicht(ctx) : null);
     if (this.pendingStars && ctx.cam && !ctx.live) this._celebrateNow(ctx.cam);
     if (!this.paused && !ctx.paused) { this.konfetti.update(dt); this.fetzen.update(dt); }
     this.spuren.update(dt);
