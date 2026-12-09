@@ -34,12 +34,14 @@ function buildMachine() {
 
 // n10: tierform 1 = Kindchenschema wie die Tiere – Kopf samt Ohren und Augen × KOPF_PUPPE um den Halsansatz (Volumen +37 %)
 // n13: tierform 2 = zweite Stufe wie die Tiere (Kopf × 1,2 statt 1,11)
-const KOPF_PUPPE = 1.11, KOPF_PUPPE2 = 1.2, HALS_PUPPE = 1.48, RUMPF_PUPPE = 0.12;
+// Peter 09.12. („Und mach den torso der Spieler 50% kürzer“): tierform 4 (Standard) = Rumpf wie die Tiere um RUMPF_PUPPE4 m kürzer
+// (gemessen: Kopf der Tiere sinkt gegenüber der Vorlage um 0,31 m, bei tierform 3 um 0,12 m)
+const KOPF_PUPPE = 1.11, KOPF_PUPPE2 = 1.2, HALS_PUPPE = 1.48, RUMPF_PUPPE = 0.12, RUMPF_PUPPE4 = 0.31;
 function buildDummy(kuschel = false, tierform = 1) {
   const g = new THREE.Group(); g.name = 'puppe';
   const m = mat(0x1b3a8c, { roughness: kuschel ? 1 : 0.7 });
   // n14: tierform 3 = kürzerer Rumpf wie die Tiere – Körper unten gleich, oben RUMPF_PUPPE m kürzer, Kopf entsprechend tiefer
-  const kurz = kuschel && tierform >= 3 ? RUMPF_PUPPE : 0;
+  const kurz = kuschel && tierform >= 4 ? RUMPF_PUPPE4 : kuschel && tierform >= 3 ? RUMPF_PUPPE : 0;
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 1.05 - kurz, 6, 14), m); body.position.y = 0.2 + 0.52 + 0.2 - kurz / 2; body.scale.set(1, 1, 0.55); g.add(body);
   // n9: Stoff-Puppe mit runden Bärenohren und Knopfaugen statt Menschen-Silhouette – Ohren im Kopf-, Augen im Fuß-Mesh
   // (gleiche Zahl Draw-Calls wie die alte Puppe)

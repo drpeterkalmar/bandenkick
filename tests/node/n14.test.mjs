@@ -80,11 +80,13 @@ check('Volley unverändert, ?luftwucht=1 = 0.10.0', luftWucht(P, 'volley') === 1
 }
 
 // ---------- Etappe 6: kürzerer Rumpf (Assets) ----------
+// (Peter 09.12.: „Und mach den torso der Spieler 50% kürzer“ – die n14-Figuren liegen seitdem in assets/kuscheltiere_n16 (?tierform=3),
+// der Standard ist Stufe 4; die prüft tests/node/torso.test.mjs gegen _n16)
 {
-  const neu = JSON.parse(readFileSync(new URL('../../assets/kuscheltiere/kuscheltiere.json', import.meta.url)));
+  const neu = JSON.parse(readFileSync(new URL('../../assets/kuscheltiere_n16/kuscheltiere.json', import.meta.url)));
   const alt = JSON.parse(readFileSync(new URL('../../assets/kuscheltiere_n13/kuscheltiere.json', import.meta.url)));
   const k = Object.keys(neu).filter((n) => alt[n]); // (Peter 02.12., 4 gegen 4: Löwe und Pinguin gibt es nur in der aktuellen Form – Vergleich über die sechs)
-  check('Figuren: alle 6 Tiere mit rumpf 0,77, ?tierform=2 = Figuren von 0.10.0', k.length === 6 && k.every((n) => neu[n].form && neu[n].form.rumpf === 0.77 && alt[n] && !alt[n].form.rumpf) ? 1 : 0, 1, 1, '', 1);
+  check('Figuren: alle 6 Tiere mit rumpf 0,77 (?tierform=3), ?tierform=2 = Figuren von 0.10.0', k.length === 6 && k.every((n) => neu[n].form && neu[n].form.rumpf === 0.77 && alt[n] && !alt[n].form.rumpf) ? 1 : 0, 1, 1, '', 1);
   const dh = k.map((n) => alt[n].hoehe - neu[n].hoehe);
   check('Figuren: um so viel kleiner (kürzerer Rumpf, Beine gleich)', Math.min(...dh), 0.06, 0.16, 'm', 0.11, dh.map((x) => x.toFixed(3)).join(' / '));
   check('Figuren: Dateigröße je Tier wie bisher (±15 %)', Math.max(...k.map((n) => Math.abs(neu[n].kb / alt[n].kb - 1))), 0, 0.15, '', 0);

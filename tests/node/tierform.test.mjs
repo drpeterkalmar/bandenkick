@@ -68,7 +68,7 @@ const halten = (A, n) => {
   const av = new Avatar(A, n, 0, { shadows: false });
   for (let i = 0; i < 60; i++) av.update(1 / 60, spieler(), { x: 0, z: 0, keeper: true, holding: true, t: i / 60 });
   av.root.updateMatrixWorld(true);
-  const b = new THREE.Vector3(0.4 - (av.ballNah || 0), 1.13 - (av.senk ? 0.75 * av.senk : 0), 0);
+  const b = new THREE.Vector3(0.4 - (av.ballNah || 0), 1.13 - (av.senk ? 0.75 * av.senk : 0) - 0.6 * (av.kopfSenk || 0), 0); // (09.12.: wie main.js auch − 0,6 · Kopf-Senkung)
   return Math.max(...['L', 'R'].map((s) => av.bones[`Bip01_${s}_Hand`].getWorldPosition(_w).distanceTo(b)));
 };
 const dH = NAMEN.map((n) => [halten(ALT, n), halten(NEU, n)]);
