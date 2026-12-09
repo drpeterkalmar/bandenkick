@@ -61,6 +61,11 @@ zuerst als TV-Wiederholung „🧤 GLANZPARADE · Hase · Yop Chagi · 63 km/h�
 „Überspringen“ bei Clip 2 von 5 → Ende; Liste weiter 4 Zeilen (Szene nicht drin). Fotos neu aufgenommen, Bildprüfer erneut: gleiche
 Beschreibung (Torübersicht, 4 Tore, Minute 1', Stand mit unterstrichener Zahl, Tier-Bild, Innenrist · km/h, gelbe ▶, ✕).
 
+Lauf 3 (364 s, Server unter Last ≈ 10, alles grün): wie Lauf 2, dazu Halbzeitpause: „⚽ Tore“ antippen → Liste mit 2 Zeilen
+(Tore der 1. HZ), Spielzeit steht, Phase bleibt Halbzeit; ✕ → Spiel läuft weiter. Fotos erneut aufgenommen.
+Lauf `alt` (eigener Aufruf, 222 s, alles grün): `?hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0` → Halbzeit 2 Clips als
+Fan-Edit trotz „Normal“, Abpfiff 3 Clips als Fan-Edit ohne Szenen, kein „⚽ Tore“ (Knopf und Menü), „Tor des Spiels“ da, 0 Fehler.
+
 ## Prüfsummen (nach H4, ohne Schalter und mit `hlSpeicher=0&hlHalb=2&hlEnde=3&torliste=0&hlszenen=0`)
 `richtung_probe.mjs a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2 dauer=1` → 1:2, ecaf4268419fdf48 (= Basis, beide Male).
 
@@ -72,8 +77,8 @@ Beschreibung (Torübersicht, 4 Tore, Minute 1', Stand mit unterstrichener Zahl, 
   touch-action: pan-y belegt, nicht über eine echte Wischgeste.
 - Zusammenspiel mit Teil P nur nach Bauart: Penalty-Tore kommen nicht als `goal`, die Liste baut auf `rules.goals` (Einträge mit
   pen/penalty würden übersprungen), `end` wird nur als Auslöser gelesen. Mit P's Code nicht gelaufen.
-- Im Browser nicht gelaufen: Liste aus der Halbzeitpause (nur der Knopf ist geprüft), die Schalter `?hlart=edit`, `?torliste=0`,
-  `?hlszenen=0`, `?hlSpeicher=0` (nur Node bzw. Werte), Escape bei offener Liste, ein Spiel mit mehr als 12 Clips.
+- Im Browser nicht gelaufen: `?hlSpeicher=0` (nur Node), Escape bei offener Liste, ein Spiel mit mehr als 12 Clips (Grenze nur in
+  Node an künstlichen und echten Clips), `?highlights=0`.
 - Speicher im Browser nicht gemessen (performance.memory zählt die Puffer nicht); dort nur „0 Clips nach neuem Spiel“ geprüft.
 - „Tippen beendet die ganze Folge“ (Stand bis 08.12.) hat keinen Rückweg-Schalter; „Überspringen“ ist der Ersatz.
 - Spielminute (wie bestellt, 1' … 3'): bei Halbzeiten von 1,5 min (Standard) teilen sich oft mehrere Tore eine Minute; Alternative

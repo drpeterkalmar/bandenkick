@@ -6,7 +6,8 @@
 #  H4: Szene ohne Tor (seed 25: eine Parade) füllt die Abpfiff-Folge auf, als TV-Wiederholung auch bei „mit Fan-Cam“,
 #  neues Spiel gibt die Clips frei („Noch kein Tor“), 0 Seitenfehler. Fotos der Liste quer 844×390 und hoch 390×844.
 # Aufruf (am Server nur über den Starter):
-#   ~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 env WEBGL=swiftshader /home/hermes/dev/online-termin/.venv/bin/python -u tests/w5_torliste.py
+#   ~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 env WEBGL=swiftshader /home/hermes/dev/online-termin/.venv/bin/python -u tests/w5_torliste.py [alt]
+#   (alt = eigener Aufruf mit den Alt-Schaltern ?hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0)
 # Fotos: tests/shots/w5/torliste_quer.png, torliste_hoch.png. Exit 1, wenn eine Prüfung rot ist.
 import os, sys, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -79,8 +80,17 @@ def main():
         warte(s, "__game.highlights().art === null && !__game.replay().active", 120)
         ph = s.ev("__game.state().rules.phase")
         if ph == 'halftime':
-            try: warte(s, "__game.torliste().knopfSichtbar", 30); ok(True, 'Halbzeitpause: Knopf „⚽ Tore“ sichtbar')
-            except Exception: ok(s.ev("__game.state().rules.phase") != 'halftime', 'Halbzeitpause: Knopf „⚽ Tore“ sichtbar (Pause schon vorbei?)')
+            try:
+                warte(s, "__game.torliste().knopfSichtbar", 30); ok(True, 'Halbzeitpause: Knopf „⚽ Tore“ sichtbar')
+                s.tap('.tl-knopf')
+                warte(s, "__game.torliste().listeSichtbar", 30)
+                g0 = s.ev("__game.game.t"); time.sleep(1.5)
+                ok(s.ev(TL)['zeilen'] == hz1 and s.ev("__game.game.t") == g0 and s.ev("__game.state().rules.phase") == 'halftime', f"Halbzeitpause: Liste mit {s.ev(TL)['zeilen']} Zeilen, Halbzeitpause wartet")
+                s.tap('.tl-zu')
+                warte(s, "!__game.torliste().offen", 30)
+                warte(s, f"__game.game.t > {g0} + 0.05", 60)
+                ok(True, 'Halbzeitpause: nach dem Schließen läuft das Spiel weiter')
+            except Exception as e: ok(s.ev("__game.state().rules.phase") != 'halftime', 'Halbzeitpause: Knopf/Liste (Pause schon vorbei?) ' + str(e).split(chr(10))[0][:120])
         else: print('  (Halbzeitpause schon vorbei:', ph, ')', flush=True)
 
         # --- Abpfiff-Folge mit Einstellung „mit Fan-Cam“: Szenen (H4) als TV-Wiederholung, Tore als Fan-Edit; „Überspringen“ = Ende ---
@@ -194,8 +204,36 @@ def main():
         ok(not s.ev("window.__audioCalls || []"), 'stumm (kein Audio)')
         s.close()
 
+# Alt-Schalter (eigener Aufruf, eigene Seite): ?hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0 = Ablauf bis 08.12. – Highlights als
+# Fan-Edit auch bei „Normal“, Halbzeit 2, Abpfiff 3 (bestes zuletzt), kein Knopf „⚽ Tore“, kein Eintrag im Pause-Menü
+def alt():
+    with Server() as srv, sync_playwright() as pw:
+        s = Session(pw, srv.base, 'w5quer')
+        s.open(SPIEL + '&hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0', timeout=LANG)
+        s.ev("__game.replayArt('klassisch')")
+        s.ev(f"__game.newGame({{bots: true, seed: {SEED}}})")
+        s.ev("__game.simBis(400, 'halftime')")
+        warte(s, FOLGE_LAEUFT)
+        h = s.ev(HL)
+        ok(h['art'] == 'halbzeit' and h['n'] == 2 and s.ev("__game.replay().edit") is not None, f"alt: Halbzeit 2 Clips als Fan-Edit trotz „Normal“ ({h['titel']})")
+        warte(s, "__game.replay().real > 0.45"); s.tap('.hl-skip')
+        warte(s, "__game.highlights().art === null && !__game.replay().active", 60)
+        s.ev("__game.simBis(400, 'end')")
+        warte(s, FOLGE_LAEUFT)
+        h = s.ev(HL)
+        ok(h['art'] == 'ende' and h['n'] == 3 and s.ev("__game.replay().edit") is not None and not s.ev("__game.hlSpeicher().szenen"), f"alt: Abpfiff 3 Clips als Fan-Edit, keine Szenen ({h['titel']})")
+        warte(s, "__game.replay().real > 0.45"); s.tap('.hl-skip')
+        warte(s, "__game.highlights().art === null && !__game.replay().active", 60)
+        time.sleep(2); s.frames(3)
+        t = s.ev(TL)
+        ok(not t['an'] and not t['knopfSichtbar'] and not t['menuKnopf'] and s.ev("document.body.classList.contains('tordesspiels')"), f"alt: kein „⚽ Tore“ (Knopf, Menü), „Tor des Spiels“ da ({t['an']}, {t['knopfSichtbar']}, {t['menuKnopf']})")
+        f = fehler(s)
+        ok(not f, 'alt: keine Seitenfehler' + (' – ' + ' | '.join(f[:3]) if f else ''))
+        s.close()
+
 try:
-    main()
+    if 'alt' in sys.argv[1:]: alt()
+    else: main()
 except Exception as e:
     ok(False, 'abgebrochen – ' + str(e).split('\n')[0][:300])
 print(f"\n{'ALLES GRÜN' if not fails else str(len(fails)) + ' ROT'} (%.0f s)" % (time.time() - T0), flush=True)
