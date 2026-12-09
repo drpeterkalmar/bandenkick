@@ -3,7 +3,7 @@
 // Schuss, Luftbälle und Tormann-Knöpfe. Tormann-Skript = Tormann-Logik der Bots (Stufe 2) für den Menschen.
 import { EMPTY_INPUT } from '../../src/sim/player.js';
 import { planAir } from '../../src/sim/air.js';
-import { Bots, HUMAN_KEEPER } from '../../src/sim/bots.js';
+import { Bots, HUMAN_KEEPER, keeperLevel } from '../../src/sim/bots.js';
 
 const H = (o = {}) => ({ ...EMPTY_INPUT, mx: 0, mz: 0, passDown: false, shotDown: false, ...o });
 const norm = (x, z, m = 1) => { const l = Math.hypot(x, z) || 1; return [x / l * m, z / l * m]; };
@@ -114,11 +114,32 @@ export function makeScript(id, opts = {}) {
       const [sx, sz] = norm(5.5 + C.ox - me.x, -me.z * 0.6, 0.85);
       return H({ mx: sx, mz: sz });
     };
+    // Wunsch 09.12. (Penalty): Anlauf von der Mittellinie – schräg auf eine Seite dribbeln, abschließen (Tipp, Ecke automatisch weg vom
+    // Tormann), sobald der Tormann nah ist oder der Ball wenige Meter vor dem Tor liegt. 'penalty_spiel' = im Penalty-Schießen des Spiels
+    // (der Mensch steuert den Schützen seiner Mannschaft; im Tor tut er nichts – die Automatik hält)
+    case 'penalty': case 'penalty_spiel': return (g, C) => {
+      const pen = g.rules && g.rules.pen, V = C && C.v ? C.v : pen ? pen.v : null;
+      if (!V || V.phase !== 'frei' || V.schuetze !== g.human) return H();
+      if (st.v !== V) { st.v = V; st.k = { seite: opts.seite ?? (V.nr % 2 ? 1 : -1) }; }
+      const k = st.k, me = g.players[g.human], b = g.ball, kp = g.players[V.tormann], s = V.s, gx = s * g.cage.hx;
+      const bd = Math.hypot(b.p.x - me.x, b.p.z - me.z), dTor = Math.hypot(gx - b.p.x, b.p.z), dK = Math.hypot(kp.x - b.p.x, kp.z - b.p.z);
+      if (k.shot != null) return H({ shotDown: g.t - k.shot < 0.07 });
+      if (bd > 1.5) { const [sx, sz] = norm(b.p.x + b.v.x * 0.3 - me.x, b.p.z + b.v.z * 0.3 - me.z, 1); return H({ mx: sx, mz: sz }); }
+      if (dK < (opts.nah ?? 2.6) || dTor < (opts.tor ?? 5.5)) { k.shot = g.t; return H({ shotDown: true }); }
+      // Anlauf: schräg auf die Seite k.seite (Stick höchstens 30° neben dem Ball, sonst läuft er vom Ball weg)
+      const tx = gx - s * 5, tz = k.seite * (opts.breit ?? 1.8);
+      let a = Math.atan2(tz - me.z, tx - me.x);
+      const ab = Math.atan2(b.p.z - me.z, b.p.x - me.x);
+      let d = a - ab; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      if (bd > 0.35) a = ab + Math.max(-0.52, Math.min(0.52, d));
+      return H({ mx: Math.cos(a) * 0.85, mz: Math.sin(a) * 0.85 });
+    };
     default: { // Tormann-Challenges: Tormann-Logik der Bots steuert den Menschen
       let bots = null;
       return (g, C) => {
         // Tormann-Werte des Auto-Torwarts (= alte Stufe 2, Nacht 2b); die CPU-Tormänner sind seit Nacht 2c schwächer
-        if (!bots || bots.g !== g) { bots = new Bots(g, opts.level || 2); bots.K[0] = HUMAN_KEEPER; }
+        // (Wunsch 09.12., Penalty halten: Stellungsspiel des stärksten Bot-Tormanns, Stufe 3, mit den Händen des Auto-Torwarts)
+        if (!bots || bots.g !== g) { bots = new Bots(g, opts.level || 2); bots.K[0] = id === 'tw_penalty' ? { ...keeperLevel(g.P, 3), catchSkill: HUMAN_KEEPER.catchSkill, fumble: HUMAN_KEEPER.fumble, diveReach: 1, catchRel: null, tip: 0, reach: 1, posErr: 0 } : HUMAN_KEEPER; }
         bots.update();
         const pl = g.players[0];
         bots.brain[0].role = 'keeper';

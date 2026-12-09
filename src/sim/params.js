@@ -540,6 +540,30 @@ export const DEFAULTS = {
   botLevel: 2,            // Stärke der Bots 1 (leicht) … 3 (stark)                  [?bots=]
   dauer: 1.5,             // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4; Peter 02.12.: „Halbzeit verkürzen“: 1,5 statt 2 [?dauer=2 = alt]
   golden: 0,              // 1 = bei Gleichstand Golden Goal statt Unentschieden      [?golden=]
+  // Wunsch 09.12. (Peter: „Bandenkick: bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“, „Sollte auch
+  // trainierbar sein“): steht es nach der 2. Halbzeit gleich, folgt ein Penalty-Schießen (src/sim/penalty.js) – abwechselnd je ein Anlauf
+  // von der Mittellinie gegen den Tormann, erst penRunden Runden, dann paarweise bis zur Entscheidung, nach penMax Runden das Los.
+  // ?golden=1 hat Vorrang. Die Tore zählen nicht zum Spielstand. Übungen `penalty` und `tw_penalty` mit demselben Versuch.
+  penalty: 1,             // 0 = Unentschieden wie bisher                                          [?penalty=0 = alt]
+  penRunden: 3,           // Runden (je Mannschaft ein Versuch), danach Sudden Death
+  penMax: 12,             // höchstens so viele Runden, dann entscheidet der Zufallsgenerator des Spiels
+  penZeit: 8,             // s je Versuch ab der Freigabe
+  penAnsage: 1.4,         // s Pause mit Ansage vor jedem Versuch (wer schießt, welcher Versuch)
+  penPause: 1.6,          // s nach jedem Versuch (Ergebnis zeigen), dann der nächste
+  penStart: 2.2,          // s Banner „Penalty-Schießen“ vor dem ersten Versuch
+  penAbstand: 0.7,        // m Schütze hinter dem Ball (eigene Hälfte), der Ball liegt auf dem Mittelpunkt
+  penWeg: 0.3,            // s: so lange geht der Ball laut Vorausrechnung nicht mehr ins Tor (weggerollt/liegt) → Versuch vorbei
+  penNachlauf: 1.5,       // s: Zeit um, der Ball ist aber nach dem Schuss auf dem Weg ins Tor → so lange noch warten
+  // Stärke (gemessen, tests/node/penalty.test.mjs): Bot gegen Bot mit der Stufe der Mannschaft (2) und Abstand 2,2 m trafen 65–73 % –
+  // der Tormann hielt Abstand zum Dribbler, der aus 3 m abschloss. Mit Stufe 3 und 1 m Abstand rund 40 % (Eishockey: etwa ein Drittel)
+  penTormann: 3,          // Tormann-Stufe der Bots im Penalty-Schießen des Spiels (1…3, Zwischenwerte; 0 = wie im Spiel); auch Stellungsspiel des Auto-Torwarts
+  penTormannMensch: 2.25, // … wenn der Mensch schießt (Kinder sollen treffen können: Skript-Schütze ≥ 60 %; 0 = wie penTormann)
+  // Bot-Schütze: vorhandene Angriffslogik, je Versuch eine Variante (Anteile; Rest = direkt wie im Spiel): Schuss aus der Distanz,
+  // Tormann umspielen, Heber über den herausgekommenen Tormann (penalty.js, PenaltyVersuch.botSchuetze)
+  penDistanz: 0.25, penUmspielen: 0.2, penHeber: 0.15,
+  penFuehrung: 1,         // Tormann im Penalty: ein eng geführter Ball ist kein Schuss (kein Hechten gegen den Dribbler; bots.js)
+  penRausAbst: 0.6,       // m Abstand des herauslaufenden Tormanns zum Schützen im Penalty (im Spiel rausAbst = 2,2)
+  penSchirm: 0,           // 1 = Abschirmen gegen die Hände (n13 schirmHand) auch im Penalty; 0 = im Torraum nimmt er den Ball auch vom Fuß
   anstoss: 1,             // Anstoß in der Mitte nach Tor (Peter 30.09.; war 0 = Schnellstart, Tormann hat den Ball) [?anstoss=0]
   seitenwechsel: 1,       // Peter 02.12.: „Halbzeit verkürzen, Seitenwechsel“ – zur Halbzeit tauschen die Mannschaften die Tore (game.seite), keiner in der Golden-Goal-Verlängerung [?seitenwechsel=0 = alt]
   // „Letzte Hand“: hinterster Spieler (kleinster Abstand zur eigenen Torlinie), Wechsel erst, wenn ein anderer
