@@ -31,11 +31,11 @@ body.tloffen #touch, body.tloffen .hud-top, body.tloffen .tds, body.tloffen .end
 .tl-kopf h2 { margin: 0; font-size: 20px; flex: 1; }
 .tl-kopf .tl-zahl { font-size: 14px; font-weight: 700; opacity: .75; }
 .tl-zu { flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; background: rgba(255,255,255,.16); color: #fff; font: 800 22px/1 system-ui, sans-serif; cursor: pointer; }
-.tl-rollen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 10px 10px; }
+.tl-rollen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 8px 10px 10px; }
 .tl-liste { display: flex; flex-direction: column; gap: 6px; }
 .tl-z { display: grid; grid-template-columns: 2.5em 4.2em minmax(0, 1fr) 48px; grid-template-areas: "min stand wer play" "min stand tech play"; align-items: center;
   column-gap: 8px; row-gap: 1px; width: 100%; min-height: 58px; padding: 4px 6px 4px 10px; border: 0; border-radius: 14px; background: rgba(255,255,255,.09); color: #fff;
-  text-align: left; font: inherit; cursor: pointer; }
+  text-align: left; font: inherit; cursor: pointer; touch-action: pan-y; } /* (button sonst touch-action: none – die Liste muss sich mit dem Finger rollen lassen) */
 .tl-z:active { background: rgba(255,255,255,.18); }
 .tl-z:disabled { opacity: .55; cursor: default; }
 .tl-min { grid-area: min; font-weight: 800; font-size: 16px; opacity: .85; }
