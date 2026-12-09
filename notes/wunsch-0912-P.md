@@ -49,7 +49,16 @@ Auftrag: `pedidos/wunsch-0912.md`, Abschnitte „Regeln für beide“ und „P�
   `__game.penalty()`; `__game.autoplay()` nimmt im Penalty-Schießen den Skript-Schützen `penalty_spiel`; `?penaltytest=1`.
 - Kamera unverändert: Der Blickpunkt mischt Ball und gesteuerten Spieler, und der Mensch ist im Penalty immer Schütze oder Tormann.
   Der Rauchtest prüft das mit Stichproben (Bildposition von Ball, Schütze, Tormann) in beiden Formaten.
-- `tests/penalty_rauch.py` (neu): Rauchtest mit einem Seitenaufruf, drei Fotos nach `tests/shots/penalty/` (nicht im Repo).
+- `tests/penalty_rauch.py` (neu): Rauchtest mit einem Seitenaufruf, drei Fotos nach `tests/shots/penalty/` (nicht im Repo),
+  Schritte wählbar (`spiel`, `uebung`, `menue`).
+- Anzeige nur im laufenden Spiel (`mode === 'play'`), sonst lag sie über Trainings-Menü und Hinweiskarte (im ersten Lauf gesehen).
+- Browser-Läufe (über `browser_lauf.sh`, SwiftShader, Seite 844×390 bzw. 390×844, Seitenaufruf 11–12 s):
+  1. alle Schritte: alles grün bis auf die Menü-Prüfung (Fehler im Test: die Trainings-Liste entsteht erst beim Öffnen);
+  2. und 3. nur `menue` nach der Korrektur: grün;
+  4. Endstand, alle Schritte: 17/17 grün in 379 s, 0 Seitenfehler. Penalty-Schießen mit 6 Versuchen, Blau gewinnt 2 : 3,
+     Banner „Blau gewinnt 0 : 0 (2 : 3 n. P.)“, im Spielstand „Abpfiff · Niederlage“, Kamera 374/374 Stichproben im Bild
+     (quer 143, hoch 231), `__game.penalty()` startet neu, beide Übungen laufen, beide im Trainings-Menü mit Hinweiskarte.
+- Prüfsummen am Endstand: a1 → 0:5 `48af8ae235ddc63d`, b2 → 1:2 `ecaf4268419fdf48` (wie vorher).
 
 ### README-Vorschlag
 Steht es nach der 2. Halbzeit unentschieden, entscheidet ein Penalty-Schießen wie im Eishockey: Abwechselnd läuft je ein Spieler

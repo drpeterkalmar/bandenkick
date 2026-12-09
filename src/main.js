@@ -967,7 +967,7 @@ function frame() {
     const holder = b.held >= 0 ? game.players[b.held] : null;
     hud.setHold(holder && holder.team === pl.team && holder.id === game.human ? holder.holdT / P.holdMax : -1, holder ? P.holdMax - holder.holdT : 0);
   }
-  if (penAnz || (game.match && game.rules.pen)) penAnzeige().update(game, !rf); // Wunsch 09.12.: Anzeige des Penalty-Schießens
+  if (penAnz || (game.match && game.rules.pen)) penAnzeige().update(game, !rf && mode === 'play'); // Wunsch 09.12.: Anzeige des Penalty-Schießens (nur im laufenden Spiel)
   let q = null;
   if (gpuExt && !(grafik && grafik.gpu && grafik.gpu.ok)) { gpuPoll(); q = gl.createQuery(); gl.beginQuery(gpuExt.TIME_ELAPSED_EXT, q); }
   const tR = performance.now();
