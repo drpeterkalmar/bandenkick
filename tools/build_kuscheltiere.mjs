@@ -18,15 +18,19 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
+import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // n10: --n9 baut die Proportionen von 0.7.0 nach assets/kuscheltiere_n9 (Standard: Kindchenschema TIERFORM → assets/kuscheltiere)
 // n13: --n10 baut die Proportionen von 0.8.0–0.9.x nach assets/kuscheltiere_n10 (?tierform=1); Standard: zweite Stufe (TIERFORM)
 // n14: --n13 baut die Figuren von 0.9.4–0.10.0 nach assets/kuscheltiere_n13 (?tierform=2); Standard: kürzerer Rumpf (TIERFORM)
+// 09.12. (Peter: „Und mach den torso der Spieler 50% kürzer“): Standard = Stufe 4 (Rumpf halb so lang); --n16 baut die Figuren von
+// 0.10.1–0.16.x nach assets/kuscheltiere_n16 (?tierform=3), --r055 den Vorrats-Satz mit rumpf 0,55 nach assets/kuscheltiere_r055.
+// KT_OUT=<Ordner> schreibt woandershin (Nachbau-Probe).
 const N9 = process.argv.includes('--n9'), N10 = process.argv.includes('--n10'), N13 = process.argv.includes('--n13');
-const FORM = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : TIERFORM;
-const OUT = path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : 'kuscheltiere');
+const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055');
+const FORM = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : TIERFORM;
+const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : 'kuscheltiere');
 await import('../tests/node/three_hook.mjs');
 const THREE = await import('three');
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
@@ -342,7 +346,8 @@ async function baue(name) {
   return { name, sex: def.sex, ref: def.ref, tris: IDX.length / 3, kb: +kb.toFixed(1), hoehe: +hoehe.toFixed(3), knochen: neu, ...(FORM ? { form: FORM, senken: +V.senken.toFixed(4) } : {}) };
 }
 
-const namen = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(TIERE);
+const namen = process.argv.slice(2).filter((a) => !a.startsWith('--')); // (09.12.: Schalter wie --n16 sind keine Tiernamen)
+if (!namen.length) namen.push(...Object.keys(TIERE));
 const info = fs.existsSync(path.join(OUT, 'kuscheltiere.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'kuscheltiere.json'), 'utf8')) : {};
 for (const n of namen) info[n] = await baue(n);
 fs.writeFileSync(path.join(OUT, 'kuscheltiere.json'), JSON.stringify(info, null, 1) + '\n');

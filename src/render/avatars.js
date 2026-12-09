@@ -31,7 +31,7 @@ export const SAETZE = {
   menschen: { roster: ROSTER, ordner: 'assets/avatars', boundR: 1.25 },
   kuscheltiere: { roster: [['Teddy', 'Fuchs', 'Katze'], ['Hase', 'Panda', 'Elefant']], roster4: [['Teddy', 'Fuchs', 'Katze', 'Loewe'], ['Hase', 'Panda', 'Elefant', 'Pinguin']], ordner: 'assets/kuscheltiere', boundR: 1.4 },
 };
-// Peter 02.12.: die beiden neuen Tiere gibt es nur in der aktuellen Form (assets/kuscheltiere) – mit ?tierform=0/1/2 kommen sie von dort
+// Peter 02.12.: die beiden neuen Tiere gibt es erst ab der Form von 0.16 – mit ?tierform=0/1/2 kommen sie aus ORDNER_TIERFORM3 (09.12.)
 export const NEUE_TIERE = new Set(['Loewe', 'Pinguin']);
 // n10 (Peter 02.11.: „tiere haben größere köpfe und kürzere ärmchen und beinchen“): Kindchenschema-Figuren in
 // assets/kuscheltiere, die n9-Proportionen (0.7.0) für ?tierform=0 in assets/kuscheltiere_n9
@@ -41,6 +41,15 @@ export const ORDNER_TIERFORM1 = 'assets/kuscheltiere_n10';
 // n14 (Peter 13.11.: „Spielfiguren bekommen kürzeren Torso“): Standard 3 = kürzerer Rumpf in assets/kuscheltiere, die n13-Figuren
 // (0.9.4–0.10.0) für ?tierform=2
 export const ORDNER_TIERFORM2 = 'assets/kuscheltiere_n13';
+// Peter 09.12.: „Und mach den torso der Spieler 50% kürzer“ – Standard 4 = Rumpf halb so lang (tools/kuscheltiere_formen.mjs, rumpf
+// 0,385 statt 0,77) in assets/kuscheltiere; die Figuren bis 0.16.x (alle acht) für ?tierform=3
+export const ORDNER_TIERFORM3 = 'assets/kuscheltiere_n16';
+export const ORDNER_TIERFORM = [ORDNER_TIERFORM0, ORDNER_TIERFORM1, ORDNER_TIERFORM2, ORDNER_TIERFORM3];
+// Ordner einer Figur: Kuscheltiere nach tierform (0–3 = frühere Stufen, sonst Standard), Löwe und Pinguin vor 0.16 aus ORDNER_TIERFORM3
+export function figurOrdner(satz, tierform, name) {
+  if (satz !== 'kuscheltiere' || !ORDNER_TIERFORM[tierform]) return SAETZE[satz].ordner;
+  return NEUE_TIERE.has(name) && tierform < 3 ? ORDNER_TIERFORM3 : ORDNER_TIERFORM[tierform];
+}
 export function figurenSatz(wert) { return wert === 'menschen' ? 'menschen' : 'kuscheltiere'; }
 export const istKuscheltier = (name) => name in KUSCHELTIERE;
 const LOCO = ['walk', 'jog', 'run', 'sprint'];
@@ -96,8 +105,7 @@ export async function loadAvatarAssets(onProgress = () => {}, opts = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const satz = SAETZE[opts.satz] ? opts.satz : 'menschen';
   const names = [...new Set((SAETZE[satz].roster4 || SAETZE[satz].roster).flat())]; // (Peter 02.12.: alle acht Tiere, 4 gegen 4 ist im Menü wählbar)
-  const ordner = satz === 'kuscheltiere' && opts.tierform === 0 ? ORDNER_TIERFORM0 : satz === 'kuscheltiere' && opts.tierform === 1 ? ORDNER_TIERFORM1 : satz === 'kuscheltiere' && opts.tierform === 2 ? ORDNER_TIERFORM2 : SAETZE[satz].ordner;
-  const pfad = (n) => `${NEUE_TIERE.has(n) ? SAETZE[satz].ordner : ordner}/${n}.glb`;
+  const pfad = (n) => `${opts.ordner || figurOrdner(satz, opts.tierform, n)}/${n}.glb`; // (09.12.: ?tierform=3 = Figuren bis 0.16.x; opts.ordner nur für den Prüfstand)
   let ktx = null;
   if (KTX2_AVATARE && opts.ktx !== false && opts.renderer) { try { ktx = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(await ktx2Lader(opts.renderer)); } catch (e) { ktx = null; } }
   const ladeFigur = (n) => (ktx && KTX2_AVATARE[n] ? ktx.loadAsync(KTX2_AVATARE[n]).then((g) => ((g.userData.ktx2 = true), g)).catch(() => loader.loadAsync(pfad(n))) : loader.loadAsync(pfad(n)));
@@ -288,6 +296,13 @@ function makeBib(body, color, num = 0, fertig = null) {
 
 // n9: Leibchen der Kuscheltiere liegt fertig im GLB (tools/build_kuscheltiere.mjs: Hülle über dem Rumpf mit sauberem Saum) –
 // hier nur Stoff-Muster (zylindrisch um den Rumpf) und Rückennummer wie oben
+// Rückennummer-Feld am Rücken: Mitte y, Höhe h (m), Breite als Winkel (rad). Bis 0.16.x 26 cm hoch, 5 cm über der Rumpfmitte; Peter
+// 09.12. (Rumpf halb so lang): bei kurzem Rumpf (Becken → Hals unter 42 cm) kleiner und tiefer – höchstens 62 % der Rumpflänge,
+// Seitenverhältnis bleibt (Breite mit), damit sie unter dem Halsloch und über dem Saum lesbar bleibt
+export function nummerFeld(pelvisY, neckY) {
+  const h = Math.min(0.26, 0.62 * (neckY - pelvisY)), k = h / 0.26;
+  return { y: (pelvisY + neckY) / 2 + 0.05 * k, h, breit: 1.0 * k };
+}
 function bibAusFertig(mesh, color, num) {
   const g = mesh.geometry, n = g.attributes.position.count;
   let top = mesh; while (top.parent) top = top.parent;
@@ -299,14 +314,14 @@ function bibAusFertig(mesh, color, num) {
   let cxm = 0, czm = 0;
   for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld); world.set([_v.x, _v.y, _v.z], i * 3); cxm += _v.x; czm += _v.z; }
   cxm /= n || 1; czm /= n || 1;
-  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, yNum = (pelvisY + neckY) / 2 + 0.05;
+  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, NF = nummerFeld(pelvisY, neckY);
   for (let i = 0; i < n; i++) {
     const x = world[i * 3], y = world[i * 3 + 1], z = world[i * 3 + 2];
     UV[i * 2] = Math.atan2(x, z) / (2 * Math.PI) * 5.5; UV[i * 2 + 1] = y / 0.12;
     if (NUM) {
       let th = Math.atan2(x - cxm, z - czm) - Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
       // vorn springt der Winkel von +π auf −π – dort y weit außerhalb, sonst zöge die Nummer einen Streifen über die Brust
-      NUM[i * 2] = 0.5 + th / 1.0; NUM[i * 2 + 1] = Math.abs(th) > 1.5 ? -5 : (y - (yNum - 0.13)) / 0.26;
+      NUM[i * 2] = 0.5 + th / NF.breit; NUM[i * 2 + 1] = Math.abs(th) > 1.5 ? -5 : (y - (NF.y - NF.h / 2)) / NF.h;
     }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));

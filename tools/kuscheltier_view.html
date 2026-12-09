@@ -37,7 +37,8 @@ const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(4, 8, 6)
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 4, bottom: -2 }); scene.add(sun);
 const boden = new THREE.Mesh(new THREE.PlaneGeometry(40, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f7d34, roughness: 0.95 }));
 boden.receiveShadow = true; scene.add(boden);
-const A = await loadAvatarAssets(() => {}, { satz, renderer, billig: qs.get('q') === '0', tierform: qs.get('tierform') === '0' ? 0 : qs.get('tierform') === '1' ? 1 : qs.get('tierform') === '2' ? 2 : 3 });
+const A = await loadAvatarAssets(() => {}, { satz, renderer, billig: qs.get('q') === '0', tierform: ['0', '1', '2', '3'].includes(qs.get('tierform')) ? +qs.get('tierform') : 4, // 09.12.: 4 = Rumpf halb so lang, 3 = bis 0.16.x
+  ordner: /^kuscheltiere_[a-z0-9]+$/.test(qs.get('ordner') || '') ? 'assets/' + qs.get('ordner') : undefined }); // ?ordner=kuscheltiere_r055: Vorrats-Satz ansehen
 const R = (qs.get('spieler') === '4' && A.roster4 ? A.roster4 : A.roster).flat(), H = R.length / 2;
 const NUMS = R.length === 8 ? [7, 10, 4, 8, 9, 11, 5, 6] : [7, 10, 4, 9, 5, 11]; // wie BIB_NUMS in main.js
 const sp = (o = {}) => ({ face: Math.PI / 2, speed: 0, vx: 0, vz: 0, plant: 0, kickT: 9, kickFoot: 1, techT: 9, tech: '', hand: { mode: 'none', dx: 0, dz: 0, t: 0, T: 0.38 }, jumpY: 0, air: null, fall: null, slide: null, P: { slideGroundT: 0.6 }, ...o });
@@ -62,26 +63,42 @@ const POSEN = {
 // dem Körper, beim Kindchenschema um 0,75 · senken tiefer und 0,07 m näher), Kopfball in Sim-Höhe (Kopfstoß ≈ 1,7 m) vor dem Kopf
 const BALL = { schuss: () => [0, 0.11, 0.42], pass: () => [0, 0.11, 0.42], halten: (av) => [0, 1.13 - 0.75 * av.senk - 0.6 * (av.kopfSenk || 0), 0.4 - (av.ballNah || 0)],
   kopf: () => [0, 2.0, 0.12], kopfball: () => [0, 1.72, 0.14] };
-const [pl, st] = POSEN[pose];
-const figs = R.map((n, i) => {
-  const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } });
-  scene.add(av.root); return av;
-});
-const gap = nah ? 0.62 : 1.25;
-const n = Math.round(T * 60);
-const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6]; return [b[0] + (i - H + 0.5) * gap, b[1], b[2]]; };
-for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, pl, { x: (i - H + 0.5) * gap, z: 0, keeper: !!st.keeper || qs.get('tormann') === '1', t: st.t ?? k / 60, ball: bp(av, i), ...st }));
-if (BALL[pose]) figs.forEach((av, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 })); m.castShadow = true; m.position.set(...bp(av, i)); scene.add(m); });
-const W = R.length * gap;
-const yaw = yawDeg * Math.PI / 180;
-const cam = new THREE.PerspectiveCamera(nah ? 24 : 30, innerWidth / innerHeight, 0.1, 100);
-const dist = nah ? 4.2 : Math.max(5, W * 1.15), ty = nah ? 1.62 : 0.95;
-cam.position.set(Math.sin(yaw) * dist, ty + (nah ? 0.15 : 0.6), Math.cos(yaw) * dist);
-cam.lookAt(0, ty, 0);
-renderer.render(scene, cam);
-document.getElementById('l').textContent = `${satz} · ${pose} · ${R.join(', ')}`;
+// 09.12. (Rumpf halb so lang): mehrere Bilder in EINEM Seitenaufruf – window.__zeige({ pose, yaw, blick, gap, nah, tormann, namen, t,
+// ty, dist }) stellt die Figuren neu auf und zeichnet (blick = Blickrichtung in Grad, 90 = zur Kamera bei yaw 0, 0 = Seite, 270 = Rücken;
+// Lauf-Tempo, Hecht-Richtung und Ball drehen mit). Ohne Aufruf gilt wie bisher die Adresse (?pose=…&yaw=…).
+const TF = ['0', '1', '2', '3'].includes(qs.get('tierform')) ? +qs.get('tierform') : 4;
+const ballGeo = new THREE.SphereGeometry(0.11, 24, 16), ballMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 });
+let figs = [], baelle = [];
+const dreh = (x, z, phi) => [x * Math.cos(phi) - z * Math.sin(phi), x * Math.sin(phi) + z * Math.cos(phi)];
+function zeige(o = {}) {
+  const pose = o.pose || 'stehen', nah = !!o.nah, Tz = o.t ?? T, namen = o.namen || R, Hn = namen.length / 2;
+  for (const av of figs) scene.remove(av.root); for (const m of baelle) scene.remove(m); figs = []; baelle = [];
+  const [pl0, st] = POSEN[pose];
+  const face = o.blick !== undefined ? o.blick * Math.PI / 180 : pl0.face, phi = face - pl0.face;
+  const [vx, vz] = dreh(pl0.vx, pl0.vz, phi), [hx, hz] = dreh(pl0.hand.dx, pl0.hand.dz, phi);
+  const pl = { ...pl0, face, vx, vz, hand: { ...pl0.hand, dx: hx, dz: hz } };
+  const gap = o.gap ?? (nah ? 0.62 : 1.25);
+  figs = namen.map((n) => {
+    const i = R.indexOf(n);
+    const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } });
+    scene.add(av.root); return av;
+  });
+  const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6], [bx, bz] = dreh(b[0], b[2], phi); return [bx + (i - Hn + 0.5) * gap, b[1], bz]; };
+  const n = Math.round(Tz * 60);
+  for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, pl, { x: (i - Hn + 0.5) * gap, z: 0, keeper: !!st.keeper || !!o.tormann, t: st.t ?? k / 60, ball: bp(av, i), ...st }));
+  if (BALL[pose]) figs.forEach((av, i) => { const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; m.position.set(...bp(av, i)); scene.add(m); baelle.push(m); });
+  const W = namen.length * gap, yaw = (o.yaw ?? 25) * Math.PI / 180;
+  const cam = new THREE.PerspectiveCamera(nah ? 24 : 30, innerWidth / innerHeight, 0.1, 100);
+  const dist = o.dist ?? (nah ? 4.2 : Math.max(5, W * 1.15)), ty = o.ty ?? (nah ? 1.62 : 0.95);
+  cam.position.set(Math.sin(yaw) * dist, ty + (nah ? 0.15 : 0.6), Math.cos(yaw) * dist);
+  cam.lookAt(0, ty, 0);
+  renderer.render(scene, cam);
+  document.getElementById('l').textContent = `${satz} · ${qs.get('ordner') || 'tierform ' + TF + (TF === 4 ? ' (Standard)' : '')} · ${pose} · ${namen.join(', ')}`;
+  return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+}
+window.__zeige = zeige;
+window.__info = zeige({ pose, yaw: yawDeg, nah, tormann: qs.get('tormann') === '1' });
 window.__ready = true;
-window.__info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
 </script>
 </body>
 </html>
