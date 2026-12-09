@@ -1128,6 +1128,7 @@ function hlSzenen(evs) {
   if (evs.some((e) => e.type === 'goal')) { rp.szFang = null; return; }
   const R = game.rules;
   if (rp.szFang || !R || R.phase !== 'play') return;
+  if (R.clock >= 2 * R.halfLen && !R.golden) return; // nach der regulären Spielzeit ohne Golden Goal (Teil P: Penalty-Schießen) keine Szenen
   for (const e of evs) {
     if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
     const vor = rp.rec.frameAt(game.t - DT, rp.szFrame); // Ball vor diesem Takt

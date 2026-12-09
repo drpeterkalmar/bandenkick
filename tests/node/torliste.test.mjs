@@ -109,7 +109,7 @@ function spiel(q, seed, zust) {
     // H4 wie main.js hlSzenen: Tor im Takt → keine Szene; eine zur selben Zeit; nur im laufenden Spiel; Ball einen Takt vorher
     if (P.hlszenen && P.highlights) {
       if (ev.some((e) => e.type === 'goal')) sz = null;
-      else if (!sz && g.rules.phase === 'play') for (const e of ev) {
+      else if (!sz && g.rules.phase === 'play' && !(g.rules.clock >= 2 * g.rules.halfLen && !g.rules.golden)) for (const e of ev) {
         if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
         const vor = rec.frameAt(g.t - DT, {});
         const s = szeneAus(e, vor && vor.ball, g.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh });
