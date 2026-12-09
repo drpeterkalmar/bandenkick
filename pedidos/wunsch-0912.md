@@ -4,6 +4,8 @@ Peter (09.12.2026, wörtlich):
 1. „Bandenkick: bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“
 2. „Sollte auch trainierbar sein“
 3. „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“
+4. „Und die Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte zurückpassen können, beim kick knopf in der
+   gegn hälfte nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss möglich.“ (Nachtrag am selben Abend, Teil K)
 
 Zwei Teilaufträge, je ein eigener Arbeitsbaum und Zweig. Basis für beide: Zweig `wunsch-0912` (= `main` acc9cec, Version 0.16.3,
 plus diese Datei).
@@ -12,6 +14,7 @@ plus diese Datei).
 |---|---|---|---|
 | P | `/home/hermes/dev/bandenkick-p` | `w4-penalty` | Penalty-Schießen bei Unentschieden, zwei Trainings-Übungen dazu |
 | H | `/home/hermes/dev/bandenkick-h` | `w5-highlights` | mehr Highlights, Tor-Liste: jedes Tor als Wiederholung abrufbar |
+| K | `/home/hermes/dev/bandenkick-k` | `w6-vorwaerts` | in der gegnerischen Hälfte kein Rückpass in die eigene; Kick-Knopf dort nur nach vorne |
 
 ## Regeln für beide
 
@@ -149,3 +152,62 @@ Abnahme H:
 - Browser (über den Starter): Bot-Spiel mit kurzer Halbzeit (`?dauer=0.3`) per Autoplay bis zum Abpfiff; Liste zeigt so viele
   Zeilen wie Tore; erste Zeile antippen → Wiederholung läuft → zurück in der Liste; Highlight-Folge: Tippen = nächster Clip,
   „Überspringen“ = Ende; 0 Seitenfehler. Zwei Fotos der Liste (quer und hoch) mit Urteil des Bildprüfers.
+
+## K – In der gegnerischen Hälfte nur noch nach vorne
+
+Die „Regeln für beide“ oben gelten auch für K (eigener Arbeitsbaum, nicht pushen, Last, Starter für den Browser, Schrittgrenze,
+Bericht). Abweichend: K ändert das Bot-Spiel, die Vergleichswerte gelten deshalb nur MIT dem Aus-Schalter `vorwaerts=0`; den
+Schalter in `ALT_QS` (`tests/node/richtung_probe.mjs`) ergänzen. In `src/sim/params.js` fügt K seine Werte direkt NACH der Zeile
+`eigenhaelfte: 1,` ein. Notiz: `notes/wunsch-0912-K.md`. Teil P ändert gleichzeitig `src/sim/bots.js` (neue Funktionen für das
+Penalty-Schießen), `rules.js`, `challenges.js`: in `bots.js` nur die Pass-Auswahl anfassen, sonst nichts umstellen.
+
+Vorgeschichte (alles gebaut, bleibt): 14.11. kein Torschuss aus der eigenen Hälfte (`eigenhaelfte`, Befreiungsschlag); 21.11. aus
+der Ecke flanken (`eckflanke`); 22.11. aus dem Mittelfeld hoher Pass/Flanke statt Schuss (`mfflanke`); 02.12. mittig vor dem Tor
+immer Schuss (`mitteschuss`); 07.11. Tor im Rücken → Megaferse bzw. Lupfer-Pass; 13.11. Pass-Knopf „immer in den freien Raum
+Richtung Tor, am Rand gerne über Bande“ (`passraum`, `planRaum`). Seit 14.11. gibt es nur den Kick-Knopf; Pflicht bleibt, dass
+Pässe nicht reihenweise abgefangen werden.
+
+Einstieg: `src/sim/akro.js` (`einKnopfArt` entscheidet 'pass' oder 'shot', `eigeneHaelfte`, `eckZone`, `mitteZone`, `autoShot`),
+`src/sim/pass.js` (`passCandidates`, `pickReceiver`, `planHoch`, `planRaum`, `planPass`, `leadBank`), `src/sim/player.js` (um Zeile
+900–930 Tastendruck, 1037 Pass aus der Grätsche, 1081 `befreien`, 1118 `planPass` samt Easy-Modus `pd.easyTo`), `src/sim/bots.js`
+(`decide`, um Zeile 660–740: Optionen pass/chip/bank, Zeile 441 und 739 Sonderpässe). Spielrichtung nur über `game.vor(team)`.
+
+Begriffe: „gegnerische Hälfte“ = der Ball liegt beim Abspiel jenseits der Mittellinie in Angriffsrichtung der Mannschaft
+(Gegenstück zu `eigeneHaelfte`). Maßgeblich ist der GEPLANTE Treffpunkt des Passes (`meet`), bei Bandenpässen der Treffpunkt
+beim Empfänger, nicht der Spiegelpunkt. „Nach vorne“ = der Treffpunkt liegt mindestens `vorMin` (Vorschlag 1 m) näher an der
+gegnerischen Grundlinie als der Ball. Ausnahme nahe der Grundlinie (Ball ≤ `vorGrund` m davor, Vorschlag 6): Dort gilt auch die
+Flanke bzw. der Rückleger vors Tor als „nach vorne“, wenn der Treffpunkt näher am Tor liegt als der Ball. Gilt nur im Spiel
+(`game.match && !game.challenge`), nicht in den Übungen.
+
+Soll:
+- K1, für alle (Mensch, Mitspieler-Automatik, Easy-Modus, Grätschen-Pass, Bots, auch der herausgelaufene Tormann): Liegt der Ball
+  in der gegnerischen Hälfte, gibt es keinen Pass, dessen Treffpunkt in der eigenen Hälfte liegt – weder direkt, hoch, über die
+  Bande noch in den freien Raum. Solche Ziele fallen aus der Auswahl; bleibt keines, gilt die Ersatzfolge unten.
+- K2, Kick-Knopf des Menschen in der gegnerischen Hälfte: Es kommen nur noch drei Formen heraus, alle nach vorne: Torschuss,
+  Flanke (hoher Pass nach vorne bzw. vors Tor, zu einem Mitspieler oder in den freien Raum vor dem Tor) oder Bande (Bandenpass
+  nach vorne zu einem Mitspieler oder in den eigenen Lauf). Kein Querpass, kein Rückpass, auch wenn Stick oder Körper nach hinten
+  zeigen (zurückdribbeln bleibt möglich). Der Stick wählt weiter zwischen den erlaubten Zielen (links/rechts, Tor oder Mitspieler).
+  Die bestehenden Regeln bleiben in ihrer Reihenfolge: `mitteschuss` → Schuss; `eckflanke`; `mfflanke`; gute Chance → Schuss; nur
+  die Ziele werden auf „nach vorne“ gefiltert. Ersatzfolge, wenn kein Mitspieler vorne anspielbar ist: Schuss, wenn das Tor im
+  Schussfächer liegt (auch aus der Distanz) → Bande nach vorne in den eigenen Lauf → Flanke in den freien Raum vor dem Tor →
+  Megaferse, wenn das Tor im Rücken liegt. Nie ein Ball nach hinten.
+- Bots: K1 gilt, K2 nicht (sie dürfen in der gegnerischen Hälfte quer und kurz zurück spielen, nur nicht über die Mittellinie).
+  Regler `vorBots` (0 = so, 1 = Bots spielen dort ebenfalls nur nach vorne), Standard 0; beide Werte messen.
+- Schalter: `?vorwaerts=0` = alles wie bisher. Werte (`vorMin`, `vorGrund`, `vorBots`) in `params.js`, Peters Worte im Kommentar.
+- Die Zusage „jeder Kick-Druck löst etwas aus“ bleibt: kein Druck darf wegen der neuen Regel ohne Ballaktion bleiben.
+
+Messen und in den Bericht (vorher = `vorwaerts=0`, nachher = Standard; gleiche Seeds, 3 gegen 3 und 4 gegen 4):
+- Bot-Spiele (mindestens 6 je Stand): Pässe aus der gegnerischen Hälfte mit Treffpunkt in der eigenen Hälfte je Spiel (nachher 0),
+  Tore je Spiel, Pässe angekommen/abgefangen in Prozent, Ballbesitz-Anteil in der gegnerischen Hälfte.
+- Skript-Mensch: mindestens 300 Kick-Drücke in der gegnerischen Hälfte aus gestreuten Lagen (Mitte, Flügel, Ecke, mit Stick nach
+  vorne/quer/hinten, mit und ohne anspielbaren Mitspieler): Anteil Schuss/Flanke/Bande/anderes (anderes nachher 0), Anteil
+  „Treffpunkt nach vorne“ (nachher 100 %), Anteil ohne Ballaktion (nicht höher als vorher), Abfangquote der Pässe vorher/nachher.
+  Steigt die Abfangquote um mehr als ein Viertel, die Zielwahl nachbessern (freier Weg, Höhe über Gegner), nicht die Regel lockern.
+- Neuer Test `tests/node/vorwaerts.test.mjs` mit diesen Zusagen; die berührten Tests (`n8_paesse`, `n11`, `mitteschuss`, `vier`,
+  `eckschraege`, `einknopf_probe`, `traumpass`) einzeln vorher/nachher. Bekannt und schon vorher rot: `traumpass.test.mjs`,
+  `n11.test.mjs` („Mensch-Pässe: abgefangen“ 9,8 % bei Fenster ≤ 9 %), `magnet.test.mjs`; dort zählt der Vergleich Zeile gegen Zeile.
+- Vergleichswerte mit `vorwaerts=0`: a1 → `48af8ae235ddc63d`, b2 → `ecaf4268419fdf48`.
+- Browser nur als Rauchtest am Ende (ein Bot-Spiel `?dauer=0.3` per Autoplay, 0 Seitenfehler); Fotos braucht K keine.
+
+Etappen (nach jeder committen): K1 Regel für alle + Messung · K2 Kick-Knopf des Menschen + Messung · K3 Regler `vorBots`,
+Nachbesserung der Zielwahl, Rauchtest.
