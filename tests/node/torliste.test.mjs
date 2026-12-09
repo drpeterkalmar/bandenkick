@@ -2,7 +2,8 @@
 //  1) Clip-Speicher: höchstens hlSpeicher Clips, darüber fällt der rangniedrigste heraus (Szene < Eigentor < Tor), alte Regel mit 0
 //  2) Reihenfolgen: Halbzeit bis hlHalb (nur 1. HZ, bestes zuerst), Abpfiff bis hlEnde (bestes zuletzt = „Tor des Spiels“), 0 = alle,
 //     Szenen ohne Tor füllen nur auf; Alt-Schalter ?hlHalb=2&hlEnde=3 = Ablauf bis 08.12.
-//  3) Tor-Liste: Einträge = Tore (Spielreihenfolge, Stand nach dem Tor, Spielminute, auch Eigentor, ×2), ohne Tor leer, Penalty-Tore nicht
+//  3) Tor-Liste: Einträge = Tore (Spielreihenfolge, Stand nach dem Tor, Spielminute, auch Eigentor, ×2), ohne Tor leer, Penalty-Tore nicht;
+//     angezeigt wird die Spielzeit als m:ss (Entscheidung des Auftraggebers 09.12.: mehrere Tore je Minute bei 1,5 min je Halbzeit)
 //  4) H4 Szenen ohne Tor: Parade (Ball wäre ins Tor), Pfosten/Latte ab Mindesttempo; Rang hinter allen Toren, nicht in der Liste
 //  5) Bot-Spiele wie im Spiel (Kopie der Aufzeichnung EDIT_DELAY s nach jedem Tor bzw. jeder Szene, merkeClip mit P.hlSpeicher): jedes
 //     Tor hat einen Clip, Liste = rules.goals, Stand = Spielstand, Eigentor eines echten Spiels, Szenen füllen auf; Speicher je Clip; Dauer
@@ -15,6 +16,7 @@ import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector, findContact } from '../../src/sim/replay.js';
 import { FanEdit, EDIT_DELAY } from '../../src/sim/fanedit.js';
 import { merkeClip, merkeTor, besteTore, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes, hlRang } from '../../src/sim/highlights.js';
+import { spielzeit } from '../../src/ui/torliste.js';
 import { report } from './report.mjs';
 
 v8.setFlagsFromString('--expose_gc');
@@ -75,6 +77,11 @@ const info = (name, value, unit = '', note = '') => rows.push({ name, value, lo:
   const T = torListe(goals, infos, clips);
   ja('Liste: ein Eintrag je Tor (Penalty-Tor nicht)', T.length === 3 && T.map((e) => e.n).join() === '1,2,3');
   ja('Liste: Stand nach dem Tor (×2 zählt doppelt), Spielminute', T.map((e) => e.stand.join(':')).join() === '1:0,1:1,3:1' && T.map((e) => e.minute).join() === '1,2,3', T.map((e) => `${e.minute}' ${e.stand.join(':')}`).join(', '));
+  const uhr = (t) => spielzeit(t);
+  ja('Anzeige: Spielzeit m:ss statt Minute (0:00, 0:30, 0:59, 1:15, 2:10, 12:05; negativ/fehlend = 0:00)', [0, 30, 59.99, 75, 130.7, 725].map(uhr).join() === '0:00,0:30,0:59,1:15,2:10,12:05' && uhr(-3) === '0:00' && uhr(undefined) === '0:00',
+    goals.slice(0, 3).map((g) => uhr(g.t)).join(', '));
+  const zwei = torListe([{ t: 61, team: 0, scorer: 1 }, { t: 89.5, team: 1, scorer: 4 }]);
+  ja('Anzeige: zwei Tore in derselben Minute sind unterscheidbar', zwei[0].minute === zwei[1].minute && uhr(61) !== uhr(89.5), `Minute ${zwei[0].minute}' beide, m:ss ${uhr(61)} / ${uhr(89.5)}`);
   ja('Liste: Eigentor zählt für die andere Mannschaft, mit Spieler', T[1].own && T[1].team === 1 && T[1].ownBy === 1 && T[1].scorer === -1);
   ja('Liste: Clip je Tor (Szene zählt nicht als Clip des Tors)', !!T[0].clip && T[1].clip === null && !!T[2].clip && T[0].tech === 'volley' && T[2].kmh === 95);
   ja('Liste: ohne Tor leer (auch ohne rules.goals)', torListe([]).length === 0 && torListe(undefined).length === 0);

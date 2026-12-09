@@ -6,7 +6,7 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 ## Etappen
 - F1 Palette als eine Quelle, alle festen Stellen umgestellt, Standard unverändert Orange/Blau – erledigt
 - F2 Wahl im Menü und am Startbild, Zufall, Paar-Prüfung – erledigt (Browser-Prüfung in F4)
-- F3 Tor-Liste Spielzeit m:ss statt Minute (eigener Commit) – offen
+- F3 Tor-Liste Spielzeit m:ss statt Minute (eigener Commit) – erledigt
 - F4 Browser-Fotos – offen
 
 ## F1: eine Quelle `src/render/teamfarben.js`
@@ -40,6 +40,12 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 - Gewürfelt wird nur beim neuen Spiel (`startPlay(true)`, Übung, erstes Spiel beim Laden), nie zur Halbzeit oder nach Toren; Strom
   `farbRng(seed, nr)` (FNV + mulberry32, mit `?seed=` reproduzierbar, sonst Math.random), nie `game.rng`.
 - Tests im Browser: `__game.farben()` (laufende Paarung, Namen, Leibchen, Wahl, Zustand der Punkte), `__game.farbWahl({mein, gegner})`.
+
+## F3: Tor-Liste zeigt die Spielzeit m:ss (Entscheidung des Auftraggebers)
+- `src/ui/torliste.js`: `spielzeit(t)` → „1:05“ (gespielte Zeit seit dem Anstoß wie `rules.clock`), Spalte 3,1 em breit; die
+  Vorlesehilfe nennt die Zeit („Tor 2 (1:29): …“). `src/main.js` `tlEintraege`: Feld `t` = Spielzeit des Tors aus `rules.goals`
+  (die Simulation bleibt unberührt, `minute` aus highlights.js bleibt im Eintrag); `__game.torliste()` meldet zusätzlich `uhr`.
+- `tests/node/torliste.test.mjs`: zwei neue Zeilen (Format, zwei Tore derselben Minute unterscheidbar) → 50/50 grün (vorher 48/48).
 
 ## Prüfung (Paar und Einzelfarbe)
 - Abstand CIEDE2000 auf den Leibchenfarben (sRGB → CIELAB D65), Rot-Grün-Schwäche nach Machado/Oliveira/Fernandes 2009

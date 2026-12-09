@@ -26,7 +26,7 @@ import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
 import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes } from './sim/highlights.js';
-import { buildTorListe } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
+import { buildTorListe, spielzeit } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
@@ -1217,7 +1217,7 @@ function hlEnde() {
 function hlUeberspringen() { if (!rp.hl || rp.hl.i < 0) return; rp.hlAbbruch = true; if (rp.dir) rp.dir.skip(); }
 // ---------------- Tor-Liste (Wunsch 09.12.: „jedes Tor als replay verfügbar machen“) ----------------
 // Knopf „⚽ Tore“ in der Halbzeitpause und nach dem Abpfiff (nach den Highlights, nicht über dem Banner) und im Pause-Menü (☰): je
-// Tor eine Zeile (Spielminute, Stand nach dem Tor, Schütze, Technik, km/h) mit ▶. Antippen spielt die Wiederholung dieses Tors
+// Tor eine Zeile (Spielzeit m:ss, Stand nach dem Tor, Schütze, Technik, km/h) mit ▶. Antippen spielt die Wiederholung dieses Tors
 // (Fan-Edit oder TV-Wiederholung nach der Einstellung, bei „Aus“ TV-Wiederholung), danach zurück in die Liste. Solange Liste oder
 // Wiederholung offen sind, steht die Simulation still (hlLaeuft). Ansicht und Stil: src/ui/torliste.js. ?torliste=0 = ohne.
 const TL_AN = !!(P.torliste && P.highlights);
@@ -1231,7 +1231,8 @@ function tlEintraege() {
     const sc = e.scorer >= 0 ? game.players[e.scorer] : e.ownBy >= 0 ? game.players[e.ownBy] : null, wteam = sc ? sc.team : e.own ? 1 - e.team : e.team;
     const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
     const name = sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[wteam];
-    return { ...e, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
+    // t = Spielzeit des Tors in s (rules.goals; die Liste zeigt m:ss statt der Minute – mehrere Tore je Minute bei 1,5 min je Halbzeit)
+    return { ...e, t: R.goals[e.nr] ? R.goals[e.nr].t : null, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
   });
 }
 function tlAuf(von) {
@@ -1265,7 +1266,7 @@ function tlBild() {
 }
 // Tests (Wunsch 09.12.): Tor-Liste, Highlight-Folge überspringen, Clip-Speicher
 Object.assign(G, {
-  torliste() { return { an: TL_AN, offen: !!rp.tlOffen, eintraege: tlEintraege().map((e) => ({ nr: e.nr, n: e.n, minute: e.minute, stand: e.stand, team: e.team, name: e.name, own: e.own, tech: e.tech, kmh: e.kmh, clip: !!e.clip })), ...tl.zustand() }; },
+  torliste() { return { an: TL_AN, offen: !!rp.tlOffen, eintraege: tlEintraege().map((e) => ({ nr: e.nr, n: e.n, minute: e.minute, uhr: e.t != null ? spielzeit(e.t) : null, stand: e.stand, team: e.team, name: e.name, own: e.own, tech: e.tech, kmh: e.kmh, clip: !!e.clip })), ...tl.zustand() }; },
   torlisteAuf(von = 'spiel') { tlAuf(von); return !!rp.tlOffen; },
   torlisteZu() { tlZu(); },
   torlisteSpiele(nr) { tlSpiele(nr); return !!rp.dir; },
