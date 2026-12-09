@@ -25,7 +25,8 @@ import { Input } from './input/input.js';
 import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
-import { merkeTor, besteTore, highlightFolge, torWert } from './sim/highlights.js';
+import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, recKopie, clipBytes } from './sim/highlights.js';
+import { buildTorListe } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
@@ -883,6 +884,7 @@ function frame() {
   const rdt = mode === 'play' && !((rp.hold || rp.haltBei != null) && rp.held) ? dt : 0;
   let rf = rp.dir && (mode === 'play' || mode === 'pause') ? replayFrame(rdt, raw) : null;
   if (rp.hl && !rp.dir && mode === 'play' && !frozen) { hlFrame(dt); if (rp.dir) rf = replayFrame(0, null); }
+  tlBild(); // Wunsch 09.12.: Knopf „⚽ Tore“
   if (!rf && am.rf && mode === 'play') { rf = am.rf; rp.rate = am.rate; } // n6 Action-Moment: Rückblick
   let bx = prev.bx + (b.p.x - prev.bx) * a, by = prev.by + (b.p.y - prev.by) * a, bz = prev.bz + (b.p.z - prev.bz) * a;
   if (rf) { bx = rf.ball.p.x; by = rf.ball.p.y; bz = rf.ball.p.z; ballMesh.quaternion.set(rf.ball.q[1], rf.ball.q[2], rf.ball.q[3], rf.ball.q[0]); }
@@ -989,10 +991,10 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // Aufzeichnung je Spieltakt (nur im Spiel), nach einem Tor P.replayDelay s Live-Jubel, dann Wiederholung: die Simulation
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
-const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlSkip: false, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
 function recordReplay(evs) {
-  if (!game.match || game.challenge) { rp.recGame = null; return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
-  if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; }
+  if (!game.match || game.challenge) { rp.recGame = null; if (rp.hlGame && rp.hlGame !== game) hlFreigeben(); return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
+  if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; if (rp.hlGame !== game) hlFreigeben(game); }
   rp.rec.record(game, evs);
   if (rp.hlFang && game.t >= rp.hlFang.t) { if (rp.hlFang.game === game) hlMerken(); rp.hlFang = null; }
 }
@@ -1002,6 +1004,10 @@ function startReplay() {
   if (aktion.moment) { aktion.abbrechen(); amEnde(); }
   if (!rp.rec || !rp.goal || rp.recGame !== game || mode !== 'play') return;
   if (replayArt === 'edit') { startEdit(); return; }
+  startKlassisch();
+}
+// Wunsch 09.12.: klassische TV-Wiederholung von rp.rec/rp.goal (auch für Highlights und die Tor-Liste); titel ersetzt „WIEDERHOLUNG“
+function startKlassisch(titel = '') {
   const D = new ReplayDirector(rp.rec, rp.goal, { regie: !RCAM_ALT, fancam: !!P.fancam });
   rp.kam = new ReplayKamera(rp.rec, !RCAM_ALT);
   if (D.done) return;
@@ -1017,6 +1023,7 @@ function startReplay() {
   const tech = c && c.tech ? techName(c.tech) : '';
   rp.label = [who, tech ? tech + (c.tech === 'fallrueck' || c.tech === 'seitfall' || c.tech === 'flugkopf' ? '!' : '') : '', c && c.speed ? `${Math.round(c.speed * 3.6)} km/h` : ''].filter(Boolean).join(' · ');
   hud.replayShow(true, rp.label);
+  tl.titel(titel);
   markers && markers.hide();
   if (GLATT) for (const f of figs) if (f.schnitt) f.schnitt(); // n5: harter Schnitt, nicht aus dem Jubel herüberblenden
   if (deko) deko.replay(true);
@@ -1071,47 +1078,128 @@ function startEdit(D0 = null) {
   if (deko) deko.replay(true);
   if (kino && kino.grade !== 'edit') { rp.gradeVor = kino.grade; kino.grade = 'edit'; }
 }
-const recKopie = (r) => Object.assign(Object.create(Object.getPrototypeOf(r)), r, { buf: r.buf.slice(), tAbs: r.tAbs.slice(), events: r.events.map((x) => ({ ...x })) });
 // n6 „Tor des Spiels“ nach dem Abpfiff: der gemerkte Clip aus seiner eigenen Aufzeichnung
 function torDesSpiels() { spieleClip(rp.besterClip, '🏆 TOR DES SPIELS'); }
-function spieleClip(B, titel) {
-  if (!B || B.game !== game || rp.dir || mode !== 'play') return;
+// Wunsch 09.12. (Peter 22.11. sinngemäß: ist die Fan-Cam abgewählt, laufen die Highlights als normale Wiederholung): Art eines
+// gemerkten Clips nach der Einstellung „Tor-Wiederholung“ – „mit Fan-Cam“ = Fan-Edit, sonst die TV-Wiederholung (bei „Aus“ nur, wenn
+// ausdrücklich angetippt: Knopf „Tor des Spiels“, Tor-Liste). ?hlart=edit = jeder Clip als Fan-Edit wie bis 08.12.
+const HL_EDIT_IMMER = qs.get('hlart') === 'edit';
+const clipArt = () => (HL_EDIT_IMMER || replayArt === 'edit' ? 'edit' : 'klassisch');
+function spieleClip(B, titel, art = clipArt()) {
+  if (!B || !B.rec || B.game !== game || rp.dir || mode !== 'play') return;
   rp.recSicher = rp.rec; rp.rec = B.rec; rp.goal = B.goal;
-  const D = new FanEdit(B.rec, B.goal, { reduce: blitzeSanft, cage: game.cage, weit: P.replayweit, seed: Math.round(B.goal.t * 997) + 5 });
-  D.pov = titel;
-  startEdit(D);
+  if (art === 'edit') {
+    const D = new FanEdit(B.rec, B.goal, { reduce: blitzeSanft, cage: game.cage, weit: P.replayweit, seed: Math.round(B.goal.t * 997) + 5 });
+    D.pov = titel;
+    startEdit(D);
+  } else startKlassisch(titel);
   if (!rp.dir) { rp.rec = rp.recSicher; rp.recSicher = null; }
 }
-// ---------------- Highlights (Peter 13.11.) ----------------
-// Bestenliste je Spiel (src/sim/highlights.js): je Tor eine Kopie der Aufzeichnung, je Halbzeit die besten 3. Zur Halbzeit
-// laufen die schönsten Tore der 1. Halbzeit (max. 2), nach dem Abpfiff die des ganzen Spiels (max. 3, das beste zuletzt als
-// „Tor des Spiels“). Solange sie laufen, steht die Simulation still (die Halbzeitpause wartet); Tippen/Schuss/Pass beendet sie.
+// ---------------- Highlights (Peter 13.11., Wunsch 09.12.) ----------------
+// Clip-Speicher je Spiel (src/sim/highlights.js): je Tor (auch Gegen- und Eigentore) eine Kopie der Aufzeichnung, höchstens
+// P.hlSpeicher (darüber fällt die rangniedrigste heraus); beim neuen Spiel wird alles freigegeben. Zur Halbzeit laufen die schönsten
+// Tore der 1. Halbzeit (bis P.hlHalb), nach dem Abpfiff die des ganzen Spiels (bis P.hlEnde, das beste zuletzt als „Tor des Spiels“),
+// als Fan-Edit oder TV-Wiederholung nach der Einstellung, bei „Aus“ keine. Solange sie laufen, steht die Simulation still (die
+// Halbzeitpause wartet). Tippen/Schuss/Pass = nächster Clip, Knopf „Überspringen“ = ganze Folge vorbei.
 // ?highlights=0 = nur der Knopf „Tor des Spiels“ wie n6.
 function hlMerken() {
-  const F = rp.hlFang;
-  if (rp.hlGame !== game) { rp.hlListe = []; rp.hlGame = game; }
-  const kopie = recKopie(rp.rec), k = findContact(kopie, F.goal);
-  const wert = torWert(Math.round((k ? k.speed || F.goal.speed : F.goal.speed || 0) * 3.6), k && k.tech);
-  merkeTor(rp.hlListe, { rec: kopie, goal: F.goal, wert, game, halbzeit: F.halbzeit, own: !!F.goal.own });
-  rp.besterClip = besteTore(rp.hlListe, 1)[0];
+  const F = rp.hlFang, R = game.rules;
+  if (rp.hlGame !== game) hlFreigeben(game);
+  const kopie = recKopie(rp.rec), k = findContact(kopie, F.goal), info = torAngaben(F.goal, k, game.players), wert = torWert(info.kmh, k && k.tech);
+  const nr = torNummer(R.goals, F.goal); // Nummer in rules.goals (Tor-Liste)
+  if (nr >= 0) rp.torInfo[nr] = info;
+  const raus = merkeClip(rp.hlListe, { rec: kopie, goal: F.goal, wert, game, halbzeit: F.halbzeit, own: !!F.goal.own, nr }, P.hlSpeicher);
+  if (raus) raus.rec = null; // rangniedrigster Clip über der Grenze: Aufzeichnung freigeben
+  rp.besterClip = besterTorClip(rp.hlListe);
+  if (rp.tlOffen) tl.zeige(tlEintraege());
 }
-const hlLaeuft = () => !!(rp.hl && rp.hl.i >= 0 && rp.hl.game === game);
+// neues Spiel (oder Training): alle Clips und Tor-Angaben des alten Spiels freigeben – kein Anwachsen über mehrere Spiele
+function hlFreigeben(g = null) {
+  for (const x of rp.hlListe) x.rec = null;
+  rp.hlListe = []; rp.torInfo = []; rp.hlGame = g; rp.besterClip = null; rp.hlAbbruch = false;
+  if (rp.letzterEdit && rp.letzterEdit.recGame !== g) rp.letzterEdit = null;
+  if (rp.tlOffen) tlZu();
+}
+// Highlight-Folge läuft oder die Tor-Liste ist offen: Simulation steht still, kein „Clip nochmal“
+const hlLaeuft = () => !!((rp.hl && rp.hl.i >= 0 && rp.hl.game === game) || rp.tlOffen);
 function hlFrame(dt) {
   const H = rp.hl;
-  if (H.game !== game || !game.match) { rp.hl = null; return; }
+  if (H.game !== game || !game.match) { rp.hl = null; tl.folge(false); return; }
   if (H.i < 0) {
     if (rp.wait > 0 || (rp.hlFang && rp.hlFang.game === game)) return; // Wiederholung bzw. Kopie des letzten Tors (Golden Goal) abwarten
     if ((H.warte -= dt) > 0) return; // erst „Halbzeit“/„Abpfiff“ lesen lassen
-    H.folge = highlightFolge(rp.hlGame === game ? rp.hlListe : [], H.art);
-  } else if (rp.hlSkip) { hlEnde(); return; } // übersprungen: ganze Folge vorbei
+    // „Tor-Wiederholung: Aus“: keine Folge von selbst (die Clips bleiben für „Tor des Spiels“ und die Tor-Liste)
+    H.folge = replayArt === 'aus' && !HL_EDIT_IMMER ? [] : highlightFolge(rp.hlGame === game ? rp.hlListe : [], H.art, { halb: P.hlHalb, ende: P.hlEnde });
+    rp.hlAbbruch = false;
+  } else if (rp.hlAbbruch) { hlEnde(); return; } // „Überspringen“: ganze Folge vorbei (Tippen = nur dieser Clip)
   if (++H.i >= H.folge.length) { hlEnde(); return; }
+  tl.folge(true);
   spieleClip(H.folge[H.i].x, H.folge[H.i].titel);
 }
 function hlEnde() {
   const H = rp.hl;
-  rp.hl = null; rp.hlSkip = false;
+  rp.hl = null; rp.hlAbbruch = false; tl.folge(false);
   if (H.art === 'ende' && rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels');
 }
+// Knopf „Überspringen“: laufenden Clip beenden, danach keine weiteren
+function hlUeberspringen() { if (!rp.hl || rp.hl.i < 0) return; rp.hlAbbruch = true; if (rp.dir) rp.dir.skip(); }
+// ---------------- Tor-Liste (Wunsch 09.12.: „jedes Tor als replay verfügbar machen“) ----------------
+// Knopf „⚽ Tore“ in der Halbzeitpause und nach dem Abpfiff (nach den Highlights, nicht über dem Banner) und im Pause-Menü (☰): je
+// Tor eine Zeile (Spielminute, Stand nach dem Tor, Schütze, Technik, km/h) mit ▶. Antippen spielt die Wiederholung dieses Tors
+// (Fan-Edit oder TV-Wiederholung nach der Einstellung, bei „Aus“ TV-Wiederholung), danach zurück in die Liste. Solange Liste oder
+// Wiederholung offen sind, steht die Simulation still (hlLaeuft). Ansicht und Stil: src/ui/torliste.js. ?torliste=0 = ohne.
+const TL_AN = !!(P.torliste && P.highlights);
+const tl = buildTorListe(hud.root, hud.menu, { auf: () => tlAuf('spiel'), aufMenu: () => tlAuf('pause'), zu: () => tlZu(), spiele: (nr) => tlSpiele(nr), ueberspringen: () => hlUeberspringen() });
+function tlEintraege() {
+  const R = game.match && !game.challenge ? game.rules : null;
+  if (!R) return [];
+  const eigen = rp.hlGame === game;
+  return torListe(R.goals, eigen ? rp.torInfo : [], eigen ? rp.hlListe : []).map((e) => {
+    // Schütze; Eigentor: der Spieler der anderen Mannschaft mit dem letzten Schuss, sonst nur diese Mannschaft
+    const sc = e.scorer >= 0 ? game.players[e.scorer] : e.ownBy >= 0 ? game.players[e.ownBy] : null, wteam = sc ? sc.team : e.own ? 1 - e.team : e.team;
+    const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
+    const name = sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[wteam];
+    return { ...e, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
+  });
+}
+function tlAuf(von) {
+  if (!TL_AN || !game.match || game.challenge) return;
+  if (rp.dir) endReplay();
+  if (rp.hl) hlEnde();
+  rp.wait = -1; hud.editVorbereiten(false); // (eine anstehende Tor-Wiederholung entfällt)
+  if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  rp.tlOffen = { von, game };
+  if (mode !== 'play') setMode('play');
+  tl.zeige(tlEintraege());
+}
+function tlZu() {
+  const L = rp.tlOffen;
+  rp.tlOffen = null; tl.verberge();
+  if (rp.dir) endReplay();
+  if (L && L.von === 'pause' && mode === 'play') setMode('pause');
+}
+function tlSpiele(nr) {
+  const e = rp.tlOffen ? tlEintraege().find((x) => x.nr === nr) : null;
+  if (!e || !e.clip || rp.dir) return;
+  spieleClip(e.clip, `⚽ TOR ${e.n}`, HL_EDIT_IMMER || replayArt === 'edit' ? 'edit' : 'klassisch');
+}
+// je Bild: Knopf „⚽ Tore“ (Halbzeitpause, nach dem Abpfiff) und Eintrag im Pause-Menü (nur im Spiel, nicht im Training); eine
+// Liste des vorigen Spiels schließt (neues Spiel aus dem Pause-Menü), „Überspringen“ nur während der Folge
+function tlBild() {
+  const R = game.match && !game.challenge ? game.rules : null;
+  if (rp.tlOffen && rp.tlOffen.game !== game) { rp.tlOffen = null; tl.verberge(); }
+  tl.folge(!!(rp.hl && rp.hl.i >= 0 && rp.hl.game === game));
+  tl.knopf(TL_AN && !!R && !rp.dir && !rp.hl && !rp.tlOffen && rp.wait < 0 && (R.phase === 'halftime' || R.phase === 'end'), TL_AN && !!R, !!R && R.phase === 'halftime');
+}
+// Tests (Wunsch 09.12.): Tor-Liste, Highlight-Folge überspringen, Clip-Speicher
+Object.assign(G, {
+  torliste() { return { an: TL_AN, offen: !!rp.tlOffen, eintraege: tlEintraege().map((e) => ({ nr: e.nr, n: e.n, minute: e.minute, stand: e.stand, team: e.team, name: e.name, own: e.own, tech: e.tech, kmh: e.kmh, clip: !!e.clip })), ...tl.zustand() }; },
+  torlisteAuf(von = 'spiel') { tlAuf(von); return !!rp.tlOffen; },
+  torlisteZu() { tlZu(); },
+  torlisteSpiele(nr) { tlSpiele(nr); return !!rp.dir; },
+  hlUeberspringen() { hlUeberspringen(); },
+  hlSpeicher() { const L = rp.hlGame === game ? rp.hlListe : []; return { clips: L.length, bytes: L.reduce((s, x) => s + clipBytes(x), 0), max: P.hlSpeicher, art: clipArt(), hlGameAktuell: rp.hlGame === game }; },
+});
 // „Clip nochmal“: läuft der Clip, von vorn; kurz danach den letzten Clip neu starten (solange die Aufzeichnung reicht)
 function clipNochmal() {
   if (rp.dir && rp.dir.edit) { rp.dir.nochmal(); return; }
@@ -1194,7 +1282,6 @@ function editNachFiguren() {
 }
 function endReplay() {
   const warEdit = !!(rp.dir && rp.dir.edit);
-  rp.hlSkip = !!(rp.dir && rp.dir.skipped);
   rp.dir = null; rp.goal = null; rp.held = false; rp.dof = null; rp.kinoFx = null;
   if (rp.recSicher) { rp.rec = rp.recSicher; rp.recSicher = null; } // nach „Tor des Spiels“: laufende Aufzeichnung zurück
   if (warEdit) { hud.editEnd(hlLaeuft() ? 0 : 3); rp.edit = null; if (kino && rp.gradeVor) { kino.grade = rp.gradeVor; rp.gradeVor = null; } }
@@ -1235,7 +1322,7 @@ function replayFrame(dt, raw) {
   return f;
 }
 addEventListener('pointerdown', (e) => {
-  if (e.target && e.target.closest && e.target.closest('[data-act="clipnochmal"], [data-act="tordesspiels"]')) return; // n6: Knopf statt überspringen
+  if (e.target && e.target.closest && e.target.closest('[data-act="clipnochmal"], [data-act="tordesspiels"], [data-act="hlskip"]')) return; // n6: Knopf statt überspringen (09.12.: „Überspringen“ = ganze Folge)
   if (rp.dir && mode === 'play' && rp.dir.real > 0.3) skipReplay();
 }, true);
 addEventListener('keydown', (e) => { if (rp.dir && mode === 'play' && e.code !== 'Escape' && rp.dir.real > 0.3) skipReplay(); });
