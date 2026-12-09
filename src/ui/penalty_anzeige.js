@@ -38,6 +38,22 @@ body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
 #penalty .schuetze.ergebnis.weg { color: #ff8a8a; }
 #penalty .balken { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin-top: 4px; overflow: hidden; }
 #penalty .balken i { display: block; height: 100%; width: 100%; background: #ffe27a; transform-origin: left center; }
+/* Handy quer (niedriges Bild): flach und zweispaltig – das hohe Feld (127 px) verdeckte beim Anlauf an der Mittellinie zwei Drittel des
+   Schützen (Foto p1_start_quer, 844×390). Ohne Titelzeile, beide Mannschaften nebeneinander; im Sudden Death brechen sie um. */
+@media (max-height: 560px) {
+  body.quer #penalty { padding: 4px 10px 5px; min-width: 0; max-width: min(46vw, 400px); }
+  body.quer #penalty.on { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 10px; }
+  body.quer #penalty .titel { display: none; }
+  body.quer #penalty .titel.sieg { display: block; flex: 0 0 100%; font-size: 17px; }
+  body.quer #penalty .reihe { flex: none; height: 24px; gap: 4px; padding: 0 3px; }
+  body.quer #penalty .punkte { gap: 4px; }
+  body.quer #penalty .p { width: 19px; height: 19px; border-width: 2px; font-size: 12px; }
+  body.quer #penalty .zahl { font-size: 18px; min-width: 14px; }
+  body.quer #penalty .schuetze { flex: 0 0 100%; font-size: 14px; margin-top: 1px; }
+  body.quer #penalty .schuetze .zeit { font-size: 16px; }
+  body.quer #penalty .schuetze.ergebnis { font-size: 16px; }
+  body.quer #penalty .balken { flex: 0 0 100%; height: 4px; margin-top: 3px; }
+}
 @keyframes penpuls { from { opacity: .35; } to { opacity: 1; } }
 body.penalty .kickinfo { visibility: hidden; }
 body.penalty.quer .banner { top: 52%; }
