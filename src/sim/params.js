@@ -427,6 +427,14 @@ export const DEFAULTS = {
   // Mitspieler → Pass, sonst hoher Befreiungsschlag ins mittlere Drittel (Landepunkt frei von Gegnern) oder in eine gegnerische Ecke
   // (Abpraller). 0 = Stand 6416fb8                                                                    [?eigenhaelfte=0]
   eigenhaelfte: 1,
+  // Peter 09.12. (Teil K, src/sim/vorwaerts.js): „Und die Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte
+  // zurückpassen können, beim kick knopf in der gegn hälfte nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss
+  // möglich.“ Liegt der Ball in der gegnerischen Hälfte, gibt es keinen Pass mit (geplantem) Treffpunkt in der eigenen Hälfte – für alle,
+  // auch Bots; der Kick-Knopf des Menschen spielt dort nur Torschuss, Flanke oder Bande nach vorne. Nur im Spiel. 0 = Stand acc9cec [?vorwaerts=0]
+  vorwaerts: 1,
+  vorMin: 1,              // m: „nach vorne“ = Treffpunkt mindestens so viel näher an der gegnerischen Grundlinie als der Ball
+  vorGrund: 6,            // m: Ball höchstens so weit vor der Grundlinie → auch Flanke/Rückleger vors Tor (Treffpunkt näher am Tor)
+  vorBots: 0,             // 1 = Bots spielen dort ebenfalls nur nach vorne (0: quer und kurz zurück erlaubt, nur nicht über die Mittellinie) [?vorBots=1]
   immerNah: 10, immerMax: 3, immerLunge: 0.75, immerHoch: 1.05, immerWechsel: 6, immerSperre: 0.35, immerNot: 0.6, immerEil: 0.45,
   salto: 1,               // Salto-Hacke (Skorpion-Kick) als seltene Luft-Technik, Hackenschuss am Boden [?salto=0]
   // n13 (Peter 07.11.: „Vollspann und Innenrist Außenrist können nur max 120 Grad vom Tor abgefeuert werden …“, src/sim/spektakel.js):

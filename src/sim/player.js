@@ -8,7 +8,8 @@ import { perfektPass } from './perfekt.js';
 import { clampCorner } from './world.js';
 import { planPass, passCandidates } from './pass.js';
 import { planShot } from './shot.js';
-import { autoShot, einKnopfArt, eigeneHaelfte } from './akro.js';
+import { autoShot, einKnopfArt, eigeneHaelfte, torImFaecher } from './akro.js';
+import { vorStufe } from './vorwaerts.js';
 import { planAir, planAirHelp, stepAir, stepFall } from './air.js';
 import { schussWahl, planMegaferse, jongliere, lupferGespielt } from './spektakel.js';
 import { AIR_TECH } from './technique.js';
@@ -854,7 +855,8 @@ export class Player {
   notLuft(game, purpose, aim, lw) {
     if (!this.pending || !this.pending.immer || (lw && lw.wait) || this.P.treffpunkt) return false;
     let plan = planAir(game, this, { tPress: game.t, purpose, aim, minScore: 0.03 });
-    if (!plan && purpose === 'pass') plan = planAir(game, this, { tPress: game.t, purpose: 'clear', minScore: 0.03 });
+    // (Peter 09.12., vorwaerts K2: in der gegnerischen Hälfte statt Wegschlagen aufs Tor)
+    if (!plan && purpose === 'pass') plan = planAir(game, this, { tPress: game.t, purpose: vorStufe(game, this) === 2 ? 'shot' : 'clear', minScore: 0.03 });
     if (!plan || plan.t > AIR_TECH[plan.tech].lead[0] + 0.1) return false;
     plan.tq = Math.max(plan.tq, 0.5); plan.immer = true;
     this.air = plan; this.pending = null; this.charging = false;
@@ -1040,6 +1042,8 @@ export class Player {
       // (mit Stick ±90° um die Stick-Richtung, ohne Stick jeder; direkter Weg frei) wie mit dem Pass-Knopf, sonst klären wie bisher
       else if (P.tackleShotD <= 0 && (mate = passCandidates(game, this, sl.stick || [sl.dx, sl.dz], [b.p.x, b.p.z], sl.stick ? 90 : 180).find((c) => !c.bank && !c.virtual && c.lane >= 0.6)))
         this.applyPlan(planPass(game, this, { mode: 'std', power: null, to: mate.id, stick: sl.stick || [sl.dx, sl.dz] }), game, Math.min(rel, P.ctrlRel));
+      // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte – nicht klären (ginge oft zurück), Flanke/Bande nach vorne
+      else if (vorStufe(game, this) === 2) this.applyPlan(planPass(game, this, { mode: 'std', power: null, stick: sl.stick || [sl.dx, sl.dz] }), game, Math.min(rel, P.ctrlRel));
       else this.kick({ kind: 'clear', api: true, target: [gx * 0.45, b.p.z * 0.4 + (Math.abs(b.p.z) < 1 ? 3 * Math.sign(sl.dz || game.seite) : 0)], technique: 'vollspann', speed: 16, elev: 18, noise: 1.2, dir: [sl.dx, sl.dz], age: 0 }, game, 0);
       this.tech = 'graetsche'; this.techT = 0;
       game.events.push({ type: 'tackle', phase: 'hit', result: 'ball', kind: sl.kind, player: this.id, human: game.human === this.id, x: b.p.x, y: b.p.y, z: b.p.z });
@@ -1111,12 +1115,18 @@ export class Player {
     if (pd.api && (pd.lead || pd.auto)) {
       const plan = pd.kind === 'shot' ? planShot(game, this, { ...shotOpts(null), power: pd.power, noiseMul: pd.noise, skill: pd.skill })
         : planPass(game, this, { mode: pd.mode, to: pd.to, noiseMul: pd.noise, power: null });
+      if (plan.vorSperre) { pd.age = 99; return false; } // Peter 09.12. (vorwaerts): Treffpunkt inzwischen hinter der Mittellinie → Ball behalten
       if (plan.hoch && plan.slack < pd.minSlack) { pd.age = 99; return false; } // n11: Weg inzwischen zu → Ball behalten
       return this.applyPlan(plan, game, rel);
     }
     if (!pd.api && !this.P.treffpunkt) {
       let plan = pd.kind === 'pass' ? planPass(game, this, pd.easyTo >= 0 ? { to: pd.easyTo } : { mode: pd.mode, power: pd.power, stick: pd.stick, prefer: pd.lock || null })
         : planShot(game, this, { ...shotOpts(pd.stick), power: pd.power, stick: pd.stick });
+      // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte, kein Mitspieler vorne anspielbar (planPass: Bande in den eigenen
+      // Lauf bzw. Flanke vors Tor als Ersatz) → Schuss, wenn das Tor im Schussfächer liegt oder der Ersatz unsicher ist (Megaferse bzw.
+      // Drehung zum Tor wie beim Schuss-Tipp, schussWahl). Der feste Easy-Empfänger fiel wegen der Regel weg → Ball behalten
+      if (plan.vorErsatz && (plan.unsicher || torImFaecher(game, this))) return this.kick({ ...pd, kind: 'shot', immer: false, easyTo: -1 }, game, rel);
+      if (plan.vorSperre && pd.easy) { pd.age = 99; return false; }
       if (plan.unsicher) {
         // n15 E1: Kick-Druck und kein freier Pass → nach immerSperre s trotzdem ein Kick (Schuss in der gegnerischen Hälfte, sonst Befreiung)
         if (pd.immer && pd.age >= this.P.immerSperre) {

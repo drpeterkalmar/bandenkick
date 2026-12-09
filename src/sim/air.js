@@ -8,6 +8,7 @@ import { predictBall, clamp, setKick } from './kickplan.js';
 import { airScores, AIR_TECH, AIR_KEYS, AIR_PROPS, AKRO2, timingFit, spektakelRang } from './technique.js';
 import { planShot, attackGoalX } from './shot.js';
 import { planPass, passCandidates } from './pass.js';
+import { vorStufe } from './vorwaerts.js';
 
 const DEG = Math.PI / 180;
 const frac = (x) => x - Math.floor(x);
@@ -263,7 +264,7 @@ function airKick(pl, game, a, errFrac) {
   if (a.purpose === 'pass') { // n11: Direktpass aus der Luft – hohe Bahn zum Mitspieler wie am Boden (planPass ab dem Treffpunkt)
     // (n14: Direktpass aus der Luft folgt den Pässen – Tempo-Grenze × passtempo, nicht der Luftball-Wucht)
     const plan = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul) });
-    if (plan && plan.to !== -1 && plan.hoch) {
+    if (plan && plan.to !== -1 && plan.hoch && !(plan.vorErsatz && plan.unsicher)) { // (vorwaerts: unsichere Ersatz-Flanke → aufs Tor)
       plan.tech = a.tech === 'kopf' || a.tech === 'flugkopf' ? 'kopfpass' : a.tech === 'volley' || a.tech === 'dropkick' ? 'volleypass' : a.tech;
       plan.timing = a.tq;
       pl.applyPlan(plan, game, 0);
@@ -274,6 +275,8 @@ function airKick(pl, game, a, errFrac) {
     }
     a.purpose = 'clear'; // kein Mitspieler erreichbar: wegschlagen
   }
+  // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte – nicht wegschlagen (ginge oft zurück), sondern aufs Tor
+  if (a.purpose === 'clear' && vorStufe(game, pl) === 2) a.purpose = 'shot';
   // n15 E2: aus der eigenen Hälfte kein Torschuss aus der Luft – hoch weggeschlagen (Richtung gegnerische Hälfte)
   let hoch = false;
   if (a.purpose === 'shot' && P.eigenhaelfte && game.match && !game.challenge && Math.sign(attackGoalX(game, pl)) * b.p.x < 0) { a.purpose = 'clear'; hoch = true; }

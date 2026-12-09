@@ -11,6 +11,7 @@ import { bankRatio } from './kickplan.js';
 import { shotFeatures, shotQuality } from './shot.js';
 import { planAir, airPassSlack } from './air.js';
 import { planPass } from './pass.js';
+import { vorStufe, vorOk } from './vorwaerts.js';
 import { eckZone, mitteZone } from './akro.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -676,6 +677,9 @@ export class Bots {
         opts.push({ kind: 'pass', u: vh * (vh > 0 ? back : 1) * fl, act: () => { pl.kickAt({ kind: 'pass', lead: true, to: m.id, noise: L.noise / 1.3, minSlack: thr - 0.04 }); this.stats.passes++; } });
         continue;
       }
+      // Peter 09.12. (vorwaerts; mit Hochpass prüft planPass den Treffpunkt): aus der gegnerischen Hälfte kein Ziel hinter der Mittellinie
+      const vs = vorStufe(g, pl);
+      if (vs && !vorOk(g, pl, [b.p.x, b.p.z], [tx, tz], vs)) continue;
       if (lane > 1.0) opts.push({ kind: 'pass', u: (succ * val + (1 - succ) * mid) * (succ * val + (1 - succ) * mid > 0 ? back : 1), act: () => { pl.kickAt({ kind: 'pass', lead: true, to: m.id, noise: L.noise / 1.3 }); this.stats.passes++; } });
       else {
         // Passweg zu: Chip über den Gegner in den Laufweg, wenn der Gegner nicht direkt vor dem Ball steht
