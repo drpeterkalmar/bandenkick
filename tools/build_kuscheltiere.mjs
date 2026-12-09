@@ -18,7 +18,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
+import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // n10: --n9 baut die Proportionen von 0.7.0 nach assets/kuscheltiere_n9 (Standard: Kindchenschema TIERFORM → assets/kuscheltiere)
@@ -26,11 +26,12 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 // n14: --n13 baut die Figuren von 0.9.4–0.10.0 nach assets/kuscheltiere_n13 (?tierform=2); Standard: kürzerer Rumpf (TIERFORM)
 // 09.12. (Peter: „Und mach den torso der Spieler 50% kürzer“): Standard = Stufe 4 (Rumpf halb so lang); --n16 baut die Figuren von
 // 0.10.1–0.16.x nach assets/kuscheltiere_n16 (?tierform=3), --r055 den Vorrats-Satz mit rumpf 0,55 nach assets/kuscheltiere_r055.
+// --wort baut den ersten, wörtlichen Bau der Stufe 4 nach assets/kuscheltiere_wort (nur Vergleichsfotos, nicht im Repo).
 // KT_OUT=<Ordner> schreibt woandershin (Nachbau-Probe).
 const N9 = process.argv.includes('--n9'), N10 = process.argv.includes('--n10'), N13 = process.argv.includes('--n13');
-const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055');
-const FORM = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : TIERFORM;
-const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : 'kuscheltiere');
+const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055'), WORT = process.argv.includes('--wort');
+const FORM = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : WORT ? TIERFORM4_WOERTLICH : TIERFORM;
+const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : WORT ? 'kuscheltiere_wort' : 'kuscheltiere');
 await import('../tests/node/three_hook.mjs');
 const THREE = await import('three');
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;

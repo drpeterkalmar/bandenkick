@@ -4,7 +4,7 @@
   "sex": "m",
   "ref": "Sports_Male_02",
   "tris": 7252,
-  "kb": 98.1,
+  "kb": 97.1,
   "hoehe": 1.383,
   "knochen": [
    "Ohr_L",
@@ -23,7 +23,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.3016
  },
@@ -32,7 +33,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 7473,
-  "kb": 98.4,
+  "kb": 97.9,
   "hoehe": 1.42,
   "knochen": [
    "Ohr_L",
@@ -51,7 +52,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.313
  },
@@ -60,7 +62,7 @@
   "sex": "m",
   "ref": "Male_Adult_10",
   "tris": 7320,
-  "kb": 101.5,
+  "kb": 101.4,
   "hoehe": 1.412,
   "knochen": [
    "Ohr_L",
@@ -79,7 +81,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.3016
  },
@@ -88,7 +91,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 7350,
-  "kb": 100.5,
+  "kb": 100.1,
   "hoehe": 1.734,
   "knochen": [
    "Ohr_L",
@@ -107,7 +110,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.3016
  },
@@ -116,7 +120,7 @@
   "sex": "f",
   "ref": "Female_Adult_12",
   "tris": 7202,
-  "kb": 95.1,
+  "kb": 94.8,
   "hoehe": 1.333,
   "knochen": [
    "Ohr_L",
@@ -135,7 +139,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.313
  },
@@ -144,7 +149,7 @@
   "sex": "m",
   "ref": "Sports_Male_04",
   "tris": 7160,
-  "kb": 98.4,
+  "kb": 97.7,
   "hoehe": 1.345,
   "knochen": [
    "Ohr_L",
@@ -163,7 +168,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.3016
  },
@@ -172,7 +178,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 8800,
-  "kb": 110.1,
+  "kb": 109.7,
   "hoehe": 1.44,
   "knochen": [
    "Ohr_L",
@@ -191,7 +197,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.3016
  },
@@ -200,7 +207,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 6870,
-  "kb": 91.6,
+  "kb": 91.1,
   "hoehe": 1.277,
   "knochen": [
    "Ohr_L",
@@ -219,7 +226,8 @@
    "schnauze": 0.75,
    "pfote": 1.15,
    "rumpf": 0.385,
-   "rumpfH": 0.5
+   "rumpfH": 0.6,
+   "rumpfPo": 1
   },
   "senken": 0.313
  }

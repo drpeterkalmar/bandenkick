@@ -56,7 +56,9 @@ const LOCO = ['walk', 'jog', 'run', 'sprint'];
 export const BOUND_R = 1.25; // m: Begrenzungskugel der Figuren um die Hüfte (Node-Test: schlimmste Pose füllt ~84 %)
 const TORSO = new Set(['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2', 'Bip01_L_Clavicle', 'Bip01_R_Clavicle', 'Bip01_Pelvis']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _qk = new THREE.Quaternion(), _vk = new THREE.Vector3();
+const _qk = new THREE.Quaternion(), _vk = new THREE.Vector3(), _qs = new THREE.Quaternion();
+// Peter 09.12. (Rumpf halb so lang): Abspreizen der Oberarme bei Stufe 4 (rad, ≈ 15°: Pfote ~8 cm weiter außen, neben statt in den Oberschenkeln)
+const ARM_SPREIZ = 0.26;
 // Fuß-IK (n4): Hilfswerte ohne Neuanlage je Bild
 const IK = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), z: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3(),
   qT: new THREE.Quaternion(), qC: new THREE.Quaternion(), qF: new THREE.Quaternion(), qP: new THREE.Quaternion(), qH: new THREE.Quaternion(), qK: new THREE.Quaternion(),
@@ -448,6 +450,12 @@ export class Avatar {
         const ax = (v) => new THREE.Vector3(...v).applyQuaternion(qw).normalize();
         this.wackel.push({ b, art, ruhe: b.quaternion.clone(), a1: ax(art ? [0, 0, 1] : [0, 1, 0]), a2: ax([1, 0, 0]), ph: Math.random() * 6.28 });
       }
+      // Peter 09.12. („Und mach den torso der Spieler 50% kürzer“): mit halbem Rumpf sitzen die Schultern ~20 cm tiefer, die Ärmchen (gleich
+      // lang) hingen dann an den Oberschenkeln. Oberarme je nach Kürzung (GLB-Extras rumpf: 0,77 → 0, 0,385 → ganz) um ARM_SPREIZ rad
+      // abgespreizt – Achse = Blickrichtung in der Ruhepose, im Knochen-Raum (bleibt beim Vor-/Zurückschwingen seitlich). ?tierform=3: 0
+      const sk = Math.min(1, Math.max(0, (0.77 - (ex.rumpf ?? 1)) / 0.385));
+      this.armSpreiz = sk > 0 && opts.armSpreiz !== false ? ['L', 'R'].map((s) => { const b = this.bones[BN[s].UpperArm]; const qw = b.getWorldQuaternion(new THREE.Quaternion()).invert();
+        return { b, achse: new THREE.Vector3(0, 0, 1).applyQuaternion(qw).normalize(), w: (s === 'L' ? 1 : -1) * ARM_SPREIZ * sk, vor: new THREE.Quaternion(), q: null }; }) : null;
     }
     this.wT = Math.random() * 10;
     const rm = new THREE.MeshBasicMaterial({ color: 0xd9ff3a, transparent: true, opacity: 0.75, depthWrite: false });
@@ -671,6 +679,7 @@ export class Avatar {
     this.blob.scale.setScalar(1 + this.dive * 0.8);
     if (this.shadowYaw !== null) { this.blob.rotation.y = this.shadowYaw - this.root.rotation.y; this.blob.position.y = 0.006 - this.root.position.y; }
     if (this.wackel.length) this.wackeln(dt, vEff);
+    if (this.armSpreiz) this.armeSpreizen();
     this.procN += proc ? 1 : 0; this.bildN++;
     if (!proc) this.rlZiel = 0;
     if (!proc) { this.tilt.rotation.set(0, 0, 0); this.tilt.position.y = this.hh; if (this.glatt) { this.ikNull(); if (this.traeg && this.procVor) this.traegheit(dt, ds === 1); else { this.trNeu = true; this.trAn = 0; } } this.procVor = false; return; }
@@ -1026,6 +1035,19 @@ export class Avatar {
     if (teil === 'kopf' || teil === 'brust' || teil === 'oberschenkel') return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
     const hoch = this.kickPunkt[1] > 0.45;
     return zielFuerTeil(this.kickPunkt, this.kickVon, BALL_R, R.knoechel, teil, this.koerperAchsen(), s === 'R' ? 1 : -1, hoch);
+  }
+
+  // Peter 09.12. (Rumpf halb so lang): Oberarme abspreizen (siehe Konstruktor), nach dem Clip und vor den Arm-Schichten. Beim Ball-Halten,
+  // in der Tormann-Bereitschaft und im Hechtsprung nicht (dort setzen die Schichten eigene Ziele: Pfoten am Ball, Arme gestreckt).
+  armeSpreizen() {
+    const k = 1 - Math.min(1, Math.max(this.holdW || 0, this.ready || 0, this.dive || 0));
+    for (const c of this.armSpreiz) {
+      const q = c.b.quaternion;
+      if (c.q && q.equals(c.q)) q.copy(c.vor); // der Clip hat den Knochen in diesem Bild nicht gesetzt: nicht aufsummieren
+      c.vor.copy(q);
+      if (k > 0.001) q.multiply(_qs.setFromAxisAngle(c.achse, c.w * k));
+      (c.q || (c.q = new THREE.Quaternion())).copy(q);
+    }
   }
 
   // n9: Ohren wippen im Laufschritt (2 Schläge je Zyklus) und wehen nach hinten, der Schwanz wedelt; im Stand leises Schaukeln.

@@ -80,7 +80,7 @@ function zeige(o = {}) {
   const gap = o.gap ?? (nah ? 0.62 : 1.25);
   figs = namen.map((n) => {
     const i = R.indexOf(n);
-    const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } });
+    const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, armSpreiz: qs.get('spreiz') !== '0', deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } }); // ?spreiz=0: Ärmchen nicht abspreizen (Vergleich)
     av.phase = 0; av.wT = 0; for (const w of av.wackel) w.ph = 0; // (09.12.: Gang- und Wackel-Phase fest – sonst würfelt jede Figur, vorher/nachher nicht vergleichbar)
     scene.add(av.root); return av;
   });

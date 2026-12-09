@@ -5,7 +5,7 @@
 #   Elefant, Pinguin); Posen für Teddy und Pinguin: Lauf, Schuss, Kopfball im Stand (Ball in Sim-Höhe 1,72 m), Kopfball in der Luft
 #   (Ball 2,0 m), Jubel, Tormann beim Hechten, Tormann hält den Ball.
 # Stände per argv (Standard: alt neu): alt = ?tierform=3 (Figuren bis 0.16.x), neu = Standard (Stufe 4), r055 = Vorrats-Satz
-# (?ordner=kuscheltiere_r055); Ausgabe tests/shots/torso/<stand>_<bild>.png, Kontaktbögen danach mit tests/torso_bogen.py (PIL).
+# (?ordner=kuscheltiere_r055), wort = erster wörtlicher Bau der Stufe 4 ohne Abspreizen (build --wort, nur lokal); Ausgabe tests/shots/torso/<stand>_<bild>.png, Kontaktbögen danach mit tests/torso_bogen.py (PIL).
 # Aufruf (Server ohne Grafikkarte, über den Starter):
 #   WEBGL=swiftshader browser_lauf.sh 2400 <python mit playwright> -u tests/torso_bilder.py alt neu
 import os, sys, time, json
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from util import Server, ARGS, sync_playwright
 ROOT = os.path.dirname(os.path.abspath(os.path.dirname(__file__)))
 OUT = os.environ.get('OUT') or os.path.join(ROOT, 'tests', 'shots', 'torso'); os.makedirs(OUT, exist_ok=True)
-STAENDE = {'alt': '&tierform=3', 'neu': '', 'r055': '&ordner=kuscheltiere_r055', 'n16': '&ordner=kuscheltiere_n16'}
+STAENDE = {'alt': '&tierform=3', 'neu': '', 'r055': '&ordner=kuscheltiere_r055', 'n16': '&ordner=kuscheltiere_n16', 'wort': '&ordner=kuscheltiere_wort&spreiz=0'}
 WAHL = [a for a in sys.argv[1:] if a in STAENDE] or ['alt', 'neu']
 ORANGE, BLAU = ['Teddy', 'Fuchs', 'Katze', 'Loewe'], ['Hase', 'Panda', 'Elefant', 'Pinguin']
 PAAR = ['Teddy', 'Pinguin']

@@ -139,4 +139,17 @@ const halten = (A, n) => {
 const dH = NAMEN.map((n) => [halten(ALT, n), halten(NEU, n)]);
 check('Ball halten: weitere Pfote ↔ gezeichneter Ball, neu höchstens 3 cm weiter als 0.16.x', Math.max(...dH.map(([a, b]) => b - a)) * 100, -99, 3, 'cm', dH.map(([a, b], i) => `${NAMEN[i]} ${f(a * 100, 0)}→${f(b * 100, 0)}`).join(', '));
 
+// Ärmchen: grobe Knochen-Probe wie tests/node/torso_probe.mjs – Eindringen Pfote → Bein (Abstand Hand-Knochen ↔ Ober-/Unterschenkel-Achse
+// minus Plüsch-Radien; > 0 cm = Pfote steckt so tief im Bein) im Stand, Lauf, Sprint und Schuss; nicht schlechter als 0.16.x im
+// schlimmsten Fall (avatars.js spreizt die Ärmchen bei kurzem Rumpf ab, ARM_SPREIZ)
+const ARMPOSEN = [spieler(), spieler({ speed: 3, vx: 3 }), spieler({ speed: 7, vx: 7 }), spieler({ speed: 3, vx: 3, kickT: 0.16, techT: 0.18, tech: 'vollspann' })];
+const segAbst = (p, a, b) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+const pfoteBein = (A, n) => { let m = -9; for (const pl of ARMPOSEN) { const av = new Avatar(A, n, 0, { shadows: false }); av.phase = 0;
+  const P = (b) => av.bones['Bip01_' + b].getWorldPosition(new THREE.Vector3());
+  for (let i = 0; i < 90; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60 }); if (i < 30) continue; av.root.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) { const h = P(s + '_Hand'); for (const t of ['L', 'R']) m = Math.max(m, 0.15 - segAbst(h, P(t + '_Thigh'), P(t + '_Calf')), 0.142 - segAbst(h, P(t + '_Calf'), P(t + '_Foot'))); } } } return m; };
+const PB = NAMEN.map((n) => [pfoteBein(ALT, n), pfoteBein(NEU, n)]);
+check('Ärmchen: Pfote → Bein in Stand/Lauf/Sprint/Schuss (grob, schlimmstes Tier) höchstens wie der schlimmste Wert von 0.16.x', Math.max(...PB.map(([, b]) => b)) * 100, -99, Math.max(...PB.map(([a]) => a)) * 100 + 0.5, 'cm',
+  PB.map(([a, b], i) => `${NAMEN[i]} ${f(a * 100, 0)}→${f(b * 100, 0)}`).join(', '));
+
 process.exit(report('Wunsch 09.12. T – Rumpf halb so lang', rows, 'torso') ? 0 : 1);
