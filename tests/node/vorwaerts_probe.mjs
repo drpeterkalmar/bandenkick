@@ -9,7 +9,7 @@
 //                        vorne/quer/hinten; mit und ohne anspielbaren Mitspieler vorne), Bots spielen mit. Je Druck die erste Ballaktion
 //                        des Spielers (≤ 1,6 s): Schuss | Flanke (hoher Pass) | Bande | anderes (flacher Pass, Klären …) | keine;
 //                        bei Pässen Treffpunkt nach vorne (vorwaerts.js nachVorne) und abgefangen (nächste Berührung durch den Gegner).
-// Aufruf: node tests/node/vorwaerts_probe.mjs [Spiele je Stand = 6] [Drücke je Stand = 324] [Größen = 3,4]
+// Aufruf: node tests/node/vorwaerts_probe.mjs [Spiele je Stand = 6] [Drücke je Stand = 648] [Größen = 3,4]
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
@@ -23,7 +23,12 @@ const BERUEHRT = ['touch', 'kick', 'control', 'catch', 'parry', 'body', 'air', '
 // Haken: geplanter Treffpunkt je Tritt (applyPlan: Plan; kick: Zielpunkt der API-Tritte); nach dem Lauf wieder ab
 function haken() {
   const ap = Player.prototype.applyPlan, ki = Player.prototype.kick;
-  Player.prototype.applyPlan = function (plan, game, rel) { this._vorPlan = { meet: plan.meet || null, hoch: !!(plan.hoch || plan.chip), bank: plan.bank || 0, ersatz: plan.vorErsatz || null, t: game.t }; return ap.call(this, plan, game, rel); };
+  Player.prototype.applyPlan = function (plan, game, rel) {
+    this._vorPlan = { meet: plan.meet || null, hoch: !!(plan.hoch || plan.chip), bank: plan.bank || 0, ersatz: plan.vorErsatz || null, t: game.t,
+      quelle: plan.vorErsatz ? 'ersatz-' + plan.vorErsatz : plan.raum ? (plan.bank ? 'raum-bande' : 'raum') : plan.flach ? 'flach' : plan.hoch ? 'hoch' : plan.chip ? 'chip' : plan.bank ? 'bande' : 'direkt',
+      slack: plan.slack ?? null, to: plan.to ?? -1, tech: plan.tech };
+    return ap.call(this, plan, game, rel);
+  };
   Player.prototype.kick = function (pd, game, rel) {
     if (pd && pd.api && !pd.lead && !pd.auto && pd.target) this._vorPlan = { meet: [pd.target[0], pd.target[1]], hoch: (pd.elev ?? 1.5) > 8, bank: Math.abs(pd.target[1]) > game.cage.hz - 0.6 ? 1 : 0, ersatz: null, t: game.t, api: true };
     return ki.call(this, pd, game, rel);
@@ -73,7 +78,7 @@ export function botSpiele(qs, N, dauer = 1.5, seed0 = 1) {
 }
 
 // Lagen (in Angriffsrichtung: x vor der Mittellinie, 12 = Grundlinie): Zone × Stick × Mitspieler
-const ZONEN = { mitte: (R) => [R.range(1, 9.5), R.range(-3, 3)], fluegel: (R) => [R.range(1, 9), (R.next() < 0.5 ? -1 : 1) * R.range(4.5, 6.6)], ecke: (R) => [R.range(9, 11), (R.next() < 0.5 ? -1 : 1) * R.range(4, 6.6)] };
+const ZONEN = { mitte: (R) => [R.range(1.5, 9.5), R.range(-3, 3)], fluegel: (R) => [R.range(1.5, 9), (R.next() < 0.5 ? -1 : 1) * R.range(4.5, 6.6)], ecke: (R) => [R.range(9, 11), (R.next() < 0.5 ? -1 : 1) * R.range(4, 6.6)] };
 const STICKS = { vorne: 0, quer: 90, hinten: 180 };
 export const LAGEN = [];
 for (const z of Object.keys(ZONEN)) for (const s of Object.keys(STICKS)) for (const m of ['mit', 'ohne']) LAGEN.push({ zone: z, stick: s, mates: m });
@@ -116,7 +121,7 @@ function aufstellung(g, R, lage) {
 export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
   const ab = haken();
   const P = makeParams('dauer=4&' + qs);
-  const r = { n: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, paesse: 0, vorne: 0, an: 0, abg: 0, ersatz: 0, jeLage: {} };
+  const r = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, paesse: 0, vorne: 0, an: 0, abg: 0, ersatz: 0, jeLage: {}, liste: [] };
   try {
     for (let k = 0; k < n; k++) {
       const lage = LAGEN[k % LAGEN.length];
@@ -144,12 +149,15 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
           if (art || !p || p.id !== me.id || dt > 1.6) continue;
           if (e.type === 'jongl') { art = 'schuss'; continue; }
           if (e.type !== 'kick') continue;
+          if (g.vor(me.team) * e.x <= 0) { art = 'eigen'; continue; } // (Ball beim Abspiel schon in der eigenen Hälfte: zählt nicht)
           if (e.kind === 'shot') art = 'schuss';
           else if (e.kind === 'pass') {
             const vp = me._vorPlan && g.t - me._vorPlan.t < 0.05 ? me._vorPlan : null;
             art = vp && vp.bank ? 'bande' : vp && vp.hoch ? 'flanke' : 'anderes';
             const m = treffpunkt(g, e) || [e.x + e.dx * 5, e.z + e.dz * 5];
-            pass = { vorne: nachVorne(g, me, [e.x, e.z], m), erg: null };
+            pass = { vorne: nachVorne(g, me, [e.x, e.z], m), erg: null, lage: `${lage.zone}/${lage.stick}/${lage.mates}`, quelle: vp ? vp.quelle : 'api', slack: vp ? vp.slack : null,
+              to: e.to, D: Math.hypot(m[0] - e.x, m[1] - e.z), k };
+            r.liste.push(pass);
             if (vp && vp.ersatz) r.ersatz++;
             r.paesse++; if (pass.vorne) r.vorne++;
             offen = { from: me.id, team: me.team, t: g.t, selbst: e.to === me.id };
@@ -161,24 +169,24 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
       if (!art) art = 'keine';
       r.n++; r[art]++;
       const key = `${lage.zone}/${lage.stick}/${lage.mates}`;
-      const L = r.jeLage[key] || (r.jeLage[key] = { n: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, ab: 0, p: 0 });
+      const L = r.jeLage[key] || (r.jeLage[key] = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, ab: 0, p: 0 });
       L.n++; L[art]++; if (pass) { L.p++; if (pass.erg === 'ab') L.ab++; }
       void from; void perLage;
     }
   } finally { ab(); }
-  const q = (x) => 100 * x / Math.max(1, r.n);
+  const q = (x) => 100 * x / Math.max(1, r.n - r.eigen); // (Anteile an den Drücken mit Abspiel in der gegnerischen Hälfte)
   return { ...r, schussProz: q(r.schuss), flankeProz: q(r.flanke), bandeProz: q(r.bande), anderesProz: q(r.anderes), keineProz: q(r.keine),
     vorneProz: 100 * r.vorne / Math.max(1, r.paesse), abProz: 100 * r.abg / Math.max(1, r.paesse) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const N = +(process.argv[2] || 6), D = +(process.argv[3] || 324), groessen = (process.argv[4] || '3,4').split(',');
+  const N = +(process.argv[2] || 6), D = +(process.argv[3] || 648), groessen = (process.argv[4] || '3,4').split(',');
   const f = (x) => x.toFixed(1);
   for (const sp of groessen) {
     for (const [name, qs] of [['vorher (vorwaerts=0)', 'vorwaerts=0'], ['nachher', ''], ['nachher vorBots=1', 'vorBots=1']]) {
       const q = `spieler=${sp}&` + qs;
       if (N > 0) { const b = botSpiele(q, N); console.log(`${sp} gegen ${sp} | ${name.padEnd(22)} | Bots ${N} Spiele: Rückpässe über die Mittellinie ${f(b.rueckJeSpiel)} je Spiel (${b.rueck} von ${b.ausGegner} Pässen aus der gegn. Hälfte), Tore ${f(b.toreJeSpiel)} je Spiel, Pässe ${b.paesse}: an ${f(b.anProz)} %, abgefangen ${f(b.abProz)} %, Ballbesitz in der gegn. Hälfte ${f(b.besitzGProz)} %, Hänger ${b.haenger}`); }
-      if (D > 0 && !qs.includes('vorBots')) { const s = skriptDruecke(q, D); console.log(`${sp} gegen ${sp} | ${name.padEnd(22)} | Skript ${s.n} Drücke: Schuss ${f(s.schussProz)} %, Flanke ${f(s.flankeProz)} %, Bande ${f(s.bandeProz)} %, anderes ${f(s.anderesProz)} %, ohne Ballaktion ${f(s.keineProz)} % | Pässe ${s.paesse}: nach vorne ${f(s.vorneProz)} %, abgefangen ${f(s.abProz)} % (Ersatz ${s.ersatz})`); }
+      if (D > 0 && !qs.includes('vorBots')) { const s = skriptDruecke(q, D); console.log(`${sp} gegen ${sp} | ${name.padEnd(22)} | Skript ${s.n} Drücke (${s.eigen} erst in der eigenen Hälfte gespielt, nicht gezählt): Schuss ${f(s.schussProz)} %, Flanke ${f(s.flankeProz)} %, Bande ${f(s.bandeProz)} %, anderes ${f(s.anderesProz)} %, ohne Ballaktion ${f(s.keineProz)} % | Pässe ${s.paesse}: nach vorne ${f(s.vorneProz)} %, abgefangen ${f(s.abProz)} % (${s.abg}; je Druck ${f(100 * s.abg / Math.max(1, s.n - s.eigen))} %; Ersatz ${s.ersatz})`); }
     }
   }
 }

@@ -264,7 +264,7 @@ function airKick(pl, game, a, errFrac) {
   if (a.purpose === 'pass') { // n11: Direktpass aus der Luft – hohe Bahn zum Mitspieler wie am Boden (planPass ab dem Treffpunkt)
     // (n14: Direktpass aus der Luft folgt den Pässen – Tempo-Grenze × passtempo, nicht der Luftball-Wucht)
     const plan = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul) });
-    if (plan && plan.to !== -1 && plan.hoch && !(plan.vorErsatz && plan.unsicher)) { // (vorwaerts: unsichere Ersatz-Flanke → aufs Tor)
+    if (plan && plan.to !== -1 && plan.hoch && !plan.unsicher) { // (unsicher nur mit vorwaerts K2: Flanke nicht sicher → aufs Tor)
       plan.tech = a.tech === 'kopf' || a.tech === 'flugkopf' ? 'kopfpass' : a.tech === 'volley' || a.tech === 'dropkick' ? 'volleypass' : a.tech;
       plan.timing = a.tq;
       pl.applyPlan(plan, game, 0);

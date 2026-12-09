@@ -41,9 +41,21 @@ Eingehängt (jeweils nur mit Stufe ≥ 1, also nur bei Ball in der gegnerischen 
 Tests/Proben: `tests/node/vorwaerts.test.mjs` (neu), `tests/node/vorwaerts_probe.mjs` (neu: Bot-Spiele, Skript-Mensch),
 `tests/node/richtung_probe.mjs` `ALT_QS` um `vorwaerts=0` ergänzt.
 
-## Vorher (Basis-Kopie acc9cec + Auftrag, berührte Tests einzeln)
+## Vorher (Basis-Kopie acc9cec + Auftrag, berührte Tests einzeln, je über node_lauf.sh)
 
-(folgt)
+| Test | Ergebnis vorher | Laufzeit |
+|---|---|---|
+| mitteschuss.test.mjs | ALLE GRÜN 16/16 | 173 s |
+| n8_paesse.test.mjs | ALLE GRÜN 9/9 | 336 s |
+| eckschraege.test.mjs | ALLE GRÜN 12/12 | 639 s |
+| traumpass.test.mjs | FEHLER 18/21 (bekannt): Traumpässe je Spiel 6,69 (2–5), Bot-Pässe kommen an 54,6 % (≥ 57), Tore je Schuss 40,5 % (25–35) | 218 s |
+| n11.test.mjs | FEHLER 23/24 (bekannt): Mensch-Pässe abgefangen 9,44 % (≤ 9) | 268 s |
+| vier.test.mjs | ALLE GRÜN 46/46 | 132 s |
+| einknopf_probe.mjs 6 | Tipps 327, Pässe 83, abgefangen 20,5 %, Gegentor ≤ 8 s danach 4, Schüsse 94, Tore 18 : 50, ohne Kick 32 | 154 s |
+
+Prüfsummen (`richtung_probe.mjs … dauer=1`): mit `vorwaerts=0` a1 0:5 `48af8ae235ddc63d`, b2 1:2 `ecaf4268419fdf48` = Basis (geprüft
+nach dem Umbau). Mit ALT_QS a1 `c303cb28dc66ed00` = Basis. Ohne Schalter (neu): a1 3:2 `46def0197034d7d7`, b2 3:4 `9a25c55a1829d9f7`
+(beide kein Unentschieden – wichtig fürs Zusammenführen mit Teil P).
 
 ## Messung
 

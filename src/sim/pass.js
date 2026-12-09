@@ -7,7 +7,7 @@
 import { passDist, passSpeedAt, passSpeedFor, passTimeTo, passScharf, chipTime, chipApex, chipSpeedFor, chipBack, bankRatio, clamp } from './kickplan.js';
 import { passTechnique, PASS_PROPS } from './technique.js';
 import { bestLob, flatSlack, hochBack } from './hochpass.js';
-import { vorStufe, vorOk, vorFormen } from './vorwaerts.js';
+import { vorStufe, vorOk, vorFormen, kickKnopf } from './vorwaerts.js';
 
 const DEG = Math.PI / 180;
 
@@ -250,7 +250,8 @@ function planHoch(game, pl, opts, ad, from) {
   for (let i = 0; i < list.length; i++) {
     const c = list[i], m = c.virtual ? { ...c, vx: 0, vz: 0 } : c;
     // der gemeinte Empfänger (erster) bekommt den Pass schon mit etwas weniger Reserve (hochGemeint), ein anderer nur sicher
-    const need = i === 0 ? P.hochSicher - P.hochGemeint : P.hochSicher;
+    // (vorwaerts K2: nach vorne nur mit klarer Reserve vorSicher – freier Weg)
+    const need = formen ? P.vorSicher : i === 0 ? P.hochSicher - P.hochGemeint : P.hochSicher;
     const lob0 = bestLob(game, pl, from, m, runPath, { y0, maxU: opts.maxU ?? 26 * Math.max(1, P.passtempo) });
     const lob = lob0 && (!vs || vorOk(game, pl, from, lob0.meet, vs)) ? lob0 : null;
     if (lob && (!any || lob.slack > any.lob.slack)) any = { c, lob };
@@ -275,7 +276,7 @@ function planHoch(game, pl, opts, ad, from) {
   }
   const L = pick.lob;
   return { to: c.id, bank: 0, target: L.meet, meet: L.meet, T: L.T, u: L.u, el: L.el, back: hochBack(P), chip: true, hoch: true, hArr: L.hArr, apex: L.apex,
-    side: L.side, curve: L.curve, dirH: L.dir, slack: L.slack, unsicher: unsicher && !must, virtual: !!c.virtual };
+    side: L.side, curve: L.curve, dirH: L.dir, slack: L.slack, unsicher: unsicher && (!must || formen), virtual: !!c.virtual };
 }
 
 // n14 (Peter 13.11.: „Der Passknopf soll immer in den freien Raum richtung tor gehen, am rand gerne über bande“): Steilpass in den
@@ -287,16 +288,16 @@ function planHoch(game, pl, opts, ad, from) {
 // geht er bevorzugt flach über die Bande (leadBank), wenn der direkte Weg nicht klar sicherer ist. Kein sicherer Raum → null
 // (planHoch wie 0.10.0: sicherste Option, nie aufs eigene Tor). Nur für den Pass-Knopf (ohne festen Empfänger), nicht für Bots.
 const RAUM_L = [2.5, 4, 5.5, 7], RAUM_W = [0, -20, 20, -40, 40];
-function bankSlack(game, team, from, bk) {
+function bankSlack(game, team, from, bk, skip = -1) {
   const P = game.P, aimD = Math.hypot(bk.aim[0] - from[0], bk.aim[1] - from[1]) || 1;
   const d1 = [(bk.aim[0] - from[0]) / aimD, (bk.aim[1] - from[1]) / aimD];
   const t1 = passTimeTo(P, bk.u, bk.L1);
   if (!Number.isFinite(t1)) return -9;
-  const s1 = flatSlack(game, team, from, d1, bk.u, t1, passDist);
+  const s1 = flatSlack(game, team, from, d1, bk.u, t1, passDist, skip);
   const wall = [from[0] + d1[0] * bk.L1, from[1] + d1[1] * bk.L1];
   const u2 = passSpeedAt(P, bk.u, t1) * bankRatio(P, game.cage, 0).keep;
   const L2 = Math.hypot(bk.meet[0] - wall[0], bk.meet[1] - wall[1]) || 1, t2 = Math.max(0.1, bk.T - t1);
-  const s2 = flatSlack(game, team, wall, [(bk.meet[0] - wall[0]) / L2, (bk.meet[1] - wall[1]) / L2], Math.max(1, u2), t2, passDist) - t1;
+  const s2 = flatSlack(game, team, wall, [(bk.meet[0] - wall[0]) / L2, (bk.meet[1] - wall[1]) / L2], Math.max(1, u2), t2, passDist, skip) - t1;
   return Math.min(s1, s2);
 }
 function planRaum(game, pl, opts, ad, from) {
@@ -350,7 +351,7 @@ function planRaum(game, pl, opts, ad, from) {
     const key = c.m.id + ':' + Math.round(c.q[0]) + ':' + Math.round(c.q[1]);
     if (seen.has(key)) continue;
     seen.add(key); tries++;
-    const need = c.m.id === meant ? P.hochSicher - P.hochGemeint : P.hochSicher;
+    const need = vs === 2 && kickKnopf(game, pl) ? P.vorSicher : c.m.id === meant ? P.hochSicher - P.hochGemeint : P.hochSicher; // (vorwaerts K2)
     const tgt = { x: c.q[0], z: c.q[1], vx: 0, vz: 0 };
     const lob = bestLob(game, pl, from, tgt, still, { y0, maxU: opts.maxU ?? 26 * Math.max(1, P.passtempo), tMin: c.tm - P.raumSpaet });
     const lobOk = lob && lob.slack >= need && c.tm <= lob.T + P.raumSpaet && !ownGoalRisk(game, pl, from, lob.dir, lob.D);
@@ -381,7 +382,11 @@ const laufZeit = (P, o, x, z, r) => { // wie planRaum: Antritt aus dem Stand ~0,
   const d = Math.hypot(x - o.x, z - o.z), v0 = d > 0.1 ? clamp(((x - o.x) * (o.vx || 0) + (z - o.z) * (o.vz || 0)) / d / P.vTop, 0, 1) : 1;
   return 0.15 + Math.max(0, d - r) / (0.9 * P.vTop) + 0.4 * (1 - v0);
 };
-const gegnerZeit = (game, team, x, z) => { let t = 9; for (const o of game.players) if (o.team !== team) t = Math.min(t, laufZeit(game.P, o, x, z, 0.6) + 0.15); return t; };
+const gegnerZeit = (game, team, x, z, tw = 0) => { // (tw: so viel später kommt der Tormann – er verlässt erst sein Tor)
+  let t = 9;
+  for (const o of game.players) if (o.team !== team) t = Math.min(t, laufZeit(game.P, o, x, z, 0.6) + 0.15 + (game.rules.keeper[o.team] === o.id ? tw : 0));
+  return t;
+};
 export function planVorBande(game, pl, from, y0 = Math.max(game.ball.r, game.ball.p.y)) {
   const P = game.P, cage = game.cage, R = game.rules, v = game.vor(pl.team), b = game.ball;
   if (y0 >= 0.4) return null; // (flach über die Bande nur vom Boden)
@@ -390,18 +395,19 @@ export function planVorBande(game, pl, from, y0 = Math.max(game.ball.r, game.bal
     const tx = clamp(from[0] + v * L, -cage.hx + 1.5, cage.hx - 1.5), tz = clamp(from[1] * 0.8, -cage.hz + 1.2, cage.hz - 1.2);
     if (R.inBox(1 - pl.team, tx, tz, 0.3) || !vorOk(game, pl, from, [tx, tz], 2)) continue;
     for (const side of [1, -1]) {
-      const bk = leadBank(P, cage, from, [tx, tz], [0, 0], side, 0.6); // (zu sich selbst: kommt langsamer an, ~2,7 m/s)
+      const bk = leadBank(P, cage, from, [tx, tz], [0, 0], side, 0.8); // (zu sich selbst: kommt langsamer an, ~3,6 m/s)
       if (!bk) continue;
       const tm = laufZeit(P, pl, tx, tz, 0.3);
       if (tm > bk.T + 0.6) continue; // (der Ball rollt langsam weiter in den Lauf – etwas später ist gut)
-      const slack = Math.min(bankSlack(game, pl.team, from, bk), gegnerZeit(game, pl.team, tx, tz) - Math.max(tm, bk.T));
+      // (der gegnerische Tormann zählt nur im Wettlauf zum Treffpunkt – mit 0,4 s Verzug, er verlässt erst sein Tor)
+      const slack = Math.min(bankSlack(game, pl.team, from, bk, R.keeper[1 - pl.team]), gegnerZeit(game, pl.team, tx, tz, 0.4) - Math.max(tm, bk.T));
       if (!best || slack > best.slack) best = { bk, side, slack };
     }
   }
   if (!best) return null;
   const bk = best.bk;
   return { to: pl.id, bank: best.side, target: bk.aim, meet: bk.meet, T: bk.T, u: bk.u, el: 1.5, back: -0.3 * bk.u / b.r, slack: best.slack, flach: true,
-    vorErsatz: 'bande', unsicher: best.slack < P.hochSicher };
+    vorErsatz: 'bande', unsicher: best.slack < P.vorSicher };
 }
 export function planVorFlanke(game, pl, from, y0 = Math.max(game.ball.r, game.ball.p.y), maxU = 26 * Math.max(1, game.P.passtempo)) {
   const P = game.P, R = game.rules, v = game.vor(pl.team), gx = v * game.cage.hx;
@@ -424,12 +430,12 @@ export function planVorFlanke(game, pl, from, y0 = Math.max(game.ball.r, game.ba
     if (!lob) continue;
     const slack = Math.min(lob.slack, c.marg);
     if (!best || slack > best.slack) best = { c, lob, slack, zu };
-    if (slack >= P.hochSicher) break;
+    if (slack >= P.vorSicher) break;
   }
   if (!best) return null;
   const L = best.lob;
   return { to: best.zu ? best.c.m.id : -1, bank: 0, target: L.meet, meet: L.meet, T: L.T, u: L.u, el: L.el, back: hochBack(P), chip: true, hoch: true, hArr: L.hArr,
-    apex: L.apex, side: L.side, curve: L.curve, dirH: L.dir, slack: best.slack, vorErsatz: 'flanke', unsicher: best.slack < P.hochSicher };
+    apex: L.apex, side: L.side, curve: L.curve, dirH: L.dir, slack: best.slack, vorErsatz: 'flanke', unsicher: best.slack < P.vorSicher };
 }
 export function planVorErsatz(game, pl, opts, from) {
   const P = game.P, y0 = opts.y0 ?? Math.max(game.ball.r, game.ball.p.y);
@@ -463,13 +469,15 @@ export function planPass(game, pl, opts = {}) {
     opts = { ...opts, aim: null, stick: null }; ad[0] = game.vor(pl.team); ad[1] = 0;
   }
   // n14 (passraum): Pass-Knopf (kein fester Empfänger) → Steilpass in den freien Raum Richtung Tor, sonst wie 0.10.0
-  if (hoch && P.passraum && opts.to == null) plan = planRaum(game, pl, opts, ad, from);
-  if (hoch && !plan) plan = planHoch(game, pl, opts, ad, from);
+  // (vorwaerts K2, opts.nurErsatz: player.kick – kein sicherer Pass nach vorne, gleich Bande bzw. Flanke vors Tor)
+  const nurErsatz = vs === 2 && opts.nurErsatz;
+  if (hoch && P.passraum && opts.to == null && !nurErsatz) plan = planRaum(game, pl, opts, ad, from);
+  if (hoch && !plan && !nurErsatz) plan = planHoch(game, pl, opts, ad, from);
   if (plan) { /* n11: hoher (bzw. sicherer flacher) Pass steht */ }
   else if (opts.to != null && opts.to >= 0) {
     const m = game.players[opts.to];
     cand = { id: m.id, x: m.x, z: m.z, vx: m.vx, vz: m.vz, bank: 0 };
-  } else {
+  } else if (!formen) {
     cand = P.passfix ? pickReceiver(game, pl, ad, from, opts.prefer, !!(opts.aim || opts.stick)) : passCandidates(game, pl, ad, from)[0] || null;
     // Nacht 2e: zeigt der Stick (ohne Mitspieler im Kegel) aufs eigene Tor, geht der Pass zum nächstbesten Mitspieler im
     // erweiterten Kegel (±70°) oder seitlich in den freien Raum – nie aufs eigene Tor zu
@@ -498,13 +506,15 @@ export function planPass(game, pl, opts = {}) {
       }
     }
   }
-  if (!plan && cand) {
+  // (vorwaerts K2, formen: kein ungeprüfter Chip/Bandenpass zum Kandidaten bzw. festen Empfänger – planRaum/planHoch haben jeden Empfänger
+  // vorne mit Zeitreserve geprüft; gemessen kamen die kurzen Lupfer in der Ecke so beim Gegner an)
+  if (!plan && cand && !formen) {
     const r0 = [cand.x, cand.z], rv = [cand.vx || 0, cand.vz || 0];
     if (cand.bank && !chip) {
       const bk = leadBank(P, cage, from, r0, rv, cand.bank);
       if (bk && (!vs || vorOk(game, pl, from, bk.meet, vs))) plan = { to: cand.id, bank: cand.bank, target: bk.aim, meet: bk.meet, T: bk.T, u: bk.u, el: 1.5, back: -0.3 * bk.u / b.r, virtual: !!cand.virtual };
     }
-    if (!plan && (chip || formen)) { // (formen: Kick-Knopf in der gegnerischen Hälfte – Flanke statt flachem Pass)
+    if (!plan && chip) {
       const c = leadChip(P, cage, from, r0, rv, { speedMul: power == null ? 1 : 0.9 + 0.3 * power });
       if (!vs || vorOk(game, pl, from, c.meet, vs)) plan = { to: cand.id, bank: 0, target: c.meet, meet: c.meet, T: c.T, u: c.u, el: c.el, back: chipBack(P), chip: true, apex: c.apex, virtual: !!cand.virtual };
     } else if (!plan) {

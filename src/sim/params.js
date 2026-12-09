@@ -435,6 +435,8 @@ export const DEFAULTS = {
   vorMin: 1,              // m: „nach vorne“ = Treffpunkt mindestens so viel näher an der gegnerischen Grundlinie als der Ball
   vorGrund: 6,            // m: Ball höchstens so weit vor der Grundlinie → auch Flanke/Rückleger vors Tor (Treffpunkt näher am Tor)
   vorBots: 0,             // 1 = Bots spielen dort ebenfalls nur nach vorne (0: quer und kurz zurück erlaubt, nur nicht über die Mittellinie) [?vorBots=1]
+  vorSicher: 0.15,        // s Zeitreserve der Gegner für Pässe nach vorne mit dem Kick-Knopf (Flanke, Bande; sonst Schuss) – gemessen: mit
+                          // der üblichen Reserve (hochSicher, gemeinter Empfänger 0,04 s darunter) wurden 12–16 statt 6–7 % abgefangen
   immerNah: 10, immerMax: 3, immerLunge: 0.75, immerHoch: 1.05, immerWechsel: 6, immerSperre: 0.35, immerNot: 0.6, immerEil: 0.45,
   salto: 1,               // Salto-Hacke (Skorpion-Kick) als seltene Luft-Technik, Hackenschuss am Boden [?salto=0]
   // n13 (Peter 07.11.: „Vollspann und Innenrist Außenrist können nur max 120 Grad vom Tor abgefeuert werden …“, src/sim/spektakel.js):

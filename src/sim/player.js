@@ -1122,11 +1122,15 @@ export class Player {
     if (!pd.api && !this.P.treffpunkt) {
       let plan = pd.kind === 'pass' ? planPass(game, this, pd.easyTo >= 0 ? { to: pd.easyTo } : { mode: pd.mode, power: pd.power, stick: pd.stick, prefer: pd.lock || null })
         : planShot(game, this, { ...shotOpts(pd.stick), power: pd.power, stick: pd.stick });
-      // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte, kein Mitspieler vorne anspielbar (planPass: Bande in den eigenen
-      // Lauf bzw. Flanke vors Tor als Ersatz) → Schuss, wenn das Tor im Schussfächer liegt oder der Ersatz unsicher ist (Megaferse bzw.
-      // Drehung zum Tor wie beim Schuss-Tipp, schussWahl). Der feste Easy-Empfänger fiel wegen der Regel weg → Ball behalten
-      if (plan.vorErsatz && (plan.unsicher || torImFaecher(game, this))) return this.kick({ ...pd, kind: 'shot', immer: false, easyTo: -1 }, game, rel);
-      if (plan.vorSperre && pd.easy) { pd.age = 99; return false; }
+      // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte und kein sicherer Pass nach vorne (planPass: unsicher bzw. schon
+      // der Ersatz) → Ersatzfolge ohne Warten: Schuss, wenn das Tor im Schussfächer liegt; sonst Bande in den eigenen Lauf bzw. Flanke vors
+      // Tor, wenn sicher; sonst Schuss (Megaferse bzw. Drehung zum Tor wie beim Schuss-Tipp, schussWahl). Nie ein Ball nach hinten.
+      if (pd.kind === 'pass' && !pd.easy && (plan.vorErsatz || plan.unsicher) && vorStufe(game, this) === 2) {
+        const fach = torImFaecher(game, this);
+        if (!fach && !plan.vorErsatz) plan = planPass(game, this, { mode: pd.mode, power: pd.power, stick: pd.stick, nurErsatz: true });
+        if (fach || plan.unsicher) return this.kick({ ...pd, kind: 'shot', immer: false }, game, rel);
+      }
+      if (plan.vorSperre && pd.easy) { pd.age = 99; return false; } // (vorwaerts: der feste Easy-Empfänger fiel wegen der Regel weg → Ball behalten)
       if (plan.unsicher) {
         // n15 E1: Kick-Druck und kein freier Pass → nach immerSperre s trotzdem ein Kick (Schuss in der gegnerischen Hälfte, sonst Befreiung)
         if (pd.immer && pd.age >= this.P.immerSperre) {

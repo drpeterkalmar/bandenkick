@@ -8,9 +8,9 @@
 //  - Bots (3 gegen 3, 4 gegen 4, je N Spiele, gleiche Seeds): Pässe aus der gegnerischen Hälfte mit Treffpunkt in der eigenen Hälfte = 0,
 //    Tore je Spiel im Rahmen (alt ±35 %), keine Hänger,
 //  - Skript-Mensch (je Größe D Kick-Drücke in der gegnerischen Hälfte, gestreute Lagen): anderes 0 %, Treffpunkt nach vorne 100 %,
-//    ohne Ballaktion nicht häufiger als vorher, Abfangquote der Pässe höchstens ein Viertel über vorher,
+//    ohne Ballaktion nicht häufiger als vorher, Abfangquote der Pässe (beide Größen zusammen) höchstens ein Viertel über vorher,
 //  - ?vorwaerts=0 = Basis-Stand (Prüfsummen a1).
-// Aufruf: node tests/node/vorwaerts.test.mjs [Bot-Spiele je Stand = 6] [Drücke je Stand = 324]
+// Aufruf: node tests/node/vorwaerts.test.mjs [Bot-Spiele je Stand = 6] [Drücke je Stand und Größe = 648]
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt } from '../../src/sim/akro.js';
@@ -25,7 +25,7 @@ const rows = [];
 const check = (name, value, lo, hi, unit = '', note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target: null, ok, note }); return ok; };
 const yes = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', note);
 const info = (name, value, unit = '', note = '') => check(name, value, -Infinity, Infinity, unit, note);
-const N = +(process.argv[2] || 6), D = +(process.argv[3] || 324);
+const N = +(process.argv[2] || 6), D = +(process.argv[3] || 648);
 const f1 = (x) => x.toFixed(1);
 
 // Szene: Orange (Mannschaft 0) greift an (+x), Ball am Fuß von Spieler 1 bei (bx, bz), Blick in Richtung face; Mitspieler/Gegner an festen
@@ -124,14 +124,20 @@ for (const sp of [3, 4]) {
   check('Bots 4 gegen 4 mit vorBots=1: keine Hänger', vb.haenger + vb.numerik, 0, 0);
 }
 
-// 5) Skript-Mensch: Kick-Drücke in der gegnerischen Hälfte
+// 5) Skript-Mensch: Kick-Drücke in der gegnerischen Hälfte (Abfangquote über beide Größen – nachher gibt es nur noch wenige Pässe)
+const ab = { alt: [0, 0], neu: [0, 0] };
 for (const sp of [3, 4]) {
   const alt = skriptDruecke(`spieler=${sp}&vorwaerts=0`, D), neu = skriptDruecke(`spieler=${sp}`, D);
   const verteil = (s) => `Schuss ${f1(s.schussProz)} %, Flanke ${f1(s.flankeProz)} %, Bande ${f1(s.bandeProz)} %, anderes ${f1(s.anderesProz)} %, keine ${f1(s.keineProz)} %`;
   check(`Skript ${sp} gegen ${sp} (${neu.n} Drücke): anderes (Querpass, flach, Klären, …)`, neu.anderesProz, 0, 0, '%', `neu: ${verteil(neu)} · alt: ${verteil(alt)}`);
   check(`Skript ${sp} gegen ${sp}: Pässe mit Treffpunkt nach vorne`, neu.vorneProz, 100, 100, '%', `${neu.paesse} Pässe (alt ${f1(alt.vorneProz)} % von ${alt.paesse})`);
   check(`Skript ${sp} gegen ${sp}: Drücke ohne Ballaktion (nicht mehr als vorher)`, neu.keineProz, 0, alt.keineProz, '%', `alt ${f1(alt.keineProz)} %`);
-  check(`Skript ${sp} gegen ${sp}: Abfangquote der Pässe (höchstens alt × 1,25)`, neu.abProz, 0, Math.max(1.25 * alt.abProz, alt.abProz + 2), '%', `alt ${f1(alt.abProz)} % (${alt.abg} von ${alt.paesse}), neu ${neu.abg} von ${neu.paesse}`);
+  info(`Skript ${sp} gegen ${sp}: Abfangquote der Pässe`, neu.abProz, '%', `neu ${neu.abg} von ${neu.paesse}, alt ${f1(alt.abProz)} % (${alt.abg} von ${alt.paesse}); je Druck neu ${f1(100 * neu.abg / neu.n)} %, alt ${f1(100 * alt.abg / alt.n)} %`);
+  ab.alt[0] += alt.abg; ab.alt[1] += alt.paesse; ab.neu[0] += neu.abg; ab.neu[1] += neu.paesse;
+}
+{
+  const a = 100 * ab.alt[0] / Math.max(1, ab.alt[1]), n = 100 * ab.neu[0] / Math.max(1, ab.neu[1]);
+  check('Skript (3 und 4 gegen 4): Abfangquote der Pässe höchstens alt × 1,25', n, 0, 1.25 * a, '%', `alt ${f1(a)} % (${ab.alt[0]} von ${ab.alt[1]}), neu ${ab.neu[0]} von ${ab.neu[1]}`);
 }
 
 // 6) ?vorwaerts=0 = Basis-Stand
