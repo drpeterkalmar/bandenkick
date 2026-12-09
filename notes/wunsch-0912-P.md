@@ -30,3 +30,30 @@ Auftrag: `pedidos/wunsch-0912.md`, Abschnitte „Regeln für beide“ und „P�
 ### P2 Übungen
 - `penalty` (Schütze, Bot-Tormann Stufe 2) und `tw_penalty` (Mensch im Tor, Bot-Schütze Stufe 1) in `challenges.js` als
   `PenaltyUebung` mit demselben `PenaltyVersuch` im selben Takt. Skript-Spieler: 3 Sterne in 10/12 Seeds (beide).
+
+### Weitere Tests (nacheinander, je ein Node-Prozess über `node_lauf.sh`)
+- `highlights.test.mjs`: grün („Highlights grün“, exit 0, 78 s).
+- `keeper.test.mjs`: als Kopie ohne den parallelen Abschnitt 5 (Abschnitte 1–4, 6, 7 in einem Prozess): 14/14 grün in 44 s.
+  Abschnitt 5 (CPU-Tormann je Stufe, sechs Kindprozesse) nicht gelaufen. Die Tormann-Änderungen in `bots.js` greifen nur in der
+  Phase `penalty`, die Prüfsummen der Bot-Spiele sind unverändert.
+
+### P3 Browser
+- `src/ui/penalty_anzeige.js` (neu): Anzeige oben in der Mitte (hoch unter der Spielstand-Leiste), je Mannschaft eine Reihe großer
+  Punkte (grün ✓ Tor, rot ✕ verschossen, leerer Ring offen; ab 7 Runden die letzten 5 und „…“), ▶ vor der Mannschaft, die schießt,
+  Schütze (Tiername) mit Restzeit als Zahl und schrumpfendem Balken, nach dem Versuch das Ergebnis, am Schluss „Orange gewinnt!“.
+  Stil steckt in der Datei (kein Eingriff in `css/`). Im Penalty-Schießen weicht das Banner quer auf 52 % Höhe aus, die
+  Schuss-Info oben links ist ausgeblendet, in Wiederholungen ist die Anzeige verborgen.
+- `src/main.js` (kleine Einhängepunkte, abseits der Highlight-Zeilen): Import; `penAnzeige()` und `penaltyStart()` vor
+  `keeperMode()`; `keeperMode()` gibt die Torwart-Knöpfe (Fangen/Hechten) auch im Penalty-Schießen; am Ende der Ereignis-Kette
+  Banner zu Start und Ergebnis sowie die Schlusszeile „Orange gewinnt 2 : 2 (3 : 2 n. P.)“; je Bild `update`;
+  `__game.penalty()`; `__game.autoplay()` nimmt im Penalty-Schießen den Skript-Schützen `penalty_spiel`; `?penaltytest=1`.
+- Kamera unverändert: Der Blickpunkt mischt Ball und gesteuerten Spieler, und der Mensch ist im Penalty immer Schütze oder Tormann.
+  Der Rauchtest prüft das mit Stichproben (Bildposition von Ball, Schütze, Tormann) in beiden Formaten.
+- `tests/penalty_rauch.py` (neu): Rauchtest mit einem Seitenaufruf, drei Fotos nach `tests/shots/penalty/` (nicht im Repo).
+
+### README-Vorschlag
+Steht es nach der 2. Halbzeit unentschieden, entscheidet ein Penalty-Schießen wie im Eishockey: Abwechselnd läuft je ein Spieler
+mit dem Ball von der Mittellinie allein auf den Tormann zu, hat 8 Sekunden und keinen Nachschuss. Nach 3 Runden geht es bei
+Gleichstand im Sudden Death weiter; die Tore zählen nicht zum Spielstand („Orange gewinnt 2 : 2 (3 : 2 n. P.)“). Schießt deine
+Mannschaft, steuerst du den Schützen, sonst stehst du im Tor – im Training üben „Penalty“ und „Penalty halten“ genau das
+(`?penalty=0` = Unentschieden wie früher).

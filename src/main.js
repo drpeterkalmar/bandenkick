@@ -29,6 +29,7 @@ import { merkeTor, besteTore, highlightFolge, torWert } from './sim/highlights.j
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
+import { PenaltyAnzeige, penaltySchluss } from './ui/penalty_anzeige.js'; // Wunsch 09.12.: Penalty-Schießen bei Unentschieden
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
@@ -458,6 +459,7 @@ async function boot() {
   setMode(qs.has('play') ? 'play' : 'menu');
   if (challengeId) startChallenge(challengeId);
   else if (qs.has('play')) startPlay(true);
+  if (qs.get('penaltytest') === '1') penaltyStart(); // Wunsch 09.12.: Test-/Foto-Einstieg ins Penalty-Schießen
   G.ready = true;
 }
 
@@ -486,6 +488,21 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE
 const rnd = (() => { let s = 12345; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
 const perf = { ft: [], raf: [], lastRaf: 0, av: [], rd: [], sim: [] };
 
+// Wunsch 09.12. (Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“): Anzeige des
+// Penalty-Schießens (ui/penalty_anzeige.js) und Test-/Foto-Einstieg (?penaltytest=1, __game.penalty()): laufendes Spiel (sonst ein
+// neues) auf Gleichstand nach der 2. Halbzeit stellen (Seitenwechsel wie nach der Halbzeit) und das Penalty-Schießen starten
+let penAnz = null;
+const penAnzeige = () => penAnz || (penAnz = new PenaltyAnzeige(document.getElementById('ui'), { namen: TEAM_NAMES, name: (id) => anzeigeName(game.players[id]) }));
+function penaltyStart() {
+  if (!game.match || game.challenge || mode !== 'play') startPlay(true);
+  const R = game.rules;
+  if (R.half === 1 && P.seitenwechsel) game.seite = -game.seite;
+  R.half = 2; R.clock = 2 * R.halfLen; R.golden = false; game.score[1] = game.score[0]; game.ball.held = -1;
+  document.body.classList.remove('spielende', 'tordesspiels');
+  R.startPenalty();
+  handleEvents(game.events.splice(0));
+}
+
 // Ist der gesteuerte Spieler gerade die letzte Hand im eigenen Torraum? → '' | 'box' | 'hold'
 function keeperMode() {
   if (!game.match || game.human < 0) return '';
@@ -493,7 +510,7 @@ function keeperMode() {
   if (game.ball.held === pl.id) return 'hold';
   // Nacht 2c: im Spiel fängt und hechtet der Auto-Torwart selbst (keine grünen Knöpfe); Training-Torwart und
   // ?autotorwart=0 behalten Fangen/Hechten auf den Knöpfen
-  if (R.keeper[pl.team] === pl.id && R.inBox(pl.team, pl.x, pl.z) && R.handsOffTeam !== pl.team && (!P.autoTorwart || game.challenge)) return 'box';
+  if (R.keeper[pl.team] === pl.id && R.inBox(pl.team, pl.x, pl.z) && R.handsOffTeam !== pl.team && (!P.autoTorwart || game.challenge || R.phase === 'penalty')) return 'box'; // (Wunsch 09.12.: Penalty wie Torwart-Übungen)
   return '';
 }
 
@@ -619,6 +636,10 @@ function handleEvents(ev) {
     } else if (e.type === 'catch' && e.player === game.human) {
       if (P.meldungen) hud.flash('Gefangen', 'Abwurf oder Abschlag', 1.0);
     }
+    // Wunsch 09.12.: Penalty-Schießen – Banner zu Start und Ergebnis; der Abpfiff danach zeigt „Orange gewinnt 2 : 2 (3 : 2 n. P.)“
+    // (überschreibt das Abpfiff-Banner der Kette oben)
+    if (R && (e.type === 'penalty_start' || e.type === 'penalty_ergebnis')) penAnzeige().ereignis(e, hud, DEKO);
+    if (R && e.type === 'end' && e.pen) hud.flash('Abpfiff', penaltySchluss(e, TEAM_NAMES), 6);
   }
 }
 
@@ -946,6 +967,7 @@ function frame() {
     const holder = b.held >= 0 ? game.players[b.held] : null;
     hud.setHold(holder && holder.team === pl.team && holder.id === game.human ? holder.holdT / P.holdMax : -1, holder ? P.holdMax - holder.holdT : 0);
   }
+  if (penAnz || (game.match && game.rules.pen)) penAnzeige().update(game, !rf); // Wunsch 09.12.: Anzeige des Penalty-Schießens
   let q = null;
   if (gpuExt && !(grafik && grafik.gpu && grafik.gpu.ok)) { gpuPoll(); q = gl.createQuery(); gl.beginQuery(gpuExt.TIME_ELAPSED_EXT, q); }
   const tR = performance.now();
@@ -1493,10 +1515,11 @@ Object.assign(G, {
   perfReset() { perf.ft.length = 0; perf.raf.length = 0; gpuMs.length = 0; perf.av.length = 0; perf.rd.length = 0; perf.sim.length = 0; },
   // Challenge starten / Skript-Spieler aus tests/node/scripts.mjs einhängen (nur Tests und Fotos)
   challenge(id) { startChallenge(id); },
+  penalty() { penaltyStart(); }, // Wunsch 09.12.: direkt ins Penalty-Schießen (Tests, Fotos)
   async autoplay(on = true, opts = {}) {
     if (!on) { G.scriptFn = null; return; }
     const m = await import('../tests/node/scripts.mjs');
-    G.scriptFn = m.makeScript(challengeId, opts);
+    G.scriptFn = m.makeScript(challengeId || (game.match && game.rules.pen ? 'penalty_spiel' : null), opts); // (Wunsch 09.12.: Skript-Schütze)
   },
   // Gesten-Folge für Tests: [[t0, t1, 'pass'|'shot'], …] in Spielzeit ab jetzt; stick = [x, z] (Welt) für stickT s
   press(seq, stick = null, stickT = 0.4) { pressSeq = { t0: game.t, seq, stick, stickT }; },
