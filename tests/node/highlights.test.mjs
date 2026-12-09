@@ -1,12 +1,18 @@
 // Highlights (Peter 13.11.): Bestenliste (je Halbzeit die besten 3, Eigentore nur ohne genug andere), Ablauf zur Halbzeit
 // (max. 2, bestes zuerst) und nach dem Abpfiff (max. 3, das beste zuletzt als „Tor des Spiels“), und ein Bot-Spiel mit kurzen
 // Halbzeiten: Kopie der Aufzeichnung je Tor wie im Spiel (EDIT_DELAY s nach dem Tor), jeder Highlight-Clip läuft als Fan-Edit
-// aus seiner Kopie durch. Aufruf: node tests/node/highlights.test.mjs
+// aus seiner Kopie durch. Wunsch 09.12. (mehr Highlights, jedes Tor behalten): hier mit den Alt-Schaltern ?hlHalb=2&hlEnde=3&hlSpeicher=0
+// (Ablauf bis 08.12.); die neuen Werte prüft tests/node/torliste.test.mjs. Aufruf: node tests/node/highlights.test.mjs
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, findContact } from '../../src/sim/replay.js';
 import { FanEdit, EDIT_DELAY } from '../../src/sim/fanedit.js';
-import { merkeTor, besteTore, highlightFolge, torWert } from '../../src/sim/highlights.js';
+import { merkeClip, besteTore, highlightFolge as folgeMit, torWert } from '../../src/sim/highlights.js';
+
+// Alt-Schalter (Wunsch 09.12.): Ablauf bis 08.12. – je Halbzeit die besten 3 Clips, Halbzeit 2, Abpfiff 3
+const ALT = makeParams('hlHalb=2&hlEnde=3&hlSpeicher=0');
+const merkeTor = (L, x) => merkeClip(L, x, ALT.hlSpeicher);
+const highlightFolge = (L, art) => folgeMit(L, art, { halb: ALT.hlHalb, ende: ALT.hlEnde });
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };

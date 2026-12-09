@@ -518,6 +518,26 @@ export const DEFAULTS = {
   // Peter 13.11.: zur Halbzeit (max. 2) und nach dem Abpfiff (max. 3, das beste zuletzt) die schönsten Tore als Fan-Edit;
   // 0 = nur der Knopf „Tor des Spiels“ nach dem Abpfiff wie n6                                [?highlights=0]
   highlights: 1,
+  // Wunsch 09.12. (Peter: „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“): je Tor des Spiels (auch Gegen- und
+  // Eigentore) bleibt ein Clip bis zum nächsten Spiel, höchstens hlSpeicher (≈ 1,2 MB je Clip bei 4 gegen 4; darüber fällt der
+  // rangniedrigste heraus, beim neuen Spiel wird alles freigegeben). 0 = bis 08.12.: je Halbzeit die besten 3   [?hlSpeicher=0]
+  hlSpeicher: 12,
+  // Highlight-Folge: zur Halbzeit bis zu hlHalb Tore der 1. Halbzeit, nach dem Abpfiff bis zu hlEnde Tore des Spiels (das beste
+  // zuletzt als „Tor des Spiels“), 0 = alle gespeicherten. Tippen = nächster Clip, Knopf „Überspringen“ = ganze Folge vorbei. Die Art
+  // folgt der Einstellung „Tor-Wiederholung“ (Normal = TV-Wiederholung, mit Fan-Cam = Fan-Edit, Aus = keine Folge von selbst);
+  // ?hlart=edit = jeder Clip als Fan-Edit wie bis 08.12.                                                  [?hlHalb=2&hlEnde=3]
+  hlHalb: 4,
+  hlEnde: 6,
+  // Tor-Liste: Knopf „⚽ Tore“ nach dem Abpfiff, in der Halbzeitpause und im Pause-Menü; je Tor eine Zeile (Spielminute, Stand,
+  // Schütze, Technik, km/h) mit ▶ = Wiederholung dieses Tors. Nutzt die Clips der Highlights (?highlights=0: keine Liste) [?torliste=0]
+  torliste: 1,
+  // H4: Szenen ohne Tor bekommen ebenfalls einen Clip – starke Parade (der Ball wäre laut seiner Bahn ins Tor gegangen, ab hlParadeKmh)
+  // und Treffer an Pfosten oder Latte (ab hlPfostenKmh); keiner, wenn bis zur Kopie (2 s) doch ein Tor fällt. Sie füllen die
+  // Highlight-Folge nur auf, wenn es weniger Tore als Plätze gibt (Rang hinter allen Toren), laufen als TV-Wiederholung („🧤 GLANZPARADE“,
+  // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
+  hlszenen: 1,
+  hlParadeKmh: 50,        // km/h Balltempo vor der Parade
+  hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte
   replayDelay: 1.0,       // s Live-Jubel vor der Wiederholung
   // n13 (Peter 07.11.: „replayzoom weiter entfernt“): Abstand der nahen Replay-Kameras (Fan-Edit-Makro, Kontakt-Zoom) × replayweit,
   // Blick zur Körpermitte, damit Schütze und Ball ganz im Bild sind. 1 = 0.9.1                              [?replayweit=1]
