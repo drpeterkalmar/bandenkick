@@ -140,6 +140,22 @@ for (const satz of ['kuscheltiere', 'menschen']) {
     imBild.push(alt.filter((p) => { const r = Z.bildRechteck(p, zelle, s); return r && r[2] > 0 && r[0] < 844 && r[3] > 0 && r[1] < 390 && p.z < cage.hz; }).length);
   }
   info('alte 20 Plätze: davon im Querbild (Mittel, ferne Seite + Tore)', imBild.reduce((a, b) => a + b, 0) / imBild.length, '', `min ${Math.min(...imBild)}, max ${Math.max(...imBild)}`);
+  // Hochformat (altes Ausblenden hinter dem Tor unter der Kamera: x·Seite < −13); die alten Plätze kannten Spielstand und Menüknopf nicht
+  const hoch = [], hochFrei = [], hud = hudFuer(390);
+  for (const blick of [1, -1]) for (const bx of [-11, -8, -4, 0, 4, 8, 11]) for (const bz of [-6.5, -3, 0, 3, 6.5]) {
+    const ball = [bx * blick, bz * blick], cam = kam('hoch', 390, 844, blick, ball, [ball[0] - blick, ball[1]]);
+    const s = { an: false, cam: cam.position.toArray(), pv: pvVon(cam), w: 390, h: 844 };
+    let a = 0, f = 0;
+    for (const p of alt) {
+      if (p.x * blick < -13) continue;
+      const r = Z.bildRechteck(p, zelle, s);
+      if (!r || r[2] < 0 || r[0] > 390 || r[3] < 0 || r[1] > 844) continue;
+      a++; if (!hud.some((h) => r[0] < h[2] && r[2] > h[0] && r[1] < h[3] && r[3] > h[1])) f++;
+    }
+    hoch.push(a); hochFrei.push(f);
+  }
+  const m = (l) => l.reduce((x, y) => x + y, 0) / l.length;
+  info('alte 20 Plätze: im Hochbild (Mittel; davon nicht hinter Spielstand/Menüknopf)', m(hoch), '', `${m(hoch).toFixed(1)}, frei ${m(hochFrei).toFixed(1)}`);
 }
 // Sichtbarkeit außerhalb des Spiels (Menü, Wiederholung, Test-Kamera): alle
 {

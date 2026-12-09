@@ -61,9 +61,11 @@ export function zonen(cage) {
     // dicht an Bande und Netz: der obere Bildrand der Querkamera liegt nur 1,5–4,5 m hinter der fernen Bande (Kopf sonst angeschnitten)
     { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.55), -(hz + 1.25)], zitter: 0.12 },
     { name: 'fernHinten', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [-(hz + 5.8), -(hz + 4.2)] },
-    { name: 'nah', n: 12, x: [-(hx + 1.5), hx + 1.5], z: [hz + 4.2, hz + 5.8] },
-    { name: 'torRechts', n: 12, x: [xe + 3.6, xe + 6.3], z: [-3.6, 5.8] },
-    { name: 'torLinks', n: 12, x: [-(xe + 6.3), -(xe + 3.6)], z: [-5.8, 3.6] },
+    { name: 'nah', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [hz + 4.2, hz + 5.8] },
+    // hinter den Toren dicht hinter dem Standplatz der Fan-Cam (deren Blickkegel zeigt aufs Tor, nicht hierher): im Hochformat
+    // bleiben die Köpfe so unter Spielstand und Menüknopf (Foto 09.12.: weiter hinten fielen sie fast alle der HUD-Regel zum Opfer)
+    { name: 'torRechts', n: 14, x: [xe + 3.0, xe + 5.4], z: [-4.2, 5.8] },
+    { name: 'torLinks', n: 14, x: [-(xe + 5.4), -(xe + 3.0)], z: [-5.8, 4.2] },
   ];
 }
 
