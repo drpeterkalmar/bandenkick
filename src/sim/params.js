@@ -531,6 +531,13 @@ export const DEFAULTS = {
   // Tor-Liste: Knopf „⚽ Tore“ nach dem Abpfiff, in der Halbzeitpause und im Pause-Menü; je Tor eine Zeile (Spielminute, Stand,
   // Schütze, Technik, km/h) mit ▶ = Wiederholung dieses Tors. Nutzt die Clips der Highlights (?highlights=0: keine Liste) [?torliste=0]
   torliste: 1,
+  // H4: Szenen ohne Tor bekommen ebenfalls einen Clip – starke Parade (der Ball wäre laut seiner Bahn ins Tor gegangen, ab hlParadeKmh)
+  // und Treffer an Pfosten oder Latte (ab hlPfostenKmh); keiner, wenn bis zur Kopie (2 s) doch ein Tor fällt. Sie füllen die
+  // Highlight-Folge nur auf, wenn es weniger Tore als Plätze gibt (Rang hinter allen Toren), laufen als TV-Wiederholung („🧤 GLANZPARADE“,
+  // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
+  hlszenen: 1,
+  hlParadeKmh: 50,        // km/h Balltempo vor der Parade
+  hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte
   replayDelay: 1.0,       // s Live-Jubel vor der Wiederholung
   // n13 (Peter 07.11.: „replayzoom weiter entfernt“): Abstand der nahen Replay-Kameras (Fan-Edit-Makro, Kontakt-Zoom) × replayweit,
   // Blick zur Körpermitte, damit Schütze und Ball ganz im Bild sind. 1 = 0.9.1                              [?replayweit=1]

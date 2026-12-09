@@ -27,12 +27,19 @@ Auftrag: `pedidos/wunsch-0912.md` (Abschnitte „Regeln für beide“ und „H�
 - H2 4/6 Highlights, Tippen = nächster Clip, „Überspringen“ = Ende, Art nach Menü (Normal = TV, Fan-Cam = Fan-Edit, Aus = keine
   Folge): gebaut, Logik in Node geprüft, Browser geprüft (`tests/w5_torliste.py`).
 - H3 Tor-Liste: gebaut, Einträge in Node geprüft, Browser geprüft (`tests/w5_torliste.py`, Fotos quer/hoch).
-- H4 Szenen ohne Tor: nur Rang/Titel/Auffüllen in `highlights.js` (Node geprüft); Auslöser offen.
+- H4 Szenen ohne Tor: gebaut. Auslöser ohne Änderung an src/sim, nur aus vorhandenen Ereignissen und der Aufzeichnung
+  (`highlights.js` `szeneAus`): starke Parade = `parry`/`catch`, Ball einen Takt vorher ≥ `hlParadeKmh` (50) und seine Wurfbahn ginge
+  zwischen die Pfosten unter die Latte; Pfosten/Latte = vorhandenes Ereignis `post` (tag post/bar, aus ball.js) mit Ball vorher
+  ≥ `hlPfostenKmh` (40). Kopie EDIT_DELAY s danach, keine, wenn bis dahin ein Tor fällt; eine Szene zur selben Zeit. Rang hinter allen
+  Toren (füllen nur auf, fallen am Speicher zuerst heraus), immer TV-Wiederholung (der Fan-Edit feiert ein Tor: GOLAZO!, Jubel), Titel
+  „🧤 GLANZPARADE“ / „💥 PFOSTEN“, nicht in der Tor-Liste, nicht „Tor des Spiels“. `?hlszenen=0` = aus. Node und Browser geprüft.
+  Häufigkeit (Node, 4 gegen 4, Halbzeit 1 min): seed 4 → 6 Szenen (1 Pfosten, 5 Paraden), seed 6 → 2, seed 7 → 3.
 
 ## Messwerte (Node, `tests/node/torliste.test.mjs`, 4 gegen 4, Halbzeit 1 min)
-- Speicher je Clip: 1,184 MB (Puffer der Aufzeichnung 10 s × 120 Hz × 244 Werte); 12 Clips ≈ 14,2 MB.
-- Drei Bot-Spiele hintereinander (seed 4, 6, 2; 7/5/6 Clips): ArrayBuffer am Spielende 9,8 / 7,5 / 8,7 MB, nach dem Freigeben
-  jeweils 1,6 MB (vor dem ersten Spiel 0,1 MB; die 1,4 MB bleiben auch nach einem Spiel ganz ohne Aufzeichnung – Tabellen der Simulation).
+- Speicher je Clip: 1,184 MB (Puffer der Aufzeichnung 10 s × 120 Hz × 244 Werte); 12 Clips = 14,2 MB (bei 3 gegen 3 ≈ 0,9 MB je Clip).
+- Drei Bot-Spiele hintereinander (seed 4, 6, 7; mit Szenen 12/7/5 Clips): ArrayBuffer am Spielende 15,7 / 9,8 / 7,5 MB, nach dem
+  Freigeben jeweils 1,6 MB (vor dem ersten Spiel 0,1 MB; die 1,4 MB bleiben auch nach einem Spiel ganz ohne Aufzeichnung und Clips –
+  einmalige Tabellen der Simulation). Ohne Szenen (Lauf vor H4, seed 4, 6, 2): 9,8 / 7,5 / 8,7 MB, danach ebenso je 1,6 MB.
 - Dauer der Folge (seed 4): Halbzeit 4 Clips 23,1 s TV-Wiederholung / 27,2 s Fan-Edit (+1,2 s Warten), Abpfiff 6 Clips
   36,0 s / 40,8 s (+2,0 s Warten).
 
@@ -49,8 +56,25 @@ Bildprüfer („Was ist zu sehen?“): beide Male Torübersicht „⚽ Tore · 4
 3:1 🐼 Panda), Farben Orange/Blau, unterstrichene Zahl = wer getroffen hat, gelbe ▶; er wundert sich, dass alle Tore in Minute 1
 fallen (Halbzeit 18 s im Test) und alle mit Innenrist.
 
-## Prüfsummen (nach H1–H3)
-`richtung_probe.mjs a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2 dauer=1` → 1:2, ecaf4268419fdf48 (= Basis).
+Lauf 2 (nach H4, 184 s, alles grün): wie Lauf 1, dazu Abpfiff-Folge mit „mit Fan-Cam“: 5 Clips (4 Tore + 1 Parade), die Parade
+zuerst als TV-Wiederholung „🧤 GLANZPARADE · Hase · Yop Chagi · 63 km/h“, Tippen → Tor als Fan-Edit „⭐ HIGHLIGHTS 2/5“,
+„Überspringen“ bei Clip 2 von 5 → Ende; Liste weiter 4 Zeilen (Szene nicht drin). Fotos neu aufgenommen, Bildprüfer erneut: gleiche
+Beschreibung (Torübersicht, 4 Tore, Minute 1', Stand mit unterstrichener Zahl, Tier-Bild, Innenrist · km/h, gelbe ▶, ✕).
+
+## Prüfsummen (nach H4, ohne Schalter und mit `hlSpeicher=0&hlHalb=2&hlEnde=3&torliste=0&hlszenen=0`)
+`richtung_probe.mjs a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2 dauer=1` → 1:2, ecaf4268419fdf48 (= Basis, beide Male).
+
+## Tests nachher (einzeln, nice 19)
+`highlights.test.mjs` grün (10/10, jetzt über die Alt-Schalter), `torliste.test.mjs` 48/48, `fanedit.test.mjs` 12/12, `kino.test.mjs` 42/42.
 
 ## Offen / nicht geprüft
-(folgt)
+- Echtes Handy (Tippen, Rollen mit dem Finger, Lesbarkeit) – nur Testbrowser ohne Grafikkarte; das Rollen ist über scrollTop und
+  touch-action: pan-y belegt, nicht über eine echte Wischgeste.
+- Zusammenspiel mit Teil P nur nach Bauart: Penalty-Tore kommen nicht als `goal`, die Liste baut auf `rules.goals` (Einträge mit
+  pen/penalty würden übersprungen), `end` wird nur als Auslöser gelesen. Mit P's Code nicht gelaufen.
+- Im Browser nicht gelaufen: Liste aus der Halbzeitpause (nur der Knopf ist geprüft), die Schalter `?hlart=edit`, `?torliste=0`,
+  `?hlszenen=0`, `?hlSpeicher=0` (nur Node bzw. Werte), Escape bei offener Liste, ein Spiel mit mehr als 12 Clips.
+- Speicher im Browser nicht gemessen (performance.memory zählt die Puffer nicht); dort nur „0 Clips nach neuem Spiel“ geprüft.
+- „Tippen beendet die ganze Folge“ (Stand bis 08.12.) hat keinen Rückweg-Schalter; „Überspringen“ ist der Ersatz.
+- Spielminute (wie bestellt, 1' … 3'): bei Halbzeiten von 1,5 min (Standard) teilen sich oft mehrere Tore eine Minute; Alternative
+  wäre die Spielzeit in mm:ss.

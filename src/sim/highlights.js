@@ -98,6 +98,35 @@ export function torAngaben(e, kontakt, players) {
   return { tech: (kontakt && kontakt.tech) || '', kmh, ownBy: e.own && pk && pk.team !== e.team ? pk.id : -1 };
 }
 
+// ---------- H4: Szenen ohne Tor ----------
+// Szene aus einem Ereignis: starke Parade (parry/catch; der Ball wäre laut seiner Bahn vor der Parade ins Tor gegangen, ab paradeKmh)
+// oder Treffer an Pfosten/Latte (post mit tag post/bar, Ball vorher ab pfostenKmh). vor = Ball einen Takt vor dem Ereignis ({p, v}
+// aus der Aufzeichnung), cage = Käfig (hx, gw, gH). Rückgabe {szene: 'parade'|'pfosten', kmh, x, latte} oder null.
+export function szeneAus(e, vor, cage, { paradeKmh = 50, pfostenKmh = 40 } = {}) {
+  if (!e || !vor || !cage) return null;
+  const v = vor.v, p = vor.p, kmh = Math.round(Math.hypot(v.x, v.y, v.z) * 3.6);
+  if (e.type === 'post') {
+    if (e.tag !== 'post' && e.tag !== 'bar') return null;
+    return kmh >= pfostenKmh ? { szene: 'pfosten', kmh, x: e.x, latte: e.tag === 'bar' } : null;
+  }
+  if ((e.type !== 'parry' && e.type !== 'catch') || kmh < paradeKmh) return null;
+  const side = Math.sign(p.x) || 1, X = side * cage.hx;
+  if (v.x * side < 1) return null; // fliegt nicht aufs Tor
+  const tt = (X - p.x) / v.x;
+  if (tt < 0 || tt > 1.2) return null;
+  const y = p.y + v.y * tt - 4.9 * tt * tt, z = p.z + v.z * tt; // Wurfbahn ohne Luft bis zur Torlinie
+  return Math.abs(z) < cage.gw && y < cage.gH && y > -0.2 ? { szene: 'parade', kmh, x: p.x } : null;
+}
+// Angaben eines Szenen-Clips wie ein Tor-Ereignis (für die TV-Wiederholung): t = Zeitpunkt der Szene, scorer = Tormann (Parade) bzw.
+// der letzte Schütze vor dem Pfosten (Kick in den 5 s davor), side = Tor der Szene
+export function szeneZiel(s, e, tEv, rec, players) {
+  let scorer = -1;
+  if (s.szene === 'parade') scorer = e.player ?? -1;
+  else for (let i = rec.events.length - 1; i >= 0; i--) { const k = rec.events[i]; if (k.t <= tEv + 1e-6 && k.t >= tEv - 5 && (k.type === 'kick' || k.type === 'air')) { scorer = k.player; break; } }
+  const pl = scorer >= 0 ? players[scorer] : null;
+  return { t: tEv, team: pl ? pl.team : 0, scorer, own: false, saved: false, side: Math.sign(s.x) || 1, speed: s.kmh / 3.6, pts: 0, szene: s.szene };
+}
+
 // Kopie der Aufzeichnung (ReplayRecorder) für einen Clip: eigener Puffer, gleiche Methoden
 export const recKopie = (r) => Object.assign(Object.create(Object.getPrototypeOf(r)), r, { buf: r.buf.slice(), tAbs: r.tAbs.slice(), events: r.events.map((x) => ({ ...x })) });
 // Speicher eines Clips in Byte (Puffer der Aufzeichnung; Ereignisse grob je 160 Byte)

@@ -3,6 +3,7 @@
 #  Highlight-Folge als TV-Wiederholung (Einstellung „Normal“): Tippen = nächster Clip, „Überspringen“ = ganze Folge vorbei;
 #  Knopf „⚽ Tore“ (Halbzeit, Abpfiff), Liste mit so vielen Zeilen wie Tore, erste Zeile antippen → Wiederholung → zurück in der
 #  Liste, Fan-Cam-Einstellung → Fan-Edit aus der Liste, Knöpfe ≥ 48 px, quer rollbar mit stehendem Schließen-Knopf, Pause-Menü,
+#  H4: Szene ohne Tor (seed 25: eine Parade) füllt die Abpfiff-Folge auf, als TV-Wiederholung auch bei „mit Fan-Cam“,
 #  neues Spiel gibt die Clips frei („Noch kein Tor“), 0 Seitenfehler. Fotos der Liste quer 844×390 und hoch 390×844.
 # Aufruf (am Server nur über den Starter):
 #   ~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 env WEBGL=swiftshader /home/hermes/dev/online-termin/.venv/bin/python -u tests/w5_torliste.py
@@ -57,8 +58,8 @@ def main():
 
         # --- Halbzeit-Folge: TV-Wiederholung, Tippen = nächster Clip ---
         warte(s, FOLGE_LAEUFT)
-        h = s.ev(HL)
-        ok(h['art'] == 'halbzeit' and h['n'] == min(4, hz1) and h['i'] == 0, f"Halbzeit-Folge läuft: {h['n']} Clips (Tore 1. HZ {hz1}), Clip {h['i'] + 1}")
+        h = s.ev(HL); sz1 = len([x for x in s.ev("__game.hlSpeicher().szenen") if x['halbzeit'] == 1])
+        ok(h['art'] == 'halbzeit' and h['n'] == min(4, hz1 + sz1) and h['i'] == 0, f"Halbzeit-Folge läuft: {h['n']} Clips (Tore 1. HZ {hz1}, Szenen {sz1}), Clip {h['i'] + 1}")
         ok(s.ev("__game.replay().edit") is None, 'Einstellung „Normal“: Highlight als TV-Wiederholung (kein Fan-Edit)')
         t1 = s.ev(TITEL); ok(t1.startswith('⭐ HALBZEIT-HIGHLIGHTS 1/'), f'Titel der TV-Wiederholung: {t1}')
         ok(s.ev(TL)['skipSichtbar'], 'Knopf „Überspringen“ sichtbar')
@@ -82,18 +83,25 @@ def main():
             except Exception: ok(s.ev("__game.state().rules.phase") != 'halftime', 'Halbzeitpause: Knopf „⚽ Tore“ sichtbar (Pause schon vorbei?)')
         else: print('  (Halbzeitpause schon vorbei:', ph, ')', flush=True)
 
-        # --- Abpfiff-Folge: „Überspringen“ beendet die ganze Folge ---
+        # --- Abpfiff-Folge mit Einstellung „mit Fan-Cam“: Szenen (H4) als TV-Wiederholung, Tore als Fan-Edit; „Überspringen“ = Ende ---
+        s.ev("__game.replayArt('edit')")
         r = s.ev("__game.simBis(400, 'end')")
         tore = s.ev("__game.game.rules.goals.length")
-        print('Abpfiff', r, 'Tore', tore, flush=True)
+        sp = s.ev("__game.hlSpeicher()")
+        print('Abpfiff', r, 'Tore', tore, 'Szenen', sp['szenen'], flush=True)
         warte(s, FOLGE_LAEUFT)
         h = s.ev(HL)
-        ok(h['art'] == 'ende' and h['n'] == min(6, tore), f"Folge nach dem Abpfiff läuft: {h['n']} Clips (Tore {tore})")
+        ok(h['art'] == 'ende' and h['n'] == min(6, sp['clips']), f"Folge nach dem Abpfiff läuft: {h['n']} Clips (Tore {tore}, Szenen {len(sp['szenen'])})")
+        if sp['szenen']:
+            t1 = s.ev(TITEL); lab = s.ev("document.querySelector('#replay .rp-label span').textContent")
+            ok(s.ev("__game.replay().edit") is None and t1 in ('🧤 GLANZPARADE', '💥 PFOSTEN'), f'H4: Szene zuerst, als TV-Wiederholung trotz „mit Fan-Cam“ ({t1} · {lab})')
         if h['n'] >= 3:
             warte(s, "__game.replay().real > 0.45")
             tippe_mitte(s)
             warte(s, "__game.highlights().i === 1 && __game.replay().active", 120)
             ok(s.ev("__game.highlights().i") == 1, 'Abpfiff: Tippen = nächster Clip')
+            if len(sp['szenen']) == 1:
+                ok(s.ev("__game.replay().edit") is not None and (s.ev("__game.highlights().titel") or '').startswith('⭐ HIGHLIGHTS 2/'), f"„mit Fan-Cam“: Tor-Highlight als Fan-Edit ({s.ev('__game.highlights().titel')})")
         warte(s, "__game.replay().real > 0.45")
         i_vor = s.ev("__game.highlights().i")
         s.tap('.hl-skip')
@@ -103,6 +111,7 @@ def main():
         except Exception:
             ok(False, f'„Überspringen“: Folge läuft weiter ({s.ev(HL)})')
         ok(s.ev("document.body.classList.contains('tordesspiels')"), 'danach Knopf „Tor des Spiels“')
+        s.ev("__game.replayArt('klassisch')")
 
         # --- Tor-Liste nach dem Abpfiff ---
         warte(s, "__game.torliste().knopfSichtbar", 120)

@@ -25,7 +25,7 @@ import { Input } from './input/input.js';
 import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
-import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, recKopie, clipBytes } from './sim/highlights.js';
+import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes } from './sim/highlights.js';
 import { buildTorListe } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
@@ -991,12 +991,14 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // Aufzeichnung je Spieltakt (nur im Spiel), nach einem Tor P.replayDelay s Live-Jubel, dann Wiederholung: die Simulation
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
-const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, szFang: null, szFrame: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
 function recordReplay(evs) {
   if (!game.match || game.challenge) { rp.recGame = null; if (rp.hlGame && rp.hlGame !== game) hlFreigeben(); return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
   if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; if (rp.hlGame !== game) hlFreigeben(game); }
   rp.rec.record(game, evs);
+  if (P.hlszenen && P.highlights) hlSzenen(evs); // H4: Parade, Pfosten/Latte
   if (rp.hlFang && game.t >= rp.hlFang.t) { if (rp.hlFang.game === game) hlMerken(); rp.hlFang = null; }
+  if (rp.szFang && game.t >= rp.szFang.t) { if (rp.szFang.game === game) hlSzeneMerken(); rp.szFang = null; }
 }
 function startReplay() {
   rp.wait = -1;
@@ -1088,7 +1090,7 @@ const clipArt = () => (HL_EDIT_IMMER || replayArt === 'edit' ? 'edit' : 'klassis
 function spieleClip(B, titel, art = clipArt()) {
   if (!B || !B.rec || B.game !== game || rp.dir || mode !== 'play') return;
   rp.recSicher = rp.rec; rp.rec = B.rec; rp.goal = B.goal;
-  if (art === 'edit') {
+  if (art === 'edit' && !B.szene) { // (Szenen ohne Tor immer als TV-Wiederholung: der Fan-Edit feiert ein Tor – GOLAZO!, Jubel)
     const D = new FanEdit(B.rec, B.goal, { reduce: blitzeSanft, cage: game.cage, weit: P.replayweit, seed: Math.round(B.goal.t * 997) + 5 });
     D.pov = titel;
     startEdit(D);
@@ -1116,9 +1118,29 @@ function hlMerken() {
 // neues Spiel (oder Training): alle Clips und Tor-Angaben des alten Spiels freigeben – kein Anwachsen über mehrere Spiele
 function hlFreigeben(g = null) {
   for (const x of rp.hlListe) x.rec = null;
-  rp.hlListe = []; rp.torInfo = []; rp.hlGame = g; rp.besterClip = null; rp.hlAbbruch = false;
+  rp.hlListe = []; rp.torInfo = []; rp.hlGame = g; rp.besterClip = null; rp.hlAbbruch = false; rp.szFang = null;
   if (rp.letzterEdit && rp.letzterEdit.recGame !== g) rp.letzterEdit = null;
   if (rp.tlOffen) tlZu();
+}
+// H4 (Wunsch 09.12.): Szenen ohne Tor – starke Parade oder Treffer an Pfosten/Latte (src/sim/highlights.js szeneAus); Kopie
+// EDIT_DELAY s danach, keine, wenn bis dahin ein Tor fällt (dann ist es ein Tor-Clip); immer nur eine Szene zur selben Zeit
+function hlSzenen(evs) {
+  if (evs.some((e) => e.type === 'goal')) { rp.szFang = null; return; }
+  const R = game.rules;
+  if (rp.szFang || !R || R.phase !== 'play') return;
+  for (const e of evs) {
+    if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
+    const vor = rp.rec.frameAt(game.t - DT, rp.szFrame); // Ball vor diesem Takt
+    const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh });
+    if (s) { rp.szFang = { s, e: { ...e }, tEv: game.t - DT, t: game.t + EDIT_DELAY, halbzeit: R.half, game }; return; }
+  }
+}
+function hlSzeneMerken() {
+  const F = rp.szFang;
+  if (rp.hlGame !== game) hlFreigeben(game);
+  const kopie = recKopie(rp.rec);
+  const raus = merkeClip(rp.hlListe, { rec: kopie, goal: szeneZiel(F.s, F.e, F.tEv, kopie, game.players), wert: F.s.kmh, game, halbzeit: F.halbzeit, own: false, szene: F.s.szene, nr: -1 }, P.hlSpeicher);
+  if (raus) raus.rec = null;
 }
 // Highlight-Folge läuft oder die Tor-Liste ist offen: Simulation steht still, kein „Clip nochmal“
 const hlLaeuft = () => !!((rp.hl && rp.hl.i >= 0 && rp.hl.game === game) || rp.tlOffen);
@@ -1198,7 +1220,7 @@ Object.assign(G, {
   torlisteZu() { tlZu(); },
   torlisteSpiele(nr) { tlSpiele(nr); return !!rp.dir; },
   hlUeberspringen() { hlUeberspringen(); },
-  hlSpeicher() { const L = rp.hlGame === game ? rp.hlListe : []; return { clips: L.length, bytes: L.reduce((s, x) => s + clipBytes(x), 0), max: P.hlSpeicher, art: clipArt(), hlGameAktuell: rp.hlGame === game }; },
+  hlSpeicher() { const L = rp.hlGame === game ? rp.hlListe : []; return { clips: L.length, szenen: L.filter((x) => x.szene).map((x) => ({ szene: x.szene, kmh: x.wert, halbzeit: x.halbzeit, t: x.goal.t, scorer: x.goal.scorer })), bytes: L.reduce((s, x) => s + clipBytes(x), 0), max: P.hlSpeicher, art: clipArt(), hlGameAktuell: rp.hlGame === game }; },
 });
 // „Clip nochmal“: läuft der Clip, von vorn; kurz danach den letzten Clip neu starten (solange die Aufzeichnung reicht)
 function clipNochmal() {
