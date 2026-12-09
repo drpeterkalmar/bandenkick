@@ -6,6 +6,14 @@ Peter (09.12.2026, wörtlich):
 3. „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“
 4. „Und die Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte zurückpassen können, beim kick knopf in der
    gegn hälfte nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss möglich.“ (Nachtrag am selben Abend, Teil K)
+5. „Und mach die Bande 75% transparent“ (Teil O)
+6. „Und mehr Zuschauer“ (Teil O)
+7. „Und mehr Teamfarben wählbar oder zufall.“ (Teil F)
+8. „Und mach den torso der Spieler 50% kürzer“ (Teil T)
+
+Reihenfolge: Der Server trägt höchstens zwei Helfer gleichzeitig (7,7 GB, kein Auslagerungsspeicher). P und H laufen zuerst,
+danach K, O, F und T in weiteren Wellen. Die Teile O, F und T ändern nur das Aussehen (`src/render`, `src/ui`, `index.html`, `css`,
+Assets) und fassen `src/sim` nicht an: Die Vergleichswerte müssen ohne jeden Schalter gleich bleiben.
 
 Zwei Teilaufträge, je ein eigener Arbeitsbaum und Zweig. Basis für beide: Zweig `wunsch-0912` (= `main` acc9cec, Version 0.16.3,
 plus diese Datei).
@@ -15,6 +23,9 @@ plus diese Datei).
 | P | `/home/hermes/dev/bandenkick-p` | `w4-penalty` | Penalty-Schießen bei Unentschieden, zwei Trainings-Übungen dazu |
 | H | `/home/hermes/dev/bandenkick-h` | `w5-highlights` | mehr Highlights, Tor-Liste: jedes Tor als Wiederholung abrufbar |
 | K | `/home/hermes/dev/bandenkick-k` | `w6-vorwaerts` | in der gegnerischen Hälfte kein Rückpass in die eigene; Kick-Knopf dort nur nach vorne |
+| O | `/home/hermes/dev/bandenkick-o` | `w7-bande-zuschauer` | Bande 75 % durchsichtig, mehr Zuschauer |
+| F | `/home/hermes/dev/bandenkick-f` | `w8-farben` | mehr Teamfarben, wählbar oder Zufall |
+| T | `/home/hermes/dev/bandenkick-t` | `w9-torso` | Rumpf der Spielfiguren 50 % kürzer |
 
 ## Regeln für beide
 
@@ -211,3 +222,77 @@ Messen und in den Bericht (vorher = `vorwaerts=0`, nachher = Standard; gleiche S
 
 Etappen (nach jeder committen): K1 Regel für alle + Messung · K2 Kick-Knopf des Menschen + Messung · K3 Regler `vorBots`,
 Nachbesserung der Zielwahl, Rauchtest.
+
+## O – Bande 75 % durchsichtig, mehr Zuschauer
+
+Die „Regeln für beide“ gelten (eigener Arbeitsbaum, nicht pushen, Last, Browser nur über den Starter, Schrittgrenze, Bericht).
+Notiz `notes/wunsch-0912-O.md`. Neue Werte in `src/sim/params.js` direkt NACH der Zeile mit `[?deko=0]` (um Zeile 531).
+
+Ist: Die Bande ist ein deckendes Mesh (`src/render/field.js` um Zeile 272–299, `boards`, mit Bandenwerbung als Textur und
+leichtem Eigenleuchten, wirft Schatten). Das Gestell zwischen Kamera und Feld wird schon ausgeblendet (`fadeFor`, um Zeile 398–410),
+die Bande nicht: Sie verdeckt an der kameranahen Seite Füße und Ball. Zuschauer: 20 Bildtafeln in einem Zeichenaufruf
+(`src/render/zuschauer.js`, `SPOTS`: je 5 hinter den Toren und je 5 an den Längsseiten, dort bewusst außerhalb des Spielbilds),
+gesteuert aus `src/render/deko.js`.
+
+Soll O1 (Bande): Deckkraft der ganzen Bande 25 % (`bandeDeck: 0.25`, `?bandeDeck=1` = deckend wie bisher), rundum, bei Tag und
+Abend, auf allen Grafikstufen. Spieler, Ball und Rasen hinter der Bande sind klar zu sehen; die Bande selbst bleibt als Kante
+erkennbar (Handlauf/Oberkante darf deckender bleiben, damit man sieht, wo der Ball abprallt). Die Werbung scheint mit derselben
+Deckkraft durch. Schatten der Bande passend abschwächen oder weglassen (kein voller Schatten einer fast durchsichtigen Wand).
+Keine Sortierfehler mit Netz, Tornetz, Zuschauern, Ballspur und Markierungen (aus Spielkamera, Wiederholung, Fan-Cam prüfen);
+kein Flimmern. Bildrate nicht schlechter als 5 %.
+
+Soll O2 (Zuschauer): deutlich mehr, Vorschlag 72 statt 20 (`zuschauerZahl`, `?zuschauerZahl=20` = wie bisher; niedrigste
+Grafikstufe darf weniger zeigen). In zwei bis drei lockeren Reihen rund um den Käfig, auch an den Längsseiten im Spielbild – durch
+die durchsichtige Bande sieht man sie jetzt. Sie dürfen nie zwischen Kamera und Spielfeld das Spiel verdecken (auf der
+Kameraseite ausblenden wie heute `hideX`, auch nach dem Seitenwechsel und im Hochformat; nichts hinter Spielstand und Menüknopf).
+Plätze aus einem festen Zufallsstrom, keine zwei übereinander, Kinder kleiner wie bisher, Kuscheltiere und Menschen-Satz.
+Reaktionen (Tor, Pfosten, Abpfiff) wie bisher. Es bleibt ein Zeichenaufruf; Bildzeit vorher/nachher messen.
+
+Abnahme: Node-Tests für Plätze (Anzahl, Abstand, keiner im Feld, Kameraseite frei) und Schalter; vorhandene Tests zu Deko/Grafik
+(`grafik.test.mjs`, `kuscheltiere.test.mjs`) einzeln. Fotos aus der SPIELKAMERA im laufenden Spiel, je quer und hoch, Tag und
+Abend: Spieler mit Ball direkt hinter der kameranahen Bande (vorher `bandeDeck=1`, nachher), Totale mit Zuschauern. Je Foto das
+Urteil des Bildprüfers auf „Was ist zu sehen?“. 0 Seitenfehler im Rauchtest.
+
+## F – Mehr Teamfarben, wählbar oder Zufall
+
+Die „Regeln für beide“ gelten. Notiz `notes/wunsch-0912-F.md`. Neue Werte in `params.js` direkt NACH der Zeile `spieler: 'perTeam', …`.
+
+Ist: zwei feste Farben. `src/render/avatars.js` Zeile 20–21: `TEAM_COLORS = [0xff6a13, 0x1f6fff]`, `TEAM_NAMES = ['Orange', 'Blau']`;
+der Mensch spielt immer Mannschaft 0. Die Farben bzw. Namen stehen zusätzlich fest in: `src/main.js` (Zeile ~360 „Du bist …“, ~404
+und ~430 Kapsel-Farben, ~560 „Stern für Blau“), `src/ui/hud.js` (Spielstand Zeile 9 und ~331, Startbild ~40 „Orange gegen Blau“,
+CSS-Klassen `t0`/`t1`), `src/render/sonder.js` (~103), `src/render/deko.js` (Zeile 14 `TEAM`), `src/render/schoen.js` (~123), CSS.
+Vorbild für eine Menü-Wahl: „3 gegen 3 / 4 gegen 4“ (`data-act="spieler"`, `localStorage bk_spieler`, `spielerLabel`).
+
+Soll:
+- Palette mit mindestens 8 Farben samt deutschem Namen (Orange, Blau, Rot, Grün, Gelb, Violett, Pink, Weiß, Schwarz – Auswahl
+  nach Lesbarkeit auf Rasen und Fell). Eine Stelle im Code, alles andere liest von dort (Leibchen, Rückennummer-Kontrast, Namen
+  in allen Texten, Spielstand, Konfetti, Ringe/Markierungen, Kapseln, Startbild). Kein fest geschriebenes „Orange“/„Blau“ mehr.
+- Wahl im Pause-Menü und am Startbild: „Meine Farbe“ und „Gegner“, je als Reihe großer Farbpunkte (≥ 48 px, ohne Lesen
+  bedienbar) plus Punkt „🎲 Zufall“. Gespeichert (`localStorage`), wirkt ab dem nächsten Spiel; URL `?farben=rot,gruen` bzw.
+  `?farben=zufall`. Standard bleibt Orange gegen Blau.
+- Zufall: bei jedem neuen Spiel ein neues Paar (Halbzeit und Tor würfeln nicht neu), aus dem Zufallsstrom der Darstellung,
+  nicht der Simulation.
+- Nie zwei schlecht unterscheidbare Farben: Prüf-Funktion (Helligkeits- und Farbabstand, auch für Rot-Grün-Schwäche) mit
+  Tabellentest über alle Paare; unzulässige Gegner-Punkte sind im Menü ausgegraut, Zufall zieht nur zulässige Paare. Die Farbe muss
+  sich auch vom Rasen und von der Tormann-Kleidung abheben.
+- Bleibt gleich: Trainings-Hütchen, Bandenwerbung, Tiere, Rückennummern. Übungen nehmen die gewählte eigene Farbe.
+
+Abnahme: Node-Test (Palette, Paar-Prüfung, Zufall deterministisch je Seed, Namen in Texten); Suche belegt, dass außer der Palette
+kein festes „Orange“/„Blau“ bzw. `ff6a13`/`1f6fff` in Spieltexten und Farben übrig ist (Bandenwerbung und Kommentare ausgenommen).
+Browser: Menü-Foto der Farbwahl (quer und hoch), zwei Spielfotos mit verschiedenen Paaren, Spielstand und Torbanner zeigen die
+richtigen Namen und Farben; Urteil des Bildprüfers je Foto; 0 Seitenfehler.
+
+## T – Rumpf der Spielfiguren 50 % kürzer
+
+Vorgeschichte: 13.11. „Spielfiguren bekommen kürzeren Torso“ → Stufe 3 (Rumpf −20 bis −25 %, `assets/kuscheltiere`; frühere
+Stufen in `assets/kuscheltiere_n9`, `_n10`, `_n13`, Schalter `?tierform=0/1/2`, `src/render/avatars.js` Zeile 34–48 und ~99).
+Die Form steckt in den Figuren-Dateien (gebaut mit `tools/build_kuscheltiere.mjs`, `tools/kuscheltiere_formen.mjs`), nicht in
+einem Regler. Löwe und Pinguin gibt es nur in der aktuellen Form.
+
+Soll: neue Stufe 4 als Standard – der Rumpf (Becken bis Hals) aller acht Tiere ist gegenüber heute halb so lang; Kopf, Arme und
+Beine behalten ihre Größe, die Figur wird insgesamt kleiner und „knuffiger“. Leibchen, Rückennummer, Schwanz, Tormann-Handschuhe
+sitzen richtig; Arme schneiden nicht durch den Bauch; Füße stehen am Boden; Ballkontakte (Fuß, Kopf, Knie) treffen weiter den
+Ball; Zuschauer und Trainingspuppe ziehen mit. `?tierform=3` = Figuren wie heute (heutige Dateien nach `assets/kuscheltiere_n16`
+o. ä. sichern). Nur Aussehen, kein Spielverhalten (Trefferzonen, Reichweiten der Simulation bleiben).
+Abnahme und Vorgehen nach den Skills `bandenkick-kuscheltier-bauen` und `bandenkick-figur-fotoserie` (Fotoserien je Tier:
+Stand, Lauf, Schuss, Kopfball, Hechten; vorher/nachher nebeneinander). Der genaue Auftrag wird beim Start dieses Teils ergänzt.
