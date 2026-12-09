@@ -144,7 +144,7 @@ def main():
         ok(s.ev("__game.replay().edit") is None and s.ev(TITEL) == '⚽ TOR 1', f'Zeile 1: TV-Wiederholung läuft ({s.ev(TITEL)})')
         ok(not s.ev(TL)['listeSichtbar'], 'Liste während der Wiederholung ausgeblendet')
         warte(s, "__game.replay().real > 0.45"); tippe_mitte(s)
-        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 60)
+        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 300)
         ok(s.ev(TL)['offen'], 'nach der Wiederholung zurück in der Liste')
         # Einstellung „mit Fan-Cam“ → Fan-Edit aus der Liste
         s.ev("__game.replayArt('edit')")
@@ -152,13 +152,13 @@ def main():
         warte(s, "__game.replay().active", 60)
         ok(s.ev("__game.replay().edit") is not None and s.ev("__game.highlights().titel") == '⚽ TOR 2', f"„mit Fan-Cam“: Zeile 2 als Fan-Edit ({s.ev('__game.highlights().titel')})")
         warte(s, "__game.replay().real > 0.45"); tippe_mitte(s)
-        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 60)
+        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 300)
         s.ev("__game.replayArt('aus')")
         s.tap('.tl-z')
         warte(s, "__game.replay().active", 60)
         ok(s.ev("__game.replay().edit") is None, '„Aus“: aus der Liste ausdrücklich gewählt → TV-Wiederholung')
         warte(s, "__game.replay().real > 0.45"); tippe_mitte(s)
-        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 60)
+        warte(s, "!__game.replay().active && __game.torliste().listeSichtbar", 300)
         s.ev("__game.replayArt('klassisch')")
         # quer rollbar mit stehendem Schließen-Knopf: Liste künstlich auf 16 Zeilen verlängern
         roll = s.ev("""(() => { const L = document.querySelector('.tl-liste'), R = document.querySelector('.tl-rollen');

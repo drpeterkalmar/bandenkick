@@ -11,7 +11,7 @@ const MAX_PUNKTE = 6;                 // mehr Runden (Sudden Death): die letzten
 
 const CSS = `
 #penalty { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 6px); transform: translateX(-50%); z-index: 6;
-  background: rgba(8, 20, 14, 0.74); border-radius: 14px; padding: 5px 12px 8px; color: #fff; font-weight: 800; text-align: center;
+  background: rgba(8, 20, 14, 0.86); border-radius: 14px; padding: 5px 12px 8px; color: #fff; font-weight: 800; text-align: center;
   pointer-events: none; display: none; min-width: 210px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); line-height: 1.1; }
 body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
 #penalty.on { display: block; }
@@ -23,7 +23,7 @@ body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
 #penalty .reihe.dran .pfeil { visibility: visible; animation: penpuls .7s ease-in-out infinite alternate; }
 #penalty .fahne { width: 13px; height: 23px; border-radius: 4px; flex: none; }
 #penalty .punkte { display: flex; gap: 5px; align-items: center; }
-#penalty .p { width: 25px; height: 25px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .5); box-sizing: border-box;
+#penalty .p { width: 25px; height: 25px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .78); box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; color: #fff; }
 #penalty .p.tor { background: #2fc85a; border-color: #2fc85a; }
 #penalty .p.weg { background: #e0383b; border-color: #e0383b; }
@@ -39,20 +39,21 @@ body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
 #penalty .balken { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin-top: 4px; overflow: hidden; }
 #penalty .balken i { display: block; height: 100%; width: 100%; background: #ffe27a; transform-origin: left center; }
 /* Handy quer (niedriges Bild): flach und zweispaltig – das hohe Feld (127 px) verdeckte beim Anlauf an der Mittellinie zwei Drittel des
-   Schützen (Foto p1_start_quer, 844×390). Ohne Titelzeile, beide Mannschaften nebeneinander; im Sudden Death brechen sie um. */
+   Schützen (Foto p1_start_quer, 844×390). Ohne Titelzeile, beide Mannschaften nebeneinander (Klasse breit ab der 4. Runde: untereinander). */
 @media (max-height: 560px) {
-  body.quer #penalty { padding: 4px 10px 5px; min-width: 0; max-width: min(46vw, 400px); }
-  body.quer #penalty.on { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 10px; }
+  body.quer #penalty { padding: 4px 10px 5px; min-width: 0; }
+  body.quer #penalty.on { display: grid; grid-template-columns: auto auto; justify-items: center; align-items: center; column-gap: 10px; }
+  body.quer #penalty.on.breit { grid-template-columns: auto; } /* ab der 4. Runde (Sudden Death) untereinander */
   body.quer #penalty .titel { display: none; }
-  body.quer #penalty .titel.sieg { display: block; flex: 0 0 100%; font-size: 17px; }
-  body.quer #penalty .reihe { flex: none; height: 24px; gap: 4px; padding: 0 3px; }
+  body.quer #penalty .titel.sieg { display: block; grid-column: 1 / -1; font-size: 17px; }
+  body.quer #penalty .reihe { height: 24px; gap: 4px; padding: 0 3px; }
   body.quer #penalty .punkte { gap: 4px; }
   body.quer #penalty .p { width: 19px; height: 19px; border-width: 2px; font-size: 12px; }
   body.quer #penalty .zahl { font-size: 18px; min-width: 14px; }
-  body.quer #penalty .schuetze { flex: 0 0 100%; font-size: 14px; margin-top: 1px; }
+  body.quer #penalty .schuetze { grid-column: 1 / -1; font-size: 14px; margin-top: 1px; }
   body.quer #penalty .schuetze .zeit { font-size: 16px; }
   body.quer #penalty .schuetze.ergebnis { font-size: 16px; }
-  body.quer #penalty .balken { flex: 0 0 100%; height: 4px; margin-top: 3px; }
+  body.quer #penalty .balken { grid-column: 1 / -1; justify-self: stretch; height: 4px; margin-top: 3px; }
 }
 @keyframes penpuls { from { opacity: .35; } to { opacity: 1; } }
 body.penalty .kickinfo { visibility: hidden; }
@@ -97,7 +98,7 @@ export class PenaltyAnzeige {
     // Punkte und Titel nur neu, wenn sich der Stand ändert
     const key = JSON.stringify([liste, runden, laeuft ? V.team : -1, ende ? R.winner : -2, s.phase]);
     if (key !== this.key) {
-      this.key = key;
+      this.key = key; this.el.classList.toggle('breit', runden > 3);
       if (ende && R.winner >= 0) { this.titel.className = 'titel sieg'; this.titel.style.color = FARBE[R.winner]; this.titel.textContent = `${this.namen[R.winner]} gewinnt!`; }
       else { this.titel.className = 'titel'; this.titel.style.color = ''; this.titel.textContent = s.sudden && !ende ? 'Penalty-Schießen · Sudden Death' : 'Penalty-Schießen'; }
       for (const t of [0, 1]) {
