@@ -73,6 +73,15 @@ with sync_playwright() as pw, Server() as srv:
         frier(s, "g.rules.pen && g.rules.pen.v && g.rules.pen.v.phase === 'frei' && g.rules.pen.v.tFrei >= 0.15")
         lq = s.ev(LAYOUT); print('Anzeige quer', json.dumps(lq, ensure_ascii=False), flush=True)
         ok(lq['pen'] is not None and lq['imBild'] and not lq['ueber'], f"Anzeige quer sichtbar, im Bild, über keinem Knopf ({lq['pen']}, überdeckt: {lq['ueber']})")
+        # Die Anzeige darf den Schützen beim Anlauf nicht verdecken (Bildprüfung 09.12.: das hohe Feld lag über zwei Dritteln der Figur):
+        # Kopf (1,0 m über dem Boden reicht für die Plüschtiere) und Ball liegen unterhalb der Unterkante der Anzeige oder seitlich daneben
+        frei = s.ev("""(() => { const g = __game.game, v = g.rules.pen.v, pl = g.players[v.schuetze], b = g.ball.p;
+          const r = document.getElementById('penalty').getBoundingClientRect();
+          const kopf = __game.project([pl.x, 1.0, pl.z]), fuss = __game.project([pl.x, 0, pl.z]), ball = __game.project([b.x, b.y, b.z]);
+          const drin = (q) => q[0] > r.left && q[0] < r.right && q[1] > r.top && q[1] < r.bottom;
+          return { feld: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], kopf: kopf.map(Math.round), fuss: fuss.map(Math.round), ball: ball.map(Math.round),
+            verdeckt: drin(kopf) || drin(fuss) || drin(ball) }; })()""")
+        ok(not frei['verdeckt'], f"Anzeige quer verdeckt weder Schützen noch Ball (Feld {frei['feld']}, Kopf {frei['kopf']}, Fuß {frei['fuss']}, Ball {frei['ball']})")
         foto(s, 'p1_start_quer'); print('Stand', s.ev(PEN), flush=True)
         s.ev("__game.freeze(false)")
         # 2) laufender Versuch, hoch (Schütze etwa auf halber Strecke)
