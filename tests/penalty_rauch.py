@@ -97,6 +97,18 @@ with sync_playwright() as pw, Server() as srv:
         ok('gewinnt' in ende['titel'], f"Anzeige-Schluss: {ende['titel']!r}")
         le = s.ev(LAYOUT); ok(le['pen'] is not None and not le['ueber'], f"Schlussbild: Anzeige sichtbar, über keinem Knopf ({le['text']})")
         foto(s, 'p3_schluss_quer')
+        # Zusammenspiel mit Teil H (Highlights, Tor-Liste): im Penalty-Schießen entstehen keine Clips (auch keine Szenen ohne Tor),
+        # die Tor-Liste ist nach dem Abpfiff erreichbar und zeigt bei 0 : 0 „Noch kein Tor“
+        hs = s.ev("__game.hlSpeicher ? __game.hlSpeicher() : null"); tl = s.ev("__game.torliste ? __game.torliste() : null")
+        if hs is None or tl is None: print('  (Teil H nicht im Stand – Zusammenspiel übersprungen)', flush=True)
+        else:
+            print('H nach Penalty', json.dumps({'clips': hs['clips'], 'szenen': hs['szenen'], 'liste_an': tl['an'], 'eintraege': len(tl['eintraege'])}, ensure_ascii=False), flush=True)
+            ok(hs['clips'] == 0 and not hs['szenen'], f"Penalty-Schießen erzeugt keine Highlight-Clips ({hs['clips']} Clips, {len(hs['szenen'])} Szenen)")
+            ok(tl['an'] and len(tl['eintraege']) == 0, f"Tor-Liste an, 0 Einträge nach 0 : 0 ({len(tl['eintraege'])})")
+            auf = s.ev("__game.torlisteAuf()"); s.frames(3, timeout=LANG)
+            leer = s.ev("(document.querySelector('.tl .tl-leer') || {}).innerText || ''")
+            ok(auf and 'Noch kein Tor' in leer, f"Tor-Liste nach dem Penalty-Schießen öffnet: {leer!r}")
+            s.ev("__game.torlisteZu()"); s.frames(2, timeout=LANG)
         cam = s.ev("window.__penCam"); s.ev("clearInterval(window.__penCamI)")
         print('Kamera', json.dumps(cam, ensure_ascii=False), flush=True)
         ok(cam['n'] >= 10 and cam['ok'] == cam['n'], f"Kamera: Ball, Schütze und (ab halber Strecke) Tormann im Bild in {cam['ok']}/{cam['n']} Stichproben (quer {cam['quer']}, hoch {cam['hoch']}) {cam['fehl']}")
