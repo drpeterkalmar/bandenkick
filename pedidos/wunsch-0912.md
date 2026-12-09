@@ -11,8 +11,11 @@ Peter (09.12.2026, wörtlich):
 7. „Und mehr Teamfarben wählbar oder zufall.“ (Teil F)
 8. „Und mach den torso der Spieler 50% kürzer“ (Teil T)
 
-Reihenfolge: Der Server trägt höchstens zwei Helfer gleichzeitig (7,7 GB, kein Auslagerungsspeicher). P und H laufen zuerst,
-danach K, O, F und T in weiteren Wellen. Die Teile O, F und T ändern nur das Aussehen (`src/render`, `src/ui`, `index.html`, `css`,
+Reihenfolge: Der Server ist knapp (7,7 GB, kein Auslagerungsspeicher), die Teile laufen in Wellen: P und H zuerst, dann K und O,
+danach F (nach dem Zusammenführen von P und H, weil F dieselben Anzeige-Dateien ändert) und T.
+Für K, O, F und T gilt zusätzlich: jeden Node-/Python-Lauf (Tests, Bot-Spiele, Messungen) über
+`/home/hermes/.hermes/profiles/fable/rogwait/node_lauf.sh <befehl …>` starten (wartet, bis 900 MB frei sind, läuft mit nice 19 und
+stirbt bei Speichernot zuerst; Rückgabe 75 = nicht gestartet, später erneut). Das ersetzt das bloße `nice -n 19`. Die Teile O, F und T ändern nur das Aussehen (`src/render`, `src/ui`, `index.html`, `css`,
 Assets) und fassen `src/sim` nicht an: Die Vergleichswerte müssen ohne jeden Schalter gleich bleiben.
 
 Zwei Teilaufträge, je ein eigener Arbeitsbaum und Zweig. Basis für beide: Zweig `wunsch-0912` (= `main` acc9cec, Version 0.16.3,
