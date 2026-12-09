@@ -81,6 +81,7 @@ function zeige(o = {}) {
   figs = namen.map((n) => {
     const i = R.indexOf(n);
     const av = new Avatar(A, n, i < H ? 0 : 1, { shadows: true, deko: { sunDir: new THREE.Vector3(0.4, 0.8, 0.6).normalize(), num: NUMS[i] } });
+    av.phase = 0; av.wT = 0; for (const w of av.wackel) w.ph = 0; // (09.12.: Gang- und Wackel-Phase fest – sonst würfelt jede Figur, vorher/nachher nicht vergleichbar)
     scene.add(av.root); return av;
   });
   const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6], [bx, bz] = dreh(b[0], b[2], phi); return [bx + (i - Hn + 0.5) * gap, b[1], bz]; };
