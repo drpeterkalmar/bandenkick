@@ -237,6 +237,7 @@ export class Deko {
       this.schoen.update(dt, { inGame: !!ctx.inGame, hoch: !!ctx.hoch, cam: ctx.cam, sieg: !!ctx.sieg, px: (ctx.cam ? h / (2 * Math.tan(ctx.cam.fov * Math.PI / 360)) / 900 : 1) * (ctx.pxK || 1) });
     }
     if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1, this.fans.plaetze ? this._sicht(ctx) : null);
+    if (this.fans && this.fans.visNeu) { this.fans.visNeu = false; this.blitze.vis.array.set(this.fans.vis); this.blitze.vis.needsUpdate = true; } // Wunsch 09.12.
     if (this.pendingStars && ctx.cam && !ctx.live) this._celebrateNow(ctx.cam);
     if (!this.paused && !ctx.paused) { this.konfetti.update(dt); this.fetzen.update(dt); }
     this.spuren.update(dt);

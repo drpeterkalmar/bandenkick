@@ -220,7 +220,7 @@ export class Zuschauer {
       sichtbarkeit(this._v, this.plaetze, this.zelle, sicht);
       let neu = false;
       for (let i = 0; i < this.n; i++) if (this._v[i] !== this.vis[i]) { this.vis[i] = this._v[i]; neu = true; }
-      if (neu) this.visAttr.needsUpdate = true;
+      if (neu) { this.visAttr.needsUpdate = true; this.visNeu = true; }
     }
     this.t += dt; this.exT += dt;
     if (this.mat.uniforms.uAppear.value < 1) this.mat.uniforms.uAppear.value = Math.min(1, this.mat.uniforms.uAppear.value + dt / 0.7);
