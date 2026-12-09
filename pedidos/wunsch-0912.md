@@ -137,7 +137,7 @@ Soll:
   Mindesttempo bekommen ebenfalls einen Clip. (Das Ereignis `glanzparade` gibt es heute nur im Müdigkeits-Zweig, `rules.js` um
   Zeile 201; ein Ereignis für Pfosten/Latte gibt es nicht. Auslöser aus vorhandenen Ereignissen und Ballzustand ableiten. Braucht
   es doch ein neues Ereignis in `src/sim`, dann nur ein zusätzliches `events.push` ohne jede Verhaltensänderung, Vergleichswerte
-  danach neu prüfen.) Diese Clips und füllen die Highlight-Folge auf, wenn es weniger Tore als Plätze gibt (immer hinter den Toren; Titel „🧤 GLANZPARADE“, „💥 PFOSTEN“). Schalter `?hlszenen=0`. Sie stehen nicht in der Tor-Liste.
+  danach neu prüfen.) Diese Clips füllen die Highlight-Folge auf, wenn es weniger Tore als Plätze gibt (immer hinter den Toren; Titel „🧤 GLANZPARADE“, „💥 PFOSTEN“). Schalter `?hlszenen=0`. Sie stehen nicht in der Tor-Liste.
 - Verträglich mit Teil P: Das `end`-Ereignis kann künftig `pen: [a, b]` tragen, Penalty-Tore kommen als `penalty_ergebnis`, nicht
   als `goal`. H darf daran nicht scheitern (kein Tor im Spiel → leere Liste mit „Noch kein Tor“). Penalty-Tore gehören vorerst
   nicht in Liste und Highlights.
