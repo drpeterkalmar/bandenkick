@@ -31,6 +31,7 @@ import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DE
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
 import { PenaltyAnzeige, penaltySchluss } from './ui/penalty_anzeige.js'; // Wunsch 09.12.: Penalty-Schießen bei Unentschieden
+import { TEAM_COLORS } from './render/teamfarben.js'; // Wunsch 09.12.: Teamfarben
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
@@ -165,7 +166,7 @@ function ordneFiguren(n) {
   figPro = Math.max(1, Math.min(FIG_PRO, n));
   const rest = [];
   figs.length = 0;
-  for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); if (f.schnitt) f.schnitt(); } else rest.push(f); });
+  for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); else if (f.capsule) f.capsule.bib.material.color.setHex(TEAM_COLORS[t]); if (f.schnitt) f.schnitt(); } else rest.push(f); }); // (Wunsch 09.12.: Kapseln in der Teamfarbe)
   for (let i = 0; i < 2 * figPro; i++) if (!figs[i]) figs[i] = rest.shift() || figRest.find((f) => !figs.includes(f)); // (zu wenige Figuren: nur Lückenfüller)
   for (const f of [...rest, ...figRest]) if (!figs.includes(f)) figs.push(f);
   besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null;
@@ -359,7 +360,7 @@ function startPlay(fresh = false) {
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `Orange: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · Blau: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
   spielerLabel();
 }
 const me = () => game.players[Math.max(0, game.human)];
@@ -403,7 +404,7 @@ async function boot() {
   blob = makeBlob();
   scene.add(ballMesh, blob);
   // Menschen: 6 Rocketbox-Avatare (Rückfall: Kapsel-Figuren aus Nacht 1)
-  capsule = makePlayer(0xff7a1a);
+  capsule = makePlayer(TEAM_COLORS[0]); // (Wunsch 09.12.: Teamfarbe statt fest Orange)
   marker = capsule.marker;
   scene.add(marker);
   // n7 E3: goldener Ring unter dem Empfänger eines Traumpasses
@@ -429,7 +430,7 @@ async function boot() {
     }
   } else {
     figTeam = [[], []];
-    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(team ? 0x1f6fff : 0xff6a13) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
+    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(TEAM_COLORS[team]) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
   }
   if (game.match) mischeTeams(); else ordneFiguren(3); // n13: erstes Match (Zufallsteams)
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
@@ -575,7 +576,7 @@ function handleEvents(ev) {
       game.sternGesagt = true; // nur beim ersten Stern ein Banner, danach reicht der Stern selbst
       hud.flash('★ Bonus-Stern', 'Spiel den Ball durch den Stern: dein nächstes Tor zählt doppelt', 2.6, DEKO ? 'regel' : '');
     } else if (e.type === 'sterngeholt' && R) {
-      hud.flash(e.team === me().team ? '★ Stern!' : '★ Stern für Blau', `${TEAM_NAMES[e.team]}: nächstes Tor zählt doppelt`, 1.6, DEKO ? 'regel' : '');
+      hud.flash(e.team === me().team ? '★ Stern!' : `★ Stern für ${TEAM_NAMES[e.team]}`, `${TEAM_NAMES[e.team]}: nächstes Tor zählt doppelt`, 1.6, DEKO ? 'regel' : '');
     }
     // n13 Comic-Spektakel (Megaferse, Jonglier-Fallrückzieher, Direktabnahme nach dem Lupfer): Einblendung + kurze Zeitlupe mit
     // Kamera-Ruck genau im Trefferpunkt – auch wenn die Action-Momente aus sind (kurz, im Spiel); „Blitze reduzieren“ wird respektiert

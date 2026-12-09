@@ -2,6 +2,7 @@
 // Lichthof), Funkenkranz beim Einsammeln, Lichthof um den Ball beim „Goldenen Ball“. 3 Draw-Calls, nur sichtbar, solange es
 // etwas zu zeigen gibt; keine Echtzeit-Schatten (Stern: kleiner Kontaktfleck). prefers-reduced-motion: kein Drehen/Pulsen.
 import * as THREE from 'three';
+import { TEAM_NAMES } from './teamfarben.js';
 
 // weicher runder Lichthof (Alpha-Verlauf) – eine kleine Datentextur
 function hofTextur() {
@@ -100,8 +101,9 @@ export function regelZeile(v, team) {
   const L = [];
   if (v.gold > 0) L.push(`★ Goldener Ball ${s(v.gold)}`);
   if (v.bande > 0) L.push('Bandentor ×2');
-  if (v.bonus[0] > 0) L.push(`<b>★ Orange ×2</b> ${s(v.bonus[0])}`);
-  if (v.bonus[1] > 0) L.push(`<i>★ Blau ×2</i> ${s(v.bonus[1])}`);
+  // (Wunsch 09.12.: Namen der laufenden Paarung, Farben über css/style.css --t0-/--t1-text)
+  if (v.bonus[0] > 0) L.push(`<b>★ ${TEAM_NAMES[0]} ×2</b> ${s(v.bonus[0])}`);
+  if (v.bonus[1] > 0) L.push(`<i>★ ${TEAM_NAMES[1]} ×2</i> ${s(v.bonus[1])}`);
   void team;
   return L.join(' · ');
 }

@@ -40,13 +40,15 @@ body.tloffen #touch, body.tloffen .hud-top, body.tloffen .tds, body.tloffen .end
 .tl-z:disabled { opacity: .55; cursor: default; }
 .tl-min { grid-area: min; font-weight: 800; font-size: 16px; opacity: .85; }
 .tl-stand { grid-area: stand; font-weight: 900; font-size: 19px; white-space: nowrap; }
-.tl-stand .t0 { color: #ff8a3d; } .tl-stand .t1 { color: #6aa3ff; } .tl-stand .neu { text-decoration: underline 3px; text-underline-offset: 4px; }
+/* Mannschaftsfarben: CSS-Variablen am <html> aus src/render/teamfarben.js (Wunsch 09.12. Teamfarben; Standard Orange/Blau wie bisher) */
+.tl-stand .t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); } .tl-stand .t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); }
+.tl-stand .neu { text-decoration: underline 3px; text-underline-offset: 4px; }
 .tl-wer { grid-area: wer; display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; }
 .tl-wer b { overflow: hidden; text-overflow: ellipsis; }
 .tl-wer i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 18px;
-  background: rgba(255,138,61,.3); box-shadow: inset 0 0 0 2px #ff8a3d; }
-.tl-wer.t1 i { background: rgba(93,155,255,.3); box-shadow: inset 0 0 0 2px #6aa3ff; }
-.tl-wer.t0 b { color: #ffb27d; } .tl-wer.t1 b { color: #a9c8ff; }
+  background: var(--t0-bg); box-shadow: inset 0 0 0 2px var(--t0-text), 0 0 0 1.5px var(--t0-rand); }
+.tl-wer.t1 i { background: var(--t1-bg); box-shadow: inset 0 0 0 2px var(--t1-text), 0 0 0 1.5px var(--t1-rand); }
+.tl-wer.t0 b { color: var(--t0-name); text-shadow: var(--t0-kontur); } .tl-wer.t1 b { color: var(--t1-name); text-shadow: var(--t1-kontur); }
 .tl-wer small { flex: none; font-size: 11.5px; font-weight: 800; background: #e8484a; color: #fff; border-radius: 6px; padding: 2px 6px; }
 .tl-tech { grid-area: tech; font-size: 12.5px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-play { grid-area: play; justify-self: end; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #ffd84a; color: #1a1a1a; font-size: 18px; }

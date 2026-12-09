@@ -9,9 +9,12 @@ import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } fro
 import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from './optik.js';
 import { LAYOUT } from './umgebung.js';
 import { Schoen, WOLKEN_U } from './schoen.js';
+import { teamFarbe } from './teamfarben.js';
 
 const C = (hex) => new THREE.Color(hex);
-const TEAM = [[C(0xff6a13), C(0xff9a3c)], [C(0x1f6fff), C(0x5d9bff)]];
+// Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Konfetti je Mannschaft [Leibchen, hell] aus der laufenden Paarung
+// (src/render/teamfarben.js; Standard Orange/Blau wie bisher)
+const TEAM = (t) => { const f = teamFarbe(t === 1 ? 1 : 0); return [C(f.leib), C(f.hell)]; };
 const WHITE = C(0xf4f4f0), GOLD = C(0xffd84a);
 const TURF = [C(0x0d0d0c), C(0x2f6a22), C(0x5f9a3a)]; // Gummigranulat, Faser dunkel, Faser hell
 // Objekt und Kinder: Matrizen einmal rechnen, danach nicht mehr je Bild (sie bewegen sich nie als Ganzes)
@@ -70,14 +73,14 @@ export class Deko {
   }
   // Tor: zwei Konfetti-Kanonen hinter dem Tor (schießen über das Tor ins Feld) und ein Regen über dem Torraum
   goalConfetti(e, game) {
-    const s = e.side > 0 ? 1 : -1, hx = game.cage.hx, a = this.amount, team = TEAM[e.team] || TEAM[0];
+    const s = e.side > 0 ? 1 : -1, hx = game.cage.hx, a = this.amount, team = TEAM(e.team);
     const cols = [team[0], team[0], team[1], WHITE, GOLD];
     for (const z of [-2.4, 2.4]) this.konfetti.burst(s * (hx + 1.4), 0.5, z, -s * 6.5, 7.5, -Math.sign(z) * 1.6, Math.round(150 * a), 2.4, cols);
     this.konfetti.burst(s * (hx - 3.2), 5.0, 0, -s * 0.4, 0.3, 0, Math.round(80 * a), 1.0, cols, 5.5);
   }
   // kleiner Erfolg (Training): Schnipsel am Ball
   puff(x, y, z, team) {
-    const t = TEAM[team] || TEAM[0];
+    const t = TEAM(team);
     this.konfetti.burst(x, y, z, 0, 3.2, 0, Math.round(45 * this.amount), 1.8, [t[0], WHITE, GOLD, GOLD]);
   }
   // Ergebnis mit Sternen (Training): Konfetti vor der Kamera (im nächsten Bild, wenn die Menü-Kamera fährt), je mehr Sterne,
@@ -87,7 +90,7 @@ export class Deko {
     const stars = this.pendingStars; this.pendingStars = 0;
     const d = new THREE.Vector3(); cam.getWorldDirection(d);
     const x = cam.position.x + d.x * 6, z = cam.position.z + d.z * 6, y = cam.position.y + 3.2;
-    this.konfetti.burst(x, y, z, 0, 0.8, 0, Math.round((90 + 70 * stars) * this.amount), 1.4, [TEAM[0][0], TEAM[1][0], WHITE, GOLD, GOLD], 6);
+    this.konfetti.burst(x, y, z, 0, 0.8, 0, Math.round((90 + 70 * stars) * this.amount), 1.4, [TEAM(0)[0], TEAM(1)[0], WHITE, GOLD, GOLD], 6);
   }
   // Wiederholung: Konfetti hält an und ist unsichtbar (es fliegt nach dem Tor, nicht im Rückblick)
   replay(on) { if (this.schoen) this.schoen.replay(on); this.paused = on; this.konfetti.mesh.visible = !on && this.konfetti.t < this.konfetti.alive; if (on) this.spur.reset(); }

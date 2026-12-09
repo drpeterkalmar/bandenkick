@@ -17,8 +17,10 @@ import { zweiKnochen, bodenHub, kickGewicht, kickZiel, KICK_AN } from './ik.js';
 import { kontaktTeil, zielFuerTeil, begrenzeZiel } from './gelenke.js';
 import { federKrit, federKritVek } from './glatt.js';
 
-export const TEAM_COLORS = [0xff6a13, 0x1f6fff];   // Leibchen: Orange / Blau (auch farbfehlsichtig gut trennbar)
-export const TEAM_NAMES = ['Orange', 'Blau'];
+// Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Leibchenfarben und Namen der laufenden Paarung kommen aus
+// src/render/teamfarben.js (eine Stelle; Standard Orange / Blau). TEAM_COLORS/TEAM_NAMES sind dort lebende Felder.
+import { TEAM_COLORS, TEAM_NAMES, teamFarbe } from './teamfarben.js';
+export { TEAM_COLORS, TEAM_NAMES };
 // Aufstellung: je Mannschaft drei Figuren (Mannschaft 0 = links, Mensch)
 export const ROSTER = [['Sports_Male_02', 'Sports_Female_02', 'Male_Adult_10'], ['Sports_Male_03', 'Female_Adult_12', 'Sports_Male_04']];
 // n9 (Peter 01.11.2026: „ersetze alle menschen (auch spieler) durch kuscheltiere“): Stofftiere auf denselben Skeletten
@@ -327,14 +329,16 @@ function bibMaterial(color, num) {
   }
   if (num) {
     const numU = { value: numberTexture(num) }; // n13: Rückennummer zur Laufzeit tauschbar (Zufallsteams), ohne Neukompilieren
-    mat.userData.numU = numU;
+    // Wunsch 09.12. (Teamfarben): Helligkeit der Nummer je Leibchenfarbe (teamfarben.js nummer: weiß, auf Gelb/Weiß dunkel)
+    const numF = { value: 0.92 };
+    mat.userData.numU = numU; mat.userData.numF = numF;
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uNum = numU;
+      sh.uniforms.uNum = numU; sh.uniforms.uNumF = numF;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aNum; varying vec2 vNum;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvNum = aNum;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNum; varying vec2 vNum;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNum; uniform float uNumF; varying vec2 vNum;')
         .replace('#include <map_fragment>', `#include <map_fragment>
-          if (vNum.x > 0.0 && vNum.x < 1.0 && vNum.y > 0.0 && vNum.y < 1.0 && fwidth(vNum.x) < 0.25) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), texture2D(uNum, vNum).a * 0.95);`);
+          if (vNum.x > 0.0 && vNum.x < 1.0 && vNum.y > 0.0 && vNum.y < 1.0 && fwidth(vNum.x) < 0.25) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(uNumF), texture2D(uNum, vNum).a * 0.95);`);
       if (rl) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', RANDLICHT_GLSL + '\n#include <lights_fragment_begin>');
     };
     mat.customProgramCacheKey = () => 'bibNum' + (rl ? 'R' : '');
@@ -508,6 +512,7 @@ export class Avatar {
     const m = this.bib && this.bib.material;
     if (!m) return;
     m.color.setHex(TEAM_COLORS[team]);
+    if (m.userData.numF) m.userData.numF.value = teamFarbe(team).nummer; // Wunsch 09.12.: Nummer hell/dunkel je Leibchen
     if (m.userData.numU && num) m.userData.numU.value = numberTexture(num);
   }
   setNight(on, shadows) { this.night = on; this.setShadows(on && !OPTIK.flut ? false : shadows); } // Optik 2: auch abends echte Schatten

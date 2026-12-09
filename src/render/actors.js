@@ -1,6 +1,7 @@
 // Ball (klassischer 32-Felder-Ball, Textur zur Laufzeit erzeugt – ohne Marken), Platzhalter-Figur
 // (Kapsel mit Leibchen, Schuhe mit einfachem Laufzyklus und Tritt), Granulat-Partikel.
 import * as THREE from 'three';
+import { TEAM_COLORS } from './teamfarben.js';
 
 // n13: Schwerkraft der Granulat-Partikel wie in der Simulation (P.g, ?g=), main.js setzt sie beim Start
 let SCHWERE = 9.81;
@@ -90,7 +91,7 @@ export function makeBall(r) {
 // Platzhalter-Figur (1,85 m): Rumpf-Kapsel mit Trainingsleibchen, Kopf, Beine (Hüfte → Schuh, pro Bild
 // ausgerichtet), Schuhe mit Laufzyklus und Tritt; Markierungsring am Boden
 const HIP_Y = 0.9;
-export function makePlayer(color = 0xff7a1a) {
+export function makePlayer(color = TEAM_COLORS[0]) { // (Wunsch 09.12.: Vorgabe = Teamfarbe des Menschen, src/render/teamfarben.js)
   const g = new THREE.Group();
   g.name = 'player';
   const dark = new THREE.MeshStandardMaterial({ color: 0x2b3440, roughness: 0.8 });
