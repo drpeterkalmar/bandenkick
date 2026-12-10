@@ -163,7 +163,8 @@ const freigeben = () => { for (const x of zust.liste || []) x.rec = null; zust.l
 const seeds = [4, 6, 7]; // 4 gegen 4, Halbzeit 1 min: seed 4 = 5:2 (5 Tore in der 1. HZ), seed 6 = 4:1 mit Eigentor, seed 7 = 2:0 (Szenen füllen auf)
 const spitze = [], frei = [];
 for (let s = 0; s < seeds.length; s++) {
-  let S = spiel('dauer=1&spieler=4', seeds[s], zust);
+  // (zusammengeführt mit Teil K: K ändert das Bot-Spiel – die Seeds sind nach dem Spielverlauf ohne K gewählt, deshalb ?vorwaerts=0)
+  let S = spiel('dauer=1&spieler=4&vorwaerts=0', seeds[s], zust);
   const name = `Spiel ${s + 1} (seed ${seeds[s]}, ${S.g.score.join(':')}, ${S.liste.length} Clips)`;
   const goals = S.g.rules.goals, T = torListe(goals, S.infos, S.liste);
   check(`${name}: Einträge der Tor-Liste = Tore`, T.length, goals.length, goals.length, 'Tore', goals.length);
