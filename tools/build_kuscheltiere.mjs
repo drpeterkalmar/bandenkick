@@ -305,7 +305,8 @@ async function baue(name) {
     // langes Leibchen (09.12.): Hautgewichte vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine), danach geglättet wie sonst –
     // der Stoff folgt Ärmchen und Oberschenkeln wie das Fell (mit den Gewichten der Menschen-Haut sticht der Körper in Posen durch)
     // (Abgestimmt mit tests/node/leibchen_durch_probe.mjs: mit den Gewichten der Menschen-Haut stach der Rumpf in Posen 2–4× so oft durch;
-    // breiteres Glätten, weichere Achsel oder Oberschenkel-Stoff halb am Becken brachten nichts)
+    // breiteres Glätten, weichere Achsel, Oberschenkel-Stoff halb am Becken, Gewichte nur vom Körperteil darunter oder Ärmel starr am
+    // Oberarm brachten nichts oder mehr Durchdringungen)
     const gewichte = lb.lang ? (p) => { let q = 0, bd = 1e9; for (const i of koerper0) { const d = (Z.P[i * 3] - p[0]) ** 2 + (Z.P[i * 3 + 1] - p[1]) ** 2 + (Z.P[i * 3 + 2] - p[2]) ** 2; if (d < bd) { bd = d; q = i; } }
       const r = new Map(); for (let k = 0; k < 4; k++) if (Z.WW[q * 4 + k] > 0) r.set(Z.JJ[q * 4 + k], (r.get(Z.JJ[q * 4 + k]) || 0) + Z.WW[q * 4 + k]); return r; } : null;
     teil({ sdf: lb.sdf, klasse: 'rumpf', gewichte }, m, ZL, false);
