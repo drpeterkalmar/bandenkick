@@ -8,7 +8,9 @@
 //    der Ball; liegt der Ball ≤ vorGrund m vor der Grundlinie, zählt auch die Flanke bzw. der Rückleger vors Tor, wenn der Treffpunkt näher
 //    am Tor liegt als der Ball. Der Mensch spielt dort nur Torschuss, Flanke (hoher Pass) oder Bande – keinen flachen Pass direkt.
 
-export const vorAn = (game) => !!(game.P.vorwaerts && game.match && !game.challenge);
+// (Penalty-Schießen, Wunsch 09.12. Teil P: dort gilt die Regel nicht – niemand ist anspielbar, der Kick-Knopf des Schützen schießt wie ohne
+// Teil K, der Bot-Schütze bleibt unverändert; geprüft in tests/node/penalty.test.mjs)
+export const vorAn = (game) => !!(game.P.vorwaerts && game.match && !game.challenge && game.rules.phase !== 'penalty');
 // Ball (bzw. der Punkt x) in der gegnerischen Hälfte dieses Spielers
 export const gegnerHaelfte = (game, pl, x = game.ball.p.x) => vorAn(game) && game.vor(pl.team) * x > 0;
 // gesteuerter Spieler mit Kick-Knopf (Ein-Knopf, automatische Technik)

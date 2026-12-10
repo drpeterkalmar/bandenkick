@@ -8,6 +8,8 @@
 //  5. Stärke: Bot gegen Bot (alle Versuche aus 2.), Skript-Schütze, untätiger Mensch im Tor
 //  6. Schalter: ?penalty=0 (Unentschieden wie bisher), ?golden=1 hat Vorrang; Prüfsummen der Bot-Spiele unverändert
 //  7. Übungen `penalty` und `tw_penalty`: Skript-Spieler holt 3 Sterne, untätig endet
+//  8. Zusammenspiel mit Teil K (vorwaerts): im Penalty-Schießen kein Pass, Kick-Knopf des Schützen schießt auch seitlich/zurück, der
+//     Bot-Schütze spielt mit und ohne ?vorwaerts=0 gleich (dazu in 5.: 0 Pässe mit dem Skript-Schützen)
 // Aufruf: node tests/node/penalty.test.mjs   (PEN_SEEDS = Seeds Bot gegen Bot, Standard 200)
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
@@ -66,15 +68,23 @@ function gleichstand(seed, { qs = '', seite = 1, human = -1, perTeam } = {}) {
 }
 // Spiel bis zum Abpfiff; prüft Ereignisse und Regeln je Versuch. inputFn(g) → Eingabe des Menschen (oder null)
 function spiele(g, inputFn = null, maxT = 420) {
-  const out = { ev: [], goal: 0, fehler: [], torSeite: 0, torSeiteFalsch: 0, versuchMax: 0, plan: {} };
+  const out = { ev: [], goal: 0, fehler: [], torSeite: 0, torSeiteFalsch: 0, versuchMax: 0, plan: {}, paesse: 0, schuetzeMensch: {} };
   let start = -1;
   while (g.rules.phase !== 'end' && g.t < maxT) {
     const ins = [];
     if (inputFn && g.human >= 0) ins[g.human] = inputFn(g);
     const ev = g.step(ins);
     for (const e of ev) {
-      if (e.type === 'penalty_start') start = g.t;
+      if (e.type === 'penalty_start' || (start < 0 && g.rules.phase === 'penalty')) start = g.t; // (auch direkt über Rules.startPenalty gestartet)
       if (start >= 0 && e.type === 'goal') out.goal++;
+      // (Zusammenspiel mit Teil K: Pässe im Penalty-Schießen – zu einem anderen bzw. in den Raum; Ballmitnahme zu sich selbst zählt nicht;
+      // Tritte des menschlichen Schützen nach Art)
+      if (start >= 0 && (e.type === 'kick' || e.type === 'lupfer')) {
+        const art = e.type === 'lupfer' ? 'lupfer' : e.kind === 'pass' && e.to === e.player ? 'mitnahme' : e.kind;
+        if (e.type === 'kick' && art === 'pass') out.paesse++;
+        const V = g.rules.pen && g.rules.pen.v;
+        if (V && e.player === V.schuetze && e.player === g.human) out.schuetzeMensch[art] = (out.schuetzeMensch[art] || 0) + 1;
+      }
       if (e.type.startsWith('penalty_') || e.type === 'end') out.ev.push({ ...e });
       if (e.type === 'penalty_ergebnis') {
         const V = g.rules.pen.v;
@@ -100,7 +110,7 @@ for (let i = 1; i <= N; i++) {
   bb.n++;
   if (R.phase !== 'end' || !pen) { bb.haenger++; bb.fehler.push(`Seed ${i}: kein Ende (Phase ${R.phase}, t ${g.t.toFixed(0)})`); continue; }
   bb.maxT = Math.max(bb.maxT, g.t); bb.versuchMax = Math.max(bb.versuchMax, r.versuchMax);
-  bb.goal += r.goal; bb.torSeite += r.torSeite; bb.torSeiteFalsch += r.torSeiteFalsch; bb.fehler.push(...r.fehler.map((f) => `Seed ${i}: ${f}`));
+  bb.goal += r.goal; bb.paesse = (bb.paesse || 0) + r.paesse; bb.torSeite += r.torSeite; bb.torSeiteFalsch += r.torSeiteFalsch; bb.fehler.push(...r.fehler.map((f) => `Seed ${i}: ${f}`));
   for (const [a, [n, t]] of Object.entries(r.plan)) { const o = bb.plan[a] || (bb.plan[a] = [0, 0]); o[0] += n; o[1] += t; }
   const vs = pen.versuche;
   bb.versuche += vs.length; bb.tor += vs.filter((v) => v.tor).length;
@@ -210,16 +220,19 @@ function versuchAuf(seed = 'r1', human = 1, qs = '') {
   const plan = Object.entries(bb.plan).map(([a, [n, t]]) => `${a} ${t}/${n} (${pct(t, n).toFixed(0)} %)`).join(', ');
   check('Stärke Bot gegen Bot (Tormann-Stufe penTormann)', pct(bb.tor, bb.versuche), 30, 50, '%', 35, `${bb.tor}/${bb.versuche} Versuche (≥ 300) · ${plan} · Gründe ${JSON.stringify(bb.gruende)}`);
   // Skript-Schütze (Mensch = Orange) und untätiger Mensch im Tor (Auto-Torwart hält) im selben Spiel
-  const r = [[0, 0], [0, 0]];
+  const r = [[0, 0], [0, 0]], sk = { paesse: 0, arten: {} };
   for (let i = 1; i <= 50; i++) {
     const g = gleichstand('sk' + i, { human: 1, seite: i % 2 ? -1 : 1 });
     const sc = makeScript('penalty_spiel');
     const o = spiele(g, (gg) => sc(gg, null));
     for (const v of g.rules.pen.versuche) { r[v.team][0]++; if (v.tor) r[v.team][1]++; }
-    void o;
+    sk.paesse += o.paesse;
+    for (const [a, n] of Object.entries(o.schuetzeMensch)) sk.arten[a] = (sk.arten[a] || 0) + n;
   }
   check('Skript-Schütze (Mensch) trifft', pct(r[0][1], r[0][0]), 60, 100, '%', 60, `${r[0][1]}/${r[0][0]} Versuche, Tormann-Stufe penTormannMensch ${P0.penTormannMensch}`);
   check('untätiger Mensch im Tor: Gegner trifft höchstens', pct(r[1][1], r[1][0]), 0, 70, '%', 70, `${r[1][1]}/${r[1][0]} Versuche, Auto-Torwart (Stellungsspiel Stufe ${P0.penTormann})`);
+  // Zusammenspiel mit Teil K (vorwaerts, Standard an): der Kick-Knopf des Schützen wird nie zum Pass bzw. zur Flanke
+  check('Teil K: Pässe im Penalty-Schießen (Skript-Schütze und Bots, 50 Spiele)', sk.paesse, 0, 0, '', 0, `Tritte des menschlichen Schützen nach Art: ${JSON.stringify(sk.arten)}`);
 }
 
 // ---------- 6) Schalter und Vergleichswerte ----------
@@ -230,9 +243,53 @@ function versuchAuf(seed = 'r1', human = 1, qs = '') {
   const gg = gleichstand('gold', { qs: 'golden=1' });
   let golden = false; for (let k = 0; k < 240 && !golden; k++) golden = gg.step([]).some((e) => e.type === 'golden');
   check('?golden=1 hat Vorrang (Golden Goal, kein Penalty-Schießen)', golden && gg.rules.golden && gg.rules.phase !== 'penalty' && !gg.rules.pen ? 1 : 0, 1, 1, '', 1, `Phase ${gg.rules.phase}`);
+  // (zusammengeführt mit Teil K: K ändert das Bot-Spiel, der Basis-Vergleich gilt deshalb mit dessen Aus-Schalter vorwaerts=0)
   const soll = { a1: ['0:5', '48af8ae235ddc63d'], b2: ['1:2', 'ecaf4268419fdf48'] }, ist = [];
-  for (const seed of ['a1', 'b2']) for (const qs of ['dauer=1', 'dauer=1&penalty=0']) { const r = pruefsumme(seed, qs); ist.push(`${seed}${qs.includes('penalty') ? '+penalty=0' : ''} ${r.stand} ${r.summe}`); if (r.stand !== soll[seed][0] || r.summe !== soll[seed][1]) ist.push('ABWEICHUNG'); }
-  check('Prüfsummen der Bot-Spiele unverändert (ohne Schalter und mit ?penalty=0)', ist.filter((x) => x === 'ABWEICHUNG').length, 0, 0, '', 0, ist.join(' · '));
+  for (const seed of ['a1', 'b2']) for (const qs of ['dauer=1&vorwaerts=0', 'dauer=1&vorwaerts=0&penalty=0']) { const r = pruefsumme(seed, qs); ist.push(`${seed}${qs.includes('penalty') ? '+penalty=0' : ''} ${r.stand} ${r.summe}`); if (r.stand !== soll[seed][0] || r.summe !== soll[seed][1]) ist.push('ABWEICHUNG'); }
+  const ohne = ['a1', 'b2'].map((seed) => { const r = pruefsumme(seed, 'dauer=1'); return `${seed} ${r.stand} ${r.summe}`; }).join(' · ');
+  check('Prüfsummen der Bot-Spiele unverändert (mit ?vorwaerts=0, ohne und mit ?penalty=0)', ist.filter((x) => x === 'ABWEICHUNG').length, 0, 0, '', 0, `${ist.join(' · ')} · ohne Schalter (mit Teil K): ${ohne}`);
+}
+
+// ---------- 8) Zusammenspiel mit Teil K (vorwaerts: in der gegnerischen Hälfte nur nach vorne) ----------
+// Im Penalty-Schießen gilt die Regel nicht (vorwaerts.js vorAn): niemand ist anspielbar, der Kick-Knopf des Schützen schießt.
+{
+  // a) Szenen: menschlicher Schütze mit dem Kick-Knopf in der gegnerischen Hälfte, Blick und Stick seitlich oder zurück (Tor nicht im
+  //    Schussfächer) – mit Teil K wären das Ersatz-Flanken bzw. Bande in den eigenen Lauf geworden; verlangt: nie ein Pass
+  const LAGEN = [[3, 0, 90], [3, 0, 180], [5, 4, 90], [5, -4, -90], [7, 2, 180], [2, 5, 135], [9, -5, -90], [4, -2, 180], [6, 6, 100], [8, -1, -150]];
+  const arten = { neu: {}, alt: {} }; let paesse = 0, gleich = 0;
+  for (let k = 0; k < LAGEN.length; k++) {
+    const [bx, bz, deg] = LAGEN[k], a = deg * Math.PI / 180, st = [Math.cos(a), Math.sin(a)];
+    const art = {};
+    for (const [name, qs] of [['neu', ''], ['alt', 'vorwaerts=0']]) {
+      const { g, takt } = versuchAuf('kv' + k, 1, qs);
+      const sp = g.players[1];
+      sp.place(bx - 0.35 * st[0], bz - 0.35 * st[1], a);
+      g.ball.place(bx, g.ball.r, bz); g.ball.v.set(0, 0, 0); g.ball.held = -1;
+      g.lastTouch = 1; g.lastTouchT = g.t;
+      let x = null;
+      for (let n = 0; n < 150 && !x; n++) {
+        takt({ ...idle, mx: st[0], mz: st[1], shotDown: n < 4 });
+        for (const e of g.events) if (!x && e.player === 1 && (e.type === 'kick' || e.type === 'jongl')) x = e.type === 'jongl' ? 'fallrueck' : e.kind;
+      }
+      x = x || 'keine';
+      art[name] = x; arten[name][x] = (arten[name][x] || 0) + 1;
+      if (name === 'neu' && x !== 'shot' && x !== 'fallrueck') paesse++;
+    }
+    if (art.neu === art.alt) gleich++;
+  }
+  check('Teil K: Kick-Knopf des Schützen in der gegnerischen Hälfte (seitlich/zurück) → nur Schuss', paesse, 0, 0, '', 0, `${LAGEN.length} Lagen: ${JSON.stringify(arten.neu)}; mit ?vorwaerts=0 ${JSON.stringify(arten.alt)}, gleich in ${gleich}/${LAGEN.length}`);
+  // b) Bot-Schütze: Penalty-Schießen direkt gestartet (Rules.startPenalty), mit und ohne vorwaerts → gleicher Ablauf (Versuche, Gründe, Zeit)
+  let same = 0, pz = 0; const M = 24;
+  for (let i = 1; i <= M; i++) {
+    const fp = (qs) => {
+      const g = gleichstand('kb' + i, { qs, seite: i % 2 ? -1 : 1, perTeam: i % 3 === 0 ? 4 : undefined });
+      g.rules.startPenalty();
+      const r = spiele(g); pz += r.paesse;
+      return JSON.stringify(g.rules.pen.versuche.map((v) => [v.team, v.player, v.tor ? 1 : 0, v.grund])) + `|${g.t.toFixed(3)}|${g.ball.p.x.toFixed(4)},${g.ball.p.z.toFixed(4)}`;
+    };
+    if (fp('') === fp('vorwaerts=0')) same++;
+  }
+  check('Teil K verändert den Bot-Schützen nicht (Penalty-Schießen mit und ohne ?vorwaerts=0 gleich)', same, M, M, `/${M}`, M, `${M} Seeds (jeder 3. 4 gegen 4), Pässe ${pz}; Bot gegen Bot aus Abschnitt 2: Pässe ${bb.paesse}`);
 }
 
 // ---------- 7) Übungen (Training) ----------
