@@ -149,8 +149,21 @@ Urteile des Bildprüfers (wörtlich, gekürzt):
 - `pose_hecht.jpg`: „Spalte 3 ist gegenüber Spalte 1 keine Verschlechterung“; Handschuhe in beiden kaum sichtbar, Arme zeigen zu den Füßen
   (Prüfstand-Pose, schon vorher).
 
+### Spiel-Fotos (echtes Spiel, `tests/torso_spiel.py neu alt`, SwiftShader, je Stand ein Seitenaufruf, 0 Seitenfehler)
+`?nosw&nohelp&play&startprobe=0&zufallsteams=0&spieler=4[&tierform=3]`, Bots aus, alle acht auf der Mittellinie, angehalten, Kamera
+von vorn/hinten → `tests/shots/torso/spiel_{neu,alt}_{vorn,hinten}.png`, Bogen `bogen/spiel_vorher_nachher.jpg`. (Erster Versuch ohne
+`&play` hing im Startbild – keine Bilder, nach 9 min per PID beendet.) Bildprüfer:
+- `spiel_neu_vorn.png` neutral: „ein Screenshot aus einem niedlichen 3D-Fußballspiel, in dem Plüschtiere in einem kleinen Fußballkäfig
+  gegeneinander antreten … die Figuren stehen wie zur Aufstellung nebeneinander“.
+- `bogen/spiel_vorher_nachher.jpg` kritisch: „Nachher sind sie deutlich kompakter und gedrungener … wirkt wie ein echtes Plüschtier bzw.
+  eine Chibi-Figur“; „Die Köpfe sitzen in allen Nachher-Ansichten sauber auf dem Rumpf“; „Ich sehe kein offensichtliches Clipping in Bauch
+  oder Beine“; „Die Trikots … bedecken den Rumpf weiterhin vollständig“; Handschuhe „sitzen bei Bär und Hase … korrekt“; Rückennummern
+  6, 5, 11, 9, 8, 4, 10, 7 lesbar, „‚11‘ (Panda) und ‚10‘ (Fuchs) sind die Schwachstellen … nur knapp lesbar“; „Die rechten Figuren wirken
+  stimmig, nicht kaputt“.
+
 ### Offen / nicht geprüft
-- Kein Foto aus dem laufenden Spiel (Spielkamera, Licht, Zuschauer-Atlas, Trainingspuppe) – nur Prüfstand mit derselben Avatar-Klasse.
+- Im Spiel nur Standbilder (alle acht nebeneinander, angehalten); Lauf, Schuss, Kopfball, Hechten im Spiel nicht fotografiert (nur Prüfstand).
+  Trainingspuppe (`RUMPF_PUPPE4`) und Zuschauer-Atlas nicht gezielt fotografiert (Zuschauer nur klein im Hintergrund der Spielfotos).
 - Zuschauer: der Atlas rendert die neuen Figuren ohne Avatar-Klasse (kein Abspreizen) – unverändert `zuschauer.js`, nicht fotografiert.
 - `tools/update_sw.py` (nicht angefasst): `kuscheltiere_n16` und `kuscheltiere_r055` gehören in die Ausnahme-Liste (Zeile 9) wie n9/n10/n13.
 - `tests/node/vier.test.mjs` Text „aus assets/kuscheltiere auch bei ?tierform=0/1/2“ ist veraltet (Prüfung selbst stimmt), nicht gelaufen.
