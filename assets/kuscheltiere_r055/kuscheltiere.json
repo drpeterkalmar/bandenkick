@@ -4,7 +4,7 @@
   "sex": "m",
   "ref": "Sports_Male_02",
   "tris": 7252,
-  "kb": 98.9,
+  "kb": 103.3,
   "hoehe": 1.467,
   "knochen": [
    "Ohr_L",
@@ -29,8 +29,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.3016
@@ -40,7 +43,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 7473,
-  "kb": 99.9,
+  "kb": 103.8,
   "hoehe": 1.488,
   "knochen": [
    "Ohr_L",
@@ -65,8 +68,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.313
@@ -76,7 +82,7 @@
   "sex": "m",
   "ref": "Male_Adult_10",
   "tris": 7322,
-  "kb": 103,
+  "kb": 107.4,
   "hoehe": 1.495,
   "knochen": [
    "Ohr_L",
@@ -101,8 +107,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.3016
@@ -112,7 +121,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 7352,
-  "kb": 101.6,
+  "kb": 105.7,
   "hoehe": 1.817,
   "knochen": [
    "Ohr_L",
@@ -137,8 +146,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.3016
@@ -148,7 +160,7 @@
   "sex": "f",
   "ref": "Female_Adult_12",
   "tris": 7202,
-  "kb": 97.2,
+  "kb": 101.4,
   "hoehe": 1.401,
   "knochen": [
    "Ohr_L",
@@ -173,8 +185,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.313
@@ -184,7 +199,7 @@
   "sex": "m",
   "ref": "Sports_Male_04",
   "tris": 7160,
-  "kb": 99.8,
+  "kb": 104.1,
   "hoehe": 1.428,
   "knochen": [
    "Ohr_L",
@@ -209,8 +224,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.3016
@@ -220,7 +238,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 8800,
-  "kb": 111,
+  "kb": 115.8,
   "hoehe": 1.523,
   "knochen": [
    "Ohr_L",
@@ -245,8 +263,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.3016
@@ -256,7 +277,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 6870,
-  "kb": 93.5,
+  "kb": 97,
   "hoehe": 1.345,
   "knochen": [
    "Ohr_L",
@@ -281,8 +302,11 @@
    "leibchenLang": {
     "saum": 0.14,
     "weit": 0.016,
+    "weitSaum": 0.014,
+    "weitAermel": 0.008,
     "aermel": 0.25,
-    "tris": 1800
+    "loch": 0.02,
+    "tris": 2600
    }
   },
   "senken": 0.313

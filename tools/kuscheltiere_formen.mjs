@@ -124,7 +124,7 @@ export const TIERFORM4_WOERTLICH = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.5 };
 // Leibchen (Nacharbeit 09.12.: mit halbem Rumpf war es nur noch ein schmales Band, die Mannschaften aus der Spielkamera schlecht zu
 // unterscheiden): langes Shirt über Hüfte und Po bis zum Beinansatz, kurze Ärmel, Öffnung für den Schwanz (grundkoerper, bauplan);
 // Rückennummer-Feld wie bis 0.16.x 26 cm hoch (build_kuscheltiere.mjs legt es in die GLB-Extras, avatars.js nummerFeld)
-export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, aermel: 0.25, tris: 1800 };
+export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAermel: 0.008, aermel: 0.25, loch: 0.02, tris: 2600 };
 export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
 // derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch, langes Leibchen) → assets/kuscheltiere_r055
@@ -187,10 +187,17 @@ function grundkoerper(G, T) {
     // Punkt vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine) – der Stoff folgt so Ärmchen und Oberschenkeln wie das Fell.
     // (aermel 0: ohne Ärmel, Armlöcher wie bisher)
     const mitArm = LL.aermel > 0, teile = mitArm ? { rumpf, armL: oben.arm.L, armR: oben.arm.R, beinL: oben.bein.L, beinR: oben.bein.R } : { rumpf, beinL: oben.bein.L, beinR: oben.bein.R };
-    const huelle = vereint(m(0.03), ...Object.values(teile)), weit = m(LL.weit);
     const aermel = mitArm ? ['L', 'R'].map((sd) => { const ua = L(sd + '_UpperArm'), fa = L(sd + '_Forearm'); return { c: lerp(ua, fa, LL.aermel), d: norm(sub(fa, ua)), arm: oben.arm[sd] }; }) : [];
+    // weiter geschnitten am Saum (weitSaum, von 2 cm über dem Becken bis zum Saum zunehmend) und an den Ärmeln (weitAermel): dort bewegen
+    // sich Oberschenkel und Oberarme gegen den Stoff – mit 1,6 cm überall stachen sie im Stand als Keile durch den Saum (Fotos, Probe)
+    const huelle = vereint(m(0.03), ...Object.values(teile));
+    // (seitlich weniger weit – Pfoten und Handschuhe hängen dort – brachte nichts: Oberschenkel stachen seitlich wieder durch)
+    const weitF = (x, y, z) => { let w = m(LL.weit) + m(LL.weitSaum || 0) * smooth(P[1] + m(0.02), P[1] - m(LL.saum), y);
+      if (mitArm && LL.weitAermel) { const r = rumpf.f(x, y, z); for (const a of aermel) w += m(LL.weitAermel) * smooth(-m(0.02), m(0.02), r - a.arm.f(x, y, z)); }
+      return w; };
+    const weit = m(LL.weit + (LL.weitSaum || 0) + (LL.weitAermel || 0));
     fam.leibchen = {
-      sdf: { f: (x, y, z) => huelle.f(x, y, z) - weit, bb: huelle.bb.map((v, k) => v.map((q) => q + (k ? 1 : -1) * (weit + m(0.006)))) },
+      sdf: { f: (x, y, z) => huelle.f(x, y, z) - weitF(x, y, z), bb: huelle.bb.map((v, k) => v.map((q) => q + (k ? 1 : -1) * (weit + m(0.006)))) },
       schnitt: (p) => {
         let g = Math.max(P[1] - m(LL.saum) - p[1], p[1] - (N[1] + m(0.03)), m(0.12) - len(sub(p, add(N, [0, m(0.05), m(0.01)]))));
         const r = rumpf.f(...p);
@@ -279,9 +286,9 @@ export function bauplan(name, G, form = null) {
   S.rumpfH = form?.rumpfH ?? 1; S.rumpfPo = form?.rumpfPo ?? S.rumpfH; S.bauchVoll = !!form?.bauchVoll; // 09.12.: Höhen der Rumpf-Ellipsoide (Stufe 4)
   S.leibchenLang = form?.leibchenLang || null; // 09.12.: langes Leibchen (Saum am Beinansatz, kurze Ärmel)
   const plan = TIERE[name].bau(G);
-  // langes Leibchen: saubere Öffnung für den Schwanz (Stoff weicht bis 1,2 cm um ihn zurück)
+  // langes Leibchen: saubere Öffnung für den Schwanz (Stoff weicht loch · m um ihn zurück)
   const lb = plan.familien.leibchen, sw = plan.familien.find((f) => f.klasse === 'schwanz');
-  if (S.leibchenLang && lb && sw) { const s0 = lb.schnitt, rand = m(0.012); lb.schnitt = (p) => Math.max(s0(p), rand - sw.sdf.f(...p)); lb.schwanz = sw.sdf; }
+  if (S.leibchenLang && lb && sw) { const s0 = lb.schnitt, rand = m(S.leibchenLang.loch ?? 0.012); lb.schnitt = (p) => Math.max(s0(p), rand - sw.sdf.f(...p)); lb.schwanz = sw.sdf; lb.loch = rand; }
   if (form && form.schnauze && form.schnauze !== 1) schnauzeKuerzer(plan, G.Head[2] + m(0.115), form.schnauze);
   if (form && form.kopf !== 1) kopfGroesser(plan, G.Head, form.kopf);
   return plan;

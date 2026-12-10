@@ -205,7 +205,7 @@ function nummerFeldBau(lb, m) {
   const ruecken = (x, y) => { let t = 0; while (t < 0.6 && lb.sdf.f(x, y, cz - t) < 0) t += 0.002; return t; };
   const r = ruecken(cx, yc);
   let loch = -9; // höchster Punkt der Rückenmitte (± 6 cm), an dem der Stoff für den Schwanz ausgeschnitten ist
-  if (lb.schwanz) for (let y = yc; y > P[1] - 0.25 && loch < -1; y -= 0.004) for (let x = cx - 0.06; x <= cx + 0.06; x += 0.01) { const t = ruecken(x, y); if (lb.schwanz.f(x, y, cz - t) < 0.012) { loch = y; break; } }
+  if (lb.schwanz) for (let y = yc; y > P[1] - 0.25 && loch < -1; y -= 0.004) for (let x = cx - 0.06; x <= cx + 0.06; x += 0.01) { const t = ruecken(x, y); if (lb.schwanz.f(x, y, cz - t) < lb.loch) { loch = y; break; } }
   return { dy: yc - P[1], h: NUMMER_H, breit: NUMMER_BOGEN / r, r, frei: yc - NUMMER_H / 2 + 0.18 * NUMMER_H - loch };
 }
 
