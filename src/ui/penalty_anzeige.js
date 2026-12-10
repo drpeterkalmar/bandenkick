@@ -46,9 +46,9 @@ body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
   body.quer #penalty.on.breit { grid-template-columns: auto; } /* ab der 4. Runde (Sudden Death) untereinander */
   body.quer #penalty .titel { display: none; }
   body.quer #penalty .titel.sieg { display: block; grid-column: 1 / -1; font-size: 17px; }
-  body.quer #penalty .reihe { height: 24px; gap: 4px; padding: 0 3px; }
+  body.quer #penalty .reihe { height: 26px; gap: 4px; padding: 0 3px; }
   body.quer #penalty .punkte { gap: 4px; }
-  body.quer #penalty .p { width: 19px; height: 19px; border-width: 2px; font-size: 12px; }
+  body.quer #penalty .p { width: 21px; height: 21px; border-width: 3px; font-size: 12px; }
   body.quer #penalty .zahl { font-size: 18px; min-width: 14px; }
   body.quer #penalty .schuetze { grid-column: 1 / -1; font-size: 14px; margin-top: 1px; }
   body.quer #penalty .schuetze .zeit { font-size: 16px; }
