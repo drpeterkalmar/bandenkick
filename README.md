@@ -268,6 +268,12 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 ## URL-Schalter
 | Schalter | Wirkung |
 |---|---|
+| `?penalty=0` | Wunsch 09.12.: Unentschieden bleibt Unentschieden wie bis 0.16.x. Standard: Penalty-Schießen (3 Runden, dann paarweise, 8 s je Versuch); `?penaltytest=1` beginnt direkt damit |
+| `?vorwaerts=0` | Wunsch 09.12.: Pässe und Kick-Knopf wie bis 0.16.x. Standard: in der gegnerischen Hälfte kein Pass in die eigene Hälfte, der Kick-Knopf spielt dort nur Schuss, Flanke oder Bande nach vorne; `?vorZone=0` Schuss zuerst, `?vorBots=1` auch die Bots nur nach vorne |
+| `?hlHalb=2&hlEnde=3` | Wunsch 09.12.: Zahl der Highlights wie bis 0.16.x (Standard 4 und 6); `?hlSpeicher=0`, `?hlszenen=0`, `?torliste=0`, `?hlart=edit` |
+| `?bandeDeck=1`, `?zuschauerZahl=20` | Wunsch 09.12.: deckende Bande und 20 Zuschauer wie bis 0.16.x (Standard 0,25 und 72) |
+| `?farben=rot,blau`, `?farben=zufall`, `?farbwahl=0` | Wunsch 09.12.: Teamfarben aus dem Link (orange, blau, rot, gelb, violett, pink, weiss, schwarz), Zufall, oder Orange gegen Blau ohne Wahl |
+| `?tierform=3` | Wunsch 09.12.: Figuren mit langem Rumpf wie bis 0.16.x (Standard 4: Rumpf gekürzt, langes Leibchen) |
 | `?passhoch=1&passtempo=1` | n14: hohe Pässe wie 0.10.0. Standard: Scheitel × 1,5 (`?passhoch=`), Tempo-Stufe 1,25 (`?passtempo=`: Topspin-Lupfer mit (passtempo − 1) × 100 U/s Vorwärtsdrall, Tempo-Grenzen × passtempo, Annahme bis 13 × passtempo m/s) |
 | `?passraum=0` | n14: Pass-Knopf wählt wie 0.10.0. Standard: Steilpass in den freien Raum vor einen Mitspieler Richtung Tor (Stick wählt nur den Mitspieler), in Randlage (≤ 3 m an der Längsbande) bevorzugt über die Bande; Feinregler `?raumRand=`, `?raumFrei=`, `?raumSpaet=` |
 | `?schirm=1` | n14: Abschirmen wie 0.10.0. Standard 2,5: Grätsche, die zuerst den Körper des Abschirmenden trifft, lässt ihm meist den Ball (`?schirmKoerper=`), Ball früher/weiter zur abgewandten Seite, Tormann greift länger nicht hinein |
@@ -503,6 +509,48 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Acht Wünsche vom 09.12. (Version VERSION_W0912)** – Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von
+  der Mittellinie“ · „Sollte auch trainierbar sein“ · „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“ · „Und die
+  Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte zurückpassen können, beim kick knopf in der gegn hälfte
+  nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss möglich.“ · „Und mach die Bande 75% transparent“ · „Und
+  mehr Zuschauer“ · „Und mehr Teamfarben wählbar oder zufall.“ · „Und mach den torso der Spieler 50% kürzer“. Auftrag
+  `pedidos/wunsch-0912.md`, Notizen `notes/wunsch-0912-{P,H,K,O,F,T}.md`.
+  - **Penalty-Schießen** (`src/sim/penalty.js`, `src/ui/penalty_anzeige.js`): Steht es nach der 2. Halbzeit unentschieden, entscheidet
+    ein Penalty-Schießen wie im Eishockey: Abwechselnd läuft je ein Spieler mit dem Ball von der Mittellinie allein auf den Tormann zu,
+    hat 8 Sekunden und keinen Nachschuss. Nach 3 Runden geht es bei Gleichstand paarweise weiter (nach 12 Runden entscheidet das Los);
+    die Tore zählen nicht zum Spielstand („Orange gewinnt 2 : 2 (3 : 2 n. P.)“). Schießt deine Mannschaft, steuerst du den Schützen,
+    sonst stehst du im Tor – im Training üben „Penalty“ und „Penalty halten“ genau das. `?penalty=0` = Unentschieden wie früher.
+    Gemessen (`tests/node/penalty.test.mjs`, 200 Seeds): Bot gegen Bot trifft 44,5 %, 200 von 200 Spielen enden mit einem Sieger.
+  - **Highlights und Tor-Liste** (`src/sim/highlights.js`, `src/ui/torliste.js`): 4 Highlights zur Halbzeit und 6 nach dem Abpfiff
+    (vorher 2 und 3), dazu Szenen ohne Tor (Glanzparade, Pfosten). Tippen springt zum nächsten Clip, „Überspringen“ beendet die Folge.
+    Jedes Tor bleibt bis zum nächsten Spiel gespeichert (höchstens 12 Clips, ≈ 1,2 MB je Clip): Der Knopf „⚽ Tore“ (nach dem Abpfiff,
+    in der Halbzeit und im Pause-Menü) zeigt die Liste mit Spielzeit (m:ss), Stand und Schütze, ▶ spielt die Wiederholung. Die Art
+    folgt der Einstellung „Wiederholung“ (Normal = TV-Wiederholung, mit Fan-Cam = Fan-Edit, Aus = keine Folge). Schalter
+    `?hlHalb=2&hlEnde=3`, `?hlSpeicher=0`, `?hlszenen=0`, `?torliste=0`, `?hlart=edit` (jeder Clip als Fan-Edit wie bis 0.16.x).
+  - **In der gegnerischen Hälfte nur noch nach vorne** (`src/sim/vorwaerts.js`, nur im Spiel, nicht in den Übungen): Liegt der Ball in
+    der gegnerischen Hälfte, gibt es für niemanden mehr einen Pass mit Treffpunkt in der eigenen Hälfte, und der Kick-Knopf des
+    Menschen spielt dort nur noch Torschuss, Flanke oder Bande nach vorne (auch mit dem Stick nach hinten; zurückdribbeln geht
+    weiter). Aus dem Mittelfeld kommt zuerst die Flanke zum Mitspieler vorne, dann die Flanke in den freien Raum, dann die Bande und
+    erst zuletzt der Schuss. Gemessen (`tests/node/vorwaerts_probe.mjs`, Skript-Mensch, 1944 Drücke je Größe): 0 Rückpässe, 100 % der
+    Pässe nach vorne; der Knopf wird dort aber meist zum Schussknopf – 85 % Schuss bei 3 gegen 3 und 88 % bei 4 gegen 4 (vorher 55 %
+    und 48 %), aus dem Mittelfeld 64 % und 72 % (vorher 16 % und 7 %), weil in der Hälfte dieser Lagen kein Mitspieler vorne steht.
+    Im Penalty-Schießen gilt die Regel nicht. `?vorwaerts=0` = wie bis 0.16.x, `?vorZone=0` = Schuss zuerst, `?vorBots=1` = auch die
+    Bots spielen dort nur nach vorne.
+  - **Bande durchsichtig, mehr Zuschauer** (`src/render/field.js`, `src/render/zuschauer_plaetze.js`): Die Bande hat 25 % Deckkraft
+    (Handlauf 85 %) und wirft keinen Schatten mehr – Füße, Auswahlring und Ball hinter der kameranahen Bande bleiben sichtbar. 72 statt
+    20 Zuschauer, so verteilt, dass sie in beiden Spielkameras im Bild stehen (sparsame Stufe: 40). `?bandeDeck=1` und
+    `?zuschauerZahl=20` = wie bis 0.16.x.
+  - **Teamfarben** (`src/render/teamfarben.js`, `src/ui/farbwahl.js`): Am Startbild und im Pause-Menü wählst du „Meine Farbe“ und
+    „Gegner“ aus acht Teamfarben (Orange, Blau, Rot, Gelb, Violett, Pink, Weiß, Schwarz) oder 🎲 Zufall. Paare, die schwer zu
+    unterscheiden sind – auch bei Rot-Grün-Schwäche (Farbabstand CIEDE2000) –, sind gesperrt (7 von 28); Grün fehlt, weil es sich vom
+    Rasen zu wenig abhebt. Die Wahl wird gemerkt und gilt ab dem nächsten Spiel; mit Zufall gibt es bei jedem neuen Spiel ein neues
+    Paar. Schalter `?farben=rot,blau`, `?farben=zufall`, `?farbwahl=0` (Orange gegen Blau ohne Wahl).
+  - **Kurzer Rumpf** (Figuren-Stufe 4, `tools/kuscheltiere_formen.mjs`): Die Wirbelkette der Kuscheltiere ist halb so lang, vom Becken
+    bis zum Hals sind es 62–64 % der bisherigen Länge (das Stück Becken–Wirbelsäule bleibt), die Figuren sind rund 12 % kleiner. Kopf,
+    Arme und Beine bleiben gleich, ein runder Bauch füllt den kurzen Rumpf, die Ärmchen stehen leicht ab. Weil das Leibchen damit nur
+    noch ein schmales Band war, ist es jetzt ein langes Shirt bis zum Beinansatz mit kurzen Ärmeln; die Rückennummer ist so groß wie
+    bisher. `?tierform=3` zeigt die Figuren bis 0.16.x (`assets/kuscheltiere_n16`); ein Vorrats-Satz mit milderer Kürzung liegt in
+    `assets/kuscheltiere_r055` (ansehen: `tools/kuscheltier_view.html?spieler=4&ordner=kuscheltiere_r055`).
 - **Torwart hechtet weg vom Tor (Version 0.16.3)** – Peter 03.12.: „lass mal den torwart auf die andere seite = weg von tor hechten
   bzw umfallen das sieht realistischer aus“. Gemessen: die Figur kippte beim Hechtsprung immer zur Gegenseite der Flugrichtung
   (Vorzeichenfehler der Rolle) und mit schrägem Torwartblick teils ins eigene Tor. Neu (`src/render/avatars.js`, nur Darstellung, Sim
