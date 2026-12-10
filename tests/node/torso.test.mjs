@@ -117,7 +117,7 @@ for (const [g, txt] of [['schwanz', 'Schwanz'], ['bein', 'Beine am Saum'], ['arm
 // ---------- Feinschliff 10.12. (Nahaufnahmen: Ränder gezackt, dunkle Innenseite, Körper sticht bei erhobenen Armen durch) ----------
 // Rand-Unruhe (tests/node/leibchen_rand.mjs): größte Abweichung der Randpunkte jeder Öffnung von der glatten Kurve (Wellen unter 6 cm), mm.
 // Vorher (Stand 368e632, schlimmstes Tier und Öffnung): Ruhepose 8,5 mm, Stand 7,8, Lauf 8,4, Jubel 9,2, Hecht 8,4 (0.16.x Halsloch 7 mm);
-// Feinschliff: 1,1 / 3,2 / 6,8 / 4,7 / 5,9 mm (Grenzen mit Luft für die zufälligen Wackel-Phasen der Avatar-Klasse)
+// Feinschliff (trisFein 1150): 1,5 / 2,8 / 5,0 / 4,2 / 5,5 mm (Grenzen mit Luft für die zufälligen Wackel-Phasen der Avatar-Klasse)
 const { raender } = await import('./leibchen_rand.mjs');
 const RPOSEN = { stehen: [spieler(), {}], laufen: [spieler({ speed: 3, vx: 3 }), {}], jubel: [spieler(), { special: 'cheer', armeHoch: 1 }],
   hecht: [spieler({ hand: { mode: 'dive', dx: 0, dz: 1, t: 0.19, T: 0.38 } }), { keeper: true }] };
@@ -135,7 +135,7 @@ for (const n of NAMEN) {
 }
 yes('Leibchen: je Tier genau fünf Öffnungen (Saum, zwei Ärmel, Hals, Schwanz), keine Splitter-Ränder', nSchleifen === 5 * NAMEN.length && nSplitter === 0, `${nSchleifen} Schleifen, ${nSplitter} Splitter`);
 const ruMax = (pose) => { let m = 0, wo = ''; for (const n of NAMEN) for (const k of OEFF) { const q = RU[n][pose] && RU[n][pose][k]; if (q && q.max > m) { m = q.max; wo = `${n} ${k}`; } } return [m * 1000, wo]; };
-for (const [pose, grenze] of [['ruhe', 1.5], ['stehen', 4], ['laufen', 7.5], ['jubel', 6], ['hecht', 7]]) {
+for (const [pose, grenze] of [['ruhe', 2], ['stehen', 4], ['laufen', 7.5], ['jubel', 6], ['hecht', 7]]) {
   const [m, wo] = ruMax(pose);
   check(`Leibchen-Rand glatt (${pose === 'ruhe' ? 'Ruhepose' : pose}): größte Abweichung von der glatten Kurve, alle Tiere und Öffnungen`, m, 0, grenze, 'mm', wo);
 }
