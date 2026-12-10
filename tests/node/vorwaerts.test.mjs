@@ -10,6 +10,9 @@
 //  - Skript-Mensch (je Größe D Kick-Drücke in der gegnerischen Hälfte, gestreute Lagen): anderes 0 %, Treffpunkt nach vorne 100 %,
 //    ohne Ballaktion nicht häufiger als vorher, Abfangquote der Pässe (beide Größen zusammen) höchstens ein Viertel über vorher,
 //  - ?vorwaerts=0 = Basis-Stand (Prüfsummen a1).
+//  Nacharbeit 10.12. (vorZone, Peter 22.11. mfflanke gilt weiter): Ersatzfolge nach Zone – im Mittelfeld (≥ mfX m vor der Grundlinie) erst
+//  Flanke zum Mitspieler, Flanke in den Raum, Bande nach vorne, dann der Schuss; Szenen, Aufteilung nach Zone gegen Teil K wie gebaut
+//  (?vorZone=0&vorSicher=0.15), Abfangquote je Größe nicht über dem Stand ohne Regel.
 // Aufruf: node tests/node/vorwaerts.test.mjs [Bot-Spiele je Stand = 6] [Drücke je Stand und Größe = 648]
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
@@ -50,7 +53,8 @@ function szene(qs, bx, bz, mates, opps, face = 0, human = 1) {
 // 1) Schalter, Werte, Begriffe
 {
   const P = makeParams('');
-  yes('Standard vorwaerts 1, vorMin 1 m, vorGrund 6 m, vorBots 0; ?vorwaerts=0 und ?vorBots=1 schalten', P.vorwaerts === 1 && P.vorMin === 1 && P.vorGrund === 6 && P.vorBots === 0 && makeParams('vorwaerts=0').vorwaerts === 0 && makeParams('vorBots=1').vorBots === 1);
+  yes('Standard vorwaerts 1, vorMin 1 m, vorGrund 6 m, vorBots 0, vorZone 1; ?vorwaerts=0, ?vorBots=1 und ?vorZone=0 schalten', P.vorwaerts === 1 && P.vorMin === 1 && P.vorGrund === 6 && P.vorBots === 0 && P.vorZone === 1 && makeParams('vorwaerts=0').vorwaerts === 0 && makeParams('vorBots=1').vorBots === 1 && makeParams('vorZone=0').vorZone === 0,
+    `vorSicher ${P.vorSicher} s, vorSicherFl ${P.vorSicherFl} s`);
   const { g, pl } = szene('', 3, 0, [], []);
   const nv = (from, meet) => nachVorne(g, pl, from, meet);
   yes('nach vorne: +1 m ja, +0,5 m nein, quer nein, zurück nein', nv([3, 0], [4, 2]) && !nv([3, 0], [3.5, 0]) && !nv([3, 0], [3, 4]) && !nv([3, 0], [1, 0]));
@@ -104,6 +108,17 @@ function szene(qs, bx, bz, mates, opps, face = 0, human = 1) {
   const d = lauf('', 3, 6.2, [[-5, 2], [-6, -3]], [[-2, -5], [11, -6]], [0, 1]);
   info('K2 Ersatz an der Bande (niemand vorne, Weg frei)', d.pp.vorErsatz === 'bande' ? 1 : 0, '', `${d.art}; Plan ${d.pp.vorErsatz || '-'} ${d.form}, Treffpunkt x ${f1(d.pp.meet[0])}, sicher ${!d.pp.unsicher}`);
   yes('K2 Ersatz-Plan geht nach vorne und ist Bande oder Flanke', d.vorne && (d.form === 'bande' || d.form === 'flanke'));
+  // Nacharbeit 10.12. (vorZone; Peter 22.11. mfflanke gilt weiter): Ball im Mittelfeld (9 m vor der Grundlinie), Stick und Blick aufs Tor,
+  // niemand vorne, Mitspieler knapp dahinter mit freiem Raum vor sich, Gegner hinten → Flanke in den Raum (bzw. Bande nach vorne) statt
+  // Schuss aus der Distanz; mit vorZone=0 (Teil K wie gebaut) der Schuss
+  const MF = [3, -3.5, [[1.2, 1.5], [-5, 4]], [[-2, -6], [0, 6]], [1, 0.15]];
+  const e = lauf('', ...MF), e0 = lauf('vorZone=0&vorSicher=0.15', ...MF);
+  yes('Mittelfeld ohne gute Chance, Stick aufs Tor: Flanke/Bande nach vorne statt Schuss (vorZone=0: Schuss)', e.art === 'pass' && e.vorne && (e.form === 'flanke' || e.form === 'bande') && !e.pp.unsicher && e0.art === 'shot',
+    `neu ${e.art} (${e.form}, Stufe ${e.pp.vorMf || '-'}, Treffpunkt x ${f1(e.pp.meet[0])}), vorZone=0 ${e0.art}`);
+  // … und mit gegnerischen Spielern auf allen Wegen: kein unsicherer Pass – dann doch der Schuss
+  const MZ = [3, 0, [[1.5, 1.2], [-5, 4]], [[4.2, 0.6], [4.5, -1.2]], [1, 0]];
+  const z = lauf('', ...MZ);
+  yes('Mittelfeld, alle Wege zugestellt: Schuss (kein unsicherer Pass)', z.art === 'shot', `${z.art}; Plan ${z.pp.vorErsatz || z.pp.vorMf || '-'} unsicher ${!!z.pp.unsicher}`);
   void P;
 }
 
@@ -125,19 +140,32 @@ for (const sp of [3, 4]) {
 }
 
 // 5) Skript-Mensch: Kick-Drücke in der gegnerischen Hälfte (Abfangquote über beide Größen – nachher gibt es nur noch wenige Pässe)
-const ab = { alt: [0, 0], neu: [0, 0] };
+//    Nacharbeit 10.12.: dazu Teil K wie gebaut (?vorZone=0&vorSicher=0.15) und die Aufteilung nach Zone (Mittelfeld ≥ mfX m vor der
+//    Grundlinie / Tor): im Mittelfeld wieder vor allem Flanke und Bande (Peter 22.11.), Abfangquote je Größe nicht über dem Stand ohne Regel
+const ab = { alt: [0, 0], neu: [0, 0] }, mf = { neu: [0, 0], gebaut: [0, 0], mit: [0, 0] };
+const zq = (Z, k) => 100 * Z[k] / Math.max(1, Z.n - Z.eigen);
 for (const sp of [3, 4]) {
-  const alt = skriptDruecke(`spieler=${sp}&vorwaerts=0`, D), neu = skriptDruecke(`spieler=${sp}`, D);
+  const alt = skriptDruecke(`spieler=${sp}&vorwaerts=0`, D), neu = skriptDruecke(`spieler=${sp}`, D), geb = skriptDruecke(`spieler=${sp}&vorZone=0&vorSicher=0.15`, D);
   const verteil = (s) => `Schuss ${f1(s.schussProz)} %, Flanke ${f1(s.flankeProz)} %, Bande ${f1(s.bandeProz)} %, anderes ${f1(s.anderesProz)} %, keine ${f1(s.keineProz)} %`;
-  check(`Skript ${sp} gegen ${sp} (${neu.n} Drücke): anderes (Querpass, flach, Klären, …)`, neu.anderesProz, 0, 0, '%', `neu: ${verteil(neu)} · alt: ${verteil(alt)}`);
+  check(`Skript ${sp} gegen ${sp} (${neu.n} Drücke): anderes (Querpass, flach, Klären, …)`, neu.anderesProz, 0, 0, '%', `neu: ${verteil(neu)} · K wie gebaut: ${verteil(geb)} · alt: ${verteil(alt)}`);
   check(`Skript ${sp} gegen ${sp}: Pässe mit Treffpunkt nach vorne`, neu.vorneProz, 100, 100, '%', `${neu.paesse} Pässe (alt ${f1(alt.vorneProz)} % von ${alt.paesse})`);
   check(`Skript ${sp} gegen ${sp}: Drücke ohne Ballaktion (nicht mehr als vorher)`, neu.keineProz, 0, alt.keineProz, '%', `alt ${f1(alt.keineProz)} %`);
-  info(`Skript ${sp} gegen ${sp}: Abfangquote der Pässe`, neu.abProz, '%', `neu ${neu.abg} von ${neu.paesse}, alt ${f1(alt.abProz)} % (${alt.abg} von ${alt.paesse}); je Druck neu ${f1(100 * neu.abg / neu.n)} %, alt ${f1(100 * alt.abg / alt.n)} %`);
+  check(`Skript ${sp} gegen ${sp}: Abfangquote der Pässe (nicht über dem Stand ohne Regel)`, neu.abProz, 0, alt.abProz, '%', `neu ${neu.abg} von ${neu.paesse}, alt ${f1(alt.abProz)} % (${alt.abg} von ${alt.paesse}), K wie gebaut ${geb.abg} von ${geb.paesse}; je Druck neu ${f1(100 * neu.abg / neu.n)} %, alt ${f1(100 * alt.abg / alt.n)} %`);
+  for (const z of ['mittelfeld', 'tor']) {
+    const Z = neu.jeZone[z], G = geb.jeZone[z], A = alt.jeZone[z];
+    info(`Skript ${sp} gegen ${sp}, Zone ${z === 'tor' ? 'Tor' : 'Mittelfeld'}: Schussanteil`, zq(Z, 'schuss'), '%', `neu Schuss/Flanke/Bande ${f1(zq(Z, 'schuss'))}/${f1(zq(Z, 'flanke'))}/${f1(zq(Z, 'bande'))} %, Pässe ${Z.paesse}, abgefangen ${Z.abg} · K wie gebaut ${f1(zq(G, 'schuss'))}/${f1(zq(G, 'flanke'))}/${f1(zq(G, 'bande'))} % (${G.paesse}, ${G.abg}) · alt ${f1(zq(A, 'schuss'))}/${f1(zq(A, 'flanke'))}/${f1(zq(A, 'bande'))} % (${A.paesse}, ${A.abg})`);
+  }
+  const M = neu.jeZone.mittelfeld, G = geb.jeZone.mittelfeld;
+  mf.neu[0] += M.schuss; mf.neu[1] += M.n - M.eigen; mf.gebaut[0] += G.schuss; mf.gebaut[1] += G.n - G.eigen;
+  for (const d of neu.druecke) if (d.zone === 'mittelfeld' && d.art !== 'eigen' && d.lage.endsWith('/mit')) { mf.mit[1]++; if (d.art === 'schuss') mf.mit[0]++; }
   ab.alt[0] += alt.abg; ab.alt[1] += alt.paesse; ab.neu[0] += neu.abg; ab.neu[1] += neu.paesse;
 }
 {
   const a = 100 * ab.alt[0] / Math.max(1, ab.alt[1]), n = 100 * ab.neu[0] / Math.max(1, ab.neu[1]);
   check('Skript (3 und 4 gegen 4): Abfangquote der Pässe höchstens alt × 1,25', n, 0, 1.25 * a, '%', `alt ${f1(a)} % (${ab.alt[0]} von ${ab.alt[1]}), neu ${ab.neu[0]} von ${ab.neu[1]}`);
+  const p = (x) => 100 * x[0] / Math.max(1, x[1]);
+  check('Skript (beide Größen), Zone Mittelfeld: Schussanteil mindestens 5 Prozentpunkte unter Teil K wie gebaut', p(mf.neu), 0, p(mf.gebaut) - 5, '%', `neu ${mf.neu[0]} von ${mf.neu[1]}, K wie gebaut ${f1(p(mf.gebaut))} % (${mf.gebaut[0]} von ${mf.gebaut[1]})`);
+  check('Skript (beide Größen), Zone Mittelfeld mit Mitspieler vorne: Schussanteil höchstens 50 %', p(mf.mit), 0, 50, '%', `${mf.mit[0]} von ${mf.mit[1]} Drücken (ohne Mitspieler vorne bleibt meist nur der Schuss – Pässe zurück verbietet die Regel)`);
 }
 
 // 6) ?vorwaerts=0 = Basis-Stand

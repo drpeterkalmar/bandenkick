@@ -1125,7 +1125,8 @@ export class Player {
       // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte und kein sicherer Pass nach vorne (planPass: unsicher bzw. schon
       // der Ersatz) → Ersatzfolge ohne Warten: Schuss, wenn das Tor im Schussfächer liegt; sonst Bande in den eigenen Lauf bzw. Flanke vors
       // Tor, wenn sicher; sonst Schuss (Megaferse bzw. Drehung zum Tor wie beim Schuss-Tipp, schussWahl). Nie ein Ball nach hinten.
-      if (pd.kind === 'pass' && !pd.easy && (plan.vorErsatz || plan.unsicher) && vorStufe(game, this) === 2) {
+      // (Nacharbeit vorZone: ein sicherer Plan der Mittelfeld-Folge – plan.vorMf – wird gespielt, auch wenn das Tor im Schussfächer liegt)
+      if (pd.kind === 'pass' && !pd.easy && !plan.vorMf && (plan.vorErsatz || plan.unsicher) && vorStufe(game, this) === 2) {
         const fach = torImFaecher(game, this);
         if (!fach && !plan.vorErsatz) plan = planPass(game, this, { mode: pd.mode, power: pd.power, stick: pd.stick, nurErsatz: true });
         if (fach || plan.unsicher) return this.kick({ ...pd, kind: 'shot', immer: false }, game, rel);

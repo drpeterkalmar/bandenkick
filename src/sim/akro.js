@@ -7,7 +7,7 @@
 // weniger Chance die spektakulärste (SPEKTAKEL in technique.js). Nie eine klar schlechtere Option nur fürs Spektakel.
 import { previewShot, attackGoalX, autoShotPower, shotFeatures, shotQuality, speedFactor, aimFactor, noiseFactor } from './shot.js';
 import { spektakelRang } from './technique.js';
-import { passCandidates, planVorBande, planVorFlanke } from './pass.js';
+import { passCandidates, planVorBande, planVorFlanke, mfZone, vorMfPlan } from './pass.js';
 import { kegelWinkel } from './spektakel.js';
 import { vorStufe } from './vorwaerts.js';
 
@@ -105,8 +105,14 @@ export function einKnopfArt(game, pl, stick = null) {
   if (game.P.mfflanke && game.match && !game.challenge && Math.abs(gx - b.p.x) >= game.P.mfX) {
     const R = game.rules, kp = game.players[R.keeper[1 - pl.team]];
     const leer = !kp || !R.inBox(1 - pl.team, kp.x, kp.z) || kp.hand.mode === 'ground';
-    const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
-    if (c && !leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return 'pass';
+    // Peter 09.12. (vorwaerts K2, Nacharbeit vorZone): in der gegnerischen Hälfte ohne gute Chance erst Flanke zum Mitspieler, Flanke in den
+    // Raum, Bande nach vorne (je sicher, pass.js vorMfPlan) – erst dann der Schuss
+    if (mfZone(game, pl, [b.p.x, b.p.z])) {
+      if (!leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return vorMfPlan(game, pl, stick) ? 'pass' : 'shot';
+    } else {
+      const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
+      if (c && !leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return 'pass';
+    }
   }
   const toGoal = ((gx - b.p.x) * a[0] - b.p.z * a[1]) / (D || 1);
   if (D < 11 && toGoal > 0.5) {

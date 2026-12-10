@@ -24,7 +24,7 @@ const BERUEHRT = ['touch', 'kick', 'control', 'catch', 'parry', 'body', 'air', '
 function haken() {
   const ap = Player.prototype.applyPlan, ki = Player.prototype.kick;
   Player.prototype.applyPlan = function (plan, game, rel) {
-    this._vorPlan = { meet: plan.meet || null, hoch: !!(plan.hoch || plan.chip), bank: plan.bank || 0, ersatz: plan.vorErsatz || null, t: game.t,
+    this._vorPlan = { meet: plan.meet || null, hoch: !!(plan.hoch || plan.chip), bank: plan.bank || 0, ersatz: plan.vorErsatz || null, t: game.t, mf: plan.vorMf || 0,
       quelle: plan.vorErsatz ? 'ersatz-' + plan.vorErsatz : plan.raum ? (plan.bank ? 'raum-bande' : 'raum') : plan.flach ? 'flach' : plan.hoch ? 'hoch' : plan.chip ? 'chip' : plan.bank ? 'bande' : 'direkt',
       slack: plan.slack ?? null, to: plan.to ?? -1, tech: plan.tech };
     return ap.call(this, plan, game, rel);
@@ -121,7 +121,7 @@ function aufstellung(g, R, lage) {
 export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
   const ab = haken();
   const P = makeParams('dauer=4&' + qs);
-  const r = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, paesse: 0, vorne: 0, an: 0, abg: 0, ersatz: 0, jeLage: {}, liste: [] };
+  const r = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, paesse: 0, vorne: 0, an: 0, abg: 0, ersatz: 0, jeLage: {}, liste: [], jeZone: {}, druecke: [] };
   try {
     for (let k = 0; k < n; k++) {
       const lage = LAGEN[k % LAGEN.length];
@@ -133,6 +133,8 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
       g.human = me.id; g.switchT = 9;
       g.lastTouch = me.id; me.lastTouchT = g.t; g.rules.updateKeepers(0, true);
       const t0 = g.t, from = [g.ball.p.x, g.ball.p.z];
+      // Zone beim Druck (Nacharbeit 10.12.): Mittelfeld = Ball ≥ mfX m vor der gegnerischen Grundlinie, sonst Tor
+      const zone = Math.abs(g.vor(me.team) * g.cage.hx - from[0]) >= P.mfX ? 'mittelfeld' : 'tor';
       let art = null, offen = null, pass = null;
       while (g.t - t0 < 4.5) {
         const dt = g.t - t0;
@@ -156,7 +158,7 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
             art = vp && vp.bank ? 'bande' : vp && vp.hoch ? 'flanke' : 'anderes';
             const m = treffpunkt(g, e) || [e.x + e.dx * 5, e.z + e.dz * 5];
             pass = { vorne: nachVorne(g, me, [e.x, e.z], m), erg: null, lage: `${lage.zone}/${lage.stick}/${lage.mates}`, quelle: vp ? vp.quelle : 'api', slack: vp ? vp.slack : null,
-              to: e.to, D: Math.hypot(m[0] - e.x, m[1] - e.z), k };
+              to: e.to, D: Math.hypot(m[0] - e.x, m[1] - e.z), k, zone, art, mf: vp ? vp.mf : 0 };
             r.liste.push(pass);
             if (vp && vp.ersatz) r.ersatz++;
             r.paesse++; if (pass.vorne) r.vorne++;
@@ -171,6 +173,9 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
       const key = `${lage.zone}/${lage.stick}/${lage.mates}`;
       const L = r.jeLage[key] || (r.jeLage[key] = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, ab: 0, p: 0 });
       L.n++; L[art]++; if (pass) { L.p++; if (pass.erg === 'ab') L.ab++; }
+      const Z = r.jeZone[zone] || (r.jeZone[zone] = { n: 0, eigen: 0, schuss: 0, flanke: 0, bande: 0, anderes: 0, keine: 0, paesse: 0, vorne: 0, abg: 0 });
+      Z.n++; Z[art]++; if (pass) { Z.paesse++; if (pass.vorne) Z.vorne++; if (pass.erg === 'ab') Z.abg++; }
+      r.druecke.push({ zone, lage: key, art, erg: pass ? pass.erg : null });
       void from; void perLage;
     }
   } finally { ab(); }
@@ -179,7 +184,32 @@ export function skriptDruecke(qs, n = 324, seed0 = 1, perLage = null) {
     vorneProz: 100 * r.vorne / Math.max(1, r.paesse), abProz: 100 * r.abg / Math.max(1, r.paesse) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Nacharbeit 10.12.: Aufteilung nach Zone (Mittelfeld ≥ mfX m vor der Grundlinie / Tor) je Stand – Schuss / Flanke / Bande in Prozent der
+// Drücke mit Abspiel in der gegnerischen Hälfte, Pässe absolut, abgefangen
+export function zonenTabelle(s) {
+  const f = (x) => x.toFixed(1), zeilen = [];
+  for (const [name, Z] of [['gesamt', { ...s, abg: s.abg }], ['Zone Mittelfeld', s.jeZone.mittelfeld], ['Zone Tor', s.jeZone.tor]]) {
+    if (!Z) { zeilen.push(`${name}: keine Drücke`); continue; }
+    const m = Math.max(1, Z.n - Z.eigen), q = (x) => f(100 * x / m);
+    zeilen.push(`${name.padEnd(16)} ${String(m).padStart(4)} Drücke: Schuss ${q(Z.schuss)} %, Flanke ${q(Z.flanke)} %, Bande ${q(Z.bande)} %, anderes ${q(Z.anderes)} %, ohne Ballaktion ${q(Z.keine)} % | Pässe ${Z.paesse}: nach vorne ${f(100 * Z.vorne / Math.max(1, Z.paesse))} %, abgefangen ${Z.abg} (${f(100 * Z.abg / Math.max(1, Z.paesse))} %)`);
+  }
+  return zeilen.join('\n');
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'zonen') {
+  // node tests/node/vorwaerts_probe.mjs zonen [Drücke = 648] [Größen = 3,4] [Bot-Spiele = 6] [Spiele mit Skript-Mensch = 0] ["Name=qs;Name=qs"]
+  const D = +(process.argv[3] || 648), groessen = (process.argv[4] || '3,4').split(','), N = +(process.argv[5] || 6), E = +(process.argv[6] || 0);
+  const staende = process.argv[7] ? process.argv[7].split(';').map((x) => x.split('=').length > 1 ? [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)] : [x, ''])
+    : [['vorher', 'vorwaerts=0'], ['K wie gebaut', 'vorZone=0&vorSicher=0.15'], ['neu', '']];
+  const f = (x) => x.toFixed(1);
+  const { spiele } = E > 0 ? await import('./einknopf_probe.mjs') : { spiele: null };
+  for (const sp of groessen) for (const [name, qs] of staende) {
+    const q = `spieler=${sp}` + (qs ? '&' + qs : '');
+    if (D > 0) { const s = skriptDruecke(q, D); console.log(`\n## ${sp} gegen ${sp} | ${name} (${q}) | Skript ${s.n} Drücke, ${s.eigen} erst in der eigenen Hälfte gespielt\n${zonenTabelle(s)}`); }
+    if (N > 0) { const b = botSpiele(q, N); console.log(`Bots ${N} Spiele: Tore ${f(b.toreJeSpiel)} je Spiel, Pässe ${b.paesse}: abgefangen ${b.abg} (${f(b.abProz)} %), Rückpässe über die Mittellinie ${b.rueck}, Hänger ${b.haenger}`); }
+    if (E > 0) { const e = spiele('einknopf=1&' + q, E); console.log(`Spiele mit Skript-Mensch (einknopf_probe) ${E}: Tipps ${e.tipps}, Pässe ${e.paesse}, abgefangen ${e.ab} (${f(100 * e.ab / Math.max(1, e.paesse))} %), Gegentor ≤ 8 s danach ${e.abTor}, Schüsse ${e.schuesse}, Tore ${e.tore} : ${e.gegentore}, ohne Kick ${e.keinKick}`); }
+  }
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const N = +(process.argv[2] || 6), D = +(process.argv[3] || 648), groessen = (process.argv[4] || '3,4').split(',');
   const f = (x) => x.toFixed(1);
   for (const sp of groessen) {
