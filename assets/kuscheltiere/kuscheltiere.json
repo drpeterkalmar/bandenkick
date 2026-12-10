@@ -24,7 +24,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.3016
  },
@@ -33,7 +34,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 7473,
-  "kb": 97.9,
+  "kb": 97.4,
   "hoehe": 1.42,
   "knochen": [
    "Ohr_L",
@@ -53,7 +54,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.313
  },
@@ -62,7 +64,7 @@
   "sex": "m",
   "ref": "Male_Adult_10",
   "tris": 7320,
-  "kb": 101.4,
+  "kb": 100.8,
   "hoehe": 1.412,
   "knochen": [
    "Ohr_L",
@@ -82,7 +84,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.3016
  },
@@ -91,7 +94,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 7350,
-  "kb": 100.1,
+  "kb": 99.6,
   "hoehe": 1.734,
   "knochen": [
    "Ohr_L",
@@ -111,7 +114,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.3016
  },
@@ -120,7 +124,7 @@
   "sex": "f",
   "ref": "Female_Adult_12",
   "tris": 7202,
-  "kb": 94.8,
+  "kb": 94.2,
   "hoehe": 1.333,
   "knochen": [
    "Ohr_L",
@@ -140,7 +144,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.313
  },
@@ -169,7 +174,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.3016
  },
@@ -178,7 +184,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 8800,
-  "kb": 109.7,
+  "kb": 109.4,
   "hoehe": 1.44,
   "knochen": [
    "Ohr_L",
@@ -198,7 +204,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.3016
  },
@@ -207,7 +214,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 6870,
-  "kb": 91.1,
+  "kb": 90.7,
   "hoehe": 1.277,
   "knochen": [
    "Ohr_L",
@@ -227,7 +234,8 @@
    "pfote": 1.15,
    "rumpf": 0.385,
    "rumpfH": 0.6,
-   "rumpfPo": 1
+   "rumpfPo": 1,
+   "bauchVoll": true
   },
   "senken": 0.313
  }

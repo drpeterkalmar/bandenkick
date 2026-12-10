@@ -87,3 +87,70 @@ Lauf: `WARTE_S=3000 WEBGL=swiftshader …/browser_lauf.sh 2400 …/python -u tes
 - Grobe Knochen-Probe `tests/node/torso_probe.mjs` (Pfote ↔ Bein): Lauf/Sprint 7–10 cm näher als bei 0.16.x.
 Folgerung für T4: (1) Po-Ellipsoid nicht mitstauchen (er liegt unter dem Becken; sein Stauchen ließ die Oberschenkel-Ansätze unter dem
 Leibchen hervorkommen), (2) Bauch/Brust etwas weniger stauchen (rumpfH 0,6), (3) Ärmchen bei kurzem Rumpf leicht abspreizen.
+
+### T4 – Nachbesserung (gleiche Kürzung) und Vorrats-Satz rumpf 0,55
+Zwei Runden (Fotos je Runde, Rohbilder der ersten Runde in `tests/shots/torso/t4_lauf2/`):
+1. Po nicht mitstauchen (`rumpfPo: 1`), Bauch/Brust × 0,6, Ärmchen 15° abgespreizt. Bildprüfer, Seitenansicht: Zeile „nachgebessert“
+   „kaum von Zeile 2 zu unterscheiden“ – Fellstreifen an der Hüfte und Brust-Wulst blieben; Frontansicht: Pfoten frei, aber „eher steif …
+   Hampelmann“, Vorschlag 10–14°.
+2. Endstand: `TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true }` – Wirbel exakt halb wie T2; der Bauch
+   füllt den kurzen Rumpf als ein runder Ballen (Bauch-Ellipsoid von 6 cm unter dem Becken bis 2 cm über den Hals statt gestaucht), Po wie
+   bis 0.16.x, Brust × 0,6. `src/render/avatars.js`: `ARM_SPREIZ = 0.21` rad (12°) Abspreizen der Oberarme bei kurzem Rumpf (Anteil aus den
+   GLB-Extras: rumpf 0,77 → 0, 0,385 → ganz, 0,55 → 57 %), nach dem Clip, nicht beim Ball-Halten, in der Bereitschaft, im Hechtsprung;
+   `?tierform=3` und Menschen unverändert. Der wörtliche Bau bleibt als `TIERFORM4_WOERTLICH` (`--wort`, nicht im Repo).
+- Vorrat `assets/kuscheltiere_r055/` (812 KB): rumpf 0,55 mit derselben Nachbesserung (Brust 0,77, Po bleibt, runder Bauch), nicht
+  eingehängt; ansehen: `tools/kuscheltier_view.html?spieler=4&ordner=kuscheltiere_r055`. Maße (cm, _n16 → r055):
+```
+Maße in der Ruhepose (cm), je Tier 0.16.x (_n16) → neu:
+Tier      Wirbelkette   Becken→Hals   Gesamthöhe    Leibchen-Höhe  Schulter über Hüfte  Kopf-Unterkante  Kopf-Senkung (GLB)
+Teddy      39,0 →  27,8   50,9 →  39,8  159,0 → 147,9   61,2 →  50,1    41,7 →  30,6       111,8 → 100,6    11,6 → 22,7
+Fuchs      32,3 →  23,1   43,6 →  34,6  159,0 → 150,0   53,4 →  44,4    36,2 →  27,2       106,9 →  97,9    9,4 → 18,5
+Katze      39,0 →  27,8   50,9 →  39,8  161,8 → 150,7   61,2 →  50,0    41,7 →  30,6       112,1 → 101,0    11,6 → 22,7
+Loewe      39,0 →  27,8   50,9 →  39,8  164,6 → 153,5   61,1 →  50,0    41,7 →  30,6        95,4 →  84,3    11,6 → 22,7
+Hase       39,0 →  27,8   50,9 →  39,8  194,0 → 182,9   61,1 →  50,0    41,7 →  30,6       110,7 →  99,6    11,6 → 22,7
+Panda      32,3 →  23,1   43,6 →  34,6  150,3 → 141,3   53,4 →  44,4    36,2 →  27,2       106,3 →  97,3    9,4 → 18,5
+Elefant    39,0 →  27,8   50,9 →  39,8  155,2 → 144,0   61,1 →  50,0    41,7 →  30,5        98,5 →  87,4    11,6 → 22,7
+Pinguin    32,3 →  23,1   43,6 →  34,6  144,7 → 135,7   53,4 →  44,4    36,2 →  27,2       105,6 →  96,6    9,4 → 18,5
+
+```
+- Tests Endstand (vorher bd08b9c → nachher): torso – → 20/20 (neu, auch `KT_NEU=assets/kuscheltiere_r055` 20/20), kuscheltiere 17/17 → 17/17,
+  tierform 10/11 → 11/11 (das schwankende „Laufen 7 m/s“ 0,325 → 0,246 m/s bei Grenze 0,30; „Ball halten“ rechnet jetzt wie main.js),
+  avatar 15/16 → 16/16 (Zeitmessung „Mehrzeit durch IK“ schwankt: einmal 0,266 ms rot, im letzten Lauf grün), ik 14/14 → 14/14, gelenke
+  17/17 → 17/17, grafik 24/24 → 24/24, n14 27/27 → 27/27 (Werte Zeile für Zeile gleich, nur die Bezeichnung „(?tierform=3)“ neu; 628 s → 259 s).
+  Vergleichswerte unverändert: a1 0:5 `48af8ae235ddc63d`, b2 1:2 `ecaf4268419fdf48`.
+- Knochen-Probe Pfote → Bein (cm, schlimmster Wert aus Stand/Lauf/Sprint/Schuss): 0.16.x m-Tiere −1 / f-Tiere +4, T2 ohne Abspreizen Lauf
+  +2 / +4, Endstand −1 / +2.
+- Kopfball: höchster Kopf je Tier wie 0.16.x (≤ 1,3 cm), Hüpfer 42 → 61 cm (Teddy). Kopfmitte im Kopfball-Stand 3–6 cm weniger weit vorn
+  (kürzerer Hebel bei der Vorneigung; Probe im Scratch). Der Prüfstand-Ball sitzt in BEIDEN Ständen in der Kopfkugel (fester Bezugspunkt,
+  keine Kontakt-Rechnung) – ein Kontakt-Foto im laufenden Spiel fehlt.
+
+### Fotos Endstand (Prüfstand, SwiftShader, 0 Seitenfehler; `tests/shots/torso/bogen/`, Spalten/Zeilen: vorher · wörtlich · Standard · Vorrat)
+Urteile des Bildprüfers (wörtlich, gekürzt):
+- `stand_neu.jpg` neutral („Was ist zu sehen?“): „acht 3D-gerenderte Kuscheltier-Figuren in zwei Sportteams, jeweils stehend in Vorder-,
+  Seiten- und Rückansicht … Team Orange: Teddy (7), Fuchs (10), Katze (4), Löwe (8); Team Blau: Hase (9), Panda (11), Elefant (5),
+  Pinguin (6)“; „Die Rückennummern sind gut lesbar.“
+- `ansicht_seite.jpg`: „Fellstreifen … weitgehend ja, er ist weg.“ „Taille bzw. Brust-Wulst weg, runder Bauch: ja.“ „Kopf auf dem Rumpf: ja,
+  in allen Zeilen.“ Füße „stehen in allen Zeilen auf dem Boden“, Schwänze „hinten auf Hüft- bzw. Gesäßhöhe“. „Zeile 3 (Standard) wirkt am
+  stimmigsten.“ Pfoten von der Seite „nicht entscheidbar, aber unauffällig“.
+- `ansicht_vorn.jpg`: Zeile 3 Pfoten „frei“ (Fuchs, Katze; Panda/Pinguin „geometrisch frei, aber … schwarz auf schwarz“), Armhaltung
+  „eher steif … tolerierbar“, Leibchen „Saum: sauber gerundet“, „Querfalte … weitgehend verschwunden“, Elefant „stimmig“, Pinguin-Bauchfleck
+  „nirgends zu sehen“ (liegt in allen Ständen unter dem Leibchen), Proportionen „insgesamt niedlich, nicht kaputt“; „Zeile 3 ist klar die
+  beste Variante“.
+- `ansicht_hinten.jpg`: Zeile 3 Nummern 7, 10, 4, 8, 9, 11, 5, 6 – „Keine ist vom Kopf, von der Mähne oder von Ohren verdeckt, und keine ist
+  am Saum abgeschnitten.“ Zweistellige kleiner; „Löwe … der Abstand ist aber der knappste“; „von hinten ragt kein Arm durch den Rücken“.
+- `pose_lauf.jpg`: Spalte 3 „nicht sichtbar kaputt, aber Pfote und Flosse liegen gefährlich nah am bzw. eventuell im Bauch“ (Seitenansicht,
+  Tiefe nicht entscheidbar); Vorrat 0,55 „entschärft die Kontaktzonen sichtbar“.
+- `pose_schuss.jpg`: gleiche Phase in allen Spalten; Fuß ↔ Ball „hat sich durch Stufe 4 also nicht verändert“ (Prüfstand-Pose ohne
+  Kontakt, schon vorher); Pinguin-Flossenspitze „bis nah an den Oberschenkelansatz des Schussbeins“.
+- `pose_kopfball.jpg`: Pinguin „Kontakt ≈ gleich“; Teddy-Ball in Spalte 3 „nicht sichtbar“ (in der Kopfkugel bzw. dahinter); Sprung „ca.
+  25 px (12–15 % Körperhöhe) höher als in Spalte 1, sichtbar mehr als ‚im Stand‘, aber nicht extrem“.
+- `pose_jubel.jpg`: „Spalte 3 behebt die Verformung aus Spalte 2 und ist gegenüber Spalte 1 ohne erkennbare Regression“; Teddy hebt die Arme
+  in keiner Spalte (Clip, schon vorher).
+- `pose_hecht.jpg`: „Spalte 3 ist gegenüber Spalte 1 keine Verschlechterung“; Handschuhe in beiden kaum sichtbar, Arme zeigen zu den Füßen
+  (Prüfstand-Pose, schon vorher).
+
+### Offen / nicht geprüft
+- Kein Foto aus dem laufenden Spiel (Spielkamera, Licht, Zuschauer-Atlas, Trainingspuppe) – nur Prüfstand mit derselben Avatar-Klasse.
+- Zuschauer: der Atlas rendert die neuen Figuren ohne Avatar-Klasse (kein Abspreizen) – unverändert `zuschauer.js`, nicht fotografiert.
+- `tools/update_sw.py` (nicht angefasst): `kuscheltiere_n16` und `kuscheltiere_r055` gehören in die Ausnahme-Liste (Zeile 9) wie n9/n10/n13.
+- `tests/node/vier.test.mjs` Text „aus assets/kuscheltiere auch bei ?tierform=0/1/2“ ist veraltet (Prüfung selbst stimmt), nicht gelaufen.

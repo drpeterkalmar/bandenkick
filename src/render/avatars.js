@@ -57,8 +57,8 @@ export const BOUND_R = 1.25; // m: Begrenzungskugel der Figuren um die Hüfte (N
 const TORSO = new Set(['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2', 'Bip01_L_Clavicle', 'Bip01_R_Clavicle', 'Bip01_Pelvis']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _qk = new THREE.Quaternion(), _vk = new THREE.Vector3(), _qs = new THREE.Quaternion();
-// Peter 09.12. (Rumpf halb so lang): Abspreizen der Oberarme bei Stufe 4 (rad, ≈ 15°: Pfote ~8 cm weiter außen, neben statt in den Oberschenkeln)
-const ARM_SPREIZ = 0.26;
+// Peter 09.12. (Rumpf halb so lang): Abspreizen der Oberarme bei Stufe 4 (rad, ≈ 12°: Pfote ~7 cm weiter außen, neben statt in den Oberschenkeln; 15° wirkte auf den Fotos steif)
+const ARM_SPREIZ = 0.21;
 // Fuß-IK (n4): Hilfswerte ohne Neuanlage je Bild
 const IK = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), z: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3(),
   qT: new THREE.Quaternion(), qC: new THREE.Quaternion(), qF: new THREE.Quaternion(), qP: new THREE.Quaternion(), qH: new THREE.Quaternion(), qK: new THREE.Quaternion(),

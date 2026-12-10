@@ -95,7 +95,7 @@ export function strahl(s, von, dir) { dir = norm(dir); let t = 0; for (let i = 0
 // Ergebnis: { familien: [{ name, sdf, h, tris, klasse, farbe(p, n) → Mal }], knochen: { Ohr_L: Punkt, … }, farben }
 // Mal (Farbe eines Punkts): { c: Farbe linear, fell: 0…1 (1 Plüsch, 0 glatter Knopf), flecken: [{ d(p) Abstand, c, naht }],
 // linien: [{ d(p), in(p) }] } – Flecken sind aufgenähte Stoffteile (scharfe Kante + Naht), Linien reine Nähte.
-const S = { s: 1, bein: 1, bauch: 1, auge: 1, augeTief: 0, pfote: 1, rumpfH: 1, rumpfPo: 1 };
+const S = { s: 1, bein: 1, bauch: 1, auge: 1, augeTief: 0, pfote: 1, rumpfH: 1, rumpfPo: 1, bauchVoll: false };
 // n10 (Peter 02.11.: „tiere haben größere köpfe und kürzere ärmchen und beinchen“): Kindchenschema. Ober-/Unterarm und
 // Ober-/Unterschenkel × arm bzw. bein (Knochen der Vorlage gekürzt, Skelett so weit abgesenkt, dass die Sohle bleibt –
 // build_kuscheltiere.mjs), Kopf samt Ohren, Augen, Nase, Mund × kopf um das Kopfgelenk (Volumen × kopf³).
@@ -118,12 +118,13 @@ export const TIERFORM16 = { ...TIERFORM13, rumpf: 0.77 }; // n14 (0.10.1–0.16.
 // Kopf, Arme, Beine wie n14. Nur Optik – Spielphysik unverändert.
 // Erster, wörtlicher Bau (alle drei Ellipsoide × 0,5; Fotos: Po zu flach, Oberschenkel-Ansätze unter dem Leibchen sichtbar) – --wort:
 export const TIERFORM4_WOERTLICH = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.5 };
-// Standard (nachgebessert, gleiche Kürzung der Wirbel): Bauch und Brust × 0,6 statt × 0,5 (runder), der Po unter dem Becken (rumpfPo)
-// bleibt wie bei 0.16.x – er gehört nicht zur Strecke Becken → Hals; dazu spreizt avatars.js die Ärmchen ab (ARM_SPREIZ)
-export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1 };
+// Standard (nachgebessert, gleiche Kürzung der Wirbel): der Po unter dem Becken (rumpfPo) bleibt wie bei 0.16.x – er gehört nicht zur
+// Strecke Becken → Hals; der Bauch füllt den kurzen Rumpf als ein runder Ballen (bauchVoll, statt Taille und Brust-Wulst), die Brust
+// × 0,6; dazu spreizt avatars.js die Ärmchen ab (ARM_SPREIZ)
+export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true };
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
-// derselben Nachbesserung (Bauch/Brust 1 − 0,8 · Kürzung, Po bleibt) → assets/kuscheltiere_r055
-export const TIERFORM_R055 = { ...TIERFORM13, rumpf: 0.55, rumpfH: 1 - 0.8 * (1 - 0.55 / 0.77), rumpfPo: 1 };
+// derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch) → assets/kuscheltiere_r055
+export const TIERFORM_R055 = { ...TIERFORM13, rumpf: 0.55, rumpfH: 1 - 0.8 * (1 - 0.55 / 0.77), rumpfPo: 1, bauchVoll: true };
 const m = (v) => v * S.s; // Maße mit der Größe der Vorlage skalieren
 
 function grundkoerper(G, T) {
@@ -136,7 +137,10 @@ function grundkoerper(G, T) {
   const ry = S.rumpfH, ryPo = S.rumpfPo; // n14: Höhen-Halbachsen der Rumpf-Ellipsoide (09.12.: aus der Form, rumpfH/rumpfPo; bis 0.16.x in Wahrheit 1)
   const rumpf = vereint(m(0.07),
     ell(add(P, [0, m(0.02), m(-0.012)]), [m(0.165), m(0.15 * ryPo), m(0.15)]),
-    ell(add(Sp, [0, m(0.06 * ry), m(0.03)]), [m(0.172 * bauch), m(0.2 * ry), m(0.168 * bauch)]),
+    // (09.12., Stufe 4 bauchVoll: ein runder Bauch von knapp unter dem Becken bis knapp über den Hals – mit gestauchtem Bauch-Ellipsoid
+    // sahen die Fotos aus wie „bauchfreies Top“ mit Taille und Brust-Wulst; die Fläche wird so wieder ein Kugelbauch wie bis 0.16.x)
+    S.bauchVoll ? ell([Sp[0], (P[1] - m(0.06) + N[1] + m(0.02)) / 2, Sp[2] + m(0.03)], [m(0.172 * bauch), (N[1] + m(0.02) - P[1] + m(0.06)) / 2, m(0.168 * bauch)])
+      : ell(add(Sp, [0, m(0.06 * ry), m(0.03)]), [m(0.172 * bauch), m(0.2 * ry), m(0.168 * bauch)]),
     ell(add(S2, [0, m(0.03 * ry), m(-0.005)]), [m(0.168), m(0.16 * ry), m(0.13)]),
     kugel(add(N, [0, m(-0.005), 0]), m(0.1)));
   fam.push({ name: 'rumpf', sdf: rumpf, h: 0.009, tris: 1500, klasse: 'rumpf', farbe: T.rumpfFarbe });
@@ -239,7 +243,7 @@ export function bauplan(name, G, form = null) {
   S.s = (G.kopfY0 ?? G.Head[1]) / 1.587;
   S.bein = form ? form.bein : 1;
   S.bauch = form?.bauch ?? 1; S.auge = form?.auge ?? 1; S.augeTief = form?.augeTief ?? 0; S.pfote = form?.pfote ?? 1; S.dick = form?.dick ?? 1;
-  S.rumpfH = form?.rumpfH ?? 1; S.rumpfPo = form?.rumpfPo ?? S.rumpfH; // 09.12.: Höhen-Faktor der Rumpf-Ellipsoide (Stufe 4), Po eigens
+  S.rumpfH = form?.rumpfH ?? 1; S.rumpfPo = form?.rumpfPo ?? S.rumpfH; S.bauchVoll = !!form?.bauchVoll; // 09.12.: Höhen der Rumpf-Ellipsoide (Stufe 4)
   const plan = TIERE[name].bau(G);
   if (form && form.schnauze && form.schnauze !== 1) schnauzeKuerzer(plan, G.Head[2] + m(0.115), form.schnauze);
   if (form && form.kopf !== 1) kopfGroesser(plan, G.Head, form.kopf);
