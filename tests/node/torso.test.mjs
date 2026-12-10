@@ -5,7 +5,8 @@
 // Rasen, Begrenzungskugel; Schalter. Druckt die Maßtabelle je Tier (cm).
 // Nacharbeit (langes Leibchen): Leibchen-Fläche aus der Spielkamera quer/hoch je Tier mindestens 95 % von 0.16.x
 // (tests/node/leibchen_flaeche.mjs), Rückennummer wieder 26 cm hoch und so breit wie bei 0.16.x, Durchdringungen am Leibchen
-// (tests/node/leibchen_durch.mjs) in den häufigen Posen nicht mehr als bei 0.16.x.
+// (tests/node/leibchen_durch.mjs) in den häufigen Posen nicht mehr als bei 0.16.x. Feinschliff 10.12.: glatte Ränder (leibchen_rand.mjs),
+// Innenseite kaum sichtbar (leibchen_innen_probe.mjs), Durchstechen in Lauf, Schuss, Jubel und Hecht je Gegend gegen 0.16.x.
 // Aufruf: node tests/node/torso.test.mjs          KT_NEU=assets/kuscheltiere_r055 misst stattdessen den Vorrats-Satz (rumpf 0,55)
 import { readFileSync } from 'node:fs';
 import { report } from './report.mjs';
@@ -111,6 +112,61 @@ const durch = (A) => { const s = {}; for (const n of NAMEN) for (const [pl, st] 
 const [DA, DB] = [durch(ALT), durch(NEU)];
 for (const [g, txt] of [['schwanz', 'Schwanz'], ['bein', 'Beine am Saum'], ['arm', 'Ärmchen'], ['handschuh', 'Tormann-Handschuhe']]) {
   check(`Durchdringung Leibchen ↔ ${txt} (Stand, Lauf, Sprint, Schuss, Halten, Hechten; Kanten, Summe) höchstens wie 0.16.x`, DB[g] || 0, 0, DA[g] || 0, '', `0.16.x ${DA[g] || 0}`);
+}
+
+// ---------- Feinschliff 10.12. (Nahaufnahmen: Ränder gezackt, dunkle Innenseite, Körper sticht bei erhobenen Armen durch) ----------
+// Rand-Unruhe (tests/node/leibchen_rand.mjs): größte Abweichung der Randpunkte jeder Öffnung von der glatten Kurve (Wellen unter 6 cm), mm.
+// Vorher (Stand 368e632, schlimmstes Tier und Öffnung): Ruhepose 8,5 mm, Stand 7,8, Lauf 8,4, Jubel 9,2, Hecht 8,4 (0.16.x Halsloch 7 mm);
+// Feinschliff: 1,1 / 3,2 / 6,8 / 4,7 / 5,9 mm (Grenzen mit Luft für die zufälligen Wackel-Phasen der Avatar-Klasse)
+const { raender } = await import('./leibchen_rand.mjs');
+const RPOSEN = { stehen: [spieler(), {}], laufen: [spieler({ speed: 3, vx: 3 }), {}], jubel: [spieler(), { special: 'cheer', armeHoch: 1 }],
+  hecht: [spieler({ hand: { mode: 'dive', dx: 0, dz: 1, t: 0.19, T: 0.38 } }), { keeper: true }] };
+const OEFF = ['saum', 'aermelL', 'aermelR', 'hals', 'schwanz'];
+const RU = {}; let nSchleifen = 0, nSplitter = 0;
+for (const n of NAMEN) {
+  const r0 = raender(new Avatar(NEU, n, 0, { shadows: false }), THREE); RU[n] = { ruhe: r0 };
+  nSchleifen += OEFF.filter((k) => r0[k]).length; nSplitter += r0.splitter || 0;
+  for (const [pose, [pl, st]] of Object.entries(RPOSEN)) {
+    const av = new Avatar(NEU, n, 0, { shadows: false }); av.phase = 0; let s = null;
+    for (let i = 0; i < 70; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60, ...st }); if (i !== 40 && i !== 69) continue;
+      const q = raender(av, THREE, r0._namen); if (!s) s = q; else for (const k of OEFF) if (q[k] && s[k] && q[k].max > s[k].max) s[k] = q[k]; }
+    RU[n][pose] = s;
+  }
+}
+yes('Leibchen: je Tier genau fünf Öffnungen (Saum, zwei Ärmel, Hals, Schwanz), keine Splitter-Ränder', nSchleifen === 5 * NAMEN.length && nSplitter === 0, `${nSchleifen} Schleifen, ${nSplitter} Splitter`);
+const ruMax = (pose) => { let m = 0, wo = ''; for (const n of NAMEN) for (const k of OEFF) { const q = RU[n][pose] && RU[n][pose][k]; if (q && q.max > m) { m = q.max; wo = `${n} ${k}`; } } return [m * 1000, wo]; };
+for (const [pose, grenze] of [['ruhe', 1.5], ['stehen', 4], ['laufen', 7.5], ['jubel', 6], ['hecht', 7]]) {
+  const [m, wo] = ruMax(pose);
+  check(`Leibchen-Rand glatt (${pose === 'ruhe' ? 'Ruhepose' : pose}): größte Abweichung von der glatten Kurve, alle Tiere und Öffnungen`, m, 0, grenze, 'mm', wo);
+}
+// Innenseite: sichtbare Rückseite des Stoffs in % der sichtbaren Leibchen-Fläche (tests/node/leibchen_innen_probe.mjs), Mittel über
+// 60 Blickrichtungen; vorher (ohne Umschlag) je Tier und Pose bis 2,4 %, schlimmste Richtung bis 23 %; 0.16.x bis 0,7 %; mit Umschlag bis 0,9 %
+const { innenAnteil, IPOSEN } = await import('./leibchen_innen_probe.mjs');
+let inMax = 0, inWo = '', inSchlimm = 0, inSum = 0, inN = 0;
+for (const n of NAMEN) for (const [p, [pl, st]] of Object.entries(IPOSEN)) { const r = innenAnteil(NEU, n, THREE, pl, st); inSum += r.anteil; inN++; if (r.anteil > inMax) { inMax = r.anteil; inWo = `${n} ${p}`; } inSchlimm = Math.max(inSchlimm, r.schlimm); }
+check('Innenseite des Leibchens sichtbar (Mittel über 60 Blickrichtungen, schlimmstes Tier und Pose)', inMax * 100, 0, 1, '%', `${inWo}; schlimmste Einzelrichtung ${f(inSchlimm * 100)} %`);
+check('Innenseite des Leibchens sichtbar, Mittel über Tiere und Posen (0.16.x 0,26 %, vorher 1,4 %)', inSum / inN * 100, 0, 0.4, '%');
+yes('Umschlag: Leibchen-Material mit Innenseite wie außen beleuchtet (avatars.js, nur bei Umschlag)', NAMEN.every((n) => { const av = new Avatar(NEU, n, 0, { shadows: false }); return !!av.bib.geometry.attributes._rand && /I$/.test(av.bib.material.customProgramCacheKey()); })
+  && NAMEN.every((n) => { const av = new Avatar(ALT, n, 0, { shadows: false }); return !av.bib.geometry.attributes._rand && !/I$/.test(av.bib.material.customProgramCacheKey()); }));
+// Durchstechen bei erhobenen Armen (Jubel) und im Hecht, dazu Lauf und Schuss – wie tests/node/leibchen_durch_probe.mjs: je Tier und Pose der
+// schlimmste von vier Zeitpunkten, Summe über die Tiere; vorher (368e632) Jubel Arme 879 / Rumpf 471, Hecht 988 / 422 gegen 0.16.x 213 / 31,
+// 678 / 21
+// Grenzen = Ziel 1,5 × 0.16.x, wo erreicht; sonst der Stand des Feinschliffs mit Luft (Ziel nicht erreicht: Jubel, Rumpf im Hecht, Rumpf
+// beim Schuss – siehe notes/wunsch-0912-T.md, Leibchen – Feinschliff)
+const DURCH_GRENZE = { laufen: { arm: 1, rumpf: 1 }, schuss: { arm: 1, rumpf: 2.5 }, jubel: { arm: 4, rumpf: 7 }, hecht: { arm: 1.5, rumpf: 20 } }; // (Rumpf bei 0.16.x je Lauf 31–37 Kanten: zufällige Wackel-Phasen)
+const JPOSEN = { laufen: [spieler({ speed: 3, vx: 3 }), {}], schuss: [spieler({ speed: 3, vx: 3, kickT: 0.16, techT: 0.18, tech: 'vollspann' }), {}],
+  jubel: [spieler(), { special: 'cheer', armeHoch: 1 }], hecht: [spieler({ hand: { mode: 'dive', dx: 0, dz: 1, t: 0.19, T: 0.38 } }), { keeper: true }] };
+const durch4 = (A) => { const s = {}; for (const p of Object.keys(JPOSEN)) s[p] = {};
+  for (const n of NAMEN) for (const [p, [pl, st]] of Object.entries(JPOSEN)) {
+    const av = new Avatar(A, n, 0, { shadows: false }); av.phase = 0; if (st.keeper) for (const g of av.gloves) g.visible = true; const r = {};
+    for (let i = 0; i < 70; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60, ...st }); if (![40, 50, 60, 69].includes(i)) continue; for (const [g, v] of Object.entries(durchdringung(av, THREE))) r[g] = Math.max(r[g] || 0, v); }
+    for (const [g, v] of Object.entries(r)) s[p][g] = (s[p][g] || 0) + v;
+  } return s; };
+const [JA, JB] = [durch4(ALT), durch4(NEU)];
+for (const p of Object.keys(JPOSEN)) for (const [g, txt] of [['arm', 'Arme'], ['rumpf', 'Rumpf']]) {
+  const a = JA[p][g] || 0, b = JB[p][g] || 0, grenze = DURCH_GRENZE[p][g];
+  check(`Durchstechen ${p === 'jubel' ? 'Jubel (Arme hoch)' : p === 'hecht' ? 'Hecht' : p === 'laufen' ? 'Lauf' : 'Schuss'}: ${txt} durch den Stoff (Kanten, Summe 8 Tiere) neu ÷ 0.16.x`,
+    b / Math.max(a, 1), 0, grenze, '×', `0.16.x ${a}, neu ${b}${grenze > 1.5 ? ' (Ziel 1,5 × nicht erreicht)' : ''}`);
 }
 
 // ---------- Bewegung ----------
