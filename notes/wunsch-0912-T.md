@@ -264,3 +264,120 @@ Kontrolle: `richtung_probe a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2` → 1:2, 
   Schultern beim Jubel. Aus der Spielkamera (Totale) nicht zu sehen, in Nahaufnahmen schon.
 - Arme hoch (Jubel, Hecht): deutlich mehr Kanten durch den Stoff als bei `_n16` (siehe oben); nur Probe + Nahfoto, keine Lösung.
 - Nicht geprüft: echtes Handy/rog, Wiederholungen/Highlights-Kamera, andere Farbpaare als rot/blau und orange/blau.
+
+## Leibchen – Feinschliff (10.12.: Nahaufnahmen „wie ein zerrissenes Shirt“)
+Befund des Bildprüfers am Stand 368e632: Ärmelenden und Saum gezackt, dunkle rote Dreiecke an Ärmeln/Schultern (Innenseite des Stoffs),
+dunkelbrauner Ring um den Teddy-Schwanz, im Hecht schwarze Stellen am Pinguin, Zipfel an der Pinguin-Schulter. Zweig nachgezogen
+(`git merge --ff-only wunsch-0912` → 368e632, ging ohne Weiteres). Commits 70cd736 (A), c45bcfb (B), f34e3a6 (C), bff9f4e (D),
+dc8bd20 + 77fbce4 (E), dieser (F).
+
+### A – Ursache der Zacken (gemessen, `tests/node/leibchen_rand_probe.mjs`, Rechnung `leibchen_rand.mjs`)
+Maß: je Öffnung die Randschleife (Kanten mit nur einem Dreieck), Abstand der Randpunkte von einer glatten Kurve durch dieselbe Schleife
+(Fourier-Tiefpass über die Bogenlänge, Wellen unter 6 cm fallen weg), größter Wert in mm; dazu der Gewichtssprung zwischen Nachbarn am Rand.
+- Stand 368e632, schon in der **Ruhepose**: Ärmel 4,4–7,3 mm, Saum Pinguin 6,3 mm (Mittel über die Tiere: Saum 2,4, Ärmel 5,7, Hals 1,4,
+  Schwanz 2,3 mm). Dasselbe Leibchen ohne Ausdünnen geschnitten (`KT_LEIBCHEN='{"tris":200000}'`): Saum 0,4, Hals 0,4, Schwanz 0,2,
+  Ärmel 2,4 mm. → Hauptursache: Das schon auf 2600 Dreiecke vereinfachte Netz wurde geschnitten (Schnittlinie linear durch grobe Dreiecke);
+  dazu am Ärmel der **Knick** der Schnittfunktion (Ebene trifft „nur am Arm“, `Math.min`) – 2,4 mm auch am dichten Netz.
+- In **Posen** kamen die **Gewichte** dazu: auch der dicht geschnittene Rand wurde 4–7 mm unruhig (Gewichte vom nächsten Körper-*Eckpunkt*:
+  Sprünge zwischen Nachbarn bis 0,8; der Ärmel-Rand neben der Hüfte nahm Oberschenkel-Gewichte an).
+- Behoben (`LEIBCHEN_LANG.fein`): dichtes Netz schneiden, Nullstelle längs jeder Kante genau (Regula falsi), erst dann auf `trisFein`
+  vereinfachen (der Rand wird nur längs seiner selbst ausgedünnt); Ärmel-Ecke weich gerundet (`glatt` 2 cm, smin); Gewichte vom nächsten
+  Punkt der Körper*fläche* (zwischen den Ecken gemittelt), welche Teile mitreden sagt die Hülle (Ärmel: Arm + Rumpf; Hüfte/Saum: Rumpf +
+  Beine; Rumpf: Arme nur an der Schulter), weich nach Abstand (`tau` 8 mm), 2 Glätt-Durchgänge, längs jeder Randschleife gemittelt
+  (`randGlatt` σ 4 cm). `--n16` und `--s4kurz` byte-gleich (geprüft Teddy, Pinguin bzw. Teddy).
+
+### B – Öffnungen abgeschlossen (`umschlag`, `tests/node/leibchen_innen_probe.mjs`)
+- An jeder Randschleife ein Streifen vom Stoff-Rand längs −Normale bis 1,5 mm in den Körper (Bündchen), Rand-Punkte doppelt mit den
+  Gewichten des Stoff-Rands, innen die des Körpers, Normalen des Rands (von außen beleuchtet); im GLB `_RAND` (0,5 Rand, 1 innen).
+  `avatars.js`: dort glatter Stoff (Musterzeile ohne Löcher/Streifen), keine Nummer, Nummer-Mitte ohne Streifen; bei Leibchen mit Umschlag
+  wird die Rückseite **nicht mehr von innen beleuchtet** (Normale nicht umgedreht) → nie dunkler als außen. Alte Stufen unverändert.
+- Einseitig? Messung (sichtbare Innenseite in % der sichtbaren Leibchen-Fläche, 60 Blickrichtungen von −15° bis 50°, 5 Posen, alle acht):
+  0.16.x 0,18–0,37 % je Pose · Stand 368e632 0,70–2,17 % (schlimmste Einzelrichtung 23 %) · neu 0,10–0,34 % (höchstens 0,65 % je Tier
+  und Pose, schlimmste Richtung 2 %). Nicht null (Falten in Lauf/Schuss) → einseitig gäbe es dort Löcher; das Material bleibt beidseitig,
+  die Innenseite ist aber wie außen beleuchtet.
+- Rest: An der **Schwanz-Öffnung** geht der Streifen längs −Normale, d. h. parallel zum Schwanz in den Körper – von hinten sieht man an ihm
+  vorbei auf das Fell um den Schwanz: der dunkle Ring ist schwächer, aber nicht weg (Bildprüfer, s. u.). Besser wäre dort ein Streifen
+  quer zum Schwanz bis an dessen Fläche (nicht mehr gebaut).
+
+### C – Durchstechen (`tests/node/leibchen_durch_probe.mjs`, Kanten durch den Stoff, Summe 8 Tiere, je Tier schlimmster von 4 Zeitpunkten)
+Mittel: Fell unter dem Stoff bis 2 cm eingezogen (`einzug`, ab 1 cm vom nächsten Stoff-Rand weich bis 3 cm; unsichtbar, nur unter dem Stoff).
+Verworfen (Teddy+Pinguin, Jubel/Hecht Arme/Rumpf; ohne Einzug 236/116, 267/114): Ärmel nur vom Arm 252/148, Ärmel 1 cm weiter 227/145,
+kürzere Ärmel (0,15) 199/48 mit Einzug, Arm-Gewichte weiter in den Rumpf-Stoff 194/43, sechs Glätt-Durchgänge kaum besser.
+
+| Pose (Arme / Rumpf) | 0.16.x | Stand 368e632 | neu | neu ÷ 0.16.x |
+|---|---|---|---|---|
+| Lauf | 896 / 69 | 700 / 9 | 626 / 38 | 0,70 / 0,55 ✅ |
+| Schuss | 853 / 218 | 569 / 124 | 560 / 434 | 0,66 ✅ / **1,99** ❌ (schlechter als 368e632) |
+| Jubel | 213 / 30 | 879 / 471 | 801 / 174 | **3,8 / 5,8** ❌ |
+| Hecht | 678 / 20 | 988 / 422 | 993 / 355 | 1,46 ✅ / **18** ❌ |
+
+Ziel (≤ 1,5 × 0.16.x) **nur für Lauf, Schuss-Arme und Hecht-Arme erreicht**. Jubel und Rumpf im Hecht bleiben weit darüber (Ärmel über dem
+Schultergelenk: der gehobene Oberarm fährt durch den Schulter-/Kragenstoff), Rumpf beim Schuss ist mit den neuen Gewichten schlechter als
+vorher. Den Zipfel an der Pinguin-Schulter (Jubel) sieht der Bildprüfer „kaum noch“; die Seitenansicht mit erhobenen Armen (jubel2) zeigt
+aber zusammengezogenen Stoff an Arm und Schulter und durchstechende Arme (s. F).
+
+### D/E – Zusagen und Bau
+`tests/node/torso.test.mjs` 29 → 46 Prüfungen (alle grün): fünf Öffnungen je Tier ohne Splitter; Rand-Unruhe Ruhepose ≤ 2 mm, Stand ≤ 4,
+Lauf ≤ 7,5, Jubel ≤ 6, Hecht ≤ 7 mm; Innenseite ≤ 1 % je Tier/Pose, ≤ 0,4 % im Mittel; Umschlag-Material nur bei Leibchen mit Umschlag;
+Durchstechen Lauf/Schuss-Arme ≤ 1 ×, Hecht-Arme ≤ 1,5 × 0.16.x (Ziel), Jubel ≤ 4 / 7 ×, Hecht-Rumpf ≤ 20 ×, Schuss-Rumpf ≤ 2,5 × (halten
+nur den Stand fest); Fläche ≥ 95 %, Nummernfeld 26 cm wie bisher. Erster Bau mit 2400 Stoff-Dreiecken: `kuscheltiere.test` „Dreiecke je
+Tier“ rot (10 169 > 9000) → `trisFein` 1150 (8768). Bau: alle acht + `--r055`, `_n16` byte-gleich (sha256 9/9).
+
+| Tier | Rand Ruhe (mm) vorher → neu | Rand Posen max (mm) | Jubel A/R 0.16.x · vorher · neu | Hecht A/R 0.16.x · vorher · neu | Fläche quer/hoch % _n16 | KB vorher → neu |
+|---|---|---|---|---|---|---|
+| Teddy | 7,3 → 1,5 | 8,4 → 4,8 | 24/1 · 89/37 · 72/15 | 86/1 · 117/44 · 116/32 | 124 / 134 | 103 → 105 |
+| Fuchs | 6,9 → 1,2 | 9,2 → 5,1 | 23/0 · 130/92 · 147/37 | 76/0 · 114/59 · 131/41 | 115 / 122 | 103 → 107 |
+| Katze | 3,8 → 1,3 | 6,6 → 5,1 | 29/0 · 107/49 · 94/14 | 95/1 · 123/56 · 134/41 | 123 / 133 | 107 → 110 |
+| Loewe | 5,9 → 1,2 | 8,4 → 4,5 | 29/2 · 111/67 · 78/13 | 83/2 · 131/60 · 111/48 | 114 / 118 | 115 → 118 |
+| Hase | 6,4 → 1,2 | 6,6 → 3,8 | 29/0 · 99/58 · 68/17 | 83/0 · 118/52 · 127/51 | 124 / 135 | 105 → 108 |
+| Panda | 8,5 → 1,1 | 8,4 → 5,0 | 22/8 · 102/80 · 86/42 | 79/8 · 111/49 · 119/48 | 117 / 123 | 100 → 104 |
+| Elefant | 6,0 → 1,2 | 7,1 → 3,9 | 29/19 · 115/22 · 121/12 | 88/8 · 168/46 · 167/44 | 124 / 130 | 103 → 106 |
+| Pinguin | 6,3 → 1,1 | 8,5 → 5,5 | 28/0 · 126/66 · 135/24 | 88/0 · 106/56 · 88/50 | 114 / 120 | 96 → 100 |
+
+Nummernfeld 26,0 cm bei allen acht (Feld aus den GLB-Extras 8/8), Feldbreite als Bogen ≥ 96,4 % von 0.16.x (torso.test). Mittel der Rand-Unruhe (Saum/Ärmel/Hals/Schwanz, mm): Ruhe 2,4/5,7/1,4/2,3 →
+1,0/1,1/0,9/1,2; Lauf 5,7/6,7/3,7/3,2 → 3,6/3,6/1,3/1,9; Jubel 3,3/6,6/5,4/2,4 → 2,1/3,2/2,4/1,3.
+
+### F – Fotos (Prüfstand, Chromium swiftshader, 0 Seitenfehler; `tests/shots/leibchen/fein/`, Bögen `fein/bogen/`, nicht im Repo)
+vorher = Fotos des Vorgängers (`tests/shots/leibchen/neu_nah_*.png`, Stand 368e632), nachher = `tests/leibchen_nah.py neu` (neu:
+`nah_seite_jubel` = jubel2 von der Seite, `nah_vorn_o/_b`), Bögen `python3 tests/leibchen_fein_bogen.py`. Bildprüfer erst neutral, dann
+gezielt; Urteile wörtlich (gekürzt). Endstand (trisFein 1150):
+- `bogen/nah_vorn_hinten.png`: vorher „Durch die dunklen Dreiecke, die gezackten Ärmel und den Ring am Schwanz wirkt das Shirt eher
+  zerrissen bzw. unfertig.“; nachher „Die Ärmelenden sind ruhiger und runder. Ein
+  leicht gezacktes Muster bleibt an den Ärmelkanten, vor allem beim Fuchs …, das kann aber auch vom Punktmuster kommen“, „Die dunklen
+  Dreiecke an den Schultern sind bei beiden Figuren vorn und hinten verschwunden“, Schwanz: „Um den Schwanz ist noch ein dunkler Rand
+  sichtbar, eventuell etwas schwächer als vorher“; „Das Shirt wirkt weitgehend fertig und sauber.“
+- `bogen/nah_jubel_hecht.png`: vorher „Eher nein“; nachher „Besser, aber noch nicht ganz. Vor allem die gezackten Teddy-Ärmel und die
+  Restdunkelstellen beim Pinguin im Hecht wirken noch nicht sauber“, „Das Dreieck hinter dem Teddy-Hals ist noch ähnlich vorhanden“,
+  Pinguin-Schulter: „ein deutlich abstehender Zipfel ist kaum noch zu sehen. Der Unterschied ist gering.“ Gesamt: „Vorher und Nachher
+  unterscheiden sich nur geringfügig.“
+- `bogen/nah_seite_jubel.png` (neu, Arme hoch von der Seite; vom Vorgänger gibt es kein Vorher): „Saum unten: Bei beiden weitgehend ruhig
+  und rund“, aber „Eine saubere Ärmelkante ist bei keinem der beiden erkennbar. Teddy: Am Arm ist der Stoff sternförmig zu einem Punkt
+  zusammengezogen“; „Um den nach unten verlaufenden Unterarm liegt eine dunkle, braun-orange Mulde bzw. ein dunkles Dreieck in der
+  Shirtseite“; „Unterarm bzw. Pfote sticht in der seitlichen Flanke bzw. Brustseite durch den Stoff“, Pinguin „Ein Flügel sticht rechts
+  seitlich unterhalb der Schulter durch“; „Der Arm- und Achselbereich wirkt jedoch nicht fertig … Es sieht weniger ‚zerrissen mit Fransen‘
+  aus, eher wie durchstoßen und zerknüllt.“
+- `bogen/alle_acht.png` (Kontaktbogen Orange vorn/hinten: Teddy, Fuchs, Katze, Löwe): Teddy „Der Saum ist vorne und hinten weitgehend
+  ruhig und leicht wellig, nicht gezackt. Die Ärmelenden wirken rund“, „Weitgehend ja, bis auf den Schwanzdurchstoß“; Fuchs „Hinten wirken
+  die Ärmelenden und der Saum (besonders links unten) gezackt bzw. ausgefranst, mit hellen Zacken an den Kanten“, „Fertig? Nein.“; Katze
+  „Eher teilweise. Das Shirt selbst passt gut, der Schwanzaustritt ist aber unsauber“; Löwe „Weitgehend ja, bis auf den Schwanzaustritt“;
+  „Gemeinsames Hauptproblem: Bei allen vier Tieren durchstößt der Schwanz das Shirt.“
+- `bogen/alle_acht_b.png` (Kontaktbogen Blau: Hase, Panda, Elefant, Pinguin): „Die blauen Shirts wirken bei allen vier Tieren weitgehend
+  fertig: Säume und Ärmel sind rund, es gibt keine offensichtlichen Löcher und kein durchstechendes Fell. Die Schwänze liegen sichtbar über
+  dem Stoff.“ Panda: „dunkler Streifen am hinteren Kragen, mögliche Lücke oder möglicher Schatten“.
+
+### Tests (je einzeln über node_lauf.sh, Endstand 77fbce4)
+torso 46/46 ✅ · kuscheltiere 17/17 ✅ (mit 2400 Stoff-Dreiecken 16/17: Dreiecke je Tier) · avatar 16/16 ✅ bei Last 2,5 (erster Lauf
+bei Last 15,8: 15/16, IK-Mehrzeit 0,419 > 0,25 ms – Zeitmessung; zweiter Lauf 0,214 ms) · tierform 11/11 ✅ · grafik 24/24 ✅ · teamfarben
+41/41 ✅ · zuschauer 36/36 ✅ · n14 27/27 ✅ · `richtung_probe` a1 → 0:5, 48af8ae235ddc63d; b2 → 1:2, ecaf4268419fdf48 (wie erwartet).
+
+### Offen
+- Arme hoch (Jubel, jubel2): Ärmel folgen dem Oberarm nicht, raffen sich an der Schulter, Arm sticht durch Schulter-/Kragenstoff
+  (3,8 × 0.16.x); Rumpf im Hecht 18 ×, beim Schuss 2 × 0.16.x. Wohl nur mit Ärmel-Gewichten, die dem Oberarm folgen, *und* einem eigenen
+  Übergang an der Schulter (oder kürzeren Kappen) lösbar.
+- Schwanz-Öffnung: Streifen quer zum Schwanz statt längs −Normale; der Bildprüfer liest den Schwanz über dem Saum bei allen vier orangen
+  Tieren als „durchstößt das Shirt“, beim Teddy bleibt ein dunkler Rand.
+- Bildprüfer am Endstand: Fuchs von hinten (Orange) Ärmelenden und Saum „gezackt bzw. ausgefranst, mit hellen Zacken“ – gemessen ist der
+  Fuchs-Rand unauffällig (Ruhepose 1,2 mm); nicht weiter untersucht (Umschlag-Streifen im glatten Stoff, Fell oder Auflösung?). Panda:
+  „dunkler Streifen am hinteren Kragen“. Teddy im Jubel: „Das Dreieck hinter dem Teddy-Hals ist noch ähnlich vorhanden“.
+- Nicht geprüft: Spielkamera/laufendes Spiel mit dem Feinschliff (Fläche nur in Node gemessen), echtes Handy, Highlights-Kamera, andere
+  Farbpaare als orange/blau, Vorher-Bild der Seitenansicht mit erhobenen Armen.
