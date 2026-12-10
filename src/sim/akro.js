@@ -7,7 +7,9 @@
 // weniger Chance die spektakulärste (SPEKTAKEL in technique.js). Nie eine klar schlechtere Option nur fürs Spektakel.
 import { previewShot, attackGoalX, autoShotPower, shotFeatures, shotQuality, speedFactor, aimFactor, noiseFactor } from './shot.js';
 import { spektakelRang } from './technique.js';
-import { passCandidates } from './pass.js';
+import { passCandidates, planVorBande, planVorFlanke, mfZone, vorMfPlan } from './pass.js';
+import { kegelWinkel } from './spektakel.js';
+import { vorStufe } from './vorwaerts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = Math.PI / 180;
@@ -103,8 +105,14 @@ export function einKnopfArt(game, pl, stick = null) {
   if (game.P.mfflanke && game.match && !game.challenge && Math.abs(gx - b.p.x) >= game.P.mfX) {
     const R = game.rules, kp = game.players[R.keeper[1 - pl.team]];
     const leer = !kp || !R.inBox(1 - pl.team, kp.x, kp.z) || kp.hand.mode === 'ground';
-    const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
-    if (c && !leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return 'pass';
+    // Peter 09.12. (vorwaerts K2, Nacharbeit vorZone): in der gegnerischen Hälfte ohne gute Chance erst Flanke zum Mitspieler, Flanke in den
+    // Raum, Bande nach vorne (je sicher, pass.js vorMfPlan) – erst dann der Schuss
+    if (mfZone(game, pl, [b.p.x, b.p.z])) {
+      if (!leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return vorMfPlan(game, pl, stick) ? 'pass' : 'shot';
+    } else {
+      const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
+      if (c && !leer && autoShot(game, pl, stick).chance < game.P.mfSchuss) return 'pass';
+    }
   }
   const toGoal = ((gx - b.p.x) * a[0] - b.p.z * a[1]) / (D || 1);
   if (D < 11 && toGoal > 0.5) {
@@ -112,5 +120,27 @@ export function einKnopfArt(game, pl, stick = null) {
     if (s.chance > 0.18 || D < 6) return 'shot';
   }
   const c = passCandidates(game, pl, a, [b.p.x, b.p.z], stick ? 60 : 180).find((m) => !m.bank);
+  // Peter 09.12. (vorwaerts, K2): in der gegnerischen Hälfte sind oben nur Ziele vorne übrig (passCandidates); keins in Stick-Richtung → vorRest
+  if (!c && vorStufe(game, pl) === 2) return vorRest(game, pl, a, stick);
   return c ? 'pass' : 'shot';
+}
+
+// Peter 09.12. (vorwaerts, K2): Tor im Schussfächer – im n13-Kegel (±schusskegel um Lauf- bzw. Blickrichtung), ohne Kegel: Tor grob vorn
+export function torImFaecher(game, pl) {
+  const P = game.P, b = game.ball, gx = attackGoalX(game, pl);
+  if (P.schusskegel > 0) return kegelWinkel(game, pl) <= P.schusskegel;
+  return ((gx - b.p.x) * Math.cos(pl.face) - b.p.z * Math.sin(pl.face)) / (Math.hypot(gx - b.p.x, b.p.z) || 1) > 0.5;
+}
+// Kick-Knopf in der gegnerischen Hälfte ohne erlaubtes Ziel in Stick-Richtung. Zeigt der Stick nach hinten, zählt jeder Mitspieler vorne
+// (wie ohne Stick); sonst die Ersatzfolge: Schuss, wenn das Tor im Schussfächer liegt (auch aus der Distanz) → Bande nach vorne in den
+// eigenen Lauf → Flanke in den freien Raum vor dem Tor (je nur sicher; 'pass': planPass spielt sie) → Schuss (Megaferse bei Tor im Rücken,
+// sonst Drehung zum Tor: schussWahl). Nie ein Ball nach hinten.
+function vorRest(game, pl, a, stick) {
+  const b = game.ball, from = [b.p.x, b.p.z];
+  if (stick && game.vor(pl.team) * a[0] < 0 && passCandidates(game, pl, a, from, 180).some((m) => !m.bank)) return 'pass';
+  if (torImFaecher(game, pl)) return 'shot';
+  const bd = planVorBande(game, pl, from);
+  if (bd && !bd.unsicher) return 'pass';
+  const fl = planVorFlanke(game, pl, from);
+  return fl && !fl.unsicher ? 'pass' : 'shot';
 }

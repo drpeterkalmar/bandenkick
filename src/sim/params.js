@@ -427,6 +427,28 @@ export const DEFAULTS = {
   // Mitspieler → Pass, sonst hoher Befreiungsschlag ins mittlere Drittel (Landepunkt frei von Gegnern) oder in eine gegnerische Ecke
   // (Abpraller). 0 = Stand 6416fb8                                                                    [?eigenhaelfte=0]
   eigenhaelfte: 1,
+  // Peter 09.12. (Teil K, src/sim/vorwaerts.js): „Und die Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte
+  // zurückpassen können, beim kick knopf in der gegn hälfte nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss
+  // möglich.“ Liegt der Ball in der gegnerischen Hälfte, gibt es keinen Pass mit (geplantem) Treffpunkt in der eigenen Hälfte – für alle,
+  // auch Bots; der Kick-Knopf des Menschen spielt dort nur Torschuss, Flanke oder Bande nach vorne. Nur im Spiel. 0 = Stand acc9cec [?vorwaerts=0]
+  vorwaerts: 1,
+  vorMin: 1,              // m: „nach vorne“ = Treffpunkt mindestens so viel näher an der gegnerischen Grundlinie als der Ball
+  vorGrund: 6,            // m: Ball höchstens so weit vor der Grundlinie → auch Flanke/Rückleger vors Tor (Treffpunkt näher am Tor)
+  vorBots: 0,             // 1 = Bots spielen dort ebenfalls nur nach vorne (0: quer und kurz zurück erlaubt, nur nicht über die Mittellinie) [?vorBots=1]
+  vorSicher: 0.04,        // s Zeitreserve der Gegner für Pässe nach vorne zum Mitspieler bzw. in den eigenen Lauf mit dem Kick-Knopf (Flanke,
+                          // Bande; sonst Schuss). Beim Bau 0,15 (mit der üblichen Reserve hochSicher, gemeinter Empfänger 0,04 s darunter,
+                          // wurden 12–16 statt 6–7 % abgefangen – damals mit den Flanken in den freien Raum, jetzt vorSicherFl). Nacharbeit
+                          // 10.12., Skript-Mensch 1944 Drücke je Größe: 0,02 / 0,04 / 0,06 → abgefangen 3 gegen 3 7,1 / 6,5 / 6,1 %, 4 gegen 4
+                          // 5,9 / 5,0 / 4,5 % (vorher ohne Regel auf denselben Drücken 8,2 bzw. 7,4 %); die Pässe zwischen 0,02 und 0,04 s
+                          // gingen zu 18 % an den Gegner, weniger Reserve (−0,02) brachte 4 gegen 4 über den alten Wert
+  // Nacharbeit 10.12. (Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ gilt
+  // weiter): mit vorwaerts war der Kick-Knopf in der gegnerischen Hälfte zu 92 % ein Schuss. Ball im Mittelfeld (≥ mfX m vor der
+  // Grundlinie), keine gute Chance (< mfSchuss) und der Tormann im Tor → erst Flanke zum Mitspieler vorne, Flanke in den freien Raum, Bande
+  // nach vorne (zum Mitspieler oder in den eigenen Lauf), erst dann der Schuss (pass.js planVorMf). Näher am Tor wie gebaut.
+  // 0 = Ersatzfolge wie beim Bau von Teil K (Schuss zuerst, auch aus der Distanz); ?vorZone=0&vorSicher=0.15 = Stand 514946f   [?vorZone=0]
+  vorZone: 1,
+  vorSicherFl: 0.15,      // s Zeitreserve der Pässe in den freien Raum (planRaum, Flanke vor das Tor planVorFlanke; wie beim Bau) – gemessen
+                          // gingen diese Flanken mit 0,06–0,1 s Reserve zu 56 % an den Gegner                         [?vorSicherFl=]
   immerNah: 10, immerMax: 3, immerLunge: 0.75, immerHoch: 1.05, immerWechsel: 6, immerSperre: 0.35, immerNot: 0.6, immerEil: 0.45,
   salto: 1,               // Salto-Hacke (Skorpion-Kick) als seltene Luft-Technik, Hackenschuss am Boden [?salto=0]
   // n13 (Peter 07.11.: „Vollspann und Innenrist Außenrist können nur max 120 Grad vom Tor abgefeuert werden …“, src/sim/spektakel.js):

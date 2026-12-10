@@ -1,8 +1,8 @@
 // Peter 02.12. (mitteschuss): „wenn ein spieler mittig vor dem tor steht soll er nicht seitlich abgeben sondern aufs tor schießen“.
 //  knopf():      Ein-Knopf – Spieler vor dem Tor, schaut zur Seite, freier Mitspieler daneben → 'shot' | 'pass' (einKnopfArt)
 //  wahl():       Schuss-Tipp mit dem Rücken/seitlich zum Tor (schussWahl) → 'lupfer' (Pass zum Mitspieler) | 'drehen' | …
-//  botSpiele():  Bot-Spiele; zählt je Abspiel/Schuss, wo der Ball lag, als der Bot sich entschied (Player.kickAt) – Abspiele zum
-//                Mitspieler aus der Mittelzone, Schüsse aus der Mittelzone, Tore, Hänger
+//  botSpiele():  Bot-Spiele; zählt je Abspiel/Schuss, wo der Ball lag, als der Bot sich entschied (Player.kickAt) und beim Tritt – Abspiele
+//                zum Mitspieler aus der Mittelzone (Ball bei Entscheidung UND Tritt in der Zone), Schüsse aus der Mittelzone, Tore, Hänger
 // Aufruf: node tests/node/mitteschuss_probe.mjs [Spiele je Variante = 6]
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
@@ -40,7 +40,11 @@ export function botSpiele(qs, N, dauer = 1.5) {
         if (e.type !== 'kick' || !(e.player >= 0)) continue;
         const p = g.players[e.player], q = p._plan; p._plan = null;
         if (e.kind === 'shot') s.schuesse++; else if (e.kind === 'pass' && e.to !== e.player) s.paesse++;
-        if (!q || g.t - q.t > 1 || !mitteZone(g.P, g.vor(p.team) * g.cage.hx, q.x, q.z)) continue; // (älter als 1 s: verworfener Plan, der Tritt kam anders zustande)
+        // (älter als 1 s: verworfener Plan, der Tritt kam anders zustande. Nacharbeit 10.12.: gezählt wird nur, wenn der Ball auch beim Tritt
+        // noch in der Zone liegt – rollte er nach der Schussentscheidung aus der Zone, entscheidet der Bot dort neu, z. B. Lupfer zum
+        // Mitspieler; den Fall gab es auch ohne Teil K, mit ?vorwaerts=0 in den Spielen 7–30 zweimal)
+        const gx = g.vor(p.team) * g.cage.hx;
+        if (!q || g.t - q.t > 1 || !mitteZone(g.P, gx, q.x, q.z) || !mitteZone(g.P, gx, e.x, e.z)) continue;
         if (e.kind === 'pass' && e.to >= 0 && e.to !== e.player) s.mittePass++; else if (e.kind === 'shot') s.mitteSchuss++;
       } } });
       s.tore += st.goals[0] + st.goals[1]; s.haenger += st.stuck.length; s.numerik += st.faults;
