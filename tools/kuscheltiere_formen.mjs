@@ -133,8 +133,10 @@ export const TIERFORM4_WOERTLICH = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.5 };
 // (aermelArm: Ärmel nur vom Arm – mehr Durchstechen, verworfen; armNah: Arm-Gewichte am Rumpf-Stoff bis so weit vom Arm-Kegel)
 // umschlag = an jeder Öffnung ein schmaler Streifen vom Rand nach innen bis an den Körper (Bündchen in Leibchen-Farbe, schließt die
 // Öffnung – sonst sah man in Nahaufnahmen auf die dunkle Innenseite: tests/node/leibchen_innen_probe.mjs)
+// einzug = Fell unter dem Stoff bis zu 2 cm eingezogen (ab 1 cm vom nächsten Stoff-Rand weich bis 3 cm) – mehr Luft, wenn erhobene Arme
+// oder der Hecht den Stoff verziehen (tests/node/leibchen_durch_probe.mjs; Teddy+Pinguin Jubel Rumpf 116 → 44, Hecht 114 → 83 Kanten)
 export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAermel: 0.004, aermel: 0.25, loch: 0.02, tris: 2600,
-  fein: true, trisFein: 2400, glatt: 0.02, tau: 0.008, glaetten: 2, randGlatt: 0.04, umschlag: true };
+  fein: true, trisFein: 2400, glatt: 0.02, tau: 0.008, glaetten: 2, randGlatt: 0.04, umschlag: true, einzug: 0.02, einzugRand: [0.01, 0.03] };
 export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
 // derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch, langes Leibchen) → assets/kuscheltiere_r055
