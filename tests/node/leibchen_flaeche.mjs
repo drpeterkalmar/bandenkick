@@ -12,7 +12,7 @@ export const PX = 0.004; // Rastermaß (m): 4 mm je Bildpunkt
 const YAWS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6);
 
 // Weltpunkte und Dreiecke aller sichtbaren Teile (id 1 = Körper, 2 = Leibchen, 3 = Handschuh)
-function sammle(meshes, THREE) {
+export function sammle(meshes, THREE) {
   const v = new THREE.Vector3(), teile = [];
   for (const m of meshes) {
     let sicht = true; for (let o = m; o; o = o.parent) if (!o.visible) sicht = false;
@@ -26,7 +26,8 @@ function sammle(meshes, THREE) {
 }
 
 // Parallelprojektion entlang d (von der Figur zur Kamera), z-Puffer; → Bildpunkte je id
-export function raster(teile, d, px = PX) {
+// (Feinschliff 10.12.: rueck = Leibchen-Dreiecke, deren Rückseite zur Kamera zeigt – die Innenseite des Stoffs –, eigens zählen)
+export function raster(teile, d, px = PX, rueck = false) {
   const r = [d[2], 0, -d[0]], rl = Math.hypot(r[0], r[2]); r[0] /= rl; r[2] /= rl;
   const u = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]]; // d × r (Bild-oben)
   let u0 = 9, u1 = -9, v0 = 9, v1 = -9;
@@ -47,6 +48,7 @@ export function raster(teile, d, px = PX) {
       const ax = (X[a] - u0) / px, ay = (Y[a] - v0) / px, bx = (X[b] - u0) / px, by = (Y[b] - v0) / px, cx = (X[c] - u0) / px, cy = (Y[c] - v0) / px;
       const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
       if (Math.abs(area) < 1e-9) continue;
+      const idT = rueck && id === 2 && area < 0 ? 4 : id;
       const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx)));
       const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy)));
       const ia = 1 / area;
@@ -57,13 +59,13 @@ export function raster(teile, d, px = PX) {
           const w0 = ((cx - bx) * (py - by) - (cy - by) * (pxx - bx)) * ia, w1 = ((ax - cx) * (py - cy) - (ay - cy) * (pxx - cx)) * ia, w2 = 1 - w0 - w1;
           if (w0 < 0 || w1 < 0 || w2 < 0) continue;
           const z = w0 * Z[a] + w1 * Z[b] + w2 * Z[c], k = j * W + i;
-          if (z > zb[k]) { zb[k] = z; ib[k] = id; }
+          if (z > zb[k]) { zb[k] = z; ib[k] = idT; }
         }
       }
     }
   }
-  const n = [0, 0, 0, 0]; for (let k = 0; k < ib.length; k++) n[ib[k]]++;
-  return { leib: n[2] * px * px, figur: (n[1] + n[2] + n[3]) * px * px };
+  const n = [0, 0, 0, 0, 0]; for (let k = 0; k < ib.length; k++) n[ib[k]]++;
+  return { leib: (n[2] + n[4]) * px * px, figur: (n[1] + n[2] + n[3] + n[4]) * px * px, ...(rueck ? { rueck: n[4] * px * px } : {}) };
 }
 
 // absolute Leibchen-Fläche (Ruhepose der GLB-Szene) und Saum/Oberkante
@@ -100,9 +102,10 @@ export function nummerMass(A, name, THREE, Avatar) {
   let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (Y[i] - my) * (N[i] - mn); sxx += (Y[i] - my) ** 2; }
   const h = sxx / sxy, unten = my - mn * h, becken = av.bones.Bip01_Pelvis.getWorldPosition(v).y;
   // Breite: Winkel um die Leibchen-Mitte (wie avatars.js) × Abstand der Rückenfläche im Feld → Bogen in m
-  const W = []; let cx = 0, cz = 0;
-  for (let i = 0; i < an.count; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); W.push([v.x, v.y, v.z]); cx += v.x; cz += v.z; }
-  cx /= an.count; cz /= an.count;
+  const W = []; let cx = 0, cz = 0, cn = 0;
+  const ra = m.geometry.attributes._rand; // (Feinschliff 10.12.: ohne Umschlag-Streifen, wie avatars.js)
+  for (let i = 0; i < an.count; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); W.push([v.x, v.y, v.z]); if (!ra || ra.getX(i) <= 0.25) { cx += v.x; cz += v.z; cn++; } }
+  cx /= cn; cz /= cn;
   let rs = 0, rn = 0, bx = 0, bxx = 0, bn = 0;
   for (let i = 0; i < an.count; i++) {
     const [x, , z] = W[i], u = an.getX(i), q = an.getY(i); if (q < 0 || q > 1 || u < 0 || u > 1) continue;

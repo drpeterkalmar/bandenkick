@@ -124,7 +124,19 @@ export const TIERFORM4_WOERTLICH = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.5 };
 // Leibchen (Nacharbeit 09.12.: mit halbem Rumpf war es nur noch ein schmales Band, die Mannschaften aus der Spielkamera schlecht zu
 // unterscheiden): langes Shirt über Hüfte und Po bis zum Beinansatz, kurze Ärmel, Öffnung für den Schwanz (grundkoerper, bauplan);
 // Rückennummer-Feld wie bis 0.16.x 26 cm hoch (build_kuscheltiere.mjs legt es in die GLB-Extras, avatars.js nummerFeld)
-export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAermel: 0.004, aermel: 0.25, loch: 0.02, tris: 2600 };
+// Feinschliff 10.12. (Nahaufnahmen: Ränder „gezackt bzw. ausgefranst“, dunkle Innenseite an Ärmeln und Schwanz-Öffnung, Körper sticht bei
+// erhobenen Armen durch; gemessen mit tests/node/leibchen_rand_probe.mjs): fein = erst am dichten Netz schneiden (genaue Nullstelle), dann
+// auf trisFein Dreiecke vereinfachen – bisher wurde das grobe Netz geschnitten (Ränder schon in der Ruhepose 4–7 mm zackig); glatt = Ecke
+// am Ärmel (Ebene trifft „nur am Arm“) weich gerundet; Gewichte vom nächsten Punkt der Körperfläche (zwischen den Dreiecks-Ecken
+// gemittelt, zwischen Rumpf/Arm/Bein weich nach Abstand, tau) statt vom nächsten Körper-Eckpunkt (Gewichtssprünge am Rand bis 0,8),
+// glaetten Durchgänge über die Nachbarn, randGlatt = Gewichte längs jeder Randschleife gemittelt (σ)
+// (aermelArm: Ärmel nur vom Arm – mehr Durchstechen, verworfen; armNah: Arm-Gewichte am Rumpf-Stoff bis so weit vom Arm-Kegel)
+// umschlag = an jeder Öffnung ein schmaler Streifen vom Rand nach innen bis an den Körper (Bündchen in Leibchen-Farbe, schließt die
+// Öffnung – sonst sah man in Nahaufnahmen auf die dunkle Innenseite: tests/node/leibchen_innen_probe.mjs)
+// einzug = Fell unter dem Stoff bis zu 2 cm eingezogen (ab 1 cm vom nächsten Stoff-Rand weich bis 3 cm) – mehr Luft, wenn erhobene Arme
+// oder der Hecht den Stoff verziehen (tests/node/leibchen_durch_probe.mjs; Teddy+Pinguin Jubel Rumpf 116 → 44, Hecht 114 → 83 Kanten)
+export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAermel: 0.004, aermel: 0.25, loch: 0.02, tris: 2600,
+  fein: true, trisFein: 1150, glatt: 0.02, tau: 0.008, glaetten: 2, randGlatt: 0.04, umschlag: true, einzug: 0.02, einzugRand: [0.01, 0.03] };
 export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
 // derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch, langes Leibchen) → assets/kuscheltiere_r055
@@ -201,11 +213,12 @@ function grundkoerper(G, T) {
       schnitt: (p) => {
         let g = Math.max(P[1] - m(LL.saum) - p[1], p[1] - (N[1] + m(0.03)), m(0.12) - len(sub(p, add(N, [0, m(0.05), m(0.01)]))));
         const r = rumpf.f(...p);
-        for (const a of aermel) g = Math.max(g, Math.min(dot(sub(p, a.c), a.d), r - a.arm.f(...p)));
+        // (Feinschliff: glatt – die Ecke, an der die Ärmel-Ebene auf die Grenze Rumpf/Arm trifft, weich gerundet statt spitz)
+        for (const a of aermel) g = Math.max(g, LL.glatt ? smin(dot(sub(p, a.c), a.d), r - a.arm.f(...p), m(LL.glatt)) : Math.min(dot(sub(p, a.c), a.d), r - a.arm.f(...p)));
         if (!mitArm) for (const l of loecher) { const ab = sub(l.b, l.a), t = clamp(dot(sub(p, l.a), ab) / dot(ab, ab), 0, 1); g = Math.max(g, l.r * (LL.armloch ?? 1) - len(sub(p, add(l.a, mul(ab, t))))); }
         return g;
       },
-      lang: true, tris: LL.tris, P, N,
+      lang: true, tris: LL.tris, P, N, LL, teile,
     };
     return fam;
   }

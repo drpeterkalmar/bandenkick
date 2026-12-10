@@ -20,7 +20,13 @@ BILDER = [
     ('nah_jubel', dict(N2, pose='jubel', blick=90, yaw=25, dist=2.8, ty=0.75, namen=['Teddy', 'Pinguin'])),
     ('nah_hecht', dict(pose='hecht', blick=90, yaw=0, gap=2.4, dist=4.2, ty=0.6, tormann=True, namen=['Teddy', 'Pinguin'])),
     ('nah_halten', dict(N2, pose='halten', blick=0, yaw=30, dist=2.8, tormann=True, namen=['Teddy', 'Pinguin'])),
+    # Feinschliff 10.12.: von der Seite mit erhobenen Armen (Achsel, Ärmel, Schulter) und alle acht von vorn
+    ('nah_seite_jubel', dict(N2, pose='jubel2', blick=0, yaw=0, dist=2.4, ty=0.8, namen=['Teddy', 'Pinguin'])),
+    ('nah_vorn_o', dict(pose='stehen', blick=90, yaw=0, gap=1.05, dist=4.3, ty=0.7, namen=ORANGE)),
+    ('nah_vorn_b', dict(pose='stehen', blick=90, yaw=0, gap=1.05, dist=4.3, ty=0.7, namen=BLAU)),
 ]
+NUR = [a[9:].split(',') for a in sys.argv[1:] if a.startswith('--bilder=')]  # --bilder=nah_vorn,nah_hinten: nur diese
+if NUR: BILDER = [b for b in BILDER if b[0] in NUR[0]]
 
 def main():
     t0 = time.time(); errs = []

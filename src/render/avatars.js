@@ -318,29 +318,33 @@ function bibAusFertig(mesh, color, num) {
   const pelvisY = bones.find((b) => b.name === 'Bip01_Pelvis').getWorldPosition(_w).y;
   const neckY = bones.find((b) => b.name === 'Bip01_Neck').getWorldPosition(_w).y;
   const world = new Float32Array(n * 3);
-  let cxm = 0, czm = 0;
-  for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld); world.set([_v.x, _v.y, _v.z], i * 3); cxm += _v.x; czm += _v.z; }
-  cxm /= n || 1; czm /= n || 1;
+  let cxm = 0, czm = 0, nm = 0;
+  const ra0 = g.attributes._rand; // (Feinschliff 10.12.: Umschlag-Streifen zählen für die Mitte der Rückennummer nicht – wie im Bau)
+  for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld); world.set([_v.x, _v.y, _v.z], i * 3); if (!ra0 || ra0.getX(i) <= 0.25) { cxm += _v.x; czm += _v.z; nm++; } }
+  cxm /= nm || 1; czm /= nm || 1;
   const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, NF = nummerFeld(pelvisY, neckY, (top.getObjectByName('Bip01') || { userData: {} }).userData.nummer);
+  // Feinschliff 10.12. (langes Leibchen): Umschlag-Streifen an den Öffnungen (_rand > 0, tools/build_kuscheltiere.mjs) – glatter Stoff
+  // (Muster-Zeile ohne Löcher und Querstreifen) und keine Rückennummer
+  const ra = g.attributes._rand;
   for (let i = 0; i < n; i++) {
-    const x = world[i * 3], y = world[i * 3 + 1], z = world[i * 3 + 2];
-    UV[i * 2] = Math.atan2(x, z) / (2 * Math.PI) * 5.5; UV[i * 2 + 1] = y / 0.12;
+    const x = world[i * 3], y = world[i * 3 + 1], z = world[i * 3 + 2], um = ra && ra.getX(i) > 0.25;
+    UV[i * 2] = Math.atan2(x, z) / (2 * Math.PI) * 5.5; UV[i * 2 + 1] = um ? 0.5 : y / 0.12;
     if (NUM) {
       let th = Math.atan2(x - cxm, z - czm) - Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
       // vorn springt der Winkel von +π auf −π – dort y weit außerhalb, sonst zöge die Nummer einen Streifen über die Brust
-      NUM[i * 2] = 0.5 + th / NF.breit; NUM[i * 2 + 1] = Math.abs(th) > 1.5 ? -5 : (y - (NF.y - NF.h / 2)) / NF.h;
+      NUM[i * 2] = 0.5 + th / NF.breit; NUM[i * 2 + 1] = um || Math.abs(th) > 1.5 ? -5 : (y - (NF.y - NF.h / 2)) / NF.h;
     }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
   if (NUM) g.setAttribute('aNum', new THREE.BufferAttribute(NUM, 2));
-  mesh.material = bibMaterial(color, num);
+  mesh.material = bibMaterial(color, num, !!ra);
   mesh.name = 'bib';
   return mesh;
 }
 
 // n2-Verschönerung (schoen.js „randlicht“): main.js setzt den Schalter vor dem Laden der Figuren
 export const AV_SCHOEN = { randlicht: false };
-function bibMaterial(color, num) {
+function bibMaterial(color, num, innenHell = false) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, map: bibTexture(), side: THREE.DoubleSide });
   const rl = AV_SCHOEN.randlicht;
   if (rl && !num) {
@@ -362,6 +366,15 @@ function bibMaterial(color, num) {
       if (rl) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', RANDLICHT_GLSL + '\n#include <lights_fragment_begin>');
     };
     mat.customProgramCacheKey = () => 'bibNum' + (rl ? 'R' : '');
+  }
+  // Feinschliff 10.12. (langes Leibchen mit Umschlag an den Öffnungen): die Innenseite des Stoffs – mit dem Umschlag nur noch in Posen
+  // durch Falten zu sehen (tests/node/leibchen_innen_probe.mjs: 0–0,3 % der sichtbaren Leibchen-Fläche) – wie die Außenseite beleuchten,
+  // die Normale also nicht umdrehen; bisher war sie von innen beleuchtet und erschien als „dunkle, rote Dreiecke“. Beidseitig bleibt das
+  // Material trotzdem: einseitig wären diese Stellen Löcher.
+  if (innenHell) {
+    const vor = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
+    mat.onBeforeCompile = (sh, r) => { vor.call(mat, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); };
+    mat.customProgramCacheKey = () => k0.call(mat) + 'I';
   }
   return mat;
 }

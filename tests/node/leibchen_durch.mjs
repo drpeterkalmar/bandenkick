@@ -27,9 +27,13 @@ function gegendVon(m, i) {
 export function durchdringung(av, THREE) {
   av.root.updateMatrixWorld(true);
   const lb = av.bib, I = lb.geometry.index.array, L = welt(lb, THREE);
+  // (Feinschliff 10.12.: der Umschlag – Streifen vom Stoff-Rand nach innen, Punkte mit _rand > 0 – steckt mit dem Innenrand absichtlich
+  // knapp im Körper; er zählt nicht als Stoff, durch den etwas sticht)
+  const ra = lb.geometry.attributes._rand, umschlag = (t) => ra && (ra.getX(I[t]) > 0.25 || ra.getX(I[t + 1]) > 0.25 || ra.getX(I[t + 2]) > 0.25);
   const pt = (i) => [L[i * 3], L[i * 3 + 1], L[i * 3 + 2]];
   const zelle = new Map(), key = (x, y, z) => `${x},${y},${z}`;
   for (let t = 0; t < I.length; t += 3) {
+    if (umschlag(t)) continue;
     const ps = [pt(I[t]), pt(I[t + 1]), pt(I[t + 2])];
     const lo = [0, 1, 2].map((k) => Math.floor(Math.min(ps[0][k], ps[1][k], ps[2][k]) / ZELLE)), hi = [0, 1, 2].map((k) => Math.floor(Math.max(ps[0][k], ps[1][k], ps[2][k]) / ZELLE));
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z); if (!zelle.has(k)) zelle.set(k, []); zelle.get(k).push(t); }
