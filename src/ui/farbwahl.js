@@ -16,14 +16,18 @@ const STIL = `
 .fw-p { position: relative; flex: none; width: 48px; height: 48px; min-width: 48px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   background: var(--c); color: var(--auf); font: 900 22px/1 system-ui, "Segoe UI", sans-serif; touch-action: pan-y;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45), 0 2px 6px rgba(0, 0, 0, .35); }
-.fw-p.an { box-shadow: 0 0 0 3px #0c1e15, 0 0 0 6px #fff, 0 2px 8px rgba(0, 0, 0, .5); }
+.fw-p.an { box-shadow: 0 0 0 3px #0c1e15, 0 0 0 6px #ffe27a, 0 2px 8px rgba(0, 0, 0, .5); } /* gelber Ring: auch um den weißen Punkt sichtbar (Bildprüfung) */
 .fw-p.an::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; }
 .fw-p.fw-z { background: ${BUNT}; }
 .fw-p.fw-z span { position: absolute; inset: 9px; border-radius: 50%; background: rgba(12, 30, 21, .82); display: grid; place-items: center; font-size: 19px; }
 .fw-p.fw-z.an::after { content: ''; }
 .fw-p.fw-z.an span { box-shadow: 0 0 0 2px #fff; }
 .fw-p:disabled { opacity: .25; cursor: default; }
-.fw-p:disabled::before { content: ''; position: absolute; left: 5px; right: 5px; top: calc(50% - 2px); height: 4px; border-radius: 2px; background: #fff;
+/* Bildprüfung: mit der ganzen Fläche auf 25 % war auch der Strich kaum zu sehen – Fläche abdunkeln, Strich voll deckend */
+@supports (background: color-mix(in srgb, red 50%, blue)) {
+  .fw-p:disabled { opacity: 1; background: color-mix(in srgb, var(--c) 28%, #0c1e15); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+}
+.fw-p:disabled::before { content: ''; position: absolute; left: 3px; right: 3px; top: calc(50% - 2.5px); height: 5px; border-radius: 3px; background: #fff;
   transform: rotate(-45deg); box-shadow: 0 0 2px #000; }
 .fw-hinweis { font-size: 12px; opacity: .75; min-height: 14px; }
 .fw-hinweis:empty { display: none; }
