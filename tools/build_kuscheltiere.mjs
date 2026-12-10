@@ -18,7 +18,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, TIERFORM4_KURZ, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
+import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, TIERFORM4_KURZ, bauplan, male, grad, add, mul, sub, dot } from './kuscheltiere_formen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // n10: --n9 baut die Proportionen von 0.7.0 nach assets/kuscheltiere_n9 (Standard: Kindchenschema TIERFORM → assets/kuscheltiere)
@@ -107,14 +107,21 @@ function vereinfache(m, tris) {
 }
 
 // Dreiecke an der Nullinie eines Feldes g schneiden (g > 0 fällt weg); neue Punkte auf die Fläche gezogen
-function schneide(m, g, sdf) {
+// (Feinschliff 10.12., genau: die Nullstelle längs der Kante nachrechnen (Regula falsi) statt linear schätzen – wo g nicht linear ist,
+// zackte die Schnittlinie sonst: Ärmel, Schwanz-Öffnung)
+function schneide(m, g, sdf, genau = false) {
   const P = Array.from(m.pos), G = [];
   for (let i = 0; i < P.length; i += 3) G.push(g([P[i], P[i + 1], P[i + 2]]));
   const kante = new Map(), I = [];
+  const zw = (a, b, t) => [P[a * 3] + (P[b * 3] - P[a * 3]) * t, P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * t, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * t];
   const auf = (a, b) => {
     const key = a < b ? a + ',' + b : b + ',' + a; let k = kante.get(key); if (k !== undefined) return k;
-    const t = G[a] / (G[a] - G[b]);
-    let p = [P[a * 3] + (P[b * 3] - P[a * 3]) * t, P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * t, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * t];
+    let t = G[a] / (G[a] - G[b]);
+    if (genau) { let lo = 0, hi = 1, glo = G[a], ghi = G[b], seite = 0;
+      for (let it = 0; it < 10; it++) { const gq = g(zw(a, b, t)); if (Math.abs(gq) < 1e-7) break;
+        if ((gq > 0) === (glo > 0)) { lo = t; glo = gq; if (seite === -1) ghi /= 2; seite = -1; } else { hi = t; ghi = gq; if (seite === 1) glo /= 2; seite = 1; }
+        t = lo + (hi - lo) * glo / (glo - ghi); } }
+    let p = zw(a, b, t);
     for (let it = 0; it < 3; it++) p = add(p, mul(grad(sdf.f, p), -sdf.f(...p)));
     k = P.length / 3; P.push(...p); G.push(0); kante.set(key, k); return k;
   };
@@ -132,6 +139,107 @@ function schneide(m, g, sdf) {
   const map = new Map(), Q = [], out = [];
   for (const i of I) { let k = map.get(i); if (k === undefined) { k = Q.length / 3; map.set(i, k); Q.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); } out.push(k); }
   return { pos: new Float32Array(Q), idx: new Uint32Array(out) };
+}
+
+// ---------------------------------------------------------------- Feinschliff 10.12. (langes Leibchen): Ränder, Gewichte, Umschlag
+// Randschleifen eines Netzes: Kanten mit genau einem Dreieck, je Schleife die Punkt-Indizes der Reihe nach
+function randSchleifen(idx) {
+  const zahl = new Map(), key = (a, b) => (a < b ? a * 1048576 + b : b * 1048576 + a);
+  for (let t = 0; t < idx.length; t += 3) for (const [a, b] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) { const k = key(a, b); zahl.set(k, (zahl.get(k) || 0) + 1); }
+  const nb = new Map();
+  for (const [k, z] of zahl) { if (z !== 1) continue; const a = Math.floor(k / 1048576), b = k % 1048576; if (!nb.has(a)) nb.set(a, []); if (!nb.has(b)) nb.set(b, []); nb.get(a).push(b); nb.get(b).push(a); }
+  const frei = new Set(nb.keys()), loops = [];
+  while (frei.size) {
+    const s = frei.values().next().value, L = [s]; frei.delete(s);
+    let cur = s, prev = -1;
+    for (;;) { const n = nb.get(cur).find((q) => q !== prev && frei.has(q)); if (n === undefined) break; L.push(n); frei.delete(n); prev = cur; cur = n; }
+    loops.push(L);
+  }
+  return loops;
+}
+// nächster Punkt eines Dreiecks abc zu p (Ericson) → baryzentrische Anteile [a, b, c]
+function naechstDreieck(p, a, b, c) {
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return [1, 0, 0];
+  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return [0, 1, 0];
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); return [1 - v, v, 0]; }
+  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return [0, 0, 1];
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); return [1 - w, 0, w]; }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return [0, 1 - w, w]; }
+  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den; return [1 - v - w, v, w];
+}
+// Körperfläche eines Stücks (Dreiecke in Z) für Abfragen „nächster Punkt“: Gewichte dort zwischen den Ecken gemittelt
+function koerperFlaeche(Z, b0, idx, sdf) {
+  const n = idx.length / 3, T = new Int32Array(idx.length), C = new Float64Array(n * 3), R = new Float64Array(n);
+  const pt = (i) => [Z.P[i * 3], Z.P[i * 3 + 1], Z.P[i * 3 + 2]];
+  for (let t = 0; t < n; t++) {
+    const a = idx[t * 3] + b0, b = idx[t * 3 + 1] + b0, c = idx[t * 3 + 2] + b0; T[t * 3] = a; T[t * 3 + 1] = b; T[t * 3 + 2] = c;
+    const A = pt(a), B = pt(b), Cc = pt(c), m = [(A[0] + B[0] + Cc[0]) / 3, (A[1] + B[1] + Cc[1]) / 3, (A[2] + B[2] + Cc[2]) / 3];
+    C.set(m, t * 3); R[t] = Math.max(...[A, B, Cc].map((q) => Math.hypot(q[0] - m[0], q[1] - m[1], q[2] - m[2])));
+  }
+  const naechst = (p) => {
+    let bd = 1e18, bt = -1, bb = null;
+    for (let t = 0; t < n; t++) {
+      const dc = Math.hypot(p[0] - C[t * 3], p[1] - C[t * 3 + 1], p[2] - C[t * 3 + 2]) - R[t]; if (dc > 0 && dc * dc > bd) continue;
+      const A = pt(T[t * 3]), B = pt(T[t * 3 + 1]), Cc = pt(T[t * 3 + 2]), bc = naechstDreieck(p, A, B, Cc);
+      const q = [0, 1, 2].map((k) => A[k] * bc[0] + B[k] * bc[1] + Cc[k] * bc[2]), d2 = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+      if (d2 < bd) { bd = d2; bt = t; bb = bc; }
+    }
+    const w = new Map();
+    for (let k = 0; k < 3; k++) { const v = T[bt * 3 + k]; for (let s = 0; s < 4; s++) { const x = Z.WW[v * 4 + s]; if (x > 0) w.set(Z.JJ[v * 4 + s], (w.get(Z.JJ[v * 4 + s]) || 0) + x * bb[k]); } }
+    return { d: Math.sqrt(bd), w };
+  };
+  return { naechst, sdf };
+}
+// Gewichte (Map Knochen → Anteil) auf die vier stärksten kürzen, Summe 1
+function vier(w) { const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = top.reduce((a, b) => a + b[1], 0) || 1; return [0, 1, 2, 3].map((k) => (top[k] ? [top[k][0], top[k][1] / s] : [0, 0])); }
+// Umschlag (Feinschliff 10.12.): je Randschleife des Stoffs ein schmaler Streifen vom Rand nach innen bis knapp in den Körper (Bündchen) –
+// schließt die Öffnung, durch Saum, Ärmel, Halsausschnitt und Schwanz-Öffnung sieht man nicht mehr auf die (dunkle) Innenseite des Stoffs.
+// Eigene Punkte: der Rand doppelt (gleiche Lage, Normale und Gewichte wie der Stoff-Rand → bleibt in jeder Pose an ihm), innen der Punkt
+// längs −Normale, an dem der Körper 1,5 mm tief beginnt (höchstens umschlagMax), mit den Gewichten des Körpers dort. Normalen = die des
+// Stoff-Rands (von außen beleuchtet wie der Stoff daneben). _RAND: 0,5 Rand, 1 innen – avatars.js legt dort das Stoff-Muster ohne Nummer,
+// die Proben zählen den Streifen weder als Stoff-Rand noch als Durchstechen (er steckt mit dem Innenrand absichtlich im Körper).
+function umschlag(m, basis, ZL, famFl, LL, kandidaten) {
+  const R = ZL.R || (ZL.R = []); while (R.length < ZL.P.length / 3) R.push(0);
+  // (nur die Körperteile, die am Rand-Punkt auch die Gewichte stellen, dazu der Schwanz – der Saum-Streifen endet nicht an der Pfote)
+  const koerper = (q, kand) => { let d = 9, k = null; for (const [kk, F] of Object.entries(famFl)) { if (!kand.has(kk) && kk !== 'schwanz') continue; const x = F.sdf.f(...q); if (x < d) { d = x; k = kk; } } return [d, k]; };
+  const dritte = new Map(); // Randkante → dritter Punkt ihres Dreiecks (Richtung „aus der Öffnung hinaus“ = vom Stoff weg)
+  for (let t = 0; t < m.idx.length; t += 3) for (let k = 0; k < 3; k++) { const a = m.idx[t + k], b = m.idx[t + (k + 1) % 3]; dritte.set(a + ',' + b, m.idx[t + (k + 2) % 3]); dritte.set(b + ',' + a, m.idx[t + (k + 2) % 3]); }
+  const P = (g) => [ZL.P[g * 3], ZL.P[g * 3 + 1], ZL.P[g * 3 + 2]], maxS = LL.umschlagMax || 0.045;
+  let streifen = 0, gekappt = 0, sB = 0, nB = 0, mxB = 0;
+  for (const L of randSchleifen(m.idx)) {
+    const n = L.length; if (n < 3) continue;
+    const R0 = ZL.P.length / 3;
+    for (const i of L) {
+      const g = basis + i, r = P(g), nn = [ZL.N[g * 3], ZL.N[g * 3 + 1], ZL.N[g * 3 + 2]], kand = kandidaten(r);
+      let s = 0.001, q = r, hit = null;
+      for (; s <= maxS; s += 0.001) { q = sub(r, mul(nn, s)); const [d, k] = koerper(q, kand); if (d <= -0.0015) { hit = k; break; } }
+      if (!hit) { gekappt++; s = maxS; q = sub(r, mul(nn, s)); hit = koerper(q, kand)[1]; }
+      sB += s; nB++; mxB = Math.max(mxB, s);
+      ZL.P.push(...r); ZL.N.push(...nn); for (let k = 0; k < 4; k++) { ZL.JJ.push(ZL.JJ[g * 4 + k]); ZL.WW.push(ZL.WW[g * 4 + k]); } R.push(0.5);
+      ZL.P.push(...q); ZL.N.push(...nn); for (const [j, x] of vier(famFl[hit].naechst(q).w)) { ZL.JJ.push(j); ZL.WW.push(x); } R.push(1);
+    }
+    // Umlaufsinn: Vorderseite zeigt aus der Öffnung hinaus (vom Stoff weg) – dorthin, von wo man hineinschaut
+    let pro = 0;
+    for (let k = 0; k < n; k++) {
+      const a = L[k], b = L[(k + 1) % n], c = dritte.get(a + ',' + b); if (c === undefined) continue;
+      const A = P(basis + a), B = P(basis + b), C = P(basis + c), e = sub(B, A), mid = mul(add(A, B), 0.5);
+      let o = sub(mid, C); o = sub(o, mul(e, dot(o, e) / (dot(e, e) || 1)));
+      const qa = P(R0 + 2 * k + 1), fn = [e[1] * (qa[2] - A[2]) - e[2] * (qa[1] - A[1]), e[2] * (qa[0] - A[0]) - e[0] * (qa[2] - A[2]), e[0] * (qa[1] - A[1]) - e[1] * (qa[0] - A[0])];
+      pro += dot(fn, o) > 0 ? 1 : -1;
+    }
+    for (let k = 0; k < n; k++) {
+      const a = R0 + 2 * k, b = R0 + 2 * ((k + 1) % n);
+      if (pro >= 0) ZL.IDX.push(a, b, b + 1, a, b + 1, a + 1); else ZL.IDX.push(a, b + 1, b, a, a + 1, b + 1);
+    }
+    streifen++;
+  }
+  return `Umschlag ${streifen} Schleifen, Breite Mittel ${(sB / nB * 100).toFixed(1)} cm, größte ${(mxB * 100).toFixed(1)} cm, ${gekappt} gekappt`;
 }
 
 // ---------------------------------------------------------------- Vorlage lesen
@@ -275,10 +383,21 @@ async function baue(name) {
     }
     // Glätten (nur Rumpf, Arme, Beine – sonst sind die Gewichte schon glatt)
     if (/rumpf|arm|bein/.test(fam.klasse)) {
-      for (let it = 0; it < 6; it++) {
+      for (let it = 0; it < (fam.glaetten ?? 6); it++) {
         const nw = w.map((wi, i) => { const r = new Map(); for (const [j, x] of wi) r.set(j, x * 0.5); const ns = nb[i]; const f = 0.5 / (ns.size || 1); for (const q of ns) for (const [j, x] of w[q]) r.set(j, (r.get(j) || 0) + x * f); if (!ns.size) for (const [j, x] of wi) r.set(j, x); return r; });
         for (let i = 0; i < nv; i++) w[i] = nw[i];
       }
+    }
+    // (Feinschliff 10.12., langes Leibchen: Gewichte längs jeder Randschleife mitteln – Gauß über die Bogenlänge, σ = randGlatt. Springen
+    // die Gewichte zwischen benachbarten Randpunkten, reißt der Rand in Posen zu Zacken auseinander.)
+    if (fam.randGlatt) for (const L of randSchleifen(m.idx)) {
+      const n = L.length, s = [0], pt = (i) => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]];
+      for (let k = 0; k < n; k++) { const a = pt(L[k]), b = pt(L[(k + 1) % n]); s.push(s[k] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+      const ges = s[n], sg = fam.randGlatt;
+      const neu = L.map((_, k) => { const r = new Map(); let gs = 0;
+        for (let q = 0; q < n; q++) { let ds = Math.abs(s[q] - s[k]); ds = Math.min(ds, ges - ds); const gw = Math.exp(-0.5 * (ds / sg) ** 2); if (gw < 1e-3) continue; gs += gw; for (const [j, x] of w[L[q]]) r.set(j, (r.get(j) || 0) + gw * x); }
+        for (const [j, x] of r) r.set(j, x / gs); return r; });
+      L.forEach((i, k) => { w[i] = neu[k]; });
     }
     for (let i = 0; i < nv; i++) {
       const top = [...w[i]].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -287,6 +406,8 @@ async function baue(name) {
     }
     for (let t = 0; t < m.idx.length; t++) Z.IDX.push(m.idx[t] + basis);
   };
+  const famFl = {}; // (Feinschliff 10.12.: Körperflächen von Rumpf, Armen, Beinen, Schwanz für Gewichte und Umschlag des langen Leibchens)
+  const lbFein = !!(plan.familien.leibchen && plan.familien.leibchen.LL && plan.familien.leibchen.LL.fein);
   for (const fam of plan.familien) {
     let m = netz(fam.sdf, fam.h);
     const roh = m.idx.length / 3;
@@ -295,22 +416,64 @@ async function baue(name) {
     const b0 = Z.P.length / 3;
     teil(fam, m, Z, true);
     if (/^(rumpf|arm[LR]|bein[LR])$/.test(fam.klasse)) for (let i = b0; i < Z.P.length / 3; i++) koerper0.push(i); // Punkte von Rumpf, Armen, Beinen
+    if (lbFein && /^(rumpf|arm[LR]|bein[LR]|schwanz)$/.test(fam.klasse)) famFl[fam.klasse] = koerperFlaeche(Z, b0, m.idx, fam.sdf);
   }
   // Leibchen: Hülle über dem Rumpf, Saum/Hals/Armlöcher exakt geschnitten (Dreiecke an der Schnittlinie geteilt)
   const lb = plan.familien.leibchen;
   let nummer = null;
   if (lb) {
-    const m = schneide(vereinfache(netz(lb.sdf, 0.009), lb.tris || 1100), lb.schnitt, lb.sdf);
+    const LL = lb.LL || {}, fein = lbFein;
+    // (Feinschliff 10.12., fein: erst das dichte Netz schneiden – Nullstelle genau –, dann vereinfachen; der Rand wird dabei nur längs
+    // seiner selbst ausgedünnt. Bisher wurde das schon auf lb.tris vereinfachte Netz geschnitten: dessen grobe Dreiecke machten Saum und
+    // Ärmel schon in der Ruhepose 4–7 mm zackig, tests/node/leibchen_rand_probe.mjs)
+    const m = fein ? vereinfache(schneide(netz(lb.sdf, 0.009), lb.schnitt, lb.sdf, true), LL.trisFein) : schneide(vereinfache(netz(lb.sdf, 0.009), lb.tris || 1100), lb.schnitt, lb.sdf);
     stat.push(`leibchen ${m.idx.length / 3}`);
     // langes Leibchen (09.12.): Hautgewichte vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine), danach geglättet wie sonst –
     // der Stoff folgt Ärmchen und Oberschenkeln wie das Fell (mit den Gewichten der Menschen-Haut sticht der Körper in Posen durch)
     // (Abgestimmt mit tests/node/leibchen_durch_probe.mjs: mit den Gewichten der Menschen-Haut stach der Rumpf in Posen 2–4× so oft durch;
     // breiteres Glätten, weichere Achsel, Oberschenkel-Stoff halb am Becken, Gewichte nur vom Körperteil darunter oder Ärmel starr am
     // Oberarm brachten nichts oder mehr Durchdringungen)
-    const gewichte = lb.lang ? (p) => { let q = 0, bd = 1e9; for (const i of koerper0) { const d = (Z.P[i * 3] - p[0]) ** 2 + (Z.P[i * 3 + 1] - p[1]) ** 2 + (Z.P[i * 3 + 2] - p[2]) ** 2; if (d < bd) { bd = d; q = i; } }
-      const r = new Map(); for (let k = 0; k < 4; k++) if (Z.WW[q * 4 + k] > 0) r.set(Z.JJ[q * 4 + k], (r.get(Z.JJ[q * 4 + k]) || 0) + Z.WW[q * 4 + k]); return r; } : null;
-    teil({ sdf: lb.sdf, klasse: 'rumpf', gewichte }, m, ZL, false);
+    // Feinschliff 10.12. (fein): nicht vom nächsten Eckpunkt (Gewichte sprangen zwischen Nachbarn am Rand bis 0,8), sondern vom nächsten
+    // Punkt der Körperfläche (zwischen den Ecken gemittelt); liegen mehrere Körperteile ähnlich nah, weich nach Abstand gemischt (tau).
+    // Welche Teile mitreden, sagt die Hülle des Stoffs (lb.teile: Rumpf, Oberarm- und Oberschenkel-Kegel): Ärmel nur Arm + Rumpf (sonst
+    // nahm der Ärmel-Rand neben der Hüfte Oberschenkel-Gewichte an), Hüfte/Saum Rumpf + Beine, Rumpf dazu die Arme nur an der Schulter
+    // (Arm-Kegel höchstens armNah weiter weg als der Rumpf)
+    const kandidaten = (p) => {
+      const dc = {}; for (const [k, s] of Object.entries(lb.teile)) dc[k] = s.f(...p);
+      let wer = 'rumpf'; for (const k in dc) if (dc[k] < dc[wer]) wer = k;
+      const kand = new Set(['rumpf', wer]);
+      if (wer !== 'rumpf' && /^arm/.test(wer) && LL.aermelArm) kand.delete('rumpf'); // (Ärmel nur am Arm: folgt dem Oberarm wie das Fell darunter)
+      if (wer !== 'rumpf' && /^bein/.test(wer)) { kand.add('beinL'); kand.add('beinR'); }
+      if (wer === 'rumpf') { kand.add('beinL'); kand.add('beinR'); for (const s of ['armL', 'armR']) if (dc[s] !== undefined && dc[s] < dc.rumpf + (LL.armNah ?? 0.02)) kand.add(s); }
+      return kand;
+    };
+    const gewichte = fein ? (p) => {
+      const c0 = [...kandidaten(p)].filter((k) => famFl[k]).map((k) => famFl[k].naechst(p)), dmin = Math.min(...c0.map((c) => c.d)), r = new Map(); let s = 0;
+      for (const c of c0) { const a = Math.exp(-(c.d - dmin) / LL.tau); if (a < 0.01) continue; s += a; for (const [j, x] of c.w) r.set(j, (r.get(j) || 0) + a * x); }
+      for (const [j, x] of r) r.set(j, x / s); return r; }
+      : lb.lang ? (p) => { let q = 0, bd = 1e9; for (const i of koerper0) { const d = (Z.P[i * 3] - p[0]) ** 2 + (Z.P[i * 3 + 1] - p[1]) ** 2 + (Z.P[i * 3 + 2] - p[2]) ** 2; if (d < bd) { bd = d; q = i; } }
+        const r = new Map(); for (let k = 0; k < 4; k++) if (Z.WW[q * 4 + k] > 0) r.set(Z.JJ[q * 4 + k], (r.get(Z.JJ[q * 4 + k]) || 0) + Z.WW[q * 4 + k]); return r; } : null;
+    const basis = ZL.P.length / 3;
+    teil({ sdf: lb.sdf, klasse: 'rumpf', gewichte, ...(fein ? { glaetten: LL.glaetten, randGlatt: LL.randGlatt } : {}) }, m, ZL, false);
     if (lb.lang) nummer = nummerFeldBau(lb, m);
+    if (fein && LL.umschlag) stat.push(umschlag(m, basis, ZL, famFl, LL, kandidaten));
+    // (Feinschliff 10.12., einzug: Fell unter dem Stoff leicht einziehen – Rumpf, Ober-Arme und -Schenkel, soweit das Leibchen sie deckt,
+    // um bis zu einzug längs der Normalen nach innen, ab einzugRand[0] vom nächsten Stoff-Rand weich bis einzugRand[1] auf voll. Sichtbar
+    // bleibt nur, was aus den Öffnungen schaut (unverändert); dafür mehr Luft unter dem Stoff, wenn Arme oder Beine ihn mitziehen.)
+    if (fein && LL.einzug) {
+      const rand = []; for (const L of randSchleifen(m.idx)) for (const i of L) rand.push([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]]);
+      const [r0, r1] = LL.einzugRand || [0.02, 0.05]; let nE = 0, sE = 0;
+      for (const i of koerper0) {
+        const p = [Z.P[i * 3], Z.P[i * 3 + 1], Z.P[i * 3 + 2]];
+        if (lb.sdf.f(...p) > 0 || lb.schnitt(p) > 0) continue;
+        let dr = 9; for (const q of rand) { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < dr) dr = d; }
+        dr = Math.sqrt(dr); if (dr <= r0) continue;
+        const t = Math.min(1, (dr - r0) / (r1 - r0)), e = LL.einzug * t * t * (3 - 2 * t);
+        for (let k = 0; k < 3; k++) Z.P[i * 3 + k] -= Z.N[i * 3 + k] * e;
+        nE++; sE += e;
+      }
+      stat.push(`Fell unter dem Stoff eingezogen: ${nE} Punkte, Mittel ${(sE / (nE || 1) * 1000).toFixed(1)} mm`);
+    }
   }
   const { P, N, C0, C1, JJ, WW, IDX } = Z;
   // ---- Ausgabe: Dokument der Vorlage umbauen
@@ -357,13 +520,16 @@ async function baue(name) {
     .setMaterial(mat);
   const mesh = doc.createMesh(name).addPrimitive(prim);
   if (ZL.IDX.length) {
-    mesh.addPrimitive(doc.createPrimitive()
+    const lprim = doc.createPrimitive()
       .setAttribute('POSITION', acc('VEC3', new Float32Array(ZL.P)))
       .setAttribute('NORMAL', acc('VEC3', new Float32Array(ZL.N)))
       .setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(ZL.JJ)))
       .setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(ZL.WW)))
       .setIndices(acc('SCALAR', new Uint16Array(ZL.IDX)))
-      .setMaterial(doc.createMaterial('leibchen').setRoughnessFactor(0.82).setMetallicFactor(0).setDoubleSided(true)));
+      .setMaterial(doc.createMaterial('leibchen').setRoughnessFactor(0.82).setMetallicFactor(0).setDoubleSided(true));
+    // (Feinschliff 10.12.: Umschlag-Punkte markiert, 0,5 = Rand, 1 = innen – je Punkt vier Bytes, meshopt verlangt durch 4 teilbare Schritte)
+    if (ZL.R) lprim.setAttribute('_RAND', acc('VEC4', new Uint8Array(ZL.R.flatMap((x) => [Math.round(x * 255), 0, 0, 0])), true));
+    mesh.addPrimitive(lprim);
   }
   meshNode.setMesh(mesh).setName(name);
   old.dispose();
