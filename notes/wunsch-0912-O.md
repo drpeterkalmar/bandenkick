@@ -77,3 +77,18 @@ Auftrag: `pedidos/wunsch-0912.md`, Abschnitt O. Zweig `w7-bande-zuschauer`, Arbe
   fernen Tor nur 3–4 Zuschauer statt 6–7 (die alten standen teils hinter dem Spielstand) → Zonen hinter den Toren
   näher gerückt (ba4f12e).
 - Neues Problem gesehen und behoben: weiches Punktraster-Ausblenden am HUD sah löchrig aus (→ hart mit Schwelle).
+
+### Letzte Fotoserie neu3 (Stand ba4f12e) – neutrale Frage „Was ist zu sehen?“ auf die Bögen `tests/shots/o/k3_*.png`
+- Zeichenaufrufe neu3 = vorher: quer 56/52/63/59, hoch 56/51/63/60. Keine JS-Fehler. Seitenwechsel hoch: hinter dem Tor unter
+  der Kamera 0 Zuschauer sichtbar, am fernen Tor 14.
+- quer Tag (`k3_quer_tag.png`): „In der alten Version verdecken die Banden, die zur Kamera hin stehen, den Spieler und den Ball.
+  In der neuen Version … transparent …, Spieler, gelber Ring und Ball sind durch die Bande hindurch sichtbar“; Totale neu3:
+  „Dahinter ist eine Tribüne mit vielen Plüschtier-Zuschauern zu sehen“.
+- quer Abend (`k3_quer_abend.png`): Banden „deutlich abgedunkelt bzw. halbtransparent“, Ring und Ball sichtbar, „im Hintergrund
+  wird mehr Publikum auf den Rängen sichtbar“.
+- hoch Tag/Abend (`k3_hoch_tag.png`, `k3_hoch_abend.png`): nah neu3 Auswahlring an der unteren Bande sichtbar (alt verdeckt);
+  Totale: Zuschauer hinter dem Tor, gezielt gezählt alt 5, neu3 6, keiner hinter Spielstand oder Menüknopf.
+- Fan-Cam-Stellung (Test-Kamera am Fan-Cam-Platz, `o_quer_neu3_fancam_tag.png`): Tor, Hase davor, Feld; „Hinter der Bande
+  jubeln viele Tier-Zuschauer“ – keine Figur vor der Kamera genannt.
+- Bleibt: im Querbild sind die Köpfe der fernen Reihe oft am oberen Bildrand angeschnitten (Bildausschnitt der Spielkamera);
+  Bandenwerbung ist mit 25 % Deckkraft blass (gewollt laut Wunsch).
