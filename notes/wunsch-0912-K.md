@@ -11,6 +11,8 @@ Auftrag: `pedidos/wunsch-0912.md`, Abschnitt K.
 - [x] K1 Regel für alle (gebaut, Messung siehe unten)
 - [x] K2 Kick-Knopf des Menschen (gebaut zusammen mit K1 – beide laufen durch dieselben Planer, Messung siehe unten)
 - [x] K3 Regler `vorBots` (gebaut und gemessen), Nachbesserung der Zielwahl (Commit 54ec971), Rauchtest im Browser (siehe unten)
+- [x] Nacharbeit 10.12.: Zusammenführung mit P/H/O, Penalty-Zusammenspiel, Ersatzfolge nach Zone (Mittelfeld), mitteschuss-Test, Rauchtests
+  (Abschnitt „Nacharbeit“ unten; Ziel „Mittelfeld ≤ 35 % Schuss“ nicht erreicht, Gründe dort)
 
 ## Gebaut
 
@@ -157,3 +159,143 @@ hinten, ein Mitspieler hinter der Mittellinie, einer vorne – Kick-Knopf (`__ga
 Treffpunkt (8,4 | −3,9); keine Seitenfehler. (2) Bot-Spiel `?dauer=0.3` in Echtzeit mit Bild bis zum Abpfiff (461 s, 2 : 0): 22 Pässe
 aus der gegnerischen Hälfte, keiner mit Treffpunkt in der eigenen Hälfte; 0 Numerik-Notbremsen, 0 Seitenfehler. Nicht geprüft im
 Browser: dieselbe Szene mit `?vorwaerts=0` (Rückpass) – das deckt `vorwaerts.test.mjs` in Node ab.
+
+## Nacharbeit (10.12.)
+
+Auftrag des Auftraggebers: (A) Basis `wunsch-0912` (Penalty-Schießen P, Highlights/Tor-Liste H, Bande/Zuschauer O) zusammenführen und
+das Zusammenspiel mit dem Penalty-Schießen prüfen, (B) Ersatzfolge nach Zone – der Kick-Knopf war in der gegnerischen Hälfte zu 92 % ein
+Schuss, Peters Wunsch vom 22.11. („kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“, `mfflanke`)
+gilt weiter, (C) roter Bestandstest `mitteschuss`, (D) Rauchtests im Browser.
+
+### A – Zusammenführung (79b7467, b1879db, f93bfc8)
+
+- `git merge wunsch-0912` (06d347a): ohne Konflikte. `params.js`: K steht nach `eigenhaelfte`, P nach `golden`, H nach `highlights` –
+  getrennte Stellen, beide Blöcke erhalten. `bots.js`: P ändert Tormann/Penalty-Teile, K nur die Pass-Auswahl – automatisch vereinigt.
+- Zusammenspiel gefunden und behoben: Regel K griff auch im Penalty-Schießen (Phase `penalty` läuft im Spiel, `match` = wahr). Schütze
+  (Mensch, Kick-Knopf) in der gegnerischen Hälfte mit Blick/Stick seitlich oder zurück → K-Ersatz (Bande in den eigenen Lauf bzw. Flanke)
+  statt Schuss, in 4 von 10 Szenen (geprüft am Merge-Stand 79b7467). `vorAn` ist jetzt in Phase `penalty` aus (b1879db): 0 von 10.
+  Der Bot-Schütze war schon vorher unberührt (Penalty-Schießen mit und ohne `vorwaerts=0` gleicher Ablauf, 24/24 Seeds).
+- `penalty.test.mjs`: Basis-Prüfsummen jetzt mit `vorwaerts=0` (K ändert das Bot-Spiel; ohne Schalter a1 3:2, b2 3:4 – kein
+  Unentschieden, also kein Penalty-Schießen in diesen Spielen); neue Prüfungen (Abschnitt 8: Szenen, Bot-Schütze gleich; Abschnitt 5:
+  0 Pässe mit dem Skript-Schützen, Tritte des Schützen nur `shot`). Pässe zählen dort nur zu einem anderen bzw. in den Raum – die
+  Ballmitnahme der Schützen ist im Spiel ein `pass` zu sich selbst (12 Penalty-Schießen: 115 solche Tritte, kein echter Pass).
+- `torliste.test.mjs`: nach dem Zusammenführen 46/48 (Spiel 2 ohne Eigentor, Spiel 3 ohne Szenen-Clips – die Seeds sind nach dem
+  Spielverlauf ohne K gewählt). Die drei Bot-Spiele dort laufen jetzt mit `vorwaerts=0` → 48/48 (f93bfc8).
+- Tests am Stand b1879db (Kopie, einzeln über node_lauf.sh): penalty 27/27 (146 s), vorwaerts 37/37 (558 s), challenge 26/26, vier 46/46,
+  highlights grün, torliste 46/48 → mit Anpassung 48/48.
+
+### B – Ersatzfolge nach Zone (48f2d22)
+
+Gebaut (`?vorZone=0` = Ersatzfolge wie beim Bau; `?vorZone=0&vorSicher=0.15` = Stand 514946f, nachgemessen: gleiche Zahlen):
+- `pass.js` `mfZone`/`planVorMf`/`vorMfPlan`: Kick-Knopf in der gegnerischen Hälfte, Ball ≥ `mfX` (8 m) vor der Grundlinie → (1) Flanke
+  zum Mitspieler vorne (`planHoch`, erst in Stick-Richtung, dann jeder), (2) Flanke in den freien Raum, in den ein Mitspieler läuft
+  (`planRaum`, dann `planVorFlanke`), (3) Bande nach vorne zum Mitspieler (neu `planVorBandeMit`, beide Teilstrecken geprüft) bzw. in den
+  eigenen Lauf (`planVorBande`) – je nur sicher; sonst null → Schuss. `akro.js` `einKnopfArt`: im Mittelfeld ohne gute Chance
+  (`autoShot.chance < mfSchuss`, Tormann im Tor) → 'pass', wenn `vorMfPlan` etwas Sicheres findet, sonst 'shot'. `player.kick`: ein
+  sicherer Plan der Mittelfeld-Folge (`plan.vorMf`) wird gespielt, auch wenn das Tor im Schussfächer liegt. Zone Tor (< 8 m): wie gebaut.
+- Zeitreserve getrennt: `vorSicher` 0,15 → 0,04 s (Pässe zum Mitspieler und in den eigenen Lauf), `vorSicherFl` 0,15 s (Pässe in den
+  freien Raum: `planRaum`, `planVorFlanke`). Grund: mit 0,06 s für alles gingen die Flanken in den freien Raum vor dem Tor zu 56 % an den
+  Gegner (14 von 25), die hohen Pässe zum Mitspieler nur zu 3 % (4 von 124).
+- Wahl von `vorSicher` (Skript-Mensch, 1944 Drücke je Größe, nur Werte mit `vorSicherFl` 0,15):
+
+| vorSicher | 3 gegen 3: Schuss gesamt / Mittelfeld, abgefangen | 4 gegen 4: Schuss gesamt / Mittelfeld, abgefangen |
+|---|---|---|
+| 0,02 | 84,2 / 62,2 %, 22 von 308 (7,1 %) | 86,8 / 71,3 %, 15 von 256 (5,9 %) |
+| 0,04 (gewählt) | 85,0 / 63,8 %, 19 von 291 (6,5 %) | 87,7 / 72,4 %, 12 von 240 (5,0 %) |
+| 0,06 | 85,6 / 65,6 %, 17 von 280 (6,1 %) | 88,5 / 73,6 %, 10 von 223 (4,5 %) |
+| ohne Regel (vorwaerts=0) | 55,4 / 15,9 %, 71 von 865 (8,2 %) | 47,5 / 7,3 %, 76 von 1021 (7,4 %) |
+
+  0,02 hält die Grenze auch noch, bringt aber kaum mehr (Mittelfeld −1,1 bis −1,6 Punkte Schuss) – die Pässe zwischen 0,02 und 0,04 s
+  gingen zu 18 % an den Gegner (3 von 17 bzw. 3 von 16). Mit −0,02 lag 4 gegen 4 schon über dem alten Wert (9,4 % auf 648 Drücken).
+  Pässe nach Reserve (Stand 0,02, beide Größen): unter 0,06 s 16 % abgefangen, 0,06–0,1 s 14 %, 0,1–0,15 s 4 %, darüber 2–5 %.
+
+#### Endmessung nach Zone (Stand 07efb75, `node tests/node/vorwaerts_probe.mjs zonen 1944 3,4 6 6`, 1470 s)
+
+Skript-Mensch, 1944 Kick-Drücke je Größe in der gegnerischen Hälfte (gleiche Lagen und Seeds wie die 648er-Probe, dreimal so viele;
+davon 439 im Mittelfeld = Ball ≥ 8 m vor der Grundlinie, 1505 in der Zone Tor). Schuss / Flanke / Bande in % der Drücke, Pässe absolut,
+abgefangen = nächste Berührung durch den Gegner:
+
+| Größe | Stand | gesamt S / F / B | Mittelfeld S / F / B | Tor S / F / B | Pässe (MF / Tor) | abgefangen gesamt (MF / Tor) |
+|---|---|---|---|---|---|---|
+| 3 gegen 3 | vorher (`vorwaerts=0`) | 55,4 / 40,6 / 0,2 (+3,7 anderes) | 15,9 / 83,4 / 0,7 | 66,9 / 28,2 / 0 (+4,8 anderes) | 865 (369 / 496) | 8,2 % (4,3 / 11,1 %) |
+| 3 gegen 3 | K wie gebaut (514946f) | 91,5 / 6,3 / 2,2 | 77,9 / 20,5 / 1,6 | 95,5 / 2,2 / 2,3 | 165 (97 / 68) | 4,2 % (2,1 / 7,4 %) |
+| 3 gegen 3 | neu | 85,0 / 11,4 / 3,5 | 63,8 / 31,9 / 4,3 | 91,2 / 5,4 / 3,3 | 291 (159 / 132) | 6,5 % (3,1 / 10,6 %) |
+| 4 gegen 4 | vorher | 47,5 / 50,9 / 0,1 (+1,5 anderes) | 7,3 / 92,3 / 0,5 | 59,2 / 38,8 / 0 (+2,0 anderes) | 1021 (407 / 614) | 7,4 % (4,2 / 9,6 %) |
+| 4 gegen 4 | K wie gebaut | 93,4 / 5,5 / 1,2 | 83,1 / 15,9 / 0,9 | 96,3 / 2,4 / 1,3 | 129 (74 / 55) | 3,1 % (2,7 / 3,6 %) |
+| 4 gegen 4 | neu | 87,7 / 10,5 / 1,8 | 72,4 / 26,2 / 1,4 | 92,1 / 6,0 / 1,9 | 240 (121 / 119) | 5,0 % (3,3 / 6,7 %) |
+
+Neu wie gebaut: Pässe nach vorne 100 %, „anderes“ 0 %, ohne Ballaktion 0 %. Mit den 648 Drücken des Tests (`vorwaerts.test.mjs`):
+3 gegen 3 neu 86,6 / 11,0 / 2,5 %, Mittelfeld 61,4 / 34,5 / 4,1 %, abgefangen 3 von 87 (3,4 %; vorher 7,6 %); 4 gegen 4 neu 88,6 / 9,6 /
+1,9 %, Mittelfeld 73,1 / 25,5 / 1,4 %, abgefangen 3 von 74 (4,1 %; vorher 8,7 %).
+
+Ziel verfehlt, woran es liegt: Im Mittelfeld ist die Hälfte der Lagen „ohne Mitspieler vorne“ (alle Mitspieler 3–9 m hinter dem Ball, oft
+in der eigenen Hälfte). Dort verbietet die Regel jeden Pass zu ihnen, der Raum vor ihnen ist von den Gegnern früher erreicht, es bleibt nur
+die Bande in den eigenen Lauf (selten sicher) – 94 % (3 gegen 3) bzw. 98 % (4 gegen 4) Schuss. Mit einem Mitspieler vorne schießt der
+Kick-Knopf im Mittelfeld nur noch in 34 % (3 gegen 3) bzw. 47 % (4 gegen 4) der Drücke (Rest Flanke/Bande). In der Zone Tor gilt
+bewusst „wie gebaut“ (Schuss vor Flanke); dort lagen vorher die meisten Flanken – und die gingen zu 61–85 % nicht nach vorne. Ein
+Schussanteil von 50–65 % über die ganze Hälfte ginge nur mit Pässen zurück oder unsicheren Flanken.
+
+Bot-Spiele (6 je Stand, `dauer=1.5`; die Nacharbeit fasst die Bots nicht an – K wie gebaut und neu sind gleich):
+
+| Größe | Stand | Tore je Spiel | Pässe | abgefangen | Rückpässe über die Mittellinie |
+|---|---|---|---|---|---|
+| 3 gegen 3 | vorher | 11,0 | 111 | 5 (4,5 %) | 8 |
+| 3 gegen 3 | K wie gebaut = neu | 10,5 | 105 | 12 (11,4 %) | 0 |
+| 4 gegen 4 | vorher | 8,3 | 133 | 17 (12,8 %) | 4 |
+| 4 gegen 4 | K wie gebaut = neu | 9,2 | 145 | 11 (7,6 %) | 0 |
+
+Spiele mit Skript-Mensch (`einknopf_probe`, 6 Spiele `dauer=4`, Mensch tippt den Kick-Knopf; Pässe = zu einem Mitspieler):
+
+| Größe | Stand | Tipps | Pässe / abgefangen | Schüsse | Tore Mensch-Team : Gegner | ohne Kick |
+|---|---|---|---|---|---|---|
+| 3 gegen 3 | vorher | 327 | 83 / 17 (20,5 %) | 94 | 18 : 50 | 32 |
+| 3 gegen 3 | K wie gebaut | 405 | 45 / 3 (6,7 %) | 205 | 38 : 71 | 35 |
+| 3 gegen 3 | neu | 365 | 43 / 4 (9,3 %) | 173 | 26 : 63 | 37 |
+| 4 gegen 4 | vorher | 355 | 146 / 20 (13,7 %) | 106 | 32 : 69 | 22 |
+| 4 gegen 4 | K wie gebaut | 409 | 82 / 5 (6,1 %) | 206 | 37 : 81 | 28 |
+| 4 gegen 4 | neu | 372 | 77 / 6 (7,8 %) | 164 | 34 : 88 | 42 |
+
+(„ohne Kick“ = Tipp ohne Tritt in 1,6 s, im ganzen Spiel auch Ballverlust vor dem Tritt; in der Szenen-Probe bleibt kein Druck ohne
+Ballaktion. Weniger Schüsse heißt in diesen Spielen auch weniger eigene Tore: 3 gegen 3 38 → 26.)
+
+### C – `mitteschuss.test.mjs` (07efb75)
+
+Test berichtigt statt Verhalten: `mitteschuss_probe.mjs` zählt ein Abspiel nur, wenn der Ball bei der Entscheidung UND beim Tritt in der
+Mittelzone liegt. Ergebnis am Stand 07efb75: ALLE GRÜN 16/16 (169 s), „Abspiele aus der Mittelzone“ 4 gegen 4 und 3 gegen 3 je 0,
+Prüfsumme ALT_QS c303cb28dc66ed00. Kein Eingriff ins Spiel.
+
+### D – Rauchtests im Browser (SwiftShader, über browser_lauf.sh)
+
+- `tests/penalty_rauch.py spiel` am Stand b1879db (A): FERTIG GRÜN, 289 s; am Stand 07efb75: FERTIG GRÜN, 383 s (0 Seitenfehler,
+  Penalty-Schießen bis zum Sieger, keine Highlight-Clips, Kamera 400/400 Stichproben im Bild).
+- `tests/k_rauch.py` am Stand 07efb75: ALLE GRÜN – Szene Stick nach hinten → Flanke (Kurve, 40°) zum vorderen Mitspieler, Treffpunkt
+  (8,4 | −3,9); Bot-Spiel `?dauer=0.3` in Echtzeit bis zum Abpfiff (847 s, 2 : 0): 22 Pässe aus der gegnerischen Hälfte, keiner mit
+  Treffpunkt in der eigenen Hälfte, 0 Numerik-Notbremsen, 0 Seitenfehler.
+
+### Tests am Endstand 07efb75 (Kopie per `git archive`, einzeln nacheinander über node_lauf.sh)
+
+| Test | Ergebnis | Laufzeit | Vergleich |
+|---|---|---|---|
+| mitteschuss.test.mjs | ALLE GRÜN 16/16 | 169 s | vorher 15/16 („Abspiele aus der Mittelzone“ 1) |
+| vorwaerts.test.mjs (6 Spiele, 648 Drücke) | ALLE GRÜN 45/45 | 497 s | neu: Szenen Mittelfeld, Zonen, Abfangquote je Größe |
+| penalty.test.mjs | ALLE GRÜN 27/27 | 155 s | P allein 24/24; neu 3 Prüfungen zum Zusammenspiel |
+| challenge.test.mjs | ALLE GRÜN 26/26 | 8 s | wie vorher |
+| vier.test.mjs | ALLE GRÜN 46/46 | 149 s | wie vorher |
+| torliste.test.mjs | ALLE GRÜN 48/48 | 26 s | nach Anpassung (ohne: 46/48) |
+| highlights.test.mjs | grün | 5 s | wie vorher |
+| n11.test.mjs | FEHLER 23/24 | 274 s | dieselbe bekannte Zeile wie vorher (Mensch-Pässe abgefangen 9,44 %, 70,98 % beim Gemeinten) |
+| n8_paesse.test.mjs | ALLE GRÜN 9/9 | 309 s | wie vorher |
+| eckschraege.test.mjs | ALLE GRÜN 12/12 | 460 s | wie vorher |
+| traumpass.test.mjs | FEHLER 18/21 | 308 s | dieselben drei bekannten Zeilen, gleiche Werte wie Teil K (6,34 / 55,2 % / 42,2 %) |
+| einknopf_probe.mjs 6 | Tipps 365, Pässe 43, abgefangen 9,3 %, Gegentor ≤ 8 s 3, Schüsse 173, Tore 26 : 63, ohne Kick 37 | 152 s | K wie gebaut 405 / 45 / 6,7 % / 1 / 205 / 38 : 71 / 35 |
+
+Prüfsummen (`richtung_probe` a1/b2, `dauer=1`, am Endstand): `vorwaerts=0` a1 0:5 `48af8ae235ddc63d`, b2 1:2 `ecaf4268419fdf48` (= Basis);
+ALT_QS a1 4:3 `c303cb28dc66ed00`; ohne Schalter a1 3:2 `46def0197034d7d7`, b2 3:4 `9a25c55a1829d9f7` (= Teil K wie gebaut – die
+Nacharbeit ändert nur den Kick-Knopf des Menschen).
+
+Nicht geprüft: `keeper.test.mjs` (sechs Kindprozesse, laut Auftrag nicht gestartet), volle Suite, `magnet.test.mjs`; die Szene im
+Browser mit `?vorZone=0` (deckt `vorwaerts.test.mjs` in Node ab); Spielgefühl mit echtem Daumen am Handy.
+
+Neue URL-Schalter: `?vorZone=0` (Ersatzfolge wie beim Bau), `?vorSicherFl=` (Reserve der Pässe in den freien Raum); `?vorSicher=` hat
+den neuen Standard 0,04.
+
