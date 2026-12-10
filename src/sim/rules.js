@@ -1,6 +1,7 @@
 // Spielregeln 3 gegen 3 (ohne DOM): „letzte Hand“, Torraum, Fangen/Hechten/Abwurf, Zeitregel (Nacht 2e: 3 s), Anstoß in der Mitte
 // nach Tor (Peter 30.09.; ?anstoss=0 = Schnellstart: Tormann des Gegentors hat den Ball), Spielzeit 2 × dauer min, Golden Goal.
 // Mannschaft 0 verteidigt das linke Tor (x = −L/2) und spielt nach rechts, Mannschaft 1 umgekehrt.
+import { PenaltySchiessen } from './penalty.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Abwurf-Tempo nach Entfernung (kommt mit ~6 m/s beim Mitspieler an)
 export const throwSpeedFor = (P, D) => clamp(Math.sqrt(49 + 3 * D), 8, P.throwSpeed + 3);
@@ -28,6 +29,7 @@ export class Rules {
     this.backPassFrom = -1;             // … und wer (der Tormann selbst zählt nicht)
     this.bpTold = false;                // Hinweis „Rückpass – keine Hände“ für diesen Ball schon gemeldet
     this.energy = [100, 100];           // n7 E1: Tormann-Energie je Mannschaft (Müdigkeit)
+    this.pen = null;                    // Wunsch 09.12.: laufendes/beendetes Penalty-Schießen (src/sim/penalty.js)
   }
 
   // ---------- Geometrie ----------
@@ -54,6 +56,7 @@ export class Rules {
   handShield(pl) {
     const g = this.g, P = g.P, b = g.ball;
     if (!(P.schirmHand > 0) || g.lastTouch < 0 || g.challenge) return false;
+    if (this.phase === 'penalty' && !P.penSchirm) return false; // Wunsch 09.12.: im Penalty-Schießen nimmt der Tormann den Ball im Torraum auch vom Fuß
     const c = g.players[g.lastTouch];
     if (!c || c.team === pl.team || c.slide || c.fall || c.stumbleT > 0 || c.hand.mode !== 'none' || g.t - c.lastTouchT > P.schirmHandT || (c.kickT < 0.5 && !c.selfKick)) return false;
     if (b.p.y > 0.5 || Math.hypot(b.v.x - c.vx, b.v.z - c.vz) > P.ctrlRel) return false;
@@ -77,6 +80,7 @@ export class Rules {
   // Ist m als Pass-Empfänger tabu? Eigene letzte Hand im (oder knapp vor dem) Torraum – im Spiel, nicht im Training
   isBackPassTarget(m) {
     const g = this.g;
+    if (this.phase === 'penalty') return true; // Wunsch 09.12.: im Penalty-Schießen ist niemand anspielbar (die anderen stehen an der Bande)
     return !g.P.rueckpass && !g.challenge && this.keeper[m.team] === m.id && this.inBox(m.team, m.x, m.z, 1.0);
   }
 
@@ -414,7 +418,7 @@ export class Rules {
 
   // ---------- n7 E1: Müdigkeit und Heber-Stolpern ----------
   tire(team, cost) {
-    if (!this.g.P.muede) return;
+    if (!this.g.P.muede || this.phase === 'penalty') return; // (Wunsch 09.12.: keine Müdigkeit im Penalty-Schießen)
     // Kondition der Stufe (Mensch-Auto-Tormann = 1)
     const g = this.g, hum = g.human >= 0 && g.players[g.human] && g.players[g.human].team === team;
     const k = !hum && g.bots && g.bots.K && g.bots.K[team] ? g.bots.K[team].kond ?? 1 : 1;
@@ -473,6 +477,8 @@ export class Rules {
     const g = this.g;
     this.phase = 'end'; this.phaseT = 0;
     this.winner = g.score[0] > g.score[1] ? 0 : g.score[1] > g.score[0] ? 1 : -1;
+    // Wunsch 09.12.: nach dem Penalty-Schießen entscheidet dessen Sieger, der Spielstand bleibt (pen = Tore des Penalty-Schießens)
+    if (this.pen && this.pen.sieger >= 0) { this.winner = this.pen.sieger; g.events.push({ type: 'end', score: [...g.score], winner: this.winner, pen: [...this.pen.tore], los: this.pen.los }); return; }
     g.events.push({ type: 'end', score: [...g.score], winner: this.winner });
   }
 
@@ -524,6 +530,7 @@ export class Rules {
         g.events.push({ type: 'halftime', score: [...g.score], seitenwechsel: this.wechsel, seite: g.seite });
       } else if (!this.golden && this.half === 2 && this.clock >= end) {
         if (P.golden && g.score[0] === g.score[1]) { this.golden = true; g.events.push({ type: 'golden' }); }
+        else if (P.penalty && g.score[0] === g.score[1]) this.startPenalty(); // Wunsch 09.12. (?penalty=0 = Unentschieden wie bisher)
         else this.finish();
       }
     } else if (this.phase === 'goal' && this.phaseT >= P.celebrateT) {
@@ -539,6 +546,13 @@ export class Rules {
     }
   }
 
+  // Wunsch 09.12. (Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“): Penalty-Schießen
+  // (src/sim/penalty.js); Game.stepMatch spielt es im eigenen Takt. Auch Test-Einstieg (__game.penalty(), Node-Tests).
+  startPenalty() {
+    this.phase = 'penalty'; this.phaseT = 0;
+    this.pen = new PenaltySchiessen(this.g);
+  }
+
   // W2: Halbzeitpause nach dem Seitenwechsel – sind alle (fast) auf ihren Anstoß-Plätzen in der neuen Hälfte?
   alleDa() {
     const g = this.g, B = g.bots;
@@ -547,6 +561,6 @@ export class Rules {
   }
 
   snapshot() {
-    return { phase: this.phase, clock: this.clock, half: this.half, keeper: [...this.keeper], golden: this.golden, winner: this.winner, energy: [...this.energy] };
+    return { phase: this.phase, clock: this.clock, half: this.half, keeper: [...this.keeper], golden: this.golden, winner: this.winner, energy: [...this.energy], pen: this.pen ? this.pen.snapshot() : null };
   }
 }

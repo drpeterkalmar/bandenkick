@@ -257,7 +257,7 @@ export class Bots {
   // das ideale Zeitfenster, schwache drücken auch zu früh/spät.
   airCheck(pl, br, L) {
     const g = this.g, b = g.ball, R = g.rules;
-    if (b.held >= 0 || g.rules.phase !== 'play' || pl.hand.mode !== 'none') return false;
+    if (b.held >= 0 || (g.rules.phase !== 'play' && g.rules.phase !== 'penalty') || pl.hand.mode !== 'none') return false; // (Wunsch 09.12.: auch im Penalty)
     if (b.p.y < 0.45 && b.v.y < 1.5) return false;
     if (Math.hypot(b.p.x - pl.x, b.p.z - pl.z) > 6 || g.t < (br.airNext || 0)) return false;
     if (R.keeper[pl.team] === pl.id && R.inBox(pl.team, pl.x, pl.z)) return false; // Tormann fängt
@@ -1007,7 +1007,10 @@ export class Bots {
     const inOwnBox = R.inBox(team, b.p.x, b.p.z, 0.3);
     // Schuss aufs Tor? Kreuzt der Ball die Linie des Tormanns im Tor-Bereich?
     const vtow = -side * b.v.x;
-    if (vtow > 4 && b.held < 0) {
+    // Wunsch 09.12. (Penalty-Schießen, ?penFuehrung=0 = aus): ein Ball, den der Schütze eng führt (Bots.owner), ist kein Schuss – sonst
+    // hechtet der Tormann jedem Anlauf entgegen (der vorgelegte Ball rollt mit > 4 m/s aufs Tor) und liegt, wenn der Schütze ihn umspielt
+    const gefuehrt = P.penFuehrung && R.phase === 'penalty' && this.ownerTeam === 1 - team;
+    if (vtow > 4 && b.held < 0 && !gefuehrt) {
       const tc = (pl.x - b.p.x) / (b.v.x || 1e-6);
       if (tc > 0 && tc < 1.2) {
         const zc = b.p.z + b.v.z * tc, yc = b.p.y + b.v.y * tc - 0.5 * P.g * tc * tc;
@@ -1106,8 +1109,9 @@ export class Bots {
     // allein schon nah an der Torraumkante (≤ Kante + rausMax + rausAbst), geht er ihm entgegen (Stufe 1/2 und Mensch ganz, Stufe 3
     // halb – sonst kassierte sie im Spiel mehr), höchstens bis Kante + rausMax
     // (dort blocken); ein zweiter Angreifer bremst auf 70 %
-    const k = attackers ? 0.7 : 1, meet = Math.max(0.8, cd - P.rausAbst);
-    const nah = !attackers && cd <= P.torraum + P.rausMax + P.rausAbst;
+    const abst = g.rules.phase === 'penalty' ? P.penRausAbst : P.rausAbst; // (Wunsch 09.12.: im Penalty-Schießen geht er näher an den Schützen)
+    const k = attackers ? 0.7 : 1, meet = Math.max(0.8, cd - abst);
+    const nah = !attackers && cd <= P.torraum + P.rausMax + abst;
     const tdist = nah ? 1.0 + Math.max(0, Math.min(P.torraum + P.rausMax, meet) - 1.0) * Math.min(1, 2 * (K.raus ?? 0.5)) // (Stufe 3 halber Weg)
       : 1.0 + (Math.min((P.torraum - 0.4) * k, meet) - 1.0) * (K.raus ?? 0.5); // Anteil je Stufe
     // (Stellungsfehler der Stufe wie beim normalen Stellungsspiel)
@@ -1192,14 +1196,15 @@ export class Bots {
   // Der Stick gewinnt immer: bewegt der Mensch ihn, läuft er selbst; ist er los, stellt sich der Automat hin.
   // Mit Ball in der Hand bleiben Abwurf/Abschlag auf den Knöpfen (throw/punt aus main.js). Hat der Mensch einen
   // Pass/Schuss vorgemerkt, nimmt er einen losen (langsamen) Ball mit dem Fuß statt mit den Händen.
-  humanKeeper(i, hin) {
+  // (Wunsch 09.12.: K = Stellungsspiel/Reaktion einer anderen Stufe, im Penalty-Schießen die Stufe der Bot-Tormänner; Hände wie HUMAN_KEEPER)
+  humanKeeper(i, hin, K = HUMAN_KEEPER) {
     const g = this.g, pl = g.players[i], br = this.humanBrain, b = g.ball;
     const out = { ...hin, hand: false, dive: false, throw: !!hin.throw, punt: !!hin.punt, autoCatch: false, mx: 0, mz: 0, sprint: false, speedCap: 0 };
     const stick = Math.hypot(hin.mx || 0, hin.mz || 0) > 0.12;
     const busy = stick || hin.throw || hin.punt || hin.passDown || hin.shotDown;
     br.idleT = b.held === pl.id && !busy ? br.idleT + 1 / 120 : 0;
     const L = this.L[pl.team];
-    this.keeper(pl, br, out, L, HUMAN_KEEPER, true);
+    this.keeper(pl, br, out, L, K, true);
     out.catchSkill = HUMAN_KEEPER.catchSkill; out.fumble = br.catchRoll < HUMAN_KEEPER.fumble;
     out.diveReach = 1; out.catchRel = null; out.tip = 0; out.reachMul = 1;
     if (hin.throw || hin.punt) { out.aimX = hin.aimX; out.aimZ = hin.aimZ; out.power = hin.power; }

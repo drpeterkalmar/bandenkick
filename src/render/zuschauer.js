@@ -6,11 +6,12 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mulberry32 } from './stimmung.js';
 import { sexOf } from './avatars.js';
+import { ALT_ZAHL, zuschauerPlaetze, sichtbarkeit } from './zuschauer_plaetze.js';
 
 export const FANS = ['Sports_Male_02', 'Female_Adult_12', 'Male_Adult_10', 'Sports_Female_02', 'Sports_Male_04', 'Sports_Male_03'];
 // n9: Kuscheltiere als Zuschauer (Satz aus loadAvatarAssets: A.satz); größere Zellen – Hasenohren, Elefantenohren
 export const FANS_KUSCHEL = ['Teddy', 'Panda', 'Katze', 'Fuchs', 'Elefant', 'Hase'];
-const ZELLE = { menschen: [0.95, 1.95], kuscheltiere: [1.2, 2.3] };
+export const ZELLE = { menschen: [0.95, 1.95], kuscheltiere: [1.2, 2.3] };
 // Posen je Geschlecht: [Clip, Zeit-Anteil], Blick (1 vorn, −1 hinten) – Zeitpunkte aus Prüfbildern gewählt
 // (tests/deko_atlas.py): Hände zusammen/auseinander, Jubel mit erhobenem Arm bzw. Fäusten oben
 export const POSES = [
@@ -102,25 +103,41 @@ export const SPOTS = [
   [-6.2, -12.9, 0], [-5.4, -13.4, 1], [4.0, -12.9, 0], [4.8, -13.5, 0], [11.2, -12.8, 0],
 ].map(([x, z, kid]) => ({ x, z, kid }));
 
+// Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Plätze für n Zuschauer – bis ALT_ZAHL (20) die alten festen Plätze wie bisher,
+// darüber die neue Aufstellung in lockeren Reihen rundum (zuschauer_plaetze.js). cage: Käfig der Simulation (hx, hz, gD, gw).
+export function zuschauerAufstellung(n, cage) {
+  n = Math.max(0, Math.round(+n || 0));
+  return n > ALT_ZAHL ? zuschauerPlaetze(n, cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 }) : SPOTS.slice(0, n);
+}
+
 export class Zuschauer {
+  // opts.spots: Plätze (Standard SPOTS); tragen sie art/g (neue Aufstellung), regelt update() die Sichtbarkeit je Zuschauer
   constructor(atlas, opts = {}) {
-    const rnd = mulberry32(31337), n = SPOTS.length;
+    const spots = opts.spots || SPOTS, neu = spots.length > 0 && spots[0].art != null;
+    const rnd = mulberry32(31337), n = spots.length;
     const base = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     const g = new THREE.InstancedBufferGeometry();
     g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
     const pos = new Float32Array(n * 3), a = new Float32Array(n * 4), b = new Float32Array(n * 4);
-    SPOTS.forEach((s, i) => {
+    spots.forEach((s, i) => {
       pos.set([s.x, 0, s.z], i * 3);
       const face = Math.atan2(-s.x * 0.8, -s.z); // Blick ungefähr zur Feldmitte
       let who = Math.floor(rnd() * atlas.rows);
       if (atlas.reihum) who = (i * 5 + 2) % atlas.rows; // n9: Tiere reihum – jede Gruppe hat fünf verschiedene (Zufallsfolge bleibt gleich)
+      if (neu) who = s.art % atlas.rows;                 // Wunsch 09.12.: Nachbarn verschieden (zuschauer_plaetze.js)
       a.set([face, who, rnd() * 10, rnd() < 0.55 ? 1 : 0], i * 4);   // Blick, Person, Phase, Jubler (1) oder Klatscher (0)
-      b.set([s.kid ? 0.66 : 0.93 + rnd() * 0.12, rnd() < 0.5 ? 1 : -1, 0.86 + rnd() * 0.22, rnd() * 0.35], i * 4); // Größe, Spiegel, Helligkeit, Reaktionszeit
+      const gr = s.kid ? 0.66 : 0.93 + rnd() * 0.12;
+      b.set([neu ? s.g : gr, rnd() < 0.5 ? 1 : -1, 0.86 + rnd() * 0.22, rnd() * 0.35], i * 4); // Größe, Spiegel, Helligkeit, Reaktionszeit
     });
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 3));
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4));
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4));
+    // Wunsch 09.12.: Sichtbarkeit je Zuschauer (1 = ganz, 0 = aus, dazwischen weich ausgeblendet), von update() gesetzt
+    this.vis = new Float32Array(n).fill(1); this._v = new Float32Array(n);
+    this.visAttr = new THREE.InstancedBufferAttribute(this.vis, 1); this.visAttr.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('iVis', this.visAttr);
     g.instanceCount = n;
+    this.n = n; this.plaetze = neu ? spots : null; this.zelle = atlas.zelle || ZELLE.menschen;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 24);
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
@@ -131,12 +148,13 @@ export class Zuschauer {
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
-      vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB;
+      vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute float iVis;
         uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS; uniform vec2 uGrid, uSize;
-        varying vec2 vUv; varying float vTint;
+        varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_vertex>
         void main() {
-          if (iPos.x * uHideS < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor)
+          if (iPos.x * uHideS < uHideX || iVis <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor; Wunsch 09.12.: iVis)
+          vVis = iVis;
           vec3 tc = cameraPosition - iPos; tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
           vec2 face = vec2(sin(iA.x), cos(iA.x));
           bool front = dot(face, tc.xz) > -0.25;
@@ -163,10 +181,11 @@ export class Zuschauer {
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec2 vUv; varying float vTint;
+      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_fragment>
         void main() {
-          if (uAppear < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > uAppear) discard; // sanft einblenden
+          float sicht = min(uAppear, vVis);  // sanft einblenden (Wunsch 09.12.: vVis 0 = ausgeblendet, siehe zuschauer_plaetze.js)
+          if (sicht < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > sicht) discard;
           vec4 c = texture2D(uMap, vUv);
           c.rgb /= max(c.a, 0.02);                                   // Kanten aus dem Atlas ohne dunklen Saum
           #ifdef A2C
@@ -188,11 +207,21 @@ export class Zuschauer {
   }
   // Tor: alle jubeln (Jubler hüpfen mit erhobenen Armen, die anderen klatschen), klingt in ~6 s ab
   goal() { this.ex = 1; this.exT = 0; }
+  // Wunsch 09.12.: nur die ersten n zeichnen (niedrigste Grafikstufe; die Reihenfolge der Plätze ist rundum gemischt)
+  setCount(n) { this.mesh.geometry.instanceCount = Math.max(0, Math.min(this.n, n)); }
   // Pfostenschuss, Parade, Abpfiff: kurzer Beifall
   applause(k = 0.6, dur = 1.6) { this.clap = Math.max(this.clap, k); this.clapDur = dur; }
   // hideX: Zuschauer mit x · hideS < hideX ausblenden (Hochformat: hinter dem Tor unter der Kamera; W2: hideS = −1 nach dem Seitenwechsel)
-  update(dt, hideX = -1e4, hideS = 1) {
-    this.mat.uniforms.uHideX.value = hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
+  // Wunsch 09.12.: neue Aufstellung – stattdessen Sichtbarkeit je Zuschauer aus sicht (zuschauer_plaetze.js sichtbarkeit: Kameraseite
+  // quer und hochkant, Spielstand, Menüknopf); hideX gilt dann nicht
+  update(dt, hideX = -1e4, hideS = 1, sicht = null) {
+    this.mat.uniforms.uHideX.value = this.plaetze ? -1e4 : hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
+    if (this.plaetze) {
+      sichtbarkeit(this._v, this.plaetze, this.zelle, sicht, this.vis);
+      let neu = false;
+      for (let i = 0; i < this.n; i++) if (this._v[i] !== this.vis[i]) { this.vis[i] = this._v[i]; neu = true; }
+      if (neu) { this.visAttr.needsUpdate = true; this.visNeu = true; }
+    }
     this.t += dt; this.exT += dt;
     if (this.mat.uniforms.uAppear.value < 1) this.mat.uniforms.uAppear.value = Math.min(1, this.mat.uniforms.uAppear.value + dt / 0.7);
     if (this.ex > 0) this.ex = Math.max(0, this.ex - dt / 6);

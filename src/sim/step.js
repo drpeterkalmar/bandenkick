@@ -165,6 +165,7 @@ export class Game {
   // Training/Challenge: Regeln nur für die Hände, Bots/Ballmaschine steuert die Challenge, Tore meldet sie selbst
   stepChallenge(inputs) {
     const b = this.ball, R = this.rules, C = this.challenge, n = this.players.length;
+    if (C.takt) { C.takt(inputs); this.state = C.done ? 'end' : 'play'; this.t += DT; this.tick++; return this.events; } // Wunsch 09.12.: Penalty-Übungen im Takt des Penalty-Schießens
     R.phase = 'play';
     R.updateKeepers(DT);
     if (this.bots) this.bots.update();
@@ -187,6 +188,8 @@ export class Game {
 
   stepMatch(inputs) {
     if (this.challenge) return this.stepChallenge(inputs);
+    // Wunsch 09.12.: Penalty-Schießen im eigenen Takt (src/sim/penalty.js) – keine Uhr, kein Anstoß, keine Sonderregeln, kein `goal`
+    if (this.rules.pen && this.rules.phase === 'penalty') { this.rules.pen.takt(inputs); this.state = 'play'; this.t += DT; this.tick++; return this.events; }
     const b = this.ball, R = this.rules, n = this.players.length;
     R.updateKeepers(DT);
     if (this.bots) this.bots.update();

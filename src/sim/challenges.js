@@ -7,6 +7,7 @@ import { aimAt, spinOf, setKick, clamp } from './kickplan.js';
 import { EMPTY_INPUT } from './player.js';
 import { Ball } from './ball.js';
 import { TECH_NAMES } from './technique.js';
+import { PenaltyVersuch, GRUND_TEXT } from './penalty.js';
 
 const DEG = Math.PI / 180, TAU = 2 * Math.PI;
 
@@ -32,6 +33,11 @@ export const CHALLENGES = [
     hint: 'Schnellfeuer aus 6 m in zufällige Ecken. Reagieren, hechten, fangen.' },
   { id: 'tw_1gegen1', group: 'torwart', name: '1 gegen 1', icon: '🥅', per: [1, 1], attempts: 5, unit: 'gehalten', better: 'hi', stars: [2, 3, 4], hands: true, botLevel: 1,
     hint: 'Ein Bot-Stürmer läuft allein auf dich zu. Raus aus dem Tor, Winkel verkürzen, rechtzeitig hechten.' },
+  // Wunsch 09.12. (Peter: „Sollte auch trainierbar sein“): Anläufe wie im Penalty-Schießen nach einem Unentschieden (derselbe Versuch, penalty.js)
+  { id: 'penalty', group: 'schuetze', name: 'Penalty', icon: '🏒', per: [1, 1], attempts: 5, unit: 'Tore', better: 'hi', stars: [2, 3, 4], keeperLevel: 2,
+    hint: '5 Anläufe von der Mittellinie gegen den Bot-Tormann – wie im Penalty-Schießen nach einem Unentschieden. Dribbeln, tricksen, die Bande benutzen und schießen, wann du willst. 8 Sekunden je Anlauf, kein Nachschuss.' },
+  { id: 'tw_penalty', group: 'torwart', name: 'Penalty halten', icon: '✋', per: [1, 1], attempts: 5, unit: 'gehalten', better: 'hi', stars: [2, 3, 4], hands: true, botLevel: 1,
+    hint: 'Ein Bot-Stürmer läuft von der Mittellinie allein auf dich zu – 5 Anläufe wie im Penalty-Schießen. Raus aus dem Tor, Winkel verkürzen, rechtzeitig hechten. Schuss-Knopf halten = fangen, Pass-Knopf = hechten.' },
 ];
 export const challengeDef = (id) => CHALLENGES.find((c) => c.id === id);
 export function starsFor(def, score) {
@@ -440,6 +446,37 @@ class OneOnOne extends Challenge {
   status() { return `1 gegen 1 · Versuch ${Math.min(this.attempt, 5)}/5 · gehalten ${this.score}`; }
 }
 
+// ---------------- Penalty (Wunsch 09.12., Peter: „Sollte auch trainierbar sein“): Anlauf von der Mittellinie ----------------
+// Derselbe Versuch wie im Penalty-Schießen nach einem Unentschieden (PenaltyVersuch, src/sim/penalty.js) im selben Takt (Game.stepChallenge
+// ruft takt): `penalty` = der Mensch läuft an (Bot-Tormann der Stufe keeperLevel), `tw_penalty` = der Mensch hält (Bot-Schütze der Stufe
+// botLevel mit denselben Varianten wie im Spiel). Ansage, 8 s je Anlauf, kein Nachschuss, Ende wie im Spiel.
+class PenaltyUebung extends Challenge {
+  constructor(g, d) { super(g, d); this.halten = d.id === 'tw_penalty'; this.v = null; }
+  setupAttempt(k) {
+    const g = this.g;
+    g.rules.phase = 'penalty'; // (keine Müdigkeit, kein Anspielen – wie im Penalty-Schießen)
+    this.v = new PenaltyVersuch(g, { team: this.halten ? 1 : 0, schuetze: this.halten ? 1 : 0, tormann: this.halten ? 0 : 1, runde: k, nr: k, mensch: 0 });
+    this.v.ansagen();
+    this.msg = `Anlauf ${k} von ${this.def.attempts}`; this.msgT = 1.0;
+  }
+  run() { /* der Anlauf läuft in takt */ }
+  takt(inputs) {
+    const V = this.v;
+    if (V && this.phase === 'run') {
+      V.takt(V.eingaben(inputs));
+      if (V.ende) {
+        const e = V.ende, ok = this.halten ? !e.tor : e.tor;
+        this.finish(ok, this.halten && e.tor ? 'Tor – nicht gehalten' : GRUND_TEXT[e.grund] || e.grund, 1.4);
+      }
+    } else if (V) V.takt(V.eingaben()); // Pause: der Ball rollt aus, alle stehen
+    this.step();
+  }
+  status() {
+    const V = this.v, rest = V && V.phase === 'frei' ? ` · noch ${Math.ceil(Math.max(0, this.g.P.penZeit - V.tFrei))} s` : '';
+    return `${this.def.name} · Anlauf ${Math.min(this.attempt, this.def.attempts)}/${this.def.attempts} · ${this.halten ? 'gehalten' : 'Tore'} ${this.score}${rest}`;
+  }
+}
+
 // Tormann-Bot, der höchstens `maxOut` m vor seiner Torlinie steht (Training: Tormann bleibt auf der Linie)
 function lineKeeper(C, i, maxOut) {
   if (!C.bots) return EMPTY_INPUT;
@@ -449,7 +486,7 @@ function lineKeeper(C, i, maxOut) {
   return inp;
 }
 
-const CLASSES = { torwand: Torwand, volley: Volley, bande: Bande, dribbel: Dribbel, elfmeter: Elfmeter, doppelpass: Doppelpass, tw_serie: KeeperSeries, tw_reaktion: KeeperSeries, tw_1gegen1: OneOnOne };
+const CLASSES = { torwand: Torwand, volley: Volley, bande: Bande, dribbel: Dribbel, elfmeter: Elfmeter, doppelpass: Doppelpass, tw_serie: KeeperSeries, tw_reaktion: KeeperSeries, tw_1gegen1: OneOnOne, penalty: PenaltyUebung, tw_penalty: PenaltyUebung };
 export function makeChallenge(game, id) {
   const def = challengeDef(id);
   if (!def) throw new Error('Unbekannte Challenge ' + id);

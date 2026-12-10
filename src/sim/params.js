@@ -528,6 +528,26 @@ export const DEFAULTS = {
   // Peter 13.11.: zur Halbzeit (max. 2) und nach dem Abpfiff (max. 3, das beste zuletzt) die schönsten Tore als Fan-Edit;
   // 0 = nur der Knopf „Tor des Spiels“ nach dem Abpfiff wie n6                                [?highlights=0]
   highlights: 1,
+  // Wunsch 09.12. (Peter: „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“): je Tor des Spiels (auch Gegen- und
+  // Eigentore) bleibt ein Clip bis zum nächsten Spiel, höchstens hlSpeicher (≈ 1,2 MB je Clip bei 4 gegen 4; darüber fällt der
+  // rangniedrigste heraus, beim neuen Spiel wird alles freigegeben). 0 = bis 08.12.: je Halbzeit die besten 3   [?hlSpeicher=0]
+  hlSpeicher: 12,
+  // Highlight-Folge: zur Halbzeit bis zu hlHalb Tore der 1. Halbzeit, nach dem Abpfiff bis zu hlEnde Tore des Spiels (das beste
+  // zuletzt als „Tor des Spiels“), 0 = alle gespeicherten. Tippen = nächster Clip, Knopf „Überspringen“ = ganze Folge vorbei. Die Art
+  // folgt der Einstellung „Tor-Wiederholung“ (Normal = TV-Wiederholung, mit Fan-Cam = Fan-Edit, Aus = keine Folge von selbst);
+  // ?hlart=edit = jeder Clip als Fan-Edit wie bis 08.12.                                                  [?hlHalb=2&hlEnde=3]
+  hlHalb: 4,
+  hlEnde: 6,
+  // Tor-Liste: Knopf „⚽ Tore“ nach dem Abpfiff, in der Halbzeitpause und im Pause-Menü; je Tor eine Zeile (Spielminute, Stand,
+  // Schütze, Technik, km/h) mit ▶ = Wiederholung dieses Tors. Nutzt die Clips der Highlights (?highlights=0: keine Liste) [?torliste=0]
+  torliste: 1,
+  // H4: Szenen ohne Tor bekommen ebenfalls einen Clip – starke Parade (der Ball wäre laut seiner Bahn ins Tor gegangen, ab hlParadeKmh)
+  // und Treffer an Pfosten oder Latte (ab hlPfostenKmh); keiner, wenn bis zur Kopie (2 s) doch ein Tor fällt. Sie füllen die
+  // Highlight-Folge nur auf, wenn es weniger Tore als Plätze gibt (Rang hinter allen Toren), laufen als TV-Wiederholung („🧤 GLANZPARADE“,
+  // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
+  hlszenen: 1,
+  hlParadeKmh: 50,        // km/h Balltempo vor der Parade
+  hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte
   replayDelay: 1.0,       // s Live-Jubel vor der Wiederholung
   // n13 (Peter 07.11.: „replayzoom weiter entfernt“): Abstand der nahen Replay-Kameras (Fan-Edit-Makro, Kontakt-Zoom) × replayweit,
   // Blick zur Körpermitte, damit Schütze und Ball ganz im Bild sind. 1 = 0.9.1                              [?replayweit=1]
@@ -540,6 +560,16 @@ export const DEFAULTS = {
   // Verschönerung (Peter 05.10.: „mehr Details und Eye Candy“, reine Optik): Himmel, Rasen, Schatten, Umgebung,
   // Zuschauer, Effekte. 0 = Aussehen wie Nacht 2e (A/B-Vergleich)                                        [?deko=0]
   deko: 1,
+  // Wunsch 09.12. (Peter: „Und mach die Bande 75% transparent“): Deckkraft der ganzen Bande rundum, Tag und Abend, alle Stufen;
+  // Werbung scheint mit durch, die Bande wirft keinen Schatten mehr. Der Handlauf (oberste 8 cm) bleibt deckender: man sieht,
+  // wo der Ball abprallt (render/field.js)
+  bandeDeck: 0.25,        // 1 = deckend wie bisher                                                    [?bandeDeck=1]
+  bandeKante: 0.85,       // Deckkraft des Handlaufs
+  // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Zuschauer in lockeren Reihen rund um den Käfig, auch an der fernen Längsseite
+  // im Spielbild (durch die Bande zu sehen); nie zwischen Kamera und Feld, nie hinter Spielstand und Menüknopf
+  // (render/zuschauer_plaetze.js). Bis 20 = die alten festen Plätze
+  zuschauerZahl: 72,      // 20 = wie bisher                                                           [?zuschauerZahl=20]
+  zuschauerSpar: 40,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
   // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform
   // für perTeam; Standard bleibt perTeam: 3 unten) oder Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (localStorage bk_spieler, gilt ab
   // dem nächsten Spiel). Anstoß-Aufstellung mit drei Feldspielern: ANSTOSS4 in step.js. Die Werte hier wirken nur mit vier je Mannschaft:
@@ -550,6 +580,30 @@ export const DEFAULTS = {
   botLevel: 2,            // Stärke der Bots 1 (leicht) … 3 (stark)                  [?bots=]
   dauer: 1.5,             // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4; Peter 02.12.: „Halbzeit verkürzen“: 1,5 statt 2 [?dauer=2 = alt]
   golden: 0,              // 1 = bei Gleichstand Golden Goal statt Unentschieden      [?golden=]
+  // Wunsch 09.12. (Peter: „Bandenkick: bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“, „Sollte auch
+  // trainierbar sein“): steht es nach der 2. Halbzeit gleich, folgt ein Penalty-Schießen (src/sim/penalty.js) – abwechselnd je ein Anlauf
+  // von der Mittellinie gegen den Tormann, erst penRunden Runden, dann paarweise bis zur Entscheidung, nach penMax Runden das Los.
+  // ?golden=1 hat Vorrang. Die Tore zählen nicht zum Spielstand. Übungen `penalty` und `tw_penalty` mit demselben Versuch.
+  penalty: 1,             // 0 = Unentschieden wie bisher                                          [?penalty=0 = alt]
+  penRunden: 3,           // Runden (je Mannschaft ein Versuch), danach Sudden Death
+  penMax: 12,             // höchstens so viele Runden, dann entscheidet der Zufallsgenerator des Spiels
+  penZeit: 8,             // s je Versuch ab der Freigabe
+  penAnsage: 1.4,         // s Pause mit Ansage vor jedem Versuch (wer schießt, welcher Versuch)
+  penPause: 1.6,          // s nach jedem Versuch (Ergebnis zeigen), dann der nächste
+  penStart: 2.2,          // s Banner „Penalty-Schießen“ vor dem ersten Versuch
+  penAbstand: 0.7,        // m Schütze hinter dem Ball (eigene Hälfte), der Ball liegt auf dem Mittelpunkt
+  penWeg: 0.3,            // s: so lange geht der Ball laut Vorausrechnung nicht mehr ins Tor (weggerollt/liegt) → Versuch vorbei
+  penNachlauf: 1.5,       // s: Zeit um, der Ball ist aber nach dem Schuss auf dem Weg ins Tor → so lange noch warten
+  // Stärke (gemessen, tests/node/penalty.test.mjs): Bot gegen Bot mit der Stufe der Mannschaft (2) und Abstand 2,2 m trafen 65–73 % –
+  // der Tormann hielt Abstand zum Dribbler, der aus 3 m abschloss. Mit Stufe 3 und 1 m Abstand rund 40 % (Eishockey: etwa ein Drittel)
+  penTormann: 3,          // Tormann-Stufe der Bots im Penalty-Schießen des Spiels (1…3, Zwischenwerte; 0 = wie im Spiel); auch Stellungsspiel des Auto-Torwarts
+  penTormannMensch: 2.25, // … wenn der Mensch schießt (Kinder sollen treffen können: Skript-Schütze ≥ 60 %; 0 = wie penTormann)
+  // Bot-Schütze: vorhandene Angriffslogik, je Versuch eine Variante (Anteile; Rest = direkt wie im Spiel): Schuss aus der Distanz,
+  // Tormann umspielen, Heber über den herausgekommenen Tormann (penalty.js, PenaltyVersuch.botSchuetze)
+  penDistanz: 0.25, penUmspielen: 0.2, penHeber: 0.15,
+  penFuehrung: 1,         // Tormann im Penalty: ein eng geführter Ball ist kein Schuss (kein Hechten gegen den Dribbler; bots.js)
+  penRausAbst: 0.6,       // m Abstand des herauslaufenden Tormanns zum Schützen im Penalty (im Spiel rausAbst = 2,2)
+  penSchirm: 0,           // 1 = Abschirmen gegen die Hände (n13 schirmHand) auch im Penalty; 0 = im Torraum nimmt er den Ball auch vom Fuß
   anstoss: 1,             // Anstoß in der Mitte nach Tor (Peter 30.09.; war 0 = Schnellstart, Tormann hat den Ball) [?anstoss=0]
   seitenwechsel: 1,       // Peter 02.12.: „Halbzeit verkürzen, Seitenwechsel“ – zur Halbzeit tauschen die Mannschaften die Tore (game.seite), keiner in der Golden-Goal-Verlängerung [?seitenwechsel=0 = alt]
   // „Letzte Hand“: hinterster Spieler (kleinster Abstand zur eigenen Torlinie), Wechsel erst, wenn ein anderer
