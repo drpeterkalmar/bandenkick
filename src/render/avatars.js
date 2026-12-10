@@ -302,8 +302,11 @@ function makeBib(body, color, num = 0, fertig = null) {
 // hier nur Stoff-Muster (zylindrisch um den Rumpf) und Rückennummer wie oben
 // Rückennummer-Feld am Rücken: Mitte y, Höhe h (m), Breite als Winkel (rad). Bis 0.16.x 26 cm hoch, 5 cm über der Rumpfmitte; Peter
 // 09.12. (Rumpf halb so lang): bei kurzem Rumpf (Becken → Hals unter 42 cm) kleiner und tiefer – höchstens 62 % der Rumpflänge,
-// Seitenverhältnis bleibt (Breite mit), damit sie unter dem Halsloch und über dem Saum lesbar bleibt
-export function nummerFeld(pelvisY, neckY) {
+// Seitenverhältnis bleibt (Breite mit), damit sie unter dem Halsloch und über dem Saum lesbar bleibt.
+// Nacharbeit 09.12. (langes Leibchen bis zum Beinansatz): nf = [Mitte über dem Becken, Höhe, Breite] aus den GLB-Extras (Bip01.nummer,
+// tools/build_kuscheltiere.mjs) – wieder 26 cm hoch und so breit wie bis 0.16.x, auch zweistellig
+export function nummerFeld(pelvisY, neckY, nf = null) {
+  if (Array.isArray(nf) && nf.length === 3) return { y: pelvisY + nf[0], h: nf[1], breit: nf[2] };
   const h = Math.min(0.26, 0.62 * (neckY - pelvisY)), k = h / 0.26;
   return { y: (pelvisY + neckY) / 2 + 0.05 * k, h, breit: 1.0 * k };
 }
@@ -318,7 +321,7 @@ function bibAusFertig(mesh, color, num) {
   let cxm = 0, czm = 0;
   for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld); world.set([_v.x, _v.y, _v.z], i * 3); cxm += _v.x; czm += _v.z; }
   cxm /= n || 1; czm /= n || 1;
-  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, NF = nummerFeld(pelvisY, neckY);
+  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, NF = nummerFeld(pelvisY, neckY, (top.getObjectByName('Bip01') || { userData: {} }).userData.nummer);
   for (let i = 0; i < n; i++) {
     const x = world[i * 3], y = world[i * 3 + 1], z = world[i * 3 + 2];
     UV[i * 2] = Math.atan2(x, z) / (2 * Math.PI) * 5.5; UV[i * 2 + 1] = y / 0.12;

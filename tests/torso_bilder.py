@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from util import Server, ARGS, sync_playwright
 ROOT = os.path.dirname(os.path.abspath(os.path.dirname(__file__)))
 OUT = os.environ.get('OUT') or os.path.join(ROOT, 'tests', 'shots', 'torso'); os.makedirs(OUT, exist_ok=True)
-STAENDE = {'alt': '&tierform=3', 'neu': '', 'r055': '&ordner=kuscheltiere_r055', 'n16': '&ordner=kuscheltiere_n16', 'wort': '&ordner=kuscheltiere_wort&spreiz=0'}
+STAENDE = {'alt': '&tierform=3', 'neu': '', 'r055': '&ordner=kuscheltiere_r055', 'n16': '&ordner=kuscheltiere_n16', 'wort': '&ordner=kuscheltiere_wort&spreiz=0',
+           's4': '&ordner=kuscheltiere_s4'}  # s4 = Stufe 4 mit kurzem Leibchen (build --s4kurz, nur lokal; Nacharbeit Leibchen)
 WAHL = [a for a in sys.argv[1:] if a in STAENDE] or ['alt', 'neu']
 ORANGE, BLAU = ['Teddy', 'Fuchs', 'Katze', 'Loewe'], ['Hase', 'Panda', 'Elefant', 'Pinguin']
 PAAR = ['Teddy', 'Pinguin']
@@ -44,6 +45,10 @@ def main():
             pg.goto(url, timeout=600000)
             pg.wait_for_function('window.__ready === true', timeout=900000)
             print(f'[{time.time() - t0:5.0f} s] {st}: geladen', flush=True)
+            # Ziffernhöhe der Rückennummer als Anteil der Feldhöhe (Textur 64 × 96 wie avatars.js numberTexture0, Schrift dieses Browsers)
+            print('ZIFFER', json.dumps(pg.evaluate('''() => Object.fromEntries([7, 10, 11].map((n) => { const c = document.createElement('canvas'), g = c.getContext('2d'), two = n > 9;
+              g.font = `900 ${two ? 74 : 86}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; g.textBaseline = 'middle'; const m = g.measureText(String(n));
+              return [n, +((m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 96).toFixed(3)]; }))''')), flush=True)
             for name, o in BILDER:
                 info = pg.evaluate('(o) => window.__zeige(o)', o)
                 p = os.path.join(OUT, f'{st}_{name}.png'); pg.screenshot(path=p, timeout=240000)

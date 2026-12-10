@@ -3,6 +3,9 @@
 // Ruhepose – Wirbelkette (Spine → Hals) halb so lang, Becken → Hals, Kopf, Arme, Beine gleich, Sohle am Boden, Leibchen und
 // Rückennummer-Feld, Kopf über dem Rumpf; Bewegung – Kopfball (der Hüpfer gleicht den tieferen Kopf aus), Ball halten, liegend nicht im
 // Rasen, Begrenzungskugel; Schalter. Druckt die Maßtabelle je Tier (cm).
+// Nacharbeit (langes Leibchen): Leibchen-Fläche aus der Spielkamera quer/hoch je Tier mindestens 95 % von 0.16.x
+// (tests/node/leibchen_flaeche.mjs), Rückennummer wieder 26 cm hoch und so breit wie bei 0.16.x, Durchdringungen am Leibchen
+// (tests/node/leibchen_durch.mjs) in den häufigen Posen nicht mehr als bei 0.16.x.
 // Aufruf: node tests/node/torso.test.mjs          KT_NEU=assets/kuscheltiere_r055 misst stattdessen den Vorrats-Satz (rumpf 0,55)
 import { readFileSync } from 'node:fs';
 import { report } from './report.mjs';
@@ -49,7 +52,8 @@ function ruhe(A, n) {
   const d = (a, b) => J[a].distanceTo(J[b]), s = kopf.getSize(new THREE.Vector3());
   return { J, hoehe: hi - lo, sohle: lo, wirbel: d('Spine', 'Spine1') + d('Spine1', 'Spine2') + d('Spine2', 'Neck'), rumpf: J.Neck.y - J.Pelvis.y,
     kopfV: s.x * s.y * s.z, kopfH: s.y, kopfUnten: kopf.min.y, arm: d('L_UpperArm', 'L_Forearm') + d('L_Forearm', 'L_Hand'), bein: d('L_Thigh', 'L_Calf') + d('L_Calf', 'L_Foot'),
-    schulter: J.L_UpperArm.y - J.L_Thigh.y, lbLo, lbHi, lbH: lbHi - lbLo, lbRueckenHi, senk: (sc.getObjectByName('Bip01') || { userData: {} }).userData.rumpfSenk ?? 0 };
+    schulter: J.L_UpperArm.y - J.L_Thigh.y, lbLo, lbHi, lbH: lbHi - lbLo, lbRueckenHi, senk: (sc.getObjectByName('Bip01') || { userData: {} }).userData.rumpfSenk ?? 0,
+    nf: (sc.getObjectByName('Bip01') || { userData: {} }).userData.nummer || null };
 }
 const R = NAMEN.map((n) => [n, ruhe(ALT, n), ruhe(NEU, n)]);
 console.log('\nMaße in der Ruhepose (cm), je Tier 0.16.x (_n16) → neu:');
@@ -73,12 +77,41 @@ check('Kopf sitzt nicht tiefer im Rumpf als bei 0.16.x: (Kopf-Unterkante − Lei
   Math.min(...R.map(([, a, b]) => (b.kopfUnten - b.lbRueckenHi) - (a.kopfUnten - a.lbRueckenHi))) * 100, -2, 99, 'cm',
   R.map(([n, a, b]) => `${n} ${f((a.kopfUnten - a.lbRueckenHi) * 100)}→${f((b.kopfUnten - b.lbRueckenHi) * 100)}`).join(', '));
 check('Leibchen: Höhe am Tier (kleinste, cm)', Math.min(...R.map(([, , b]) => b.lbH)) * 100, 15, 99, 'cm', `0.16.x ab ${f(Math.min(...R.map(([, a]) => a.lbH)) * 100)} cm`);
-// Rückennummer-Feld (avatars.js nummerFeld): ganz zwischen Saum und Rücken-Oberkante, bei 0.16.x unverändert 26 cm
-const NF = R.map(([, a, b]) => [nummerFeld(a.J.Pelvis.y, a.J.Neck.y), nummerFeld(b.J.Pelvis.y, b.J.Neck.y), a, b]);
-yes('Rückennummer bei 0.16.x unverändert (26 cm hoch, 5 cm über der Rumpfmitte)', NF.every(([na, , a]) => na.h === 0.26 && Math.abs(na.y - ((a.J.Pelvis.y + a.J.Neck.y) / 2 + 0.05)) < 1e-9));
+// Rückennummer-Feld (avatars.js nummerFeld): ganz zwischen Saum und Rücken-Oberkante, bei 0.16.x unverändert 26 cm; Nacharbeit: das lange
+// Leibchen bringt sein Feld in den GLB-Extras mit (Bip01.nummer, build_kuscheltiere.mjs) – wieder 26 cm hoch
+const NF = R.map(([, a, b]) => [nummerFeld(a.J.Pelvis.y, a.J.Neck.y, a.nf), nummerFeld(b.J.Pelvis.y, b.J.Neck.y, b.nf), a, b]);
+yes('Rückennummer bei 0.16.x unverändert (26 cm hoch, 5 cm über der Rumpfmitte, keine Extras)', NF.every(([na, , a]) => !a.nf && na.h === 0.26 && Math.abs(na.y - ((a.J.Pelvis.y + a.J.Neck.y) / 2 + 0.05)) < 1e-9));
+check('Rückennummer neu: Feldhöhe (kleinste; die Ziffer ist ein fester Anteil davon) wie bei 0.16.x (26 cm)', Math.min(...NF.map(([, nb]) => nb.h)) * 100, 26, 99, 'cm',
+  `Feld aus den GLB-Extras: ${R.filter(([, , b]) => b.nf).length}/8`);
 check('Rückennummer neu: Abstand zur Rücken-Oberkante des Leibchens (kleinster, cm)', Math.min(...NF.map(([, nb, , b]) => b.lbRueckenHi - (nb.y + nb.h / 2))) * 100, 0, 99, 'cm',
   `Höhe ${f(Math.min(...NF.map(([, nb]) => nb.h)) * 100)}–${f(Math.max(...NF.map(([, nb]) => nb.h)) * 100)} cm`);
 check('Rückennummer neu: Abstand zum Saum (kleinster, cm)', Math.min(...NF.map(([, nb, , b]) => (nb.y - nb.h / 2) - b.lbLo)) * 100, 3, 99, 'cm');
+
+// ---------- Nacharbeit: Leibchen-Fläche aus der Spielkamera (die Mannschaft erkennt man nur am Leibchen) ----------
+const { leibchenFlaechen, nummerMass } = await import('./leibchen_flaeche.mjs');
+const { durchdringung } = await import('./leibchen_durch.mjs');
+const FL = NAMEN.map((n) => [n, leibchenFlaechen(ALT, n, THREE, Avatar, spieler), leibchenFlaechen(NEU, n, THREE, Avatar, spieler)]);
+for (const k of ['quer', 'hoch']) {
+  const q2 = FL.map(([n, a, b]) => [n, b[k] / a[k]]);
+  check(`Leibchen-Fläche aus der Spielkamera ${k === 'quer' ? 'quer (8,4 m hoch, 13 m seitlich)' : 'hoch (13,8 m hoch hinter dem Tor)'}: neu ÷ 0.16.x, kleinstes Tier`,
+    Math.min(...q2.map(([, x]) => x)) * 100, 95, 999, '%', q2.map(([n, x]) => `${n} ${f(x * 100, 0)}`).join(', '));
+}
+check('Leibchen-Anteil an der sichtbaren Figur (quer, kleinstes Tier) nicht unter 0.16.x', Math.min(...FL.map(([, a, b]) => b.anteilQuer - a.anteilQuer)) * 100, 0, 99, 'Prozentpunkte',
+  FL.map(([n, a, b]) => `${n} ${f(a.anteilQuer * 100, 0)}→${f(b.anteilQuer * 100, 0)}`).join(', '));
+const NM = NAMEN.map((n) => [nummerMass(ALT, n, THREE, Avatar), nummerMass(NEU, n, THREE, Avatar)]);
+check('Rückennummer im Spiel (Avatar): Feldbreite als Bogen neu ÷ 0.16.x (kleinstes Tier; zweistellig gestaucht wie bisher)', Math.min(...NM.map(([a, b]) => b.bogen / a.bogen)) * 100, 95, 125, '%',
+  NM.map(([a, b], i) => `${NAMEN[i]} ${f(a.bogen * 100)}→${f(b.bogen * 100)} cm`).join(', '));
+// Durchdringungen am Leibchen (Kanten von Fell oder Handschuh, die den Stoff schneiden) in den häufigen Posen, Summe über die Tiere
+const DPOSEN = { stehen: [spieler(), {}], laufen: [spieler({ speed: 3, vx: 3 }), {}], sprint: [spieler({ speed: 7, vx: 7 }), {}],
+  schuss: [spieler({ speed: 3, vx: 3, kickT: 0.16, techT: 0.18, tech: 'vollspann' }), {}], halten: [spieler(), { keeper: true, holding: true }],
+  hecht: [spieler({ hand: { mode: 'dive', dx: 0, dz: 1, t: 0.19, T: 0.38 } }), { keeper: true }] };
+const durch = (A) => { const s = {}; for (const n of NAMEN) for (const [pl, st] of Object.values(DPOSEN)) {
+  const av = new Avatar(A, n, 0, { shadows: false }); av.phase = 0; if (st.keeper) for (const g of av.gloves) g.visible = true;
+  for (let i = 0; i < 70; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60, ...st }); if (i === 45 || i === 69) for (const [g, v] of Object.entries(durchdringung(av, THREE))) s[g] = (s[g] || 0) + v; } } return s; };
+const [DA, DB] = [durch(ALT), durch(NEU)];
+for (const [g, txt] of [['schwanz', 'Schwanz'], ['bein', 'Beine am Saum'], ['arm', 'Ärmchen'], ['handschuh', 'Tormann-Handschuhe']]) {
+  check(`Durchdringung Leibchen ↔ ${txt} (Stand, Lauf, Sprint, Schuss, Halten, Hechten; Kanten, Summe) höchstens wie 0.16.x`, DB[g] || 0, 0, DA[g] || 0, '', `0.16.x ${DA[g] || 0}`);
+}
 
 // ---------- Bewegung ----------
 const POSEN = {
