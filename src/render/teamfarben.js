@@ -22,7 +22,8 @@ export const FARBEN = [
   { id: 'violett', name: 'Violett', leib: 0x8a2be2, hell: 0xb98cff, fahne: '#a66dff', text: '#b98cff', nameText: '#d8c2ff', glow: 'rgba(160, 90, 255, .95)' },
   { id: 'pink', name: 'Pink', leib: 0xff3da5, hell: 0xff8cc8, fahne: '#ff5cb4', text: '#ff6fbd', nameText: '#ffb3dc', glow: 'rgba(255, 70, 170, .95)' },
   { id: 'weiss', name: 'Weiß', leib: 0xf2f2ee, hell: 0xffffff, fahne: '#f4f4f0', text: '#ffffff', nameText: '#ffffff', glow: 'rgba(255, 255, 255, .9)' },
-  { id: 'schwarz', name: 'Schwarz', leib: 0x1c1c21, hell: 0x55555e, fahne: '#1c1c21', text: '#17171b', nameText: '#17171b', glow: 'rgba(20, 20, 26, .95)',
+  // (Schwarz leicht warm: das blaue Himmelslicht der Optik 3 färbte ein neutrales Schwarz im Foto marineblau)
+  { id: 'schwarz', name: 'Schwarz', leib: 0x221e1c, hell: 0x5a5550, fahne: '#221e1c', text: '#191715', nameText: '#191715', glow: 'rgba(24, 22, 20, .95)',
     kontur: '0 0 3px rgba(255, 255, 255, .95), 0 0 1px #fff' },
 ];
 export const STANDARD = ['orange', 'blau'];

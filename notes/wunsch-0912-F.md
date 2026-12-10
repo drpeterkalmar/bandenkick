@@ -54,6 +54,7 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
   (0xe8ff6a) ≥ 22. Fell nur gemessen (schon Orange steht am Fuchs bei 7): schwach bei Weiß (Hase, Panda, Pinguin-Bauch) und
   Schwarz (Panda, Pinguin-Rücken) – bewusst drin gelassen (Peters Liste), Rückennummer bleibt lesbar.
 - Gesperrt (7 von 28): Orange/Rot, Orange/Gelb, Blau/Violett, Blau/Pink, Rot/Pink, Gelb/Weiß, Violett/Pink. Orange/Blau 54/61.
+  Schwarz ist leicht warm (0x221e1c), weil ein neutrales Schwarz unter dem blauen Himmelslicht marineblau wirkte (Foto, Lauf 2).
 
 ## Tests
 - `tests/node/teamfarben.test.mjs` (neu): 41/41 grün (Palette, CIEDE2000-Prüfwerte, Rasen/Tormann, Paar-Tabelle, Zufall 4000
@@ -89,6 +90,17 @@ Fotos (tests/shots/w8/, nicht im Repo) und Urteil des Bildprüfers auf „Was is
 - `pause_farben_quer.png`: Pause-Menü, „Meine Farbe“ und „Gegner“ je mit gewähltem Würfel, „Neue Farben ab dem nächsten Spiel“.
 - `spiel_zufall.png`: „Pink 0 : 0 Weiß“, Aufstellung Pink/Weiß, „weißer Hase im pinken Trikot“.
 - `halbzeit_zufall.png`: „Halbzeit | Pink 2 : 1 Weiß · Seitenwechsel“, „Kuscheltiere in pinken Trikots“, helle Gegner.
+
+Lauf 2 (`nah alt`, zwei Seiten nacheinander, 91 s): ALLE GRÜN, 0 Seitenfehler.
+- `?farben=gelb,schwarz&play`: Paarung aus der URL, alle Leibchen, Nummern (Gelb dunkel 0,03, Schwarz hell 0,92), Spielstand
+  „Gelb 0 : 0 Schwarz“ in rgb(255, 210, 58) / rgb(23, 23, 27). `?farbwahl=0&farben=rot,blau`: keine Farbpunkte, Orange gegen Blau.
+- `nah_gelb_schwarz.png` (sechs Figuren von hinten, Nahaufnahme), Bildprüfer: „Panda mit gelbem Trikot und der Nummer 4 (Team
+  Gelb)“, „Katze mit dunkelblauem Trikot und der Nummer 11 (Team Schwarz)“, „Fuchs mit gelbem Trikot Nummer 10“, „Wimpelketten
+  in Gelb, Weiß und Dunkelblau, also in den Teamfarben“. Nachfrage: Westen von Katze/Hase „deutlich dunkelblau (Marine)“,
+  Nummern auf Gelb dunkel (ocker-oliv, mäßiger Kontrast, aber gelesen).
+- Folge: Schwarz war unter dem blauen Himmelslicht der Optik 3 marineblau (Verwechslung mit Blau möglich). Schwarz jetzt leicht
+  warm (0x221e1c statt 0x1c1c21; Rasen 33, Blau 43/44 statt 41/39, Paar-Tabelle sonst gleich), Nachprüfung im Browser mit dem
+  heikelsten Paar Blau/Schwarz (Lauf 3).
 
 ## Offen
 (wird ergänzt)

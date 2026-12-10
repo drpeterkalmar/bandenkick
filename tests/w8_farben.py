@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'tests', 'shots', 'w8'); os.makedirs(OUT, exist_ok=True)
 util.DEVICES['w8quer'] = dict(viewport={'width': 844, 'height': 390}, device_scale_factor=1, is_mobile=True, has_touch=True, user_agent=util.UA)
 QUER, HOCH = {'width': 844, 'height': 390}, {'width': 390, 'height': 844}
-WAHL = [a for a in sys.argv[1:] if not a.startswith('-')] or ['menue', 'spiel', 'zufall']
+WAHL = [a for a in sys.argv[1:] if not a.startswith('-') and '=' not in a] or ['menue', 'spiel', 'zufall']
 LANG = 600000
 SEITE = '?nosw&nohelp&startprobe=0&q=1&seed=5&action=0&dauer=0.5'
 fails = []
@@ -39,7 +39,9 @@ def fehler(s):
 
 FARBEN = "__game.farben()"
 UI = "__game.farben().ui"
-LEIB = {'orange': 0xff6a13, 'blau': 0x1f6fff, 'rot': 0xe3121d, 'gelb': 0xffc000, 'violett': 0x8a2be2, 'pink': 0xff3da5, 'weiss': 0xf2f2ee, 'schwarz': 0x1c1c21}
+LEIB = {'orange': 0xff6a13, 'blau': 0x1f6fff, 'rot': 0xe3121d, 'gelb': 0xffc000, 'violett': 0x8a2be2, 'pink': 0xff3da5, 'weiss': 0xf2f2ee, 'schwarz': 0x221e1c}
+# Paar der Nahaufnahme (Schritt nah): paar=blau,schwarz
+NAH = next((a[5:].split(',') for a in sys.argv[1:] if a.startswith('paar=')), ['gelb', 'schwarz'])
 NAME = {'orange': 'Orange', 'blau': 'Blau', 'rot': 'Rot', 'gelb': 'Gelb', 'violett': 'Violett', 'pink': 'Pink', 'weiss': 'Weiß', 'schwarz': 'Schwarz'}
 GESPERRT = {frozenset(p.split('|')) for p in ['orange|rot', 'orange|gelb', 'blau|violett', 'blau|pink', 'rot|pink', 'gelb|weiss', 'violett|pink']}
 SCORE = """(() => { const q = (s) => document.querySelector(s), c = (e) => e ? getComputedStyle(e).color : null;
@@ -157,9 +159,9 @@ def main():
             ok(not e, f'Seitenfehler im Hauptaufruf: {len(e)} {e[:3]}')
         if 'nah' in WAHL:
             if any(w in WAHL for w in ('menue', 'spiel', 'zufall')): s.new_context('w8quer')
-            s.open(SEITE + '&farben=gelb,schwarz&play', timeout=LANG)
-            s.pg.wait_for_function("__game.mode() === 'play' && __game.farben().aktiv[0] === 'gelb'", timeout=LANG)
-            pruefe_spiel(s, ['gelb', 'schwarz'], 'URL ?farben=gelb,schwarz')
+            s.open(SEITE + f'&farben={NAH[0]},{NAH[1]}&play', timeout=LANG)
+            s.pg.wait_for_function(f"__game.mode() === 'play' && __game.farben().aktiv[0] === '{NAH[0]}'", timeout=LANG)
+            pruefe_spiel(s, NAH, f'URL ?farben={NAH[0]},{NAH[1]}')
             s.wait_sim(1.0, timeout=LANG)
             # sechs Figuren nebeneinander, Rücken zur Kamera (Nummern), Mannschaften abwechselnd
             s.ev("""(() => { __game.bots(false); const g = __game.game, n = g.players.length;
@@ -167,7 +169,7 @@ def main():
               ord.forEach((i, k) => __game.placePlayer(-3.0 + k * 1.2, 0, Math.PI / 2, i));
               g.ball.place(0, g.ball.r, 3); __game.cam([0, 1.45, -3.6], [0, 0.75, 0]); })()""")
             s.wait_sim(0.4, timeout=LANG); s.ev("__game.freeze(true)"); s.frames(12, timeout=LANG)
-            foto(s, 'nah_gelb_schwarz')
+            foto(s, f'nah_{NAH[0]}_{NAH[1]}')
             s.ev("__game.freeze(false); __game.cam(null)")
             e = fehler(s)
             ok(not e, f'Seitenfehler (nah): {len(e)} {e[:3]}')
