@@ -509,7 +509,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Acht Wünsche vom 09.12. (Version VERSION_W0912)** – Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von
+- **Acht Wünsche vom 09.12. (Version 0.17.0)** – Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von
   der Mittellinie“ · „Sollte auch trainierbar sein“ · „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“ · „Und die
   Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte zurückpassen können, beim kick knopf in der gegn hälfte
   nur noch bälle weiter nach vorne in Form von flanke, Bande oder Torschuss möglich.“ · „Und mach die Bande 75% transparent“ · „Und

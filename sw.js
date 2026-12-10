@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'ba901726a1';
+const VERSION = '4e58abaa44';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -73,9 +73,11 @@ const ASSETS = [
   'src/render/schoen.js',
   'src/render/sonder.js',
   'src/render/stimmung.js',
+  'src/render/teamfarben.js',
   'src/render/training.js',
   'src/render/umgebung.js',
   'src/render/zuschauer.js',
+  'src/render/zuschauer_plaetze.js',
   'src/render3/fell.js',
   'src/render3/index.js',
   'src/render3/kulisse.js',
@@ -97,6 +99,7 @@ const ASSETS = [
   'src/sim/nachdrall.js',
   'src/sim/params.js',
   'src/sim/pass.js',
+  'src/sim/penalty.js',
   'src/sim/perfekt.js',
   'src/sim/player.js',
   'src/sim/replay.js',
@@ -109,8 +112,12 @@ const ASSETS = [
   'src/sim/step.js',
   'src/sim/technique.js',
   'src/sim/v3.js',
+  'src/sim/vorwaerts.js',
   'src/sim/world.js',
-  'src/ui/hud.js'
+  'src/ui/farbwahl.js',
+  'src/ui/hud.js',
+  'src/ui/penalty_anzeige.js',
+  'src/ui/torliste.js'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
