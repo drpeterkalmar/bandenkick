@@ -33,7 +33,7 @@ export const SAETZE = {
   menschen: { roster: ROSTER, ordner: 'assets/avatars', boundR: 1.25 },
   kuscheltiere: { roster: [['Teddy', 'Fuchs', 'Katze'], ['Hase', 'Panda', 'Elefant']], roster4: [['Teddy', 'Fuchs', 'Katze', 'Loewe'], ['Hase', 'Panda', 'Elefant', 'Pinguin']], ordner: 'assets/kuscheltiere', boundR: 1.4 },
 };
-// Peter 02.12.: die beiden neuen Tiere gibt es nur in der aktuellen Form (assets/kuscheltiere) – mit ?tierform=0/1/2 kommen sie von dort
+// Peter 02.12.: die beiden neuen Tiere gibt es erst ab der Form von 0.16 – mit ?tierform=0/1/2 kommen sie aus ORDNER_TIERFORM3 (09.12.)
 export const NEUE_TIERE = new Set(['Loewe', 'Pinguin']);
 // n10 (Peter 02.11.: „tiere haben größere köpfe und kürzere ärmchen und beinchen“): Kindchenschema-Figuren in
 // assets/kuscheltiere, die n9-Proportionen (0.7.0) für ?tierform=0 in assets/kuscheltiere_n9
@@ -43,13 +43,24 @@ export const ORDNER_TIERFORM1 = 'assets/kuscheltiere_n10';
 // n14 (Peter 13.11.: „Spielfiguren bekommen kürzeren Torso“): Standard 3 = kürzerer Rumpf in assets/kuscheltiere, die n13-Figuren
 // (0.9.4–0.10.0) für ?tierform=2
 export const ORDNER_TIERFORM2 = 'assets/kuscheltiere_n13';
+// Peter 09.12.: „Und mach den torso der Spieler 50% kürzer“ – Standard 4 = Rumpf halb so lang (tools/kuscheltiere_formen.mjs, rumpf
+// 0,385 statt 0,77) in assets/kuscheltiere; die Figuren bis 0.16.x (alle acht) für ?tierform=3
+export const ORDNER_TIERFORM3 = 'assets/kuscheltiere_n16';
+export const ORDNER_TIERFORM = [ORDNER_TIERFORM0, ORDNER_TIERFORM1, ORDNER_TIERFORM2, ORDNER_TIERFORM3];
+// Ordner einer Figur: Kuscheltiere nach tierform (0–3 = frühere Stufen, sonst Standard), Löwe und Pinguin vor 0.16 aus ORDNER_TIERFORM3
+export function figurOrdner(satz, tierform, name) {
+  if (satz !== 'kuscheltiere' || !ORDNER_TIERFORM[tierform]) return SAETZE[satz].ordner;
+  return NEUE_TIERE.has(name) && tierform < 3 ? ORDNER_TIERFORM3 : ORDNER_TIERFORM[tierform];
+}
 export function figurenSatz(wert) { return wert === 'menschen' ? 'menschen' : 'kuscheltiere'; }
 export const istKuscheltier = (name) => name in KUSCHELTIERE;
 const LOCO = ['walk', 'jog', 'run', 'sprint'];
 export const BOUND_R = 1.25; // m: Begrenzungskugel der Figuren um die Hüfte (Node-Test: schlimmste Pose füllt ~84 %)
 const TORSO = new Set(['Bip01_Spine', 'Bip01_Spine1', 'Bip01_Spine2', 'Bip01_L_Clavicle', 'Bip01_R_Clavicle', 'Bip01_Pelvis']);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
-const _qk = new THREE.Quaternion(), _vk = new THREE.Vector3();
+const _qk = new THREE.Quaternion(), _vk = new THREE.Vector3(), _qs = new THREE.Quaternion();
+// Peter 09.12. (Rumpf halb so lang): Abspreizen der Oberarme bei Stufe 4 (rad, ≈ 12°: Pfote ~7 cm weiter außen, neben statt in den Oberschenkeln; 15° wirkte auf den Fotos steif)
+const ARM_SPREIZ = 0.21;
 // Fuß-IK (n4): Hilfswerte ohne Neuanlage je Bild
 const IK = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), z: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3(),
   qT: new THREE.Quaternion(), qC: new THREE.Quaternion(), qF: new THREE.Quaternion(), qP: new THREE.Quaternion(), qH: new THREE.Quaternion(), qK: new THREE.Quaternion(),
@@ -98,8 +109,7 @@ export async function loadAvatarAssets(onProgress = () => {}, opts = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const satz = SAETZE[opts.satz] ? opts.satz : 'menschen';
   const names = [...new Set((SAETZE[satz].roster4 || SAETZE[satz].roster).flat())]; // (Peter 02.12.: alle acht Tiere, 4 gegen 4 ist im Menü wählbar)
-  const ordner = satz === 'kuscheltiere' && opts.tierform === 0 ? ORDNER_TIERFORM0 : satz === 'kuscheltiere' && opts.tierform === 1 ? ORDNER_TIERFORM1 : satz === 'kuscheltiere' && opts.tierform === 2 ? ORDNER_TIERFORM2 : SAETZE[satz].ordner;
-  const pfad = (n) => `${NEUE_TIERE.has(n) ? SAETZE[satz].ordner : ordner}/${n}.glb`;
+  const pfad = (n) => `${opts.ordner || figurOrdner(satz, opts.tierform, n)}/${n}.glb`; // (09.12.: ?tierform=3 = Figuren bis 0.16.x; opts.ordner nur für den Prüfstand)
   let ktx = null;
   if (KTX2_AVATARE && opts.ktx !== false && opts.renderer) { try { ktx = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(await ktx2Lader(opts.renderer)); } catch (e) { ktx = null; } }
   const ladeFigur = (n) => (ktx && KTX2_AVATARE[n] ? ktx.loadAsync(KTX2_AVATARE[n]).then((g) => ((g.userData.ktx2 = true), g)).catch(() => loader.loadAsync(pfad(n))) : loader.loadAsync(pfad(n)));
@@ -290,6 +300,13 @@ function makeBib(body, color, num = 0, fertig = null) {
 
 // n9: Leibchen der Kuscheltiere liegt fertig im GLB (tools/build_kuscheltiere.mjs: Hülle über dem Rumpf mit sauberem Saum) –
 // hier nur Stoff-Muster (zylindrisch um den Rumpf) und Rückennummer wie oben
+// Rückennummer-Feld am Rücken: Mitte y, Höhe h (m), Breite als Winkel (rad). Bis 0.16.x 26 cm hoch, 5 cm über der Rumpfmitte; Peter
+// 09.12. (Rumpf halb so lang): bei kurzem Rumpf (Becken → Hals unter 42 cm) kleiner und tiefer – höchstens 62 % der Rumpflänge,
+// Seitenverhältnis bleibt (Breite mit), damit sie unter dem Halsloch und über dem Saum lesbar bleibt
+export function nummerFeld(pelvisY, neckY) {
+  const h = Math.min(0.26, 0.62 * (neckY - pelvisY)), k = h / 0.26;
+  return { y: (pelvisY + neckY) / 2 + 0.05 * k, h, breit: 1.0 * k };
+}
 function bibAusFertig(mesh, color, num) {
   const g = mesh.geometry, n = g.attributes.position.count;
   let top = mesh; while (top.parent) top = top.parent;
@@ -301,14 +318,14 @@ function bibAusFertig(mesh, color, num) {
   let cxm = 0, czm = 0;
   for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld); world.set([_v.x, _v.y, _v.z], i * 3); cxm += _v.x; czm += _v.z; }
   cxm /= n || 1; czm /= n || 1;
-  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, yNum = (pelvisY + neckY) / 2 + 0.05;
+  const UV = new Float32Array(n * 2), NUM = num ? new Float32Array(n * 2) : null, NF = nummerFeld(pelvisY, neckY);
   for (let i = 0; i < n; i++) {
     const x = world[i * 3], y = world[i * 3 + 1], z = world[i * 3 + 2];
     UV[i * 2] = Math.atan2(x, z) / (2 * Math.PI) * 5.5; UV[i * 2 + 1] = y / 0.12;
     if (NUM) {
       let th = Math.atan2(x - cxm, z - czm) - Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
       // vorn springt der Winkel von +π auf −π – dort y weit außerhalb, sonst zöge die Nummer einen Streifen über die Brust
-      NUM[i * 2] = 0.5 + th / 1.0; NUM[i * 2 + 1] = Math.abs(th) > 1.5 ? -5 : (y - (yNum - 0.13)) / 0.26;
+      NUM[i * 2] = 0.5 + th / NF.breit; NUM[i * 2 + 1] = Math.abs(th) > 1.5 ? -5 : (y - (NF.y - NF.h / 2)) / NF.h;
     }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
@@ -437,6 +454,12 @@ export class Avatar {
         const ax = (v) => new THREE.Vector3(...v).applyQuaternion(qw).normalize();
         this.wackel.push({ b, art, ruhe: b.quaternion.clone(), a1: ax(art ? [0, 0, 1] : [0, 1, 0]), a2: ax([1, 0, 0]), ph: Math.random() * 6.28 });
       }
+      // Peter 09.12. („Und mach den torso der Spieler 50% kürzer“): mit halbem Rumpf sitzen die Schultern ~20 cm tiefer, die Ärmchen (gleich
+      // lang) hingen dann an den Oberschenkeln. Oberarme je nach Kürzung (GLB-Extras rumpf: 0,77 → 0, 0,385 → ganz) um ARM_SPREIZ rad
+      // abgespreizt – Achse = Blickrichtung in der Ruhepose, im Knochen-Raum (bleibt beim Vor-/Zurückschwingen seitlich). ?tierform=3: 0
+      const sk = Math.min(1, Math.max(0, (0.77 - (ex.rumpf ?? 1)) / 0.385));
+      this.armSpreiz = sk > 0 && opts.armSpreiz !== false ? ['L', 'R'].map((s) => { const b = this.bones[BN[s].UpperArm]; const qw = b.getWorldQuaternion(new THREE.Quaternion()).invert();
+        return { b, achse: new THREE.Vector3(0, 0, 1).applyQuaternion(qw).normalize(), w: (s === 'L' ? 1 : -1) * ARM_SPREIZ * sk, vor: new THREE.Quaternion(), q: null }; }) : null;
     }
     this.wT = Math.random() * 10;
     const rm = new THREE.MeshBasicMaterial({ color: 0xd9ff3a, transparent: true, opacity: 0.75, depthWrite: false });
@@ -661,6 +684,7 @@ export class Avatar {
     this.blob.scale.setScalar(1 + this.dive * 0.8);
     if (this.shadowYaw !== null) { this.blob.rotation.y = this.shadowYaw - this.root.rotation.y; this.blob.position.y = 0.006 - this.root.position.y; }
     if (this.wackel.length) this.wackeln(dt, vEff);
+    if (this.armSpreiz) this.armeSpreizen();
     this.procN += proc ? 1 : 0; this.bildN++;
     if (!proc) this.rlZiel = 0;
     if (!proc) { this.tilt.rotation.set(0, 0, 0); this.tilt.position.y = this.hh; if (this.glatt) { this.ikNull(); if (this.traeg && this.procVor) this.traegheit(dt, ds === 1); else { this.trNeu = true; this.trAn = 0; } } this.procVor = false; return; }
@@ -1016,6 +1040,19 @@ export class Avatar {
     if (teil === 'kopf' || teil === 'brust' || teil === 'oberschenkel') return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
     const hoch = this.kickPunkt[1] > 0.45;
     return zielFuerTeil(this.kickPunkt, this.kickVon, BALL_R, R.knoechel, teil, this.koerperAchsen(), s === 'R' ? 1 : -1, hoch);
+  }
+
+  // Peter 09.12. (Rumpf halb so lang): Oberarme abspreizen (siehe Konstruktor), nach dem Clip und vor den Arm-Schichten. Beim Ball-Halten,
+  // in der Tormann-Bereitschaft und im Hechtsprung nicht (dort setzen die Schichten eigene Ziele: Pfoten am Ball, Arme gestreckt).
+  armeSpreizen() {
+    const k = 1 - Math.min(1, Math.max(this.holdW || 0, this.ready || 0, this.dive || 0));
+    for (const c of this.armSpreiz) {
+      const q = c.b.quaternion;
+      if (c.q && q.equals(c.q)) q.copy(c.vor); // der Clip hat den Knochen in diesem Bild nicht gesetzt: nicht aufsummieren
+      c.vor.copy(q);
+      if (k > 0.001) q.multiply(_qs.setFromAxisAngle(c.achse, c.w * k));
+      (c.q || (c.q = new THREE.Quaternion())).copy(q);
+    }
   }
 
   // n9: Ohren wippen im Laufschritt (2 Schläge je Zyklus) und wehen nach hinten, der Schwanz wedelt; im Stand leises Schaukeln.

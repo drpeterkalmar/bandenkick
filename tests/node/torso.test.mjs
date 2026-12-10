@@ -1,0 +1,155 @@
+// Wunsch 09.12.2026 (Peter: „Und mach den torso der Spieler 50% kürzer“): Stufe 4 der Kuscheltiere (assets/kuscheltiere, Wirbel-Knochen
+// Spine1/Spine2/Neck × 0,385 statt × 0,77) gegen die Figuren bis 0.16.x (assets/kuscheltiere_n16, ?tierform=3), je Tier gemessen:
+// Ruhepose – Wirbelkette (Spine → Hals) halb so lang, Becken → Hals, Kopf, Arme, Beine gleich, Sohle am Boden, Leibchen und
+// Rückennummer-Feld, Kopf über dem Rumpf; Bewegung – Kopfball (der Hüpfer gleicht den tieferen Kopf aus), Ball halten, liegend nicht im
+// Rasen, Begrenzungskugel; Schalter. Druckt die Maßtabelle je Tier (cm).
+// Aufruf: node tests/node/torso.test.mjs          KT_NEU=assets/kuscheltiere_r055 misst stattdessen den Vorrats-Satz (rumpf 0,55)
+import { readFileSync } from 'node:fs';
+import { report } from './report.mjs';
+import { spieler } from './avatar_spieler.mjs';
+
+const { ladeAvatare } = await import('./avatar_node.mjs');
+const { SAETZE, Avatar, ORDNER_TIERFORM3, figurOrdner, nummerFeld } = await import('../../src/render/avatars.js');
+const NAMEN = [...new Set(SAETZE.kuscheltiere.roster4.flat())];
+const NEU_ORDNER = process.env.KT_NEU || 'assets/kuscheltiere';
+const ZIEL = NEU_ORDNER === 'assets/kuscheltiere' ? 0.5 : 0.55 / 0.77; // Wirbelkette neu ÷ 0.16.x
+const ALT = (await ladeAvatare(NAMEN, { tierform: 3 })).A, { A: NEU, THREE } = await ladeAvatare(NAMEN, { ordner: NEU_ORDNER });
+const JS = (o) => JSON.parse(readFileSync(new URL(`../../${o}/kuscheltiere.json`, import.meta.url), 'utf8'));
+const jAlt = JS(ORDNER_TIERFORM3), jNeu = JS(NEU_ORDNER);
+
+const rows = [];
+const check = (name, value, lo, hi, unit = '', note = '') => { rows.push({ name, value, lo, hi, unit, target: null, ok: value >= lo && value <= hi, note }); };
+const yes = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', note);
+const f = (x, d = 1) => x.toFixed(d).replace('.', ',');
+const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+
+yes('Schalter: ?tierform=3 lädt alle acht Tiere aus assets/kuscheltiere_n16, Standard (4) aus assets/kuscheltiere, Löwe/Pinguin bei 0/1/2 aus _n16',
+  ORDNER_TIERFORM3 === 'assets/kuscheltiere_n16' && NAMEN.every((n) => figurOrdner('kuscheltiere', 3, n) === ORDNER_TIERFORM3 && figurOrdner('kuscheltiere', 4, n) === 'assets/kuscheltiere'
+    && figurOrdner('kuscheltiere', undefined, n) === 'assets/kuscheltiere') && ['Loewe', 'Pinguin'].every((n) => [0, 1, 2].every((t) => figurOrdner('kuscheltiere', t, n) === ORDNER_TIERFORM3))
+    && figurOrdner('kuscheltiere', 0, 'Teddy') === 'assets/kuscheltiere_n9' && figurOrdner('menschen', 3, 'Sports_Male_02') === 'assets/avatars');
+yes('kuscheltiere.json: _n16 mit rumpf 0,77 (wie bis 0.16.x), neu mit dem Faktor der Stufe', NAMEN.every((n) => jAlt[n].form.rumpf === 0.77 && !jAlt[n].form.rumpfH
+  && Math.abs(jNeu[n].form.rumpf / 0.77 - ZIEL) < 1e-9), NAMEN.map((n) => jNeu[n].form.rumpf).join('/'));
+
+// ---------- Ruhepose: Maße je Tier ----------
+function ruhe(A, n) {
+  const sc = A.avatars[n].scene; sc.updateMatrixWorld(true);
+  const J = {}; sc.traverse((o) => { if (o.isBone) J[o.name.replace('Bip01_', '')] = o.getWorldPosition(new THREE.Vector3()); });
+  let lo = 9, hi = -9, lbLo = 9, lbHi = -9, lbRueckenHi = -9; const kopf = new THREE.Box3();
+  sc.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const g = o.geometry, ji = g.attributes.skinIndex, wi = g.attributes.skinWeight, kI = o.skeleton.bones.findIndex((b) => b.name === 'Bip01_Head');
+    const lb = o.material.name === 'leibchen';
+    for (let i = 0; i < g.attributes.position.count; i++) {
+      o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld);
+      if (lb) { lbLo = Math.min(lbLo, _v.y); lbHi = Math.max(lbHi, _v.y); if (_v.z < J.Pelvis.z - 0.05 && Math.abs(_v.x - J.Pelvis.x) < 0.06) lbRueckenHi = Math.max(lbRueckenHi, _v.y); continue; }
+      lo = Math.min(lo, _v.y); hi = Math.max(hi, _v.y);
+      if (ji.getX(i) === kI && wi.getX(i) > 0.99) kopf.expandByPoint(_v);
+    }
+  });
+  const d = (a, b) => J[a].distanceTo(J[b]), s = kopf.getSize(new THREE.Vector3());
+  return { J, hoehe: hi - lo, sohle: lo, wirbel: d('Spine', 'Spine1') + d('Spine1', 'Spine2') + d('Spine2', 'Neck'), rumpf: J.Neck.y - J.Pelvis.y,
+    kopfV: s.x * s.y * s.z, kopfH: s.y, kopfUnten: kopf.min.y, arm: d('L_UpperArm', 'L_Forearm') + d('L_Forearm', 'L_Hand'), bein: d('L_Thigh', 'L_Calf') + d('L_Calf', 'L_Foot'),
+    schulter: J.L_UpperArm.y - J.L_Thigh.y, lbLo, lbHi, lbH: lbHi - lbLo, lbRueckenHi, senk: (sc.getObjectByName('Bip01') || { userData: {} }).userData.rumpfSenk ?? 0 };
+}
+const R = NAMEN.map((n) => [n, ruhe(ALT, n), ruhe(NEU, n)]);
+console.log('\nMaße in der Ruhepose (cm), je Tier 0.16.x (_n16) → neu:');
+console.log('Tier      Wirbelkette   Becken→Hals   Gesamthöhe    Leibchen-Höhe  Schulter über Hüfte  Kopf-Unterkante  Kopf-Senkung (GLB)');
+for (const [n, a, b] of R) {
+  console.log(`${n.padEnd(9)} ${f(a.wirbel * 100).padStart(5)} → ${f(b.wirbel * 100).padStart(5)}  ${f(a.rumpf * 100).padStart(5)} → ${f(b.rumpf * 100).padStart(5)}  ${f(a.hoehe * 100).padStart(5)} → ${f(b.hoehe * 100).padStart(5)}  ${f(a.lbH * 100).padStart(5)} → ${f(b.lbH * 100).padStart(5)}   ${f(a.schulter * 100).padStart(5)} → ${f(b.schulter * 100).padStart(5)}       ${f(a.kopfUnten * 100).padStart(5)} → ${f(b.kopfUnten * 100).padStart(5)}    ${f(a.senk * 100)} → ${f(b.senk * 100)}`);
+}
+const q = (k) => R.map(([, a, b]) => b[k] / a[k]);
+const spanne = (k, d = 3) => `${f(Math.min(...q(k)), d)}–${f(Math.max(...q(k)), d)}`;
+check(`Wirbelkette (Spine → Hals) neu ÷ 0.16.x, je Tier (größte Abweichung vom Ziel ${f(ZIEL, 3)})`, Math.max(...q('wirbel').map((x) => Math.abs(x - ZIEL))), 0, 0.01, '', spanne('wirbel'));
+check('Becken → Hals neu ÷ 0.16.x (Becken → Spine, 12 cm, trägt die Beine und bleibt; Information)', Math.max(...q('rumpf')), 0.3, 0.9, '', `alle ${spanne('rumpf')}`);
+check('Kopf-Volumen neu ÷ 0.16.x (alle 8 Tiere, größte Abweichung)', Math.max(...q('kopfV').map((x) => Math.abs(x - 1))), 0, 0.02, '', spanne('kopfV'));
+check('Arme (Ober- + Unterarm) neu ÷ 0.16.x (größte Abweichung)', Math.max(...q('arm').map((x) => Math.abs(x - 1))), 0, 0.005, '', spanne('arm'));
+check('Beine (Ober- + Unterschenkel) neu ÷ 0.16.x (größte Abweichung)', Math.max(...q('bein').map((x) => Math.abs(x - 1))), 0, 0.005, '', spanne('bein'));
+check('Sohle in der Ruhepose (tiefster Punkt aller Tiere, wie 0.16.x ≈ −1,2 cm)', Math.min(...R.map(([, , b]) => b.sohle)) * 100, -2.5, -0.5, 'cm', `0.16.x ${f(Math.min(...R.map(([, a]) => a.sohle)) * 100)} cm`);
+check('Gesamthöhe: um so viel kleiner wie der Kopf tiefer sitzt (größte Abweichung)', Math.max(...R.map(([n, a, b]) => Math.abs((a.hoehe - b.hoehe) - (b.senk - a.senk)))) * 100, 0, 1.5, 'cm',
+  R.map(([n, a, b]) => `${n} −${f((a.hoehe - b.hoehe) * 100)}`).join(', '));
+// (Der große Kopf hängt schon bei 0.16.x vorn und seitlich über die Schultern – seine Unterkante liegt unter der Leibchen-Oberkante am
+// Rücken. Maßgeblich ist deshalb: er sinkt gegenüber dem Rumpf nicht tiefer ein als bei 0.16.x.)
+check('Kopf sitzt nicht tiefer im Rumpf als bei 0.16.x: (Kopf-Unterkante − Leibchen-Oberkante am Rücken) neu − 0.16.x (kleinster Wert)',
+  Math.min(...R.map(([, a, b]) => (b.kopfUnten - b.lbRueckenHi) - (a.kopfUnten - a.lbRueckenHi))) * 100, -2, 99, 'cm',
+  R.map(([n, a, b]) => `${n} ${f((a.kopfUnten - a.lbRueckenHi) * 100)}→${f((b.kopfUnten - b.lbRueckenHi) * 100)}`).join(', '));
+check('Leibchen: Höhe am Tier (kleinste, cm)', Math.min(...R.map(([, , b]) => b.lbH)) * 100, 15, 99, 'cm', `0.16.x ab ${f(Math.min(...R.map(([, a]) => a.lbH)) * 100)} cm`);
+// Rückennummer-Feld (avatars.js nummerFeld): ganz zwischen Saum und Rücken-Oberkante, bei 0.16.x unverändert 26 cm
+const NF = R.map(([, a, b]) => [nummerFeld(a.J.Pelvis.y, a.J.Neck.y), nummerFeld(b.J.Pelvis.y, b.J.Neck.y), a, b]);
+yes('Rückennummer bei 0.16.x unverändert (26 cm hoch, 5 cm über der Rumpfmitte)', NF.every(([na, , a]) => na.h === 0.26 && Math.abs(na.y - ((a.J.Pelvis.y + a.J.Neck.y) / 2 + 0.05)) < 1e-9));
+check('Rückennummer neu: Abstand zur Rücken-Oberkante des Leibchens (kleinster, cm)', Math.min(...NF.map(([, nb, , b]) => b.lbRueckenHi - (nb.y + nb.h / 2))) * 100, 0, 99, 'cm',
+  `Höhe ${f(Math.min(...NF.map(([, nb]) => nb.h)) * 100)}–${f(Math.max(...NF.map(([, nb]) => nb.h)) * 100)} cm`);
+check('Rückennummer neu: Abstand zum Saum (kleinster, cm)', Math.min(...NF.map(([, nb, , b]) => (nb.y - nb.h / 2) - b.lbLo)) * 100, 3, 99, 'cm');
+
+// ---------- Bewegung ----------
+const POSEN = {
+  stehen: [spieler(), {}], sprint: [spieler({ speed: 7, vx: 7 }), {}], stemmschritt: [spieler({ speed: 5, vx: 5, plant: 1 }), {}],
+  hechtsprung: [spieler({ hand: { mode: 'dive', dx: 0, dz: 1, t: 0.19, T: 0.38 } }), {}], am_boden: [spieler({ hand: { mode: 'ground', dx: 0, dz: -1, t: 0.1, T: 0.38 } }), {}],
+  graetsche: [spieler({ slide: { phase: 'slide', t: 0.2 } }), {}], liegen_fallrueck: [spieler({ fall: { tech: 'fallrueck', t: 0.2, dur: 0.8 } }), {}],
+  liegen_flugkopf: [spieler({ fall: { tech: 'flugkopf', t: 0.2, dur: 0.8 } }), {}],
+  fallrueck: [spieler({ jumpY: 0.4, air: { go: true, tech: 'fallrueck', t0: 0, tc: 0.4, cy: 1.7 } }), { t: 0.4 }],
+  vollspann: [spieler({ speed: 3, vx: 3, kickT: 0.18, techT: 0.2, tech: 'vollspann' }), {}],
+  ball_halten: [spieler(), { holding: true, keeper: true }], jubel: [spieler(), { special: 'cheer', armeHoch: 1 }],
+};
+const LIEGEND = new Set(['hechtsprung', 'am_boden', 'graetsche', 'liegen_fallrueck', 'liegen_flugkopf']);
+function posen(A, n) {
+  const av = new Avatar(A, n, 0, { shadows: false }), r = {};
+  for (const [pose, [pl, st]] of Object.entries(POSEN)) {
+    for (let i = 0; i < 40; i++) av.update(1 / 60, pl, { x: 0, z: 0, keeper: false, t: st.t ?? 0, ...st });
+    av.root.updateMatrixWorld(true);
+    let fill = 0, tief = 9;
+    for (const m of av.meshes) {
+      const s = m.boundingSphere, sc = m.matrixWorld.getMaxScaleOnAxis(); _w.copy(s.center).applyMatrix4(m.matrixWorld);
+      for (let i = 0; i < m.geometry.attributes.position.count; i += 3) { m.getVertexPosition(i, _v).applyMatrix4(m.matrixWorld); fill = Math.max(fill, _v.distanceTo(_w) / (s.radius * sc)); tief = Math.min(tief, _v.y); }
+    }
+    r[pose] = { fill, tief };
+  }
+  return r;
+}
+let schlimmst = 0, wo = '', tiefer = -9, woT = '';
+for (const n of NAMEN) {
+  const a = posen(ALT, n), b = posen(NEU, n);
+  for (const p of Object.keys(POSEN)) {
+    if (b[p].fill > schlimmst) { schlimmst = b[p].fill; wo = `${n} ${p}`; }
+    if (LIEGEND.has(p)) { const d = Math.min(a[p].tief, 0) - b[p].tief; if (d > tiefer) { tiefer = d; woT = `${n} ${p}: 0.16.x ${f(a[p].tief * 100)} cm, neu ${f(b[p].tief * 100)} cm`; } }
+  }
+}
+check('Begrenzungskugel: größte Füllung über 8 Tiere × 12 Posen (≤ 1 = ganz drin)', schlimmst, 0, 1, '', wo);
+check('liegend (Hechtsprung, am Boden, Grätsche, nach Fallrückzieher/Flugkopfball): höchstens 2 cm tiefer im Rasen als 0.16.x', tiefer * 100, -99, 2, 'cm', woT);
+
+// Kopfball im Stand und in der Luft: höchster Kopf (Kopf-Knochen) wie bei 0.16.x – die Sim-Höhe des Balls bleibt, der Hüpfer trägt den
+// tieferen Kopf (avatars.js: tilt += (senk + kopfSenk) · hop)
+const kopfY = (A, n, luft) => { const av = new Avatar(A, n, 0, { shadows: false }); let m = 0; for (let i = 0; i < 30; i++) {
+  const pl = luft ? spieler({ jumpY: 0.2, air: { go: true, tech: 'kopf', t0: 0, tc: 0.4, cy: 2.0 } }) : spieler({ techT: i / 60, tech: 'kopf' });
+  av.update(1 / 60, pl, { x: 0, z: 0, t: luft ? 0.1 + i / 100 : i / 60 }); av.root.updateMatrixWorld(true); m = Math.max(m, av.bones.Bip01_Head.getWorldPosition(_v).y); } return { m, hop: av.senk + av.kopfSenk }; };
+for (const luft of [false, true]) {
+  const dK = NAMEN.map((n) => [kopfY(ALT, n, luft), kopfY(NEU, n, luft)]);
+  const dd = dK.map(([a, b]) => b.m - a.m);
+  check(`Kopfball ${luft ? 'in der Luft' : 'im Stand'}: höchster Kopf neu − 0.16.x (größte Abweichung)`, Math.max(...dd.map(Math.abs)) * 100, 0, 3, 'cm',
+    `Hüpfer ${f(dK[0][0].hop * 100, 0)} → ${f(dK[0][1].hop * 100, 0)} cm (${NAMEN[0]}), Kopf ${dK.map(([a, b]) => f(a.m * 100, 0) + '→' + f(b.m * 100, 0)).join(' ')}`);
+}
+
+// Ball halten (Tormann): Ball wie main.js gezeichnet (Brusthöhe 1,13 m − 0,75 · senken − 0,6 · Kopf-Senkung, 0,4 m − ballNah vor dem Körper)
+const halten = (A, n) => {
+  const av = new Avatar(A, n, 0, { shadows: false });
+  for (let i = 0; i < 60; i++) av.update(1 / 60, spieler(), { x: 0, z: 0, keeper: true, holding: true, t: i / 60 });
+  av.root.updateMatrixWorld(true);
+  const b = new THREE.Vector3(0.4 - (av.ballNah || 0), 1.13 - 0.75 * av.senk - 0.6 * (av.kopfSenk || 0), 0);
+  return Math.max(...['L', 'R'].map((s) => av.bones[`Bip01_${s}_Hand`].getWorldPosition(_w).distanceTo(b)));
+};
+const dH = NAMEN.map((n) => [halten(ALT, n), halten(NEU, n)]);
+check('Ball halten: weitere Pfote ↔ gezeichneter Ball, neu höchstens 3 cm weiter als 0.16.x', Math.max(...dH.map(([a, b]) => b - a)) * 100, -99, 3, 'cm', dH.map(([a, b], i) => `${NAMEN[i]} ${f(a * 100, 0)}→${f(b * 100, 0)}`).join(', '));
+
+// Ärmchen: grobe Knochen-Probe wie tests/node/torso_probe.mjs – Eindringen Pfote → Bein (Abstand Hand-Knochen ↔ Ober-/Unterschenkel-Achse
+// minus Plüsch-Radien; > 0 cm = Pfote steckt so tief im Bein) im Stand, Lauf, Sprint und Schuss; nicht schlechter als 0.16.x im
+// schlimmsten Fall (avatars.js spreizt die Ärmchen bei kurzem Rumpf ab, ARM_SPREIZ)
+const ARMPOSEN = [spieler(), spieler({ speed: 3, vx: 3 }), spieler({ speed: 7, vx: 7 }), spieler({ speed: 3, vx: 3, kickT: 0.16, techT: 0.18, tech: 'vollspann' })];
+const segAbst = (p, a, b) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+const pfoteBein = (A, n) => { let m = -9; for (const pl of ARMPOSEN) { const av = new Avatar(A, n, 0, { shadows: false }); av.phase = 0;
+  const P = (b) => av.bones['Bip01_' + b].getWorldPosition(new THREE.Vector3());
+  for (let i = 0; i < 90; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60 }); if (i < 30) continue; av.root.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) { const h = P(s + '_Hand'); for (const t of ['L', 'R']) m = Math.max(m, 0.15 - segAbst(h, P(t + '_Thigh'), P(t + '_Calf')), 0.142 - segAbst(h, P(t + '_Calf'), P(t + '_Foot'))); } } } return m; };
+const PB = NAMEN.map((n) => [pfoteBein(ALT, n), pfoteBein(NEU, n)]);
+check('Ärmchen: Pfote → Bein in Stand/Lauf/Sprint/Schuss (grob, schlimmstes Tier) höchstens wie der schlimmste Wert von 0.16.x', Math.max(...PB.map(([, b]) => b)) * 100, -99, Math.max(...PB.map(([a]) => a)) * 100 + 0.5, 'cm',
+  PB.map(([a, b], i) => `${NAMEN[i]} ${f(a * 100, 0)}→${f(b * 100, 0)}`).join(', '));
+
+process.exit(report('Wunsch 09.12. T – Rumpf halb so lang', rows, 'torso') ? 0 : 1);

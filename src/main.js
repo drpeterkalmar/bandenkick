@@ -68,7 +68,8 @@ const FIGUREN = figurenSatz(qs.get('figuren'));
 // n10: Kuscheltiere im Kindchenschema (größerer Kopf, kürzere Arme/Beine), ?tierform=0 = Proportionen wie 0.7.0;
 // n13: Standard 2 = noch niedlicher, ?tierform=1 = wie 0.9.1
 // n14: Standard 3 = kürzerer Rumpf, ?tierform=2 = wie 0.10.0
-const TIERFORM = qs.get('tierform') === '0' ? 0 : qs.get('tierform') === '1' ? 1 : qs.get('tierform') === '2' ? 2 : 3;
+// Peter 09.12. („Und mach den torso der Spieler 50% kürzer“): Standard 4 = Rumpf halb so lang, ?tierform=3 = Figuren bis 0.16.x
+const TIERFORM = ['0', '1', '2', '3'].includes(qs.get('tierform')) ? +qs.get('tierform') : 4;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let deko = null;
 // Deko-Licht: Tag oder Abend mit Flutlicht. 'auto' = nach Uhrzeit (ab kurz vor Sonnenuntergang, Mitteleuropa, bis 6:30),
