@@ -6,16 +6,17 @@
 //   wolken    langsam ziehende Wolkenschatten über Rasen und Anlage (Rasen-/Boden-Shader, 0 Draw-Calls)
 //   randlicht Leibchen leuchten am Rand in der Mannschaftsfarbe (Figuren heben sich vom Rasen ab, auch klein im Querformat)
 //   blaetter  fallende Herbstblätter über dem Käfig (1 Draw-Call, Vertex-Shader, ab Stufe 1)
-//   wimpel    flatternde Wimpelketten in Orange/Weiß/Blau/Gelb auf den Netzen der Längsseiten (1 Draw-Call je Seite)
+//   wimpel    flatternde Wimpelketten in den Teamfarben mit Weiß und Gelb auf den Netzen der Längsseiten (1 Draw-Call je Seite)
 //   staub     weiche Staub-/Granulatwolke bei harten Schüssen, Aufsetzern und Grätschen (1 Draw-Call)
 //   torwelle  Lichtring in Mannschaftsfarbe, der sich beim Tor aus dem Netz ausbreitet (1 Draw-Call, 0,7 s)
-//   sieg      Feuerwerk über dem Käfig beim Abpfiff, wenn Orange gewinnt (1 Draw-Call, 5 s)
+//   sieg      Feuerwerk über dem Käfig beim Abpfiff, wenn die Mannschaft des Menschen gewinnt (1 Draw-Call, 5 s)
 //   konfetti  Konfetti liegt 5 statt 9 s auf dem Rasen (Richter: „liegt lange“)
 //   replaykam Kamera der Wiederholung bleibt im Käfig über der Bande (Richter: „Kamera hinter der Bande“)
 // Alles in der vorhandenen Spielschleife (versteckter Tab = keine Bilder = Pause), „Bewegung reduzieren“: Blätter/Wimpel stehen,
 // kein Feuerwerk-Blinken. Auf der niedrigsten Stufe (bzw. Auto-Drosselung „Deko schlank“) fehlen Blätter und Staub.
 import * as THREE from 'three';
 import { mulberry32 } from './stimmung.js';
+import { teamFarbe, beiFarbwechsel } from './teamfarben.js';
 
 export const SCHOEN_TEILE = ['himmel', 'licht', 'wolken', 'randlicht', 'blaetter', 'wimpel', 'staub', 'torwelle', 'sieg', 'konfetti', 'replaykam'];
 export function schoenFlags(qs, deko = true) {
@@ -110,6 +111,9 @@ class Blaetter {
 }
 
 // ---------------- Wimpelketten ----------------
+// Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Wimpel in den Farben der laufenden Paarung (src/render/teamfarben.js),
+// dazwischen Weiß und Gold; neue Paarung → faerben()
+const wimpelFarben = () => [C(teamFarbe(0).leib), C(0xf4f4f0), C(teamFarbe(1).leib), C(0xffd84a)];
 class Wimpel {
   constructor(hx, z, top, reduce = false) {
     const n = Math.floor((2 * hx - 1) / 0.55);
@@ -120,7 +124,7 @@ class Wimpel {
     tri.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tri.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1));
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', tri.attributes.position); g.setAttribute('aW', tri.attributes.aW);
     const a = new Float32Array(n * 3), c = new Float32Array(n * 3);
-    const cols = [C(0xff6a13), C(0xf4f4f0), C(0x1f6fff), C(0xffd84a)];
+    const cols = wimpelFarben();
     const seg = 4; // Leine hängt zwischen den Netzpfosten (alle ~4 m) durch
     for (let i = 0; i < n; i++) {
       const x = -hx + 0.5 + (i + 0.5) * (2 * hx - 1) / n, u = ((x + hx) % seg) / seg;
@@ -128,6 +132,7 @@ class Wimpel {
       const k = cols[i % cols.length]; c.set([k.r, k.g, k.b], i * 3);
     }
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 3)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(c, 3));
+    this.aC = g.attributes.aC; this.n = n;
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, top, z), hx + 1);
     this.u = Object.assign(fogU(), { uT: { value: 0 }, uZ: { value: z } });
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -155,6 +160,7 @@ class Wimpel {
     this.mesh.name = 'wimpel'; this.mesh.frustumCulled = false; this.reduce = reduce; this.z = z;
   }
   update(dt) { if (!this.reduce) this.u.uT.value += dt; }
+  faerben() { const cols = wimpelFarben(), c = this.aC.array; for (let i = 0; i < this.n; i++) { const k = cols[i % cols.length]; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; } this.aC.needsUpdate = true; }
 }
 
 // ---------------- weiche Wolken (Staub) und Lichtring (Torwelle) ----------------
@@ -220,12 +226,12 @@ class Torwelle {
       const k = (j * N + i) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round(255 * a * a * (r < 1 ? 1 : 0));
     }
     const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, color: 0xff8a3d, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, color: teamFarbe(0).fahne, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     this.mesh.name = 'torwelle'; this.mesh.visible = false; this.mesh.renderOrder = 4; this.t = 9;
   }
   start(x, y, z, side, team) {
     this.mesh.position.set(x, Math.max(0.5, y), z); this.mesh.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0);
-    this.mesh.material.color.set(team === 1 ? 0x5d9bff : 0xff8a3d); this.t = 0; this.mesh.visible = true;
+    this.mesh.material.color.set(teamFarbe(team === 1 ? 1 : 0).fahne); this.t = 0; this.mesh.visible = true; // Wunsch 09.12.: Farbe der Mannschaft
   }
   update(dt) {
     if (!this.mesh.visible) return;
@@ -236,11 +242,13 @@ class Torwelle {
 }
 
 // ---------------- Siegesfeuerwerk ----------------
+// Wunsch 09.12. (Teamfarben): in der Farbe der Mannschaft des Menschen (Mannschaft 0) mit Gold und Weiß; neue Paarung → faerben()
+const feuerFarben = () => [C(teamFarbe(0).leib), C(0xffd84a), C(0xffffff), C(teamFarbe(0).hell), C(0xffe680)];
 class Feuerwerk {
   constructor(reduce = false) {
     const B = 7, S = 70, n = B * S;
     const dir = new Float32Array(n * 3), bi = new Float32Array(n), col = new Float32Array(n * 3), r = mulberry32(9090);
-    const cols = [C(0xff7a1a), C(0xffd84a), C(0xffffff), C(0xff9a3c), C(0xffe680)];
+    const cols = feuerFarben();
     for (let b = 0; b < B; b++) for (let s = 0; s < S; s++) {
       const i = b * S + s, u = r() * 2 - 1, ph = r() * Math.PI * 2, q = Math.sqrt(1 - u * u), sp = 0.85 + 0.15 * r();
       dir.set([q * Math.cos(ph) * sp, u * sp, q * Math.sin(ph) * sp], i * 3); bi[i] = b;
@@ -249,6 +257,7 @@ class Feuerwerk {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('dir', new THREE.BufferAttribute(dir, 3));
     g.setAttribute('aB', new THREE.BufferAttribute(bi, 1)); g.setAttribute('aC', new THREE.BufferAttribute(col, 3));
+    this.aC = g.attributes.aC; this.BS = [B, S];
     const ctr = []; for (let b = 0; b < B; b++) ctr.push(new THREE.Vector4((b % 2 ? 1 : -1) * (2 + (b * 3.7) % 8), 9 + (b * 1.9) % 4, -2 + ((b * 5.3) % 6) - 3, 0.55 * b));
     this.u = { uT: { value: 99 }, uPx: { value: 1 }, uC: { value: ctr }, uBlink: { value: reduce ? 0 : 1 } };
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({
@@ -267,6 +276,11 @@ class Feuerwerk {
     this.mesh.name = 'feuerwerk'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.B = B;
   }
   // Raketen vor der Kamera verteilen (14 m voraus, seitlich ±6 m, 3–7 m über dem Blickpunkt)
+  faerben() {
+    const cols = feuerFarben(), [B, S] = this.BS, c = this.aC.array;
+    for (let b = 0; b < B; b++) for (let s = 0; s < S; s++) { const k = cols[(b + (s % 3 === 0 ? 1 : 0)) % cols.length], i = (b * S + s) * 3; c[i] = k.r; c[i + 1] = k.g; c[i + 2] = k.b; }
+    this.aC.needsUpdate = true;
+  }
   start(cam) {
     const d = new THREE.Vector3(); cam.getWorldDirection(d); d.y = 0; d.normalize();
     const sx = -d.z, sz = d.x, bx = cam.position.x + d.x * 14, bz = cam.position.z + d.z * 14;
@@ -287,6 +301,8 @@ export class Schoen {
     if (F.torwelle) { this.welle = new Torwelle(); scene.add(this.welle.mesh); }
     if (F.sieg) { this.feuer = new Feuerwerk(reduceMotion); scene.add(this.feuer.mesh); }
     this.setLite(this.lite);
+    // Wunsch 09.12.: neue Teamfarben (neues Spiel) → Wimpel und Feuerwerk umfärben
+    beiFarbwechsel(() => { if (this.wimpel) for (const w of this.wimpel) w.faerben(); if (this.feuer) this.feuer.faerben(); });
   }
   setLite(on) { this.lite = on; if (this.blaetter) this.blaetter.mesh.visible = !on; }
   onEvent(e, game) {

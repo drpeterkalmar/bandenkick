@@ -1,12 +1,13 @@
 // Oberfläche: Anzeige oben, Meldungen, Touch-Knöpfe, Start-/Menü-/Credits-Karten (alles Deutsch).
 import { BUILD, VERSION } from '../build.js';
+import { TEAM_NAMES } from '../render/teamfarben.js'; // Wunsch 09.12.: Namen der laufenden Paarung (Standard Orange/Blau)
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 export function buildHud(root, canvas) {
   root.innerHTML = '';
   const top = h('div', 'hud-top');
-  const score = h('div', 'score', '<span class="t0">Orange</span> 0 : 0 <span class="t1">Blau</span><small>1. Halbzeit · 2:00</small>');
+  const score = h('div', 'score', `<span class="t0">${TEAM_NAMES[0]}</span> 0 : 0 <span class="t1">${TEAM_NAMES[1]}</span><small>1. Halbzeit · 2:00</small>`);
   const kick = h('div', 'kickinfo');
   const menuBtn = h('button', 'iconbtn', '☰'); menuBtn.setAttribute('aria-label', 'Menü');
   top.append(score, kick, h('div', 'spacer'), menuBtn);
@@ -37,7 +38,7 @@ export function buildHud(root, canvas) {
   // Spielen-Knopf, darunter Training/Steuerung. Erklärtext und Steuerungsliste stehen unter „Steuerung“, Credits im Pause-Menü.
   start.innerHTML = `<div class="card start-simpel">
     <h1>Bandenkick</h1>
-    <div class="sub"><span class="anzahl">3 gegen 3</span> im Käfig – <b style="color:#ff8a3d">Orange</b> gegen <b style="color:#5d9bff">Blau</b></div>
+    <div class="sub"><span class="anzahl">3 gegen 3</span> im Käfig – <span class="paar"><b class="tn0">${TEAM_NAMES[0]}</b> gegen <b class="tn1">${TEAM_NAMES[1]}</b></span></div>
     <div class="row"><button class="btn big" data-act="play">Spielen</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="help">Steuerung</button></div>
     <div class="small ver">Version ${VERSION} · Build ${BUILD}</div>
@@ -328,7 +329,7 @@ export function buildHud(root, canvas) {
     // regel (n2): Zeile mit laufenden Sonderregeln (Goldener Ball, Bandentor ×2, Stern-Bonus) – leer = keine Zeile
     setMatch(sc, rest, half, golden, end, endText = '', regel = '') {
       const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
-      const html = `<span class="t0">Orange</span> ${sc[0]} : ${sc[1]} <span class="t1">Blau</span><small>${t}</small>${regel && !end ? `<em class="regel">${regel}</em>` : ''}`;
+      const html = `<span class="t0">${TEAM_NAMES[0]}</span> ${sc[0]} : ${sc[1]} <span class="t1">${TEAM_NAMES[1]}</span><small>${t}</small>${regel && !end ? `<em class="regel">${regel}</em>` : ''}`;
       if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; document.body.classList.toggle('regelzeile', !!regel && !end); }
     },
     // Knöpfe als „letzte Hand“ im Torraum umbeschriften: mode '' | 'box' | 'hold'

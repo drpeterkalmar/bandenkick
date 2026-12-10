@@ -5,8 +5,12 @@
 // darunter der Schütze (Tiername) und die Restzeit des Versuchs als Zahl und als schrumpfender Balken – für Kinder ohne Lesen
 // verständlich. Liest nur den Penalty-Stand (rules.pen.snapshot()), verändert das Spiel nicht. Stil hier (kein Eingriff in css/).
 import { GRUND_TEXT } from '../sim/penalty.js';
+import { teamFarbe, AKTIV } from '../render/teamfarben.js';
 
-const FARBE = ['#ff8a3d', '#5d9bff']; // wie Startbildschirm (Orange, Blau)
+// Wunsch 09.12. (Teamfarben): Farbe je Mannschaft aus der laufenden Paarung (src/render/teamfarben.js, Standard Orange/Blau wie bisher);
+// dunkle Farben (Schwarz) bekommen einen hellen Rand bzw. Schein, sonst verschwinden sie auf dem dunklen Grund
+const FARBE = (t) => teamFarbe(t).fahne;
+const RAND = (t) => (teamFarbe(t).kontur ? '0 0 0 2px rgba(255, 255, 255, .8)' : '');
 const MAX_PUNKTE = 6;                 // mehr Runden (Sudden Death): die letzten 5 und davor „…“
 
 const CSS = `
@@ -76,7 +80,7 @@ export class PenaltyAnzeige {
     }
     const el = this.el = document.createElement('div'); el.id = 'penalty';
     el.innerHTML = '<div class="titel"></div>'
-      + [0, 1].map((t) => `<div class="reihe r${t}"><span class="pfeil">▶</span><span class="fahne" style="background:${FARBE[t]}"></span><span class="punkte"></span><span class="zahl">0</span></div>`).join('')
+      + [0, 1].map((t) => `<div class="reihe r${t}"><span class="pfeil">▶</span><span class="fahne"></span><span class="punkte"></span><span class="zahl">0</span></div>`).join('')
       + '<div class="schuetze"></div><div class="balken"><i></i></div>';
     parent.append(el);
     this.titel = el.querySelector('.titel'); this.reihen = [0, 1].map((t) => el.querySelector('.r' + t));
@@ -96,13 +100,14 @@ export class PenaltyAnzeige {
     const runden = Math.max(s.runden, liste[0].length, liste[1].length, laeuft ? V.runde : 0);
     const ab = runden > MAX_PUNKTE ? runden - (MAX_PUNKTE - 1) : 0;
     // Punkte und Titel nur neu, wenn sich der Stand ändert
-    const key = JSON.stringify([liste, runden, laeuft ? V.team : -1, ende ? R.winner : -2, s.phase]);
+    const key = JSON.stringify([liste, runden, laeuft ? V.team : -1, ende ? R.winner : -2, s.phase, AKTIV]);
     if (key !== this.key) {
       this.key = key; this.el.classList.toggle('breit', runden > 3);
-      if (ende && R.winner >= 0) { this.titel.className = 'titel sieg'; this.titel.style.color = FARBE[R.winner]; this.titel.textContent = `${this.namen[R.winner]} gewinnt!`; }
-      else { this.titel.className = 'titel'; this.titel.style.color = ''; this.titel.textContent = s.sudden && !ende ? 'Penalty-Schießen · Sudden Death' : 'Penalty-Schießen'; }
+      if (ende && R.winner >= 0) { this.titel.className = 'titel sieg'; this.titel.style.color = FARBE(R.winner); this.titel.style.textShadow = teamFarbe(R.winner).kontur || ''; this.titel.textContent = `${this.namen[R.winner]} gewinnt!`; }
+      else { this.titel.className = 'titel'; this.titel.style.color = ''; this.titel.style.textShadow = ''; this.titel.textContent = s.sudden && !ende ? 'Penalty-Schießen · Sudden Death' : 'Penalty-Schießen'; }
       for (const t of [0, 1]) {
-        const row = this.reihen[t], l = liste[t];
+        const row = this.reihen[t], l = liste[t], fl = row.querySelector('.fahne');
+        fl.style.background = FARBE(t); fl.style.boxShadow = RAND(t);
         let h = ab ? '<span class="mehr">…</span>' : '';
         for (let k = ab; k < runden; k++) {
           const jetzt = laeuft && V.team === t && k === l.length;
@@ -128,7 +133,7 @@ export class PenaltyAnzeige {
     const txt = `${V.team}|${nm}|${z}`;
     if (this.schuetze.dataset.t !== txt) {
       this.schuetze.dataset.t = txt; this.schuetze.className = 'schuetze';
-      this.schuetze.innerHTML = `<span class="fahne" style="background:${FARBE[V.team]}"></span><span class="name"></span><span class="zeit">${z}</span>`;
+      this.schuetze.innerHTML = `<span class="fahne" style="background:${FARBE(V.team)};${RAND(V.team) ? 'box-shadow:' + RAND(V.team) : ''}"></span><span class="name"></span><span class="zeit">${z}</span>`;
       this.schuetze.querySelector('.name').textContent = nm;
     }
     this.fuell.style.transform = `scaleX(${Math.max(0, Math.min(1, rest / P.penZeit)).toFixed(3)})`;

@@ -1,7 +1,7 @@
 // Tor-Liste und „Überspringen“ der Highlight-Folge (Wunsch 09.12.2026, Peter: „Und mehr Highlights. Und jedes Tor als replay
 // verfügbar machen“). Eigene Elemente unter dem HUD (hud.js bleibt unverändert):
 //  - Knopf „⚽ Tore“ (Halbzeitpause, nach dem Abpfiff unter „↻ Neues Spiel“) und derselbe Eintrag im Pause-Menü (☰)
-//  - Liste: je Tor eine Zeile (Spielminute, Stand nach dem Tor, Schütze als Tier-Bild + Name in Mannschaftsfarbe, Technik, km/h, ▶),
+//  - Liste: je Tor eine Zeile (Spielzeit m:ss, Stand nach dem Tor, Schütze als Tier-Bild + Name in Mannschaftsfarbe, Technik, km/h, ▶),
 //    Knöpfe ≥ 48 px; quer am Handy (≤ 540 px hoch) rollt nur die Liste, Kopf mit Schließen-Knopf bleibt stehen. Ohne Tor: „Noch kein Tor“.
 //  - Knopf „Überspringen“ während der Highlight-Folge (beendet die ganze Folge; Tippen sonst = nächster Clip)
 // Der Stil steht hier (wird beim Laden als <style> eingesetzt): so lädt ihn der Service-Worker mit src/ (tools/update_sw.py nimmt aus
@@ -9,6 +9,9 @@
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // Tier-Bild je Kuscheltier (Dateiname wie in der Besetzung, auch der Anzeigename)
 export const TIER_BILD = { Teddy: '🧸', Fuchs: '🦊', Katze: '🐱', Loewe: '🦁', 'Löwe': '🦁', Hase: '🐰', Panda: '🐼', Elefant: '🐘', Pinguin: '🐧' };
+// Spielzeit des Tors als m:ss (gespielte Zeit seit dem Anstoß, wie rules.clock). Entscheidung des Auftraggebers zum Wunsch 09.12.: statt
+// der Spielminute – bei 1,5 min je Halbzeit fallen sonst mehrere Tore in dieselbe Minute.
+export const spielzeit = (t) => { const s = Math.max(0, Math.floor(Number(t) || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const STIL = `
@@ -33,20 +36,22 @@ body.tloffen #touch, body.tloffen .hud-top, body.tloffen .tds, body.tloffen .end
 .tl-zu { flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; background: rgba(255,255,255,.16); color: #fff; font: 800 22px/1 system-ui, sans-serif; cursor: pointer; }
 .tl-rollen { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 8px 10px 10px; }
 .tl-liste { display: flex; flex-direction: column; gap: 6px; }
-.tl-z { display: grid; grid-template-columns: 2.5em 4.2em minmax(0, 1fr) 48px; grid-template-areas: "min stand wer play" "min stand tech play"; align-items: center;
+.tl-z { display: grid; grid-template-columns: 3.1em 4.2em minmax(0, 1fr) 48px; grid-template-areas: "min stand wer play" "min stand tech play"; align-items: center;
   column-gap: 8px; row-gap: 1px; width: 100%; min-height: 58px; padding: 4px 6px 4px 10px; border: 0; border-radius: 14px; background: rgba(255,255,255,.09); color: #fff;
   text-align: left; font: inherit; cursor: pointer; touch-action: pan-y; } /* (button sonst touch-action: none – die Liste muss sich mit dem Finger rollen lassen) */
 .tl-z:active { background: rgba(255,255,255,.18); }
 .tl-z:disabled { opacity: .55; cursor: default; }
 .tl-min { grid-area: min; font-weight: 800; font-size: 16px; opacity: .85; }
 .tl-stand { grid-area: stand; font-weight: 900; font-size: 19px; white-space: nowrap; }
-.tl-stand .t0 { color: #ff8a3d; } .tl-stand .t1 { color: #6aa3ff; } .tl-stand .neu { text-decoration: underline 3px; text-underline-offset: 4px; }
+/* Mannschaftsfarben: CSS-Variablen am <html> aus src/render/teamfarben.js (Wunsch 09.12. Teamfarben; Standard Orange/Blau wie bisher) */
+.tl-stand .t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); } .tl-stand .t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); }
+.tl-stand .neu { text-decoration: underline 3px; text-underline-offset: 4px; }
 .tl-wer { grid-area: wer; display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; }
 .tl-wer b { overflow: hidden; text-overflow: ellipsis; }
 .tl-wer i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 18px;
-  background: rgba(255,138,61,.3); box-shadow: inset 0 0 0 2px #ff8a3d; }
-.tl-wer.t1 i { background: rgba(93,155,255,.3); box-shadow: inset 0 0 0 2px #6aa3ff; }
-.tl-wer.t0 b { color: #ffb27d; } .tl-wer.t1 b { color: #a9c8ff; }
+  background: var(--t0-bg); box-shadow: inset 0 0 0 2px var(--t0-text), 0 0 0 1.5px var(--t0-rand); }
+.tl-wer.t1 i { background: var(--t1-bg); box-shadow: inset 0 0 0 2px var(--t1-text), 0 0 0 1.5px var(--t1-rand); }
+.tl-wer.t0 b { color: var(--t0-name); text-shadow: var(--t0-kontur); } .tl-wer.t1 b { color: var(--t1-name); text-shadow: var(--t1-kontur); }
 .tl-wer small { flex: none; font-size: 11.5px; font-weight: 800; background: #e8484a; color: #fff; border-radius: 6px; padding: 2px 6px; }
 .tl-tech { grid-area: tech; font-size: 12.5px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-play { grid-area: play; justify-self: end; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #ffd84a; color: #1a1a1a; font-size: 18px; }
@@ -83,14 +88,15 @@ export function buildTorListe(root, menuKarte, cb) {
   const B = document.body;
   let kn = null, mn = null, ha = null;
   return {
-    // eintraege: [{nr, n, minute, stand, team, own, name, tier, wteam, techName, kmh, clip}] (main.js tlEintraege)
+    // eintraege: [{nr, n, t (Spielzeit s), minute, stand, team, own, name, tier, wteam, techName, kmh, clip}] (main.js tlEintraege)
     zeige(eintraege) {
       zahl.textContent = eintraege.length ? `${eintraege.length} ${eintraege.length === 1 ? 'Tor' : 'Tore'}` : '';
       liste.innerHTML = eintraege.length ? eintraege.map((e) => {
         const bild = TIER_BILD[e.tier] || '⚽', wt = e.wteam ?? e.team, tech = [e.techName, e.kmh ? `${e.kmh} km/h` : ''].filter(Boolean).join(' · ');
         const st = `<b class="t0${e.team === 0 ? ' neu' : ''}">${e.stand[0]}</b> : <b class="t1${e.team === 1 ? ' neu' : ''}">${e.stand[1]}</b>`;
-        const titel = `Tor ${e.n}: ${e.own ? 'Eigentor ' : ''}${e.name}, ${e.stand[0]} zu ${e.stand[1]}${e.clip ? ', Wiederholung ansehen' : ' (Wiederholung nicht gespeichert)'}`;
-        return `<button class="tl-z" type="button" data-nr="${e.nr}"${e.clip ? '' : ' disabled'} aria-label="${esc(titel)}"><span class="tl-min">${e.minute}'</span>` +
+        const uhr = e.t != null ? spielzeit(e.t) : `${e.minute}'`;
+        const titel = `Tor ${e.n} (${uhr}): ${e.own ? 'Eigentor ' : ''}${e.name}, ${e.stand[0]} zu ${e.stand[1]}${e.clip ? ', Wiederholung ansehen' : ' (Wiederholung nicht gespeichert)'}`;
+        return `<button class="tl-z" type="button" data-nr="${e.nr}"${e.clip ? '' : ' disabled'} aria-label="${esc(titel)}"><span class="tl-min">${uhr}</span>` +
           `<span class="tl-stand">${st}</span><span class="tl-wer t${wt}"><i>${bild}</i><b>${esc(e.name)}</b>${e.own ? '<small>Eigentor</small>' : ''}${e.pts > 1 ? '<small style="background:#c99a00">×2</small>' : ''}</span>` +
           `<span class="tl-tech">${esc(tech || (e.own ? 'Eigentor' : ''))}</span><span class="tl-play">${e.clip ? '▶' : '–'}</span></button>`;
       }).join('') : '<p class="tl-leer">Noch kein Tor</p>';

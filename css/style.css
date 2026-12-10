@@ -18,7 +18,9 @@ button { font: inherit; color: inherit; touch-action: none; }
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .score small { display: block; font-weight: 500; font-size: 12px; opacity: 0.85; }
 body.zeitgross .score small { font-size: 14px; font-weight: 600; opacity: 1; } /* Spielspaß-Prüfung 28.11. [?zeitgross=0] */
-.score .t0 { color: #ff8a3d; } .score .t1 { color: #6aa3ff; }
+/* Wunsch 09.12. (Teamfarben): Mannschaftsfarben als CSS-Variablen am <html> aus src/render/teamfarben.js (Standard Orange/Blau wie bisher) */
+.score .t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); } .score .t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); }
+.card .sub .tn0 { color: var(--t0-fahne); text-shadow: var(--t0-kontur); } .card .sub .tn1 { color: var(--t1-fahne); text-shadow: var(--t1-kontur); }
 .holdbar { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); width: 230px; margin-left: -115px; height: 22px; border-radius: 11px;
   background: rgba(8, 20, 14, .6); overflow: hidden; display: none; font-size: 12px; font-weight: 700; text-align: center; line-height: 22px; }
 .holdbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #d9ff3a, #ff6a3d); opacity: .55; }
@@ -50,7 +52,7 @@ body.hoch .trickname { top: 30%; font-size: 30px; }
 body.trickplatz.banneran .trickname { top: 58%; } body.hoch.trickplatz.banneran .trickname { top: 56%; }
 /* n2 Sonderregeln: Zeile im Spielstand (Goldener Ball, Bandentor ×2, Stern-Bonus) */
 .score .regel { display: block; font-style: normal; font-weight: 800; font-size: 13px; color: #ffd84a; margin-top: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.score .regel b { color: #ff8a3d; font-weight: 800; } .score .regel i { color: #6aa3ff; font-style: normal; }
+.score .regel b { color: var(--t0-text); text-shadow: var(--t0-kontur); font-weight: 800; } .score .regel i { color: var(--t1-text); text-shadow: var(--t1-kontur); font-style: normal; }
 body.quer .banner { top: 21%; font-size: 46px; }
 
 /* --- Touch-Steuerung --- */
@@ -220,8 +222,8 @@ body.hoch .replay .rp-skip { bottom: calc(7% + 10px); }
 
 /* --- Verschönerung (Deko, ?deko=0 = ohne): TOR! springt auf und leuchtet in Mannschaftsfarbe, Sterne erscheinen nacheinander --- */
 .stars.big i { font-style: normal; display: inline-block; }
-body.deko .banner.tor { --glow: rgba(255, 128, 40, .95); text-shadow: 0 0 24px var(--glow), 0 0 8px var(--glow), 0 3px 16px rgba(0,0,0,.55); }
-body.deko .banner.tor.t1 { --glow: rgba(70, 140, 255, .95); }
+body.deko .banner.tor { --glow: var(--t0-glow); text-shadow: 0 0 24px var(--glow), 0 0 8px var(--glow), 0 3px 16px rgba(0,0,0,.55); }
+body.deko .banner.tor.t1 { --glow: var(--t1-glow); }
 body.deko .banner.tor.on { animation: torpop .62s cubic-bezier(.18, 1.5, .4, 1) both; }
 @keyframes torpop {
   0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; letter-spacing: 22px; }
@@ -342,7 +344,7 @@ body.aktion #touch { opacity: .4; transition: opacity .15s; } /* Knöpfe gedimmt
 body.tordesspiels[data-mode="play"]:not(.replaying) .tds { display: block; }
 /* Spielspaß-Prüfung 28.11.: nach dem Abpfiff „↻ Neues Spiel“ unter dem „Tor des Spiels“-Knopf [?endknopf=0] */
 .endbtn { display: none; position: absolute; left: 50%; top: 116px; translate: -50% 0; z-index: 5; pointer-events: auto; border: 0; border-radius: 999px; min-height: 52px;
-  background: #ff8a3d; color: #111; font: 900 18px/1 system-ui, "Segoe UI", sans-serif; padding: 16px 24px; box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: pointer; }
+  background: var(--t0-fahne); color: var(--t0-auf); font: 900 18px/1 system-ui, "Segoe UI", sans-serif; padding: 16px 24px; box-shadow: 0 4px 16px rgba(0,0,0,.45), 0 0 0 2px var(--t0-rand); cursor: pointer; }
 body.spielende[data-mode="play"]:not(.replaying) .endbtn { display: block; }
 body.clipnochmal[data-mode="play"]:not(.replaying) .clipagain { display: block; }
 /* Querformat: Name unter den Schützen, nicht über seinen Körper */

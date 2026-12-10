@@ -26,11 +26,13 @@ import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
 import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes } from './sim/highlights.js';
-import { buildTorListe } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
+import { buildTorListe, spielzeit } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
 import { PenaltyAnzeige, penaltySchluss } from './ui/penalty_anzeige.js'; // Wunsch 09.12.: Penalty-Schießen bei Unentschieden
+import { TEAM_COLORS, AKTIV, STANDARD, setzeTeamFarben, paarFuerSpiel, farbRng, wahlAusUrl, wahlLaden, wahlSpeichern } from './render/teamfarben.js'; // Wunsch 09.12.: Teamfarben
+import { buildFarbwahl } from './ui/farbwahl.js';
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
@@ -165,7 +167,7 @@ function ordneFiguren(n) {
   figPro = Math.max(1, Math.min(FIG_PRO, n));
   const rest = [];
   figs.length = 0;
-  for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); if (f.schnitt) f.schnitt(); } else rest.push(f); });
+  for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); else if (f.capsule) f.capsule.bib.material.color.setHex(TEAM_COLORS[t]); if (f.schnitt) f.schnitt(); } else rest.push(f); }); // (Wunsch 09.12.: Kapseln in der Teamfarbe)
   for (let i = 0; i < 2 * figPro; i++) if (!figs[i]) figs[i] = rest.shift() || figRest.find((f) => !figs.includes(f)); // (zu wenige Figuren: nur Lückenfüller)
   for (const f of [...rest, ...figRest]) if (!figs.includes(f)) figs.push(f);
   besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null;
@@ -204,7 +206,7 @@ function setMode(m) {
   document.body.dataset.mode = m;
   const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help }[m];
   hud.show(card || null);
-  if (m === 'pause') { lastShotLine(); spielerLabel(); }
+  if (m === 'pause') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
 const records = {};
@@ -267,6 +269,29 @@ function spielerLabel() {
   const sub = hud.start.querySelector('.anzahl'); if (sub) sub.textContent = `${n} gegen ${n}`;
 }
 spielerLabel();
+// Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Wahl „Meine Farbe“ / „Gegner“ am Startbild und im Pause-Menü
+// (src/ui/farbwahl.js, localStorage bk_farben), wirkt ab dem nächsten Spiel; ?farben=rot,blau | ?farben=zufall (eine Farbe allein = gegen
+// Zufall); ?farbwahl=0 = ohne Wahl, Orange gegen Blau wie bis 0.16.x. Gewürfelt wird nur bei einem neuen Spiel (nicht zur Halbzeit,
+// nicht nach Toren) aus einem eigenen Strom der Darstellung (mit ?seed= reproduzierbar), nie aus game.rng. Palette und Paar-Prüfung:
+// src/render/teamfarben.js. Übungen nehmen die gewählte eigene Farbe.
+const FARBWAHL = qs.get('farbwahl') !== '0';
+let farbWahl = FARBWAHL ? wahlAusUrl(qs.get('farben')) || wahlLaden(localStorage) : { mein: STANDARD[0], gegner: STANDARD[1] }, farbNr = 0;
+const farbUi = FARBWAHL ? buildFarbwahl([{ karte: hud.start.querySelector('.card'), vor: hud.start.querySelector('.card .row') },
+  { karte: hud.menu.querySelector('.card'), vor: [...hud.menu.querySelectorAll('.card .row')].find((r) => r.querySelector('[data-act="trainmenu"]')), pause: true }],
+{ wahl: () => farbWahl, setze: (w) => { farbWahl = w; wahlSpeichern(localStorage, w); farbLabel(); } }) : null;
+function farbLabel() { if (farbUi) farbUi.zeige(farbWahl, !!(game && game.match && !game.challenge && mode !== 'menu')); }
+function farbenNeuesSpiel() {
+  const [a, b] = paarFuerSpiel(farbWahl, farbRng(qs.get('seed'), farbNr++));
+  setzeTeamFarben(a, b);
+  if (figTeam) ordneFiguren(figPro); // Leibchen, Rückennummern, Kapseln in der neuen Paarung (gleiche Besetzung)
+  farbLabel();
+}
+farbLabel();
+// Tests (Wunsch 09.12.): laufende Paarung, Wahl, Zustand der Farbpunkte; farbWahl(w) wählt wie ein Tipp (gespeichert, ab dem nächsten Spiel)
+Object.assign(G, {
+  farben: () => ({ aktiv: [...AKTIV], namen: [...TEAM_NAMES], leib: [...TEAM_COLORS], wahl: { ...farbWahl }, an: FARBWAHL, ui: farbUi ? farbUi.zustand() : null }),
+  farbWahl(w) { farbWahl = { ...farbWahl, ...w }; wahlSpeichern(localStorage, farbWahl); farbLabel(); return { ...farbWahl }; },
+});
 const lichtBtn = hud.menu.querySelector('[data-act="licht"]');
 function lichtLabel() { if (lichtBtn) lichtBtn.textContent = 'Licht: ' + (lichtPref === 'auto' ? `automatisch (${lichtMode() === 'abend' ? 'Abend' : 'Tag'})` : lichtPref === 'abend' ? 'Abend' : 'Tag'); }
 let helpBack = 'menu', helpThen = null;
@@ -281,6 +306,7 @@ function startChallenge(id) {
   rp.wait = -1; hud.editVorbereiten(false);
   document.body.classList.add('challenge');
   game = newGame(); resetPrev(); challengeDone = false; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  farbenNeuesSpiel(); // Wunsch 09.12.: Übungen in der gewählten eigenen Farbe
   ordneFiguren(3); // Peter 02.12.: Übungen stellen die Figuren wie 3 gegen 3 (nach einem Spiel 4 gegen 4 umordnen, nicht neu mischen)
   if (props) props.dispose();
   props = new TrainingProps(scene, { kuschel: FIGUREN === 'kuscheltiere', tierform: TIERFORM });
@@ -355,11 +381,11 @@ function startPlay(fresh = false) {
   if (rp.dir) endReplay();
   document.body.classList.remove('tordesspiels', 'spielende');
   rp.wait = -1; hud.editVorbereiten(false);
-  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt
+  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `Orange: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · Blau: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
   spielerLabel();
 }
 const me = () => game.players[Math.max(0, game.human)];
@@ -403,7 +429,7 @@ async function boot() {
   blob = makeBlob();
   scene.add(ballMesh, blob);
   // Menschen: 6 Rocketbox-Avatare (Rückfall: Kapsel-Figuren aus Nacht 1)
-  capsule = makePlayer(0xff7a1a);
+  capsule = makePlayer(TEAM_COLORS[0]); // (Wunsch 09.12.: Teamfarbe statt fest Orange)
   marker = capsule.marker;
   scene.add(marker);
   // n7 E3: goldener Ring unter dem Empfänger eines Traumpasses
@@ -429,8 +455,9 @@ async function boot() {
     }
   } else {
     figTeam = [[], []];
-    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(team ? 0x1f6fff : 0xff6a13) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
+    for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) { const c = team || i ? makePlayer(TEAM_COLORS[team]) : capsule; figTeam[team].push({ capsule: c }); scene.add(c.group); }
   }
+  farbenNeuesSpiel(); // Wunsch 09.12.: Teamfarben des ersten Spiels
   if (game.match) mischeTeams(); else ordneFiguren(3); // n13: erstes Match (Zufallsteams)
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {
@@ -576,7 +603,7 @@ function handleEvents(ev) {
       game.sternGesagt = true; // nur beim ersten Stern ein Banner, danach reicht der Stern selbst
       hud.flash('★ Bonus-Stern', 'Spiel den Ball durch den Stern: dein nächstes Tor zählt doppelt', 2.6, DEKO ? 'regel' : '');
     } else if (e.type === 'sterngeholt' && R) {
-      hud.flash(e.team === me().team ? '★ Stern!' : '★ Stern für Blau', `${TEAM_NAMES[e.team]}: nächstes Tor zählt doppelt`, 1.6, DEKO ? 'regel' : '');
+      hud.flash(e.team === me().team ? '★ Stern!' : `★ Stern für ${TEAM_NAMES[e.team]}`, `${TEAM_NAMES[e.team]}: nächstes Tor zählt doppelt`, 1.6, DEKO ? 'regel' : '');
     }
     // n13 Comic-Spektakel (Megaferse, Jonglier-Fallrückzieher, Direktabnahme nach dem Lupfer): Einblendung + kurze Zeitlupe mit
     // Kamera-Ruck genau im Trefferpunkt – auch wenn die Action-Momente aus sind (kurz, im Spiel); „Blitze reduzieren“ wird respektiert
@@ -1191,7 +1218,7 @@ function hlEnde() {
 function hlUeberspringen() { if (!rp.hl || rp.hl.i < 0) return; rp.hlAbbruch = true; if (rp.dir) rp.dir.skip(); }
 // ---------------- Tor-Liste (Wunsch 09.12.: „jedes Tor als replay verfügbar machen“) ----------------
 // Knopf „⚽ Tore“ in der Halbzeitpause und nach dem Abpfiff (nach den Highlights, nicht über dem Banner) und im Pause-Menü (☰): je
-// Tor eine Zeile (Spielminute, Stand nach dem Tor, Schütze, Technik, km/h) mit ▶. Antippen spielt die Wiederholung dieses Tors
+// Tor eine Zeile (Spielzeit m:ss, Stand nach dem Tor, Schütze, Technik, km/h) mit ▶. Antippen spielt die Wiederholung dieses Tors
 // (Fan-Edit oder TV-Wiederholung nach der Einstellung, bei „Aus“ TV-Wiederholung), danach zurück in die Liste. Solange Liste oder
 // Wiederholung offen sind, steht die Simulation still (hlLaeuft). Ansicht und Stil: src/ui/torliste.js. ?torliste=0 = ohne.
 const TL_AN = !!(P.torliste && P.highlights);
@@ -1205,7 +1232,8 @@ function tlEintraege() {
     const sc = e.scorer >= 0 ? game.players[e.scorer] : e.ownBy >= 0 ? game.players[e.ownBy] : null, wteam = sc ? sc.team : e.own ? 1 - e.team : e.team;
     const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
     const name = sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[wteam];
-    return { ...e, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
+    // t = Spielzeit des Tors in s (rules.goals; die Liste zeigt m:ss statt der Minute – mehrere Tore je Minute bei 1,5 min je Halbzeit)
+    return { ...e, t: R.goals[e.nr] ? R.goals[e.nr].t : null, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
   });
 }
 function tlAuf(von) {
@@ -1239,7 +1267,7 @@ function tlBild() {
 }
 // Tests (Wunsch 09.12.): Tor-Liste, Highlight-Folge überspringen, Clip-Speicher
 Object.assign(G, {
-  torliste() { return { an: TL_AN, offen: !!rp.tlOffen, eintraege: tlEintraege().map((e) => ({ nr: e.nr, n: e.n, minute: e.minute, stand: e.stand, team: e.team, name: e.name, own: e.own, tech: e.tech, kmh: e.kmh, clip: !!e.clip })), ...tl.zustand() }; },
+  torliste() { return { an: TL_AN, offen: !!rp.tlOffen, eintraege: tlEintraege().map((e) => ({ nr: e.nr, n: e.n, minute: e.minute, uhr: e.t != null ? spielzeit(e.t) : null, stand: e.stand, team: e.team, name: e.name, own: e.own, tech: e.tech, kmh: e.kmh, clip: !!e.clip })), ...tl.zustand() }; },
   torlisteAuf(von = 'spiel') { tlAuf(von); return !!rp.tlOffen; },
   torlisteZu() { tlZu(); },
   torlisteSpiele(nr) { tlSpiele(nr); return !!rp.dir; },
