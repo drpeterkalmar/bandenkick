@@ -4,7 +4,7 @@
   "sex": "m",
   "ref": "Sports_Male_02",
   "tris": 7252,
-  "kb": 102.5,
+  "kb": 118.5,
   "hoehe": 1.383,
   "knochen": [
    "Ohr_L",
@@ -33,7 +33,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.3016
@@ -43,7 +55,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 7473,
-  "kb": 102.8,
+  "kb": 120.7,
   "hoehe": 1.42,
   "knochen": [
    "Ohr_L",
@@ -72,7 +84,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.313
@@ -82,7 +106,7 @@
   "sex": "m",
   "ref": "Male_Adult_10",
   "tris": 7320,
-  "kb": 106.5,
+  "kb": 122.2,
   "hoehe": 1.412,
   "knochen": [
    "Ohr_L",
@@ -111,7 +135,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.3016
@@ -121,7 +157,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 7350,
-  "kb": 105.1,
+  "kb": 121.6,
   "hoehe": 1.734,
   "knochen": [
    "Ohr_L",
@@ -150,7 +186,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.3016
@@ -160,7 +208,7 @@
   "sex": "f",
   "ref": "Female_Adult_12",
   "tris": 7202,
-  "kb": 100,
+  "kb": 117.5,
   "hoehe": 1.333,
   "knochen": [
    "Ohr_L",
@@ -189,7 +237,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.313
@@ -199,7 +259,7 @@
   "sex": "m",
   "ref": "Sports_Male_04",
   "tris": 7160,
-  "kb": 102.9,
+  "kb": 118.7,
   "hoehe": 1.345,
   "knochen": [
    "Ohr_L",
@@ -228,7 +288,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.3016
@@ -238,7 +310,7 @@
   "sex": "m",
   "ref": "Sports_Male_03",
   "tris": 8800,
-  "kb": 115.1,
+  "kb": 130.8,
   "hoehe": 1.44,
   "knochen": [
    "Ohr_L",
@@ -267,7 +339,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.3016
@@ -277,7 +361,7 @@
   "sex": "f",
   "ref": "Sports_Female_02",
   "tris": 6870,
-  "kb": 95.8,
+  "kb": 113.3,
   "hoehe": 1.277,
   "knochen": [
    "Ohr_L",
@@ -306,7 +390,19 @@
     "weitAermel": 0.004,
     "aermel": 0.25,
     "loch": 0.02,
-    "tris": 2600
+    "tris": 2600,
+    "fein": true,
+    "trisFein": 2400,
+    "glatt": 0.02,
+    "tau": 0.008,
+    "glaetten": 2,
+    "randGlatt": 0.04,
+    "umschlag": true,
+    "einzug": 0.02,
+    "einzugRand": [
+     0.01,
+     0.03
+    ]
    }
   },
   "senken": 0.313
