@@ -184,16 +184,83 @@ so groß wie bei `_n16`, kurzer Rumpf bleibt. Zweig nachgezogen (`git merge --ff
   (`_n16` 21–26 %); Nummernfeld 17,2–19,5 cm hoch (`_n16` 26 cm) → Ziffer „10“ (Fuchs) 10,2 cm statt 15,4 cm.
 
 ### Bau (`tools/kuscheltiere_formen.mjs` LEIBCHEN_LANG, `tools/build_kuscheltiere.mjs`)
-- Langes Shirt: Hülle 1,6 cm über Rumpf **und** Oberschenkel-Ansatz (Kegel der Oberschenkel bis 80 %), Saum waagrecht 14 cm unter dem
+- Langes Shirt: Hülle 1,6 cm (am Saum bis 3,0 cm, an den Ärmeln 2,0 cm: `weitSaum`, `weitAermel`) über Rumpf **und** Oberschenkel-Ansatz (Kegel der Oberschenkel bis 80 %), Saum waagrecht 14 cm unter dem
   Becken (Beinansatz; die Beine überlappen in der Mitte, der Saum läuft um beide), kurze Ärmel bis ¼ des Oberarms (Schnitt quer zum
-  Oberarm, nur am Arm), Halsausschnitt und Oberkante wie bisher, Öffnung für den Schwanz (Stoff weicht 1,2 cm um ihn zurück, `bauplan`).
+  Oberarm, nur am Arm), Halsausschnitt und Oberkante wie bisher, Öffnung für den Schwanz (Stoff weicht 2 cm um ihn zurück, `bauplan`, `loch`); Netz 2600 Dreiecke (mit 1800 Sägezahn an den Ärmeln).
 - Hautgewichte des Leibchens je Punkt vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine), danach geglättet wie bisher – mit den
   Gewichten der Menschen-Haut (wie das kurze Leibchen) stach der Rumpf in Posen 2–4× so oft durch; breiteres Glätten, weichere Achsel oder
   Oberschenkel-Stoff halb am Becken brachten nichts (Probe `tests/node/leibchen_durch_probe.mjs`).
 - Rückennummer: der Bau legt das Feld in die GLB-Extras (`Bip01.nummer` = [Mitte über dem Becken, Höhe, Breite]): 26 cm hoch wie bis
   0.16.x, Oberkante 3 cm unter der Rücken-Oberkante, Bogen 19 cm (an `_n16` gemessen 18,3–19,1 cm); `avatars.js nummerFeld(…, nf)` nimmt
-  es, ohne Extras wie bisher. Ziffer-Unterkante 4,9–11,3 cm über der Schwanz-Öffnung.
+  es, ohne Extras wie bisher. Ziffer-Unterkante 4,1–10,5 cm über der Schwanz-Öffnung.
 - Ärmel-Länge abgestimmt (Teddy, quer/hoch in % von `_n16`): ohne Ärmel (Armlöcher wie bisher) 86/85, Saum 10 cm ohne Ärmel 81/80,
   Ärmel ¼ 110/117, ⅓ 112/120, ½ 117/125 → ¼ („kurzer Ärmelansatz“).
 - `--s4kurz` baut Stufe 4 mit dem kurzen Leibchen nach `assets/kuscheltiere_s4` (nur Vergleichsfotos, nicht im Repo; byte-gleich zum Stand
   ccf8250), `--n16` weiter byte-gleich zu `assets/kuscheltiere_n16`. `KT_LEIBCHEN='{"aermel":0.3}'` ändert das Leibchen nur für einen Bau.
+- Weitere Abstimmung nach den ersten Fotos (Keile der Oberschenkel am Saum, Sägezahn an den Ärmeln): Saum weiter (+1,4 cm) und Öffnung 2 cm
+  → Beine am Saum im Stand 2 statt 507 (`_n16`) Kanten; Ärmel enger (0,4 statt 0,8 cm Zugabe) und feineres Netz. Verworfen (Probe/Fotos):
+  seitlich weniger Saumweite (Beine stachen seitlich durch), Gewichte nur vom Körperteil darunter, Ärmel starr am Oberarm (mehr
+  Durchdringungen), Armlöcher statt Ärmel (quer nur 86–91 %).
+
+### Ergebnis (Probe `leibchen_probe.mjs`, je Tier in % von `_n16`; Stufe 4 bisher → neu)
+| Tier (Nr.) | absolut | quer | hoch | Anteil an der Figur quer (`_n16`/bisher/neu) | Nummernfeld (Ziffer) `_n16` / bisher / neu |
+|---|---|---|---|---|---|
+| Teddy (7) | 69 → 94 % | 72 → 116 % | 72 → 125 % | 25 / 20 / 31 % | 26,0 (17,1) / 19,5 (12,8) / 26,0 (17,1) cm |
+| Fuchs (10) | 70 → 91 % | 71 → 108 % | 74 → 114 % | 23 / 18 / 27 % | 26,0 (15,4) / 17,2 (10,2) / 26,0 (15,4) cm |
+| Katze (4) | 69 → 95 % | 72 → 117 % | 73 → 126 % | 25 / 20 / 31 % | 26,0 / 19,5 / 26,0 cm |
+| Loewe (8) | 69 → 95 % | 71 → 107 % | 69 → 109 % | 21 / 16 / 24 % | 26,0 / 19,5 / 26,0 cm |
+| Hase (9) | 69 → 93 % | 72 → 118 % | 73 → 127 % | 23 / 18 / 29 % | 26,0 / 19,5 / 26,0 cm |
+| Panda (11) | 69 → 93 % | 71 → 112 % | 73 → 116 % | 24 / 18 / 29 % | 26,0 (14,9) / 17,2 (9,9) / 26,0 (14,9) cm |
+| Elefant (5) | 69 → 95 % | 70 → 118 % | 70 → 123 % | 21 / 16 / 26 % | 26,0 / 19,5 / 26,0 cm |
+| Pinguin (6) | 71 → 90 % | 72 → 109 % | 74 → 114 % | 26 / 21 / 30 % | 26,0 / 17,2 / 26,0 cm |
+
+Ziel (projiziert ≥ 95 % in beiden Kameras) bei allen acht erreicht: quer 107–118 %, hoch 109–127 %. Absolut (Ruhepose, eine Seite) 90–95 %:
+das Shirt ist kürzer als die alte Weste, sichtbar ist aber mehr (Ärmel, Hüfte). Vorrat `_r055`: quer 126–137 %, hoch 128–144 %.
+Durchdringung (Kanten Fell ↔ Leibchen, Summe über acht Tiere, `_n16` / bisher / neu): Beine im Stand 507 / 420 / 2, Schuss 807 / 727 / 548;
+Schwanz je Pose ≈ 200 / 200 / 0–26; Handschuhe Hecht 397 / 0 / 113; Arme im Stand 670 / 368 / 322, **aber beim Jubel 213 / 277 / 879,
+Jubel 2 241 / 239 / 1013, Hecht 678 / 336 / 988 und Rumpf beim Jubel 34 / 61 / 471, Hecht 22 / 83 / 422** (Arme hoch: Schulter- und
+Achselstoff). Zusagen in `tests/node/torso.test.mjs` (neu 29 statt 20): Fläche quer/hoch ≥ 95 %, Anteil an der Figur ≥ `_n16`,
+Nummernfeld 26 cm, Bogen 95–125 %, Abstand zu Rücken-Oberkante und Saum, Durchdringung Schwanz/Beine/Arme/Handschuhe (Stand, Lauf, Sprint,
+Schuss, Halten, Hechten) ≤ `_n16` – Jubel ist dort nicht dabei.
+
+### Tests (je einzeln über node_lauf.sh; vorher = Stand ccf8250, ✅/❌)
+torso 20/0 → 29/0 · kuscheltiere 17/0 → 17/0 · tierform 11/0 → 11/0 · teamfarben 41/0 → 41/0 · zuschauer 36/0 → 36/0 · grafik 24/0 → 24/0 ·
+n14 27/0 → 27/0 · avatar 16/0 → im Lauf unter Last 18: 15/1 (CPU-Zeit IK 0,689 ms > 0,25), danach bei Last 3 zweimal exit 0 (0,137 /
+0,273 ms; unveränderter Stand gleich danach 0,211 / 0,058 ms – Zeitmessung, unabhängig vom Leibchen). tierform zwischendurch einmal ❌
+(„Tatze gleitet 7 m/s“ 0,311 > 0,3; der Bezugswert 0.7.0 schwankt zwischen den Läufen 0,35–0,41 m/s), im Endlauf ✅ 0,283.
+Kontrolle: `richtung_probe a1 dauer=1` → 0:5, 48af8ae235ddc63d; `b2` → 1:2, ecaf4268419fdf48. `_n16` byte-gleich (sha256 9/9, Neubau
+`--n16` 8/8 byte-gleich), `--s4kurz` byte-gleich zu `assets/kuscheltiere_s4` (Teddy, Pinguin geprüft).
+
+### Fotos (lokal, Chromium swiftshader; `tests/shots/leibchen/`, nicht im Repo) und Bildprüfer (wörtlich, gekürzt)
+- `bogen/ansicht_vorn.jpg` (tierform=3 / Stufe 4 bisher / Stufe 4 lang): neutral: „Die untere Zeile zeigt den neuen Standard: Stufe 4 mit
+  langem, T-Shirt-artigem Leibchen mit kurzen Ärmeln.“ Mannschaften: „Am leichtesten fällt die Zuordnung in der unteren Zeile. Das T-Shirt
+  mit Ärmeln bedeckt die größte Fläche und hat eine klare Kleidungs-Silhouette, sodass es sich auch beim Fuchs als Kleidungsstück vom Fell
+  abhebt.“ „Bei allen acht Figuren kommen die Arme sichtbar aus den Ärmeln, keines verschwindet im Leibchen.“ „Saum: Er ist nicht ganz
+  glatt, sondern leicht wellig bis zackig („ausgefranst“).“
+- `bogen/ansicht_hinten.jpg`: „Rückennummern: In allen drei Zeilen lauten sie von links nach rechts 7, 10, 4, 8 | 9, 11, 5, 6. Sie sind
+  vollständig und lesbar.“ „Am größten und breitesten sind die Nummern in der unteren Zeile, knapp vor der oberen. In der Mittelzeile sind
+  sie am kleinsten.“ Schwänze: „Fuchs, Katze, Löwe und Elefant kommen sauber unter dem Saum hervor … Bei Teddy, Hase und Panda sitzt das
+  Schwanzknäuel direkt auf der Saumkante, beim Pinguin liegt der Schwanzkeil über dem Leibchen. Dort wirkt es so, als stächen sie durch den
+  Stoff bzw. über die Kante. An den Ärmeln ist kein Durchstechen zu erkennen.“ (Probe: Schwanz ↔ Leibchen im Stand 0 Kanten.)
+- `bogen/nah_vorn_hinten.png` (Teddy, Fuchs nah): „Die Ärmelränder sind klar gezackt bzw. ausgefranst. An beiden Schultern beider Figuren
+  stehen dunkelrote bis braune Spitzen ab … Dort ist offensichtlich die dunkle Innen- bzw. Rückseite des Stoffs sichtbar.“ „Der Teddy-Schwanz
+  kommt durch eine runde Öffnung im Stoff, die einen auffälligen dunkelbraunen Rand hat.“ „Die Nummern 7 und 10 sind vollständig und
+  unverzerrt lesbar … die 7 etwa 1,3- bis 1,4-mal, die 10 etwa 1,5-mal so groß.“
+- `bogen/nah_jubel_hecht.png`: „Echte Durchdringungen sind in der rechten Spalte kaum zu sehen, und die Handschuhe bleiben in beiden
+  Hechtbildern sichtbar.“ „Beim Teddy im Jubel steht an seiner linken Schulter … ein deutlicher Stoffzipfel ab … Im Hecht steht beim Teddy am
+  unteren Saum nahe der Hüfte ein oranger Zipfel ab.“ „Rechts ist es also mäßig schlechter, aber nicht kaputt.“
+- Spielkamera, laufendes Spiel (`?farben=rot,blau`, gleiche Zufallsbesetzung vorher/nachher, Spielzeit 8 s; rot: Teddy, Katze, Pinguin,
+  Elefant; blau: Hase, Loewe, Fuchs, Panda): `bogen/spiel_quer_vorher_nachher.png`, `bogen/spiel_hoch_vorher_nachher.png`. Neutral auf dem
+  Bogen: quer „Die Spielszene ist in beiden Bildern identisch“, hoch „Die beiden Bilder unterscheiden sich nur minimal in Kameraausschnitt
+  und Figurenposen“ – die Leibchen fallen auf der Bogengröße nicht als Unterschied auf. Zuordnung (Ausschnitt um die Spieler, je Bild
+  einzeln gefragt): quer vorher 5 von 7 richtig („weißer Hase im roten Trikot (sicher)“ – falsch, Pinguin „eher zu Blau“ – falsch); quer
+  nachher 7 von 7 richtig („Die Mannschaft erkenne ich an der Trikotfarbe (Oberteil)“; Hase „nur unsicher Blau“, Pinguin „mit geringer
+  Sicherheit auf Rot“); hoch vorher 5 von 6 („orangefarbener Fuchs, dessen Kleidung rötlich wirkt … eher Team Rot, unsicher“ – falsch, er
+  spielt bei Blau); hoch nachher 6 von 6 („Ebenfalls blau ist der orange Fuchs mit weißer Schwanzspitze rechts neben dem Elefanten
+  (ziemlich sicher)“).
+
+### Offen
+- Ärmelränder und Schultern nah gezackt, dunkle Innenseite an Ärmeln und Schwanz-Öffnung sichtbar, Saum leicht wellig; Zipfel an den
+  Schultern beim Jubel. Aus der Spielkamera (Totale) nicht zu sehen, in Nahaufnahmen schon.
+- Arme hoch (Jubel, Hecht): deutlich mehr Kanten durch den Stoff als bei `_n16` (siehe oben); nur Probe + Nahfoto, keine Lösung.
+- Nicht geprüft: echtes Handy/rog, Wiederholungen/Highlights-Kamera, andere Farbpaare als rot/blau und orange/blau.
