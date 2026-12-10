@@ -107,5 +107,31 @@ rgb(25, 23, 21). `nah_blau_schwarz.png`, Bildprüfer: „No. 4, Team Blue … we
 cat … wearing a black jersey“, „No. 10, Team Blue: … fox … blue jersey“, „No. 9, Team Black: a white rabbit … black jersey“,
 Wimpel „in yellow, blue, white and dark colors“ – Schwarz wirkt jetzt schwarz, Blau und Schwarz sind getrennt.
 
-## Offen
-(wird ergänzt)
+Lauf 4 (`liste`, `?farben=violett,orange&play`, 57 s): ALLE GRÜN, 0 Seitenfehler.
+- Zwei Tore in derselben Minute: Liste zeigt „0:09“ und „0:15“ (Minute vorher 1' und 1'), gleich `__game.torliste().uhr`; Stand in
+  rgb(185, 140, 255) / rgb(255, 138, 61). `__game.penalty()`: Fähnchen rgb(166, 109, 255) / rgb(255, 138, 61), Banner
+  „Penalty-Schießen | Anlauf von der Mittellinie · Violett beginnt“. (Nach dem Schließen der Liste aus dem Pause-Menü stand das
+  Spiel in der Pause; `penalty()` begann deshalb ein neues Spiel – daher 0 : 0 im Foto.)
+- `torliste_violett_orange.png`, Bildprüfer: Tabelle „0:09 · 1 : 0 (lila 1 unterstrichen) · 🐼 Panda (du) · Innenrist 131 km/h ·
+  ▶“ und „0:15 · 1 : 1 (orange 1 unterstrichen) · 🧸 Teddy“, „Lila steht für das eigene Team, Orange für das gegnerische“.
+- `penalty_violett_orange.png`, Bildprüfer: „Violett 0 : 0 Orange“, Penalty-Panel mit lila und oranger Reihe, Banner „Violett
+  beginnt“, lila und oranges Konfetti.
+
+## Vergleichswerte am Ende (nach allen Änderungen)
+- a1 → 0:5, `48af8ae235ddc63d`; b2 → 1:2, `ecaf4268419fdf48` (gleich; src/sim unberührt, auch params.js).
+
+## Entscheidungen (änderbar)
+- Keine neuen Werte in `src/sim/params.js`: die Ankerzeile `spieler: 'perTeam'` steht in der Kurzform-Tabelle `ALIASES` (nur Zahlen-
+  Aliase); die Schalter von F sind reine Darstellung und werden wie `?zufallsteams=0` in main.js gelesen (`?farben=` ist Text).
+  Grenzen der Paar-Prüfung stehen als `GRENZEN` in teamfarben.js (vom Tabellentest festgehalten).
+- Grün nicht in der Palette (Rasen); Weiß und Schwarz trotz schwachem Fell-Abstand drin (Peters Liste). Alternative: beide sperren
+  oder Grün als sehr helles Mint zulassen – je eine Zeile in `FARBEN`.
+- Knopf „↻ Neues Spiel“ in der eigenen Farbe (vorher fest Orange = Farbe des Menschen).
+
+## Offen / nicht geprüft
+- Übungen in der eigenen Farbe (`startChallenge` → `farbenNeuesSpiel`): gleicher Weg wie beim Spiel, im Browser nicht eigens geprüft.
+- Siegesfeuerwerk und Torwelle in anderen Farben nicht im Foto; Kapsel-Rückfall (`?figur=kapsel`) nicht geprüft.
+- Abend-Licht mit anderen Farben nicht fotografiert (alle Fotos bei Tag bzw. im Menü-Abend).
+- Beim Zusammenführen: `tools/update_sw.py` muss die neuen Dateien `src/render/teamfarben.js` und `src/ui/farbwahl.js` in den
+  Precache aufnehmen (sw.js hier nicht geändert).
+- Am Handy (echtes Gerät) nicht geprüft.

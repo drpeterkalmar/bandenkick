@@ -10,10 +10,12 @@
 #  nah    eigener Seitenaufruf ?farben=gelb,schwarz&play: Paarung aus der URL, sechs Figuren nebeneinander von hinten (Rücken-
 #         nummern: dunkel auf Gelb, hell auf Schwarz), Nahaufnahme
 #  alt    eigener Aufruf ?farbwahl=0&farben=rot,blau: keine Farbpunkte, Orange gegen Blau
+#  liste  eigener Aufruf ?farben=violett,orange&play: Tore per simBis, Tor-Liste (Spielzeit m:ss wie __game.torliste().uhr, Stand in
+#         den Teamfarben), Foto; danach __game.penalty(): Fähnchen der Penalty-Anzeige in den Teamfarben, Banner mit Namen, Foto
 # Aufruf (Server ohne Grafikkarte, nur über den Starter):
 #   WEBGL=swiftshader ~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 /home/hermes/dev/online-termin/.venv/bin/python -u tests/w8_farben.py [schritte]
 # Fotos: tests/shots/w8/*.png. Exit 1, wenn eine Prüfung rot ist.
-import os, sys, time, json
+import os, sys, time, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import util
 from util import Server, Session, sync_playwright
@@ -173,6 +175,32 @@ def main():
             s.ev("__game.freeze(false); __game.cam(null)")
             e = fehler(s)
             ok(not e, f'Seitenfehler (nah): {len(e)} {e[:3]}')
+        if 'liste' in WAHL:
+            s.open(SEITE + '&farben=violett,orange&play', timeout=LANG)
+            s.pg.wait_for_function("__game.mode() === 'play' && __game.farben().aktiv[0] === 'violett'", timeout=LANG)
+            s.ev("__game.replayArt('aus')")
+            for _ in range(2): r = s.ev("__game.simBis(300, 'goal')")
+            s.frames(3)
+            s.ev("__game.torlisteAuf('pause')"); s.frames(3)
+            tl = s.ev("__game.torliste()")
+            mins = s.ev("[...document.querySelectorAll('.tl-liste .tl-min')].map((e) => e.textContent)")
+            ein = tl['eintraege']
+            ok(tl['offen'] and len(ein) >= 1 and len(mins) == len(ein) and all(re.match(r'^\d+:\d\d$', m) for m in mins) and mins == [e['uhr'] for e in ein],
+               f'Tor-Liste ({r["score"]}): Spielzeit m:ss {mins} (Minute vorher {[e["minute"] for e in ein]})')
+            fa = s.ev("(() => { const c = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).color : null; }; return [c('.tl-stand .t0'), c('.tl-stand .t1')]; })()")
+            ok(fa == [rgb('#b98cff'), rgb('#ff8a3d')], f'Tor-Liste: Stand in den Teamfarben {fa}')
+            foto(s, 'torliste_violett_orange')
+            s.ev("__game.torlisteZu()"); s.frames(2)
+            s.ev("__game.penalty()")
+            s.pg.wait_for_function("document.getElementById('penalty') && document.getElementById('penalty').classList.contains('on')", timeout=LANG)
+            s.frames(3)
+            fl = s.ev("[...document.querySelectorAll('#penalty .reihe .fahne')].map((e) => getComputedStyle(e).backgroundColor)")
+            bn = s.ev(BANNER); pt = s.ev("document.getElementById('penalty').innerText.replace(/\\n+/g, ' | ')")
+            ok(fl == [rgb('#a66dff'), rgb('#ff8a3d')], f'Penalty-Anzeige: Fähnchen {fl}')
+            ok(('Violett beginnt' in bn['text'] or 'Orange beginnt' in bn['text']) or 'Violett' in pt or 'Orange' in pt, f'Penalty: Banner „{bn["text"]}“, Anzeige „{pt}“')
+            foto(s, 'penalty_violett_orange')
+            e = fehler(s)
+            ok(not e, f'Seitenfehler (liste): {len(e)} {e[:3]}')
         if 'alt' in WAHL:
             s.new_context('w8quer')
             s.open('?nosw&nohelp&startprobe=0&q=1&seed=5&action=0&farbwahl=0&farben=rot,blau', timeout=LANG)
