@@ -7,7 +7,7 @@ Zweig `w8-farben`, Arbeitsbaum `bandenkick-f` (Basis: `wunsch-0912` mit P und H 
 - F1 Palette als eine Quelle, alle festen Stellen umgestellt, Standard unverändert Orange/Blau – erledigt
 - F2 Wahl im Menü und am Startbild, Zufall, Paar-Prüfung – erledigt (Browser-Prüfung in F4)
 - F3 Tor-Liste Spielzeit m:ss statt Minute (eigener Commit) – erledigt
-- F4 Browser-Fotos – Lauf 1 grün (menue, spiel, zufall); Lauf 2 (nah, alt) siehe unten
+- F4 Browser-Fotos – erledigt: Lauf 1 (menue, spiel, zufall), Lauf 2 (nah Gelb/Schwarz, alt), Lauf 3 (nah Blau/Schwarz) grün
 
 ## F1: eine Quelle `src/render/teamfarben.js`
 - Palette (8 Farben): Orange, Blau, Rot, Gelb, Violett, Pink, Weiß, Schwarz. Je Farbe: `leib` (Leibchen 3D), `hell` (Konfetti),
@@ -100,7 +100,12 @@ Lauf 2 (`nah alt`, zwei Seiten nacheinander, 91 s): ALLE GRÜN, 0 Seitenfehler.
   Nummern auf Gelb dunkel (ocker-oliv, mäßiger Kontrast, aber gelesen).
 - Folge: Schwarz war unter dem blauen Himmelslicht der Optik 3 marineblau (Verwechslung mit Blau möglich). Schwarz jetzt leicht
   warm (0x221e1c statt 0x1c1c21; Rasen 33, Blau 43/44 statt 41/39, Paar-Tabelle sonst gleich), Nachprüfung im Browser mit dem
-  heikelsten Paar Blau/Schwarz (Lauf 3).
+  heikelsten Paar Blau/Schwarz (Lauf 3, unten).
+
+Lauf 3 (`nah paar=blau,schwarz`, 92 s): ALLE GRÜN, 0 Seitenfehler; Spielstand „Blau 0 : 0 Schwarz“ in rgb(106, 163, 255) /
+rgb(25, 23, 21). `nah_blau_schwarz.png`, Bildprüfer: „No. 4, Team Blue … wearing a blue jersey“, „No. 11, Team Black: an orange
+cat … wearing a black jersey“, „No. 10, Team Blue: … fox … blue jersey“, „No. 9, Team Black: a white rabbit … black jersey“,
+Wimpel „in yellow, blue, white and dark colors“ – Schwarz wirkt jetzt schwarz, Blau und Schwarz sind getrennt.
 
 ## Offen
 (wird ergänzt)
