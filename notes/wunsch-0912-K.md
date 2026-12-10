@@ -10,7 +10,7 @@ Auftrag: `pedidos/wunsch-0912.md`, Abschnitt K.
 
 - [x] K1 Regel für alle (gebaut, Messung siehe unten)
 - [x] K2 Kick-Knopf des Menschen (gebaut zusammen mit K1 – beide laufen durch dieselben Planer, Messung siehe unten)
-- [ ] K3 Regler `vorBots` (gebaut, Messung), Nachbesserung der Zielwahl (falls nötig), Rauchtest im Browser
+- [x] K3 Regler `vorBots` (gebaut und gemessen), Nachbesserung der Zielwahl (Commit 54ec971), Rauchtest im Browser (siehe unten)
 
 ## Gebaut
 
@@ -119,3 +119,41 @@ zwischen den Größen gegenläufig: 3 gegen 3 4,5 → 11,4 %, 4 gegen 4 12,8 →
 Beide Größen zusammen: abgefangen vorher 51 von 620 Pässen (8,2 %), nachher 2 von 98 (2,0 %). „Anderes“ vorher = flache Pässe und
 Klären. Kosten: in diesen Lagen (je ein Drittel Stick nach vorne/quer/hinten, die Hälfte ohne Mitspieler vorne) schießt der Kick-Knopf
 jetzt fast immer; Flanken nur bei klar freiem Weg, Bande in den eigenen Lauf selten.
+
+## Tests nachher (Stand 54ec971, einzeln über node_lauf.sh, gleiche Aufrufe wie vorher)
+
+| Test | vorher | nachher |
+|---|---|---|
+| vorwaerts.test.mjs (neu, `6 648`) | – | ALLE GRÜN 37/37 (465 s) |
+| mitteschuss.test.mjs | ALLE GRÜN 16/16 | FEHLER 15/16: „Bots 4 gegen 4: Abspiele zum Mitspieler aus der Mittelzone“ 1 (Fenster 0), siehe unten |
+| n8_paesse.test.mjs | 9/9 | ALLE GRÜN 9/9 |
+| eckschraege.test.mjs | 12/12 | ALLE GRÜN 12/12 |
+| traumpass.test.mjs | 18/21 (6,69 / 54,6 % / 40,5 %) | 18/21, dieselben drei Zeilen rot: Traumpässe je Spiel 6,34, Bot-Pässe an 55,2 %, Tore je Schuss 42,2 % |
+| n11.test.mjs | 23/24 (Mensch-Pässe abgefangen 9,44 %) | erst 22/24 (abgefangen 35,1 %, beim Gemeinten 46,0 % statt 71,0 %); nach Anpassung 23/24 wie vorher (9,44 % / 70,98 %) |
+| vier.test.mjs | 46/46 | ALLE GRÜN 46/46 |
+| einknopf_probe.mjs 6 | Tipps 327, Pässe 83, abgefangen 20,5 %, Gegentor ≤ 8 s 4, Schüsse 94, Tore 18 : 50, ohne Kick 32 | Tipps 405, Pässe 45, abgefangen 6,7 %, Gegentor ≤ 8 s 1, Schüsse 205, Tore 38 : 71, ohne Kick 35 |
+
+n11, Bot-Zeilen (Regel an) Zeile gegen Zeile: Luftkontakte ÷ 0.8.0 2,78 → 3,19, Bot-Pässe abgefangen 9,2 → 7,7 %, beim Gemeinten
+88,6 → 91,9 %, Tore ÷ 0.8.0 1,15 → 1,29 (alle grün).
+
+**n11 „Mensch-Pässe“** (Pass-Probe, 300 Gesten zum gemeinten Mitspieler, Passgeber überall auf dem Feld): aufgeschlüsselt
+(`scratch`-Probe, gleiche Seeds) ist die eigene Hälfte unverändert (110 Tritte, 64,5 % an, 5,5 % abgefangen); in der gegnerischen
+Hälfte werden mit der Regel 76 von 172 Tritten Schüsse (Mitspieler nicht vorne bzw. kein sicherer Weg) – hält der Tormann, zählt die
+Probe das als „abgefangen“ (69 Fälle). Das ist der Wunsch selbst, keine schlechtere Zielwahl. Angepasst nach dem Muster „wo sich die
+Bedeutung ändert, mit den Alt-Schaltern“: die Probe misst die Geste mit `vorwaerts=0`; die Regel prüft `vorwaerts.test.mjs`.
+
+**mitteschuss „Abspiele aus der Mittelzone“ = 1** (Spiel 3: Bot entscheidet in der Zone auf Schuss, 0,9 s später ist der Ball 4 m zur
+Seite gerollt, das Tor liegt im Rücken → Lupfer zum Mitspieler nach vorne). Die Lücke gibt es ohne Teil K genauso: mit `vorwaerts=0`
+in den Spielen 7–30 zwei gleiche Fälle (Lupfer nach Schussentscheidung), mit der Regel drei (zwei Lupfer, ein Grätschen-Pass aus der
+Zone). Teil K ändert den Spielverlauf (in diesen 6 Spielen Schüsse aus der Zone je Spiel 11,3 → 14,5; mit `mitteschuss=0`
+Abspiele aus der Zone 1,17 → 3,0). Nicht angepasst – Vorschlag fürs Zusammenführen: im mitteschuss-Test nur Tritte
+zählen, bei denen der Ball noch in der Zone liegt, oder in `player.kick` den Lupfer nach einer Schussentscheidung in der Zone sperren
+(eigener Schalter, ändert das Bot-Spiel).
+
+## Rauchtest im Browser (`tests/k_rauch.py`, über browser_lauf.sh, SwiftShader, Stand 54ec971 + Test)
+
+ALLE GRÜN (rc 0, Seite in 12 s geladen): (1) Szene 4 gegen 4 `?dauer=0.3`: Mensch in der gegnerischen Hälfte, Stick und Blick nach
+hinten, ein Mitspieler hinter der Mittellinie, einer vorne – Kick-Knopf (`__game.press`) → Flanke (Kurve, 40°) zum vorderen Mitspieler,
+Treffpunkt (8,4 | −3,9); keine Seitenfehler. (2) Bot-Spiel `?dauer=0.3` in Echtzeit mit Bild bis zum Abpfiff (461 s, 2 : 0): 22 Pässe
+aus der gegnerischen Hälfte, keiner mit Treffpunkt in der eigenen Hälfte; 0 Numerik-Notbremsen, 0 Seitenfehler. Nicht geprüft im
+Browser: dieselbe Szene mit `?vorwaerts=0` (Rückpass) – das deckt `vorwaerts.test.mjs` in Node ab.

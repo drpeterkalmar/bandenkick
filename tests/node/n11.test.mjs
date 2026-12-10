@@ -89,8 +89,11 @@ check('Bots: Tore je Spiel ÷ 0.8.0 (±30 %)', S.toreSpiel / S0.toreSpiel, 0.7, 
 check('Bots: Ball außerhalb / NaN', S.aus + S.nan, 0, 0, '');
 
 // Mensch (echte Gesten, Pass-Probe): abgefangen höchstens die Hälfte von 0.8.0 (16 %) und ≤ 15 %, kommt beim Gemeinten an ≥ 75 %
+// Peter 09.12. (vorwaerts, Teil K): in der gegnerischen Hälfte spielt der Kick-Knopf nur noch Schuss, Flanke oder Bande nach vorne – die
+// Probe zielt dort auch auf Mitspieler quer und hinten, das wird nun ein Schuss (hält der Tormann, zählt die Probe ihn als „abgefangen“:
+// gemessen 35 % statt 9 %). Die Geste wird deshalb ohne die Regel gemessen (Alt-Schalter); die Regel prüft tests/node/vorwaerts.test.mjs.
 {
-  const all = summarize(passProbe('', 30).flatMap((o) => o.rs));
+  const all = summarize(passProbe('vorwaerts=0', 30).flatMap((o) => o.rs));
   check('Mensch-Pässe: abgefangen (0.8.0: 16 %)', all.abgefangen, 0, 9, '%', `kein Pass ${f(all.noKick)} %, anderer Mitspieler ${f(all.falsch)} %`);
   check('Mensch-Pässe: kommen beim Gemeinten an', all.ok, 66, 100, '%', '(Ziel 75 % nicht ganz: bei zugestelltem Weg geht der Pass zum freien Mitspieler, siehe Bericht; Streuung ±3 Punkte)');
 }
