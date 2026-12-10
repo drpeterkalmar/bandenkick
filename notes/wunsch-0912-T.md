@@ -167,3 +167,33 @@ von vorn/hinten → `tests/shots/torso/spiel_{neu,alt}_{vorn,hinten}.png`, Bogen
 - Zuschauer: der Atlas rendert die neuen Figuren ohne Avatar-Klasse (kein Abspreizen) – unverändert `zuschauer.js`, nicht fotografiert.
 - `tools/update_sw.py` (nicht angefasst): `kuscheltiere_n16` und `kuscheltiere_r055` gehören in die Ausnahme-Liste (Zeile 9) wie n9/n10/n13.
 - `tests/node/vier.test.mjs` Text „aus assets/kuscheltiere auch bei ?tierform=0/1/2“ ist veraltet (Prüfung selbst stimmt), nicht gelaufen.
+
+## Leibchen (Nacharbeit 10.12.: Mannschaften aus der Spielkamera kaum zu unterscheiden)
+Auftrag: Mit halbem Rumpf war das Leibchen nur noch ein schmales Band (Bildprüfer: „orangefarbene Tiere mit blauer Hose“), zweistellige
+Rückennummern knapp lesbar. Ziel: projizierte Leibchen-Fläche je Tier ≥ 95 % von `_n16` (`?tierform=3`) in beiden Spielkameras, Rückennummer
+so groß wie bei `_n16`, kurzer Rumpf bleibt. Zweig nachgezogen (`git merge --ff-only wunsch-0912` → ccf8250).
+
+### Messung (Node, `tests/node/leibchen_probe.mjs`, Rechnung `tests/node/leibchen_flaeche.mjs`)
+- absolut: Dreiecke mit dem Leibchen-Material im GLB (Ruhepose, eine Seite).
+- projiziert: sichtbare Leibchen-Fläche (z-Puffer gegen die ganze Figur), Parallelprojektion aus der Spielkamera – quer 8,4 m hoch und 13 m
+  seitlich (33° von oben), hoch 13,8 m hoch hinter dem Tor (Neigung 50°, `camera.js` o3) –, Mittel über 12 Blickrichtungen um die Figur und
+  zwei Posen (Stand, Lauf 3 m/s) der echten Avatar-Klasse (mit Ärmchen-Abspreizen).
+- Rückennummer: Feld aus dem Attribut `aNum` der Avatar-Klasse zurückgerechnet (Höhe, Mitte, Bogenbreite). Ziffer = fester Anteil der
+  Feldhöhe (Textur 64 × 96; im Test-Chromium gemessen: „7“ 0,656, „10“ 0,594, „11“ 0,573 der Feldhöhe).
+- Vorher (Stufe 4 mit kurzem Leibchen): absolut 69–71 %, quer 70–72 %, hoch 69–74 % von `_n16`; Anteil an der sichtbaren Figur quer 16–21 %
+  (`_n16` 21–26 %); Nummernfeld 17,2–19,5 cm hoch (`_n16` 26 cm) → Ziffer „10“ (Fuchs) 10,2 cm statt 15,4 cm.
+
+### Bau (`tools/kuscheltiere_formen.mjs` LEIBCHEN_LANG, `tools/build_kuscheltiere.mjs`)
+- Langes Shirt: Hülle 1,6 cm über Rumpf **und** Oberschenkel-Ansatz (Kegel der Oberschenkel bis 80 %), Saum waagrecht 14 cm unter dem
+  Becken (Beinansatz; die Beine überlappen in der Mitte, der Saum läuft um beide), kurze Ärmel bis ¼ des Oberarms (Schnitt quer zum
+  Oberarm, nur am Arm), Halsausschnitt und Oberkante wie bisher, Öffnung für den Schwanz (Stoff weicht 1,2 cm um ihn zurück, `bauplan`).
+- Hautgewichte des Leibchens je Punkt vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine), danach geglättet wie bisher – mit den
+  Gewichten der Menschen-Haut (wie das kurze Leibchen) stach der Rumpf in Posen 2–4× so oft durch; breiteres Glätten, weichere Achsel oder
+  Oberschenkel-Stoff halb am Becken brachten nichts (Probe `tests/node/leibchen_durch_probe.mjs`).
+- Rückennummer: der Bau legt das Feld in die GLB-Extras (`Bip01.nummer` = [Mitte über dem Becken, Höhe, Breite]): 26 cm hoch wie bis
+  0.16.x, Oberkante 3 cm unter der Rücken-Oberkante, Bogen 19 cm (an `_n16` gemessen 18,3–19,1 cm); `avatars.js nummerFeld(…, nf)` nimmt
+  es, ohne Extras wie bisher. Ziffer-Unterkante 4,9–11,3 cm über der Schwanz-Öffnung.
+- Ärmel-Länge abgestimmt (Teddy, quer/hoch in % von `_n16`): ohne Ärmel (Armlöcher wie bisher) 86/85, Saum 10 cm ohne Ärmel 81/80,
+  Ärmel ¼ 110/117, ⅓ 112/120, ½ 117/125 → ¼ („kurzer Ärmelansatz“).
+- `--s4kurz` baut Stufe 4 mit dem kurzen Leibchen nach `assets/kuscheltiere_s4` (nur Vergleichsfotos, nicht im Repo; byte-gleich zum Stand
+  ccf8250), `--n16` weiter byte-gleich zu `assets/kuscheltiere_n16`. `KT_LEIBCHEN='{"aermel":0.3}'` ändert das Leibchen nur für einen Bau.

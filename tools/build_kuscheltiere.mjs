@@ -18,7 +18,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
+import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, TIERFORM4_KURZ, bauplan, male, grad, add, mul } from './kuscheltiere_formen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // n10: --n9 baut die Proportionen von 0.7.0 nach assets/kuscheltiere_n9 (Standard: Kindchenschema TIERFORM → assets/kuscheltiere)
@@ -27,11 +27,15 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 // 09.12. (Peter: „Und mach den torso der Spieler 50% kürzer“): Standard = Stufe 4 (Rumpf halb so lang); --n16 baut die Figuren von
 // 0.10.1–0.16.x nach assets/kuscheltiere_n16 (?tierform=3), --r055 den Vorrats-Satz mit rumpf 0,55 nach assets/kuscheltiere_r055.
 // --wort baut den ersten, wörtlichen Bau der Stufe 4 nach assets/kuscheltiere_wort (nur Vergleichsfotos, nicht im Repo).
+// Nacharbeit 09.12. (langes Leibchen, Standard und --r055): --s4kurz baut die Stufe 4 mit dem kurzen Leibchen nach assets/kuscheltiere_s4
+// (Stand bis zur Nacharbeit, nur Vergleichsfotos, nicht im Repo).
 // KT_OUT=<Ordner> schreibt woandershin (Nachbau-Probe).
 const N9 = process.argv.includes('--n9'), N10 = process.argv.includes('--n10'), N13 = process.argv.includes('--n13');
-const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055'), WORT = process.argv.includes('--wort');
-const FORM = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : WORT ? TIERFORM4_WOERTLICH : TIERFORM;
-const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : WORT ? 'kuscheltiere_wort' : 'kuscheltiere');
+const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055'), WORT = process.argv.includes('--wort'), S4K = process.argv.includes('--s4kurz');
+const FORM0 = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : WORT ? TIERFORM4_WOERTLICH : S4K ? TIERFORM4_KURZ : TIERFORM;
+// KT_LEIBCHEN='{"aermel":0.3}' ändert das lange Leibchen nur für diesen Bau (Abstimmen mit tests/node/leibchen_probe.mjs, KT_OUT)
+const FORM = process.env.KT_LEIBCHEN && FORM0?.leibchenLang ? { ...FORM0, leibchenLang: { ...FORM0.leibchenLang, ...JSON.parse(process.env.KT_LEIBCHEN) } } : FORM0;
+const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : WORT ? 'kuscheltiere_wort' : S4K ? 'kuscheltiere_s4' : 'kuscheltiere');
 await import('../tests/node/three_hook.mjs');
 const THREE = await import('three');
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
@@ -188,6 +192,23 @@ function gegend(n) {
 }
 
 // ---------------------------------------------------------------- ein Tier bauen
+// Nacharbeit 09.12. (langes Leibchen): Rückennummer wieder so groß wie bis 0.16.x – Feld 26 cm hoch, Bogen 19 cm breit (an _n16
+// gemessen: tests/node/leibchen_probe.mjs), Oberkante 3 cm unter der Rücken-Oberkante des Leibchens. Winkel wie avatars.js um die
+// Leibchen-Mitte (Mittel aller Punkte); r = Abstand der Rückenfläche von dieser Mitte in Feldhöhe. frei = Unterkante der Ziffer
+// (18 % der Feldhöhe über der Feld-Unterkante) − Oberkante der Schwanz-Öffnung in der Rückenmitte (> 0: Nummer ganz darüber).
+const NUMMER_H = 0.26, NUMMER_BOGEN = 0.19;
+function nummerFeldBau(lb, m) {
+  const n = m.pos.length / 3, P = lb.P;
+  let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += m.pos[i * 3]; cz += m.pos[i * 3 + 2]; } cx /= n; cz /= n;
+  let oben = -9; for (let i = 0; i < n; i++) if (Math.abs(m.pos[i * 3] - cx) < 0.03 && m.pos[i * 3 + 2] < cz) oben = Math.max(oben, m.pos[i * 3 + 1]);
+  const yc = oben - 0.03 - NUMMER_H / 2;
+  const ruecken = (x, y) => { let t = 0; while (t < 0.6 && lb.sdf.f(x, y, cz - t) < 0) t += 0.002; return t; };
+  const r = ruecken(cx, yc);
+  let loch = -9; // höchster Punkt der Rückenmitte (± 6 cm), an dem der Stoff für den Schwanz ausgeschnitten ist
+  if (lb.schwanz) for (let y = yc; y > P[1] - 0.25 && loch < -1; y -= 0.004) for (let x = cx - 0.06; x <= cx + 0.06; x += 0.01) { const t = ruecken(x, y); if (lb.schwanz.f(x, y, cz - t) < 0.012) { loch = y; break; } }
+  return { dy: yc - P[1], h: NUMMER_H, breit: NUMMER_BOGEN / r, r, frei: yc - NUMMER_H / 2 + 0.18 * NUMMER_H - loch };
+}
+
 async function baue(name) {
   const t0 = Date.now();
   const def = TIERE[name];
@@ -212,7 +233,7 @@ async function baue(name) {
     const g = gegend(V.namen[V.haut.j[i][bk]]);
     (proGegend[g] = proGegend[g] || []).push(i);
   }
-  const Z = { P: [], N: [], C0: [], C1: [], JJ: [], WW: [], IDX: [] }, ZL = { P: [], N: [], JJ: [], WW: [], IDX: [] };
+  const Z = { P: [], N: [], C0: [], C1: [], JJ: [], WW: [], IDX: [] }, ZL = { P: [], N: [], JJ: [], WW: [], IDX: [] }, koerper0 = [];
   const stat = [];
   const teil = (fam, m, Z, farbig) => {
     const nv = m.pos.length / 3, basis = Z.P.length / 3;
@@ -238,7 +259,8 @@ async function baue(name) {
       }
       // Gewichte
       const k = fam.klasse;
-      if (k === 'kopf') w[i].set(kopfJ, 1);
+      if (fam.gewichte) for (const [j, x] of fam.gewichte(p)) w[i].set(j, x); // (09.12., langes Leibchen: wie der Körper darunter)
+      else if (k === 'kopf') w[i].set(kopfJ, 1);
       else if (k === 'ohrL' || k === 'ohrR' || k === 'schwanz') {
         const bn = k === 'schwanz' ? 'Schwanz' : 'Ohr_' + k.slice(3), b = plan.knochen[bn];
         const dist = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]);
@@ -270,14 +292,24 @@ async function baue(name) {
     const roh = m.idx.length / 3;
     m = vereinfache(m, fam.tris);
     stat.push(`${fam.name} ${roh}→${m.idx.length / 3}`);
+    const b0 = Z.P.length / 3;
     teil(fam, m, Z, true);
+    if (/^(rumpf|arm[LR]|bein[LR])$/.test(fam.klasse)) for (let i = b0; i < Z.P.length / 3; i++) koerper0.push(i); // Punkte von Rumpf, Armen, Beinen
   }
   // Leibchen: Hülle über dem Rumpf, Saum/Hals/Armlöcher exakt geschnitten (Dreiecke an der Schnittlinie geteilt)
   const lb = plan.familien.leibchen;
+  let nummer = null;
   if (lb) {
-    const m = schneide(vereinfache(netz(lb.sdf, 0.009), 1100), lb.schnitt, lb.sdf);
+    const m = schneide(vereinfache(netz(lb.sdf, 0.009), lb.tris || 1100), lb.schnitt, lb.sdf);
     stat.push(`leibchen ${m.idx.length / 3}`);
-    teil({ sdf: lb.sdf, klasse: 'rumpf' }, m, ZL, false);
+    // langes Leibchen (09.12.): Hautgewichte vom nächsten Punkt des Körpers darunter (Rumpf, Arme, Beine), danach geglättet wie sonst –
+    // der Stoff folgt Ärmchen und Oberschenkeln wie das Fell (mit den Gewichten der Menschen-Haut sticht der Körper in Posen durch)
+    // (Abgestimmt mit tests/node/leibchen_durch_probe.mjs: mit den Gewichten der Menschen-Haut stach der Rumpf in Posen 2–4× so oft durch;
+    // breiteres Glätten, weichere Achsel oder Oberschenkel-Stoff halb am Becken brachten nichts)
+    const gewichte = lb.lang ? (p) => { let q = 0, bd = 1e9; for (const i of koerper0) { const d = (Z.P[i * 3] - p[0]) ** 2 + (Z.P[i * 3 + 1] - p[1]) ** 2 + (Z.P[i * 3 + 2] - p[2]) ** 2; if (d < bd) { bd = d; q = i; } }
+      const r = new Map(); for (let k = 0; k < 4; k++) if (Z.WW[q * 4 + k] > 0) r.set(Z.JJ[q * 4 + k], (r.get(Z.JJ[q * 4 + k]) || 0) + Z.WW[q * 4 + k]); return r; } : null;
+    teil({ sdf: lb.sdf, klasse: 'rumpf', gewichte }, m, ZL, false);
+    if (lb.lang) nummer = nummerFeldBau(lb, m);
   }
   const { P, N, C0, C1, JJ, WW, IDX } = Z;
   // ---- Ausgabe: Dokument der Vorlage umbauen
@@ -334,6 +366,8 @@ async function baue(name) {
   }
   meshNode.setMesh(mesh).setName(name);
   old.dispose();
+  // langes Leibchen: Rückennummer-Feld (relativ zum Becken, Ruhepose) für avatars.js nummerFeld in die Extras von Bip01
+  if (nummer) { const b = nodeByName.Bip01; b.setExtras({ ...(b.getExtras() || {}), nummer: [nummer.dy, nummer.h, nummer.breit].map((x) => +x.toFixed(4)) }); stat.push(`nummer h ${nummer.h} m, Mitte ${(nummer.dy * 100).toFixed(1)} cm über dem Becken, ${nummer.breit.toFixed(3)} rad (Rücken ${(nummer.r * 100).toFixed(1)} cm), Ziffer-Unterkante − Schwanz-Öffnung ${(nummer.frei * 100).toFixed(1)} cm`); }
   for (const e of root.listExtensionsUsed()) if (/webp|basisu|texture/i.test(e.extensionName)) e.dispose();
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeGeneric: 8 }));
   fs.mkdirSync(OUT, { recursive: true });

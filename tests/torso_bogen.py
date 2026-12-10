@@ -9,7 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IN = os.environ.get('OUT') or os.path.join(ROOT, 'tests', 'shots', 'torso')
 OUT = os.path.join(IN, 'bogen'); os.makedirs(OUT, exist_ok=True)
 STAENDE = sys.argv[1:] or ['alt', 'neu']
-NAME = {'alt': 'vorher: ?tierform=3 (Figuren bis 0.16.x)', 'neu': 'nachher: Stufe 4 (Standard)', 'r055': 'Vorrat: rumpf 0,55 (nicht eingehängt)', 'wort': 'Stufe 4 wörtlich (T2)'}
+NAME = {'alt': '?tierform=3 (Figuren bis 0.16.x)', 'neu': 'Stufe 4, langes Leibchen (Standard)', 'r055': 'Vorrat: rumpf 0,55 (nicht eingehängt)', 'wort': 'Stufe 4 wörtlich (T2)',
+        's4': 'Stufe 4 bisher (kurzes Leibchen)'}
 ANSICHTEN = ['vorn', 'seite', 'hinten']
 POSEN = ['lauf', 'schuss', 'kopfball', 'kopf_luft', 'jubel', 'hecht', 'halten']
 FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
