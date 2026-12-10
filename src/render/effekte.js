@@ -215,13 +215,15 @@ export class Blitzlichter {
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+    // Wunsch 09.12.: blitzt nur, wo der Zuschauer zu sehen ist (zuschauer.js Sichtbarkeit; ohne Angabe alle)
+    this.vis = new THREE.BufferAttribute(new Float32Array(n).fill(1), 1); g.setAttribute('aVis', this.vis);
     this.mat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 }, uEx: { value: 0 }, uScale: { value: 300 } },
-      vertexShader: `attribute float ph; uniform float uT, uEx, uScale; varying float vF;
+      vertexShader: `attribute float ph; attribute float aVis; uniform float uT, uEx, uScale; varying float vF;
         void main() {
           float slot = floor(uT * 9.0 + ph);
           float h = fract(sin(slot * 12.9898 + ph * 78.233) * 43758.5453);
-          vF = step(1.0 - 0.045 * uEx, h);
+          vF = step(1.0 - 0.045 * uEx, h) * step(0.999, aVis);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = vF > 0.5 ? uScale * 0.55 / -mv.z : 0.0;
           gl_Position = projectionMatrix * mv;

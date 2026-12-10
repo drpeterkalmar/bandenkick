@@ -84,6 +84,10 @@ function bandenWerbung() {
 
 // Linien + dezente Streifen als Decal-Textur über dem Feld (Maße aus den Parametern → passt zu ?feld=). Deko: Streifen
 // macht der Rasen-Shader (je Blickrichtung), dafür Abnutzung und leicht abgenutzte Linien (stimmung.js)
+// Wunsch 09.12.: Deckkraft der Bande (P.bandeDeck, 1 = deckend wie bisher); die fast durchsichtige Bande hält weniger Himmelslicht ab →
+// Verschattung am Bandenfuß schwächer (bandeAO)
+export const bandeDeck = (P) => Math.max(0, Math.min(1, P && P.bandeDeck != null ? +P.bandeDeck : 1));
+const bandeAO = (P) => { const d = bandeDeck(P); return d >= 0.999 ? 1 : d + (1 - d) * 0.3; };
 function linesTexture(P, pad, deko = false) {
   const L = P.fieldL + 2 * pad, W = P.fieldW + 2 * pad;
   const ppm = Math.min(64, 2048 / L);           // Pixel je Meter
@@ -100,7 +104,7 @@ function linesTexture(P, pad, deko = false) {
   const ao = 0.7 * ppm;
   for (const [x0, z0, x1, z1] of [[-hx, -hz, hx, -hz + 0.7], [-hx, hz - 0.7, hx, hz], [-hx, -hz, -hx + 0.7, hz], [hx - 0.7, -hz, hx, hz]]) {
     const gr = x1 - x0 < 1 ? g.createLinearGradient(X(x0 < 0 ? -hx : hx), 0, X(x0 < 0 ? -hx + 0.7 : hx - 0.7), 0) : g.createLinearGradient(0, Z(z0 < 0 ? -hz : hz), 0, Z(z0 < 0 ? -hz + 0.7 : hz - 0.7));
-    gr.addColorStop(0, `rgba(0,0,0,${OPTIK.farbe ? 0.2 : 0.32})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    gr.addColorStop(0, `rgba(0,0,0,${(OPTIK.farbe ? 0.2 : 0.32) * bandeAO(P)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(X(x0), Z(z0), (x1 - x0) * ppm, (z1 - z0) * ppm);
   }
   const out = g;
@@ -270,6 +274,12 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
   group.add(lines);
 
   // --- Bande (alle Segmente in einem Mesh) ---
+  // Wunsch 09.12. (Peter: „Und mach die Bande 75% transparent“): Deckkraft P.bandeDeck (Standard 0,25), der Handlauf (oberste
+  // 8 cm und die Oberkante) P.bandeKante; keine Schatten der Bande. Durchsichtig wird sie in zwei Durchgängen gezeichnet: zuerst
+  // die Bretter hinter dem Feld (vor Linien, Schatten, Markierungen, Tornetz, Netz und Ballspur), zuletzt die Bretter zwischen
+  // Kamera und Feld (darüber). Welches Brett wohin gehört, entscheidet der Vertex-Shader je Brett aus der Kameralage (Ebene der
+  // Brettmitte, Attribut aEbene) – so stimmt die Reihenfolge auch in Wiederholung, Fan-Cam und Menü. bandeDeck 1 = wie bisher.
+  const deck = bandeDeck(P), durch = deck < 0.999;
   const werbung = OPTIK.banden, bt = werbung ? bandenWerbung() : boardTexture(); bt.anisotropy = aniso;
   const reihe = WERBUNG.length * WERBUNG_FELD; let lauf = 0;
   const T = 0.07; // Dicke
@@ -289,14 +299,46 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...R.u), new THREE.Vector3(...R.v), new THREE.Vector3(...R.n).negate());
     m.setPosition(new THREE.Vector3(...R.o).addScaledVector(new THREE.Vector3(...R.n), -T / 2));
     g.applyMatrix4(m);
+    if (durch) { // Ebene der Brettmitte, Normale nach außen (R.n zeigt ins Feld): Kamera davor = Brett zwischen Kamera und Feld
+      const nx = -R.n[0], ny = -R.n[1], nz = -R.n[2], w = (R.o[0] - R.n[0] * T / 2) * nx + (R.o[1] - R.n[1] * T / 2) * ny + (R.o[2] - R.n[2] * T / 2) * nz;
+      const e = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) e.set([nx, ny, nz, w], i * 4);
+      g.setAttribute('aEbene', new THREE.BufferAttribute(e, 4));
+    }
     boardGeos.push(g);
   }
-  const boards = new THREE.Mesh(mergeGeometries(boardGeos), werbung
-    ? new THREE.MeshStandardMaterial({ color: 0xffffff, map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.1, roughness: 0.42, metalness: 0.0 })
-    : new THREE.MeshStandardMaterial({ color: RAL6005, map: bt, roughness: 0.5, metalness: 0.0 }));
-  boards.castShadow = true; boards.receiveShadow = true;
+  const bandenMat = (nah) => {
+    const mat = werbung
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, map: bt, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.1, roughness: 0.42, metalness: 0.0 })
+      : new THREE.MeshStandardMaterial({ color: RAL6005, map: bt, roughness: 0.5, metalness: 0.0 });
+    if (!durch) return mat;
+    mat.transparent = true; mat.depthWrite = false;
+    const u = { uNah: { value: nah ? 1 : 0 }, uDeck: { value: deck }, uKante: { value: Math.max(deck, Math.min(1, P.bandeKante ?? deck)) }, uKanteH: { value: P.boardH - 0.08 } };
+    mat.userData.bande = u;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEbene; uniform float uNah; varying float vBandeY;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+        vBandeY = (modelMatrix * vec4(transformed, 1.0)).y;
+        if (uNah < 1.5 && (dot(cameraPosition, aEbene.xyz) > aEbene.w) != (uNah > 0.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`); // uNah 2: alle (Messung)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDeck, uKante, uKanteH; varying float vBandeY;')
+        .replace('#include <opaque_fragment>', 'diffuseColor.a = vBandeY > uKanteH ? uKante : uDeck;\n#include <opaque_fragment>');
+    };
+    mat.customProgramCacheKey = () => 'bande-durch';
+    return mat;
+  };
+  const boardGeo = mergeGeometries(boardGeos);
+  const boards = new THREE.Mesh(boardGeo, bandenMat(false));
+  boards.castShadow = !durch; boards.receiveShadow = true;
   boards.name = 'boards';
   group.add(boards);
+  let boardsNah = null;
+  if (durch) {
+    boards.renderOrder = 0.5;     // hinter dem Feld: vor Linien, Schatten (1), Tornetz (2), Netz, Markierungen (3), Ballspur (4)
+    boardsNah = new THREE.Mesh(boardGeo, bandenMat(true));
+    boardsNah.receiveShadow = true; boardsNah.renderOrder = 5.5; // zwischen Kamera und Feld: nach allem im Käfig, vor Wiederholungs-Effekten (≥ 6)
+    boardsNah.name = 'boards_nah';
+    group.add(boardsNah);
+  }
 
   // --- Gestell: Pfosten rundum + Oberrahmen (Stahlrohr, RAL 6005), je Seite ein Mesh (Seite zur Kamera ausblendbar) ---
   const frameMat = new THREE.MeshStandardMaterial({ color: RAL6005, roughness: 0.45, metalness: 0.35 });
@@ -407,6 +449,8 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
   };
   function update(ballNet, cam, noFade = false) {
     const f = noFade ? [1, 1, 1, 1, 1, 1, 1, 1] : fadeFor(cam); // Fan-Cam (Nacht 2d): durch Zaun und Netz, nichts ausblenden
+    // Wunsch 09.12.: zweiter Durchgang der durchsichtigen Bande folgt dem ersten (Abend-Leuchten setzen deko.js und Optik 3 dort)
+    if (boardsNah) { boardsNah.material.emissiveIntensity = boards.material.emissiveIntensity; boardsNah.visible = boards.visible; }
     // Gestell zwischen Kamera und Feld ausblenden (Schnittansicht wie im TV-Bild)
     for (let i = 0; i < 5; i++) if (frames[i]) frames[i].visible = f[i] > 0.9;
     for (const m of [netMat, goalNetMat]) {
@@ -417,5 +461,5 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
       } else m.uniforms.uHit.value.w = 0;
     }
   }
-  return { group, update, turf, boards, nets, goalNets, frames, outer, lines };
+  return { group, update, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };
 }

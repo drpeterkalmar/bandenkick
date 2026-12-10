@@ -434,7 +434,8 @@ async function boot() {
   if (game.match) mischeTeams(); else ordneFiguren(3); // n13: erstes Match (Zufallsteams)
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {
-    deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage });
+    deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage,
+      zuschauer: P.zuschauerZahl, spar: P.zuschauerSpar }); // Wunsch 09.12.: mehr Zuschauer
     setLicht(lichtMode()); lichtLabel(); G.deko = deko;
     if (OPTIK3.an) { G.o3 = optik3Bauen({ THREE, scene, renderer, kino, gcam, sun, sky, sunDir, field, deko, figs: figs.filter((f) => f.root), quality, P, cage: game.cage, game, qs, reduceMotion }); optik3Licht(G.o3, lichtMode()); }
   }

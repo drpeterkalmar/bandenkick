@@ -550,6 +550,16 @@ export const DEFAULTS = {
   // Verschönerung (Peter 05.10.: „mehr Details und Eye Candy“, reine Optik): Himmel, Rasen, Schatten, Umgebung,
   // Zuschauer, Effekte. 0 = Aussehen wie Nacht 2e (A/B-Vergleich)                                        [?deko=0]
   deko: 1,
+  // Wunsch 09.12. (Peter: „Und mach die Bande 75% transparent“): Deckkraft der ganzen Bande rundum, Tag und Abend, alle Stufen;
+  // Werbung scheint mit durch, die Bande wirft keinen Schatten mehr. Der Handlauf (oberste 8 cm) bleibt deckender: man sieht,
+  // wo der Ball abprallt (render/field.js)
+  bandeDeck: 0.25,        // 1 = deckend wie bisher                                                    [?bandeDeck=1]
+  bandeKante: 0.85,       // Deckkraft des Handlaufs
+  // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Zuschauer in lockeren Reihen rund um den Käfig, auch an der fernen Längsseite
+  // im Spielbild (durch die Bande zu sehen); nie zwischen Kamera und Feld, nie hinter Spielstand und Menüknopf
+  // (render/zuschauer_plaetze.js). Bis 20 = die alten festen Plätze
+  zuschauerZahl: 72,      // 20 = wie bisher                                                           [?zuschauerZahl=20]
+  zuschauerSpar: 40,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
   // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform
   // für perTeam; Standard bleibt perTeam: 3 unten) oder Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (localStorage bk_spieler, gilt ab
   // dem nächsten Spiel). Anstoß-Aufstellung mit drei Feldspielern: ANSTOSS4 in step.js. Die Werte hier wirken nur mit vier je Mannschaft:
