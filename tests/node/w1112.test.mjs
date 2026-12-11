@@ -68,5 +68,4 @@ yes('1: Standard abstossSchuss 2 s, ?abstossSchuss=0 = aus', P.abstossSchuss ===
   check('3: angesagte freie Tricks (Gegner kommt aus 2,6–4,4 m) zu Ende geführt', neu.fertig / neu.angekuendigt, 0.95, 1, '', 1, `neu ${neu.fertig}/${neu.angekuendigt}, Stand 0.17.0 ${alt.fertig}/${alt.angekuendigt}`);
 }
 
-const bad = report('Wünsche 11.12. (Schusssperre, Flanke aus dem letzten Viertel, Dribbeltricks)', rows);
-process.exit(bad ? 1 : 0);
+process.exit(report('Wünsche 11.12. (Schusssperre, Flanke aus dem letzten Viertel, Dribbeltricks)', rows) ? 0 : 1); // (report liefert ok)

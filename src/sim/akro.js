@@ -9,7 +9,7 @@ import { previewShot, attackGoalX, autoShotPower, shotFeatures, shotQuality, spe
 import { spektakelRang } from './technique.js';
 import { passCandidates, planVorBande, planVorFlanke, mfZone, vorMfPlan } from './pass.js';
 import { kegelWinkel } from './spektakel.js';
-import { vorStufe } from './vorwaerts.js';
+import { vorStufe, mitteBreite, eckBreite } from './vorwaerts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = Math.PI / 180;
@@ -78,9 +78,19 @@ export function torWinkel(P, gx, x, z) {
   const dx = Math.max(0.05, Math.abs(gx - x)), gw = P.goalW / 2;
   return Math.abs(Math.atan2(z + gw, dx) - Math.atan2(z - gw, dx)) / DEG;
 }
-export const eckZone = (P, gx, x, z) => Math.abs(gx - x) <= P.eckX && Math.abs(z) >= P.goalW / 2 + P.eckRand && torWinkel(P, gx, x, z) < P.eckWinkel;
+export const eckZone = (P, gx, x, z) => Math.abs(gx - x) <= P.eckX && Math.abs(z) >= eckBreite(P) && torWinkel(P, gx, x, z) < P.eckWinkel;
 // Peter 02.12. (mitteschuss): mittig vor dem gegnerischen Tor – ≤ mitteX m vor der Grundlinie, seitlich ≤ halbe Torbreite + mitteRand m
-export const mitteZone = (P, gx, x, z) => Math.abs(gx - x) <= P.mitteX && Math.abs(z) <= P.goalW / 2 + P.mitteRand;
+// (Peter 11.12. abends: „mitteZone sollte wirklich nur die Verlängerung der Stelle sein, wo die Torraumlinie die Außenlinie auf beiden
+// Seiten des Tors berührt“ – seitliche Grenze = Torraum-Halbkreis an der Torauslinie (|z| ≤ torraum), Eckzone gleich daneben; mitteBreite)
+export const mitteZone = (P, gx, x, z) => Math.abs(gx - x) <= P.mitteX && Math.abs(z) <= mitteBreite(P);
+// Peter 11.12. abends: Kick-Knopf neben dem Tor (Eckzone, Tormann im Tor) → Flanke vor das Tor statt Schuss (?eckVorMitte=0 = Stand 0.17.1)
+export function eckFlanke(game, pl) {
+  const P = game.P, b = game.ball;
+  if (!P.eckflanke || !P.eckVorMitte || !game.match || game.challenge || vorStufe(game, pl) !== 2) return false;
+  if (!eckZone(P, attackGoalX(game, pl), b.p.x, b.p.z)) return false;
+  const R = game.rules, kp = game.players[R.keeper[1 - pl.team]];
+  return !!kp && R.inBox(1 - pl.team, kp.x, kp.z) && kp.hand.mode !== 'ground';
+}
 export const eigeneHaelfte = (game, pl) => game.match && !game.challenge && Math.sign(attackGoalX(game, pl)) * game.ball.p.x < 0;
 export function einKnopfArt(game, pl, stick = null) {
   const b = game.ball, gx = attackGoalX(game, pl), D = Math.hypot(gx - b.p.x, b.p.z);
@@ -99,6 +109,8 @@ export function einKnopfArt(game, pl, stick = null) {
     const leer = R && (!kp || !R.inBox(1 - pl.team, kp.x, kp.z) || kp.hand.mode === 'ground');
     const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.bank && !m.virtual && m.lane >= 0.4);
     if (c && !leer && autoShot(game, pl, stick).chance < game.P.eckSchuss) return 'pass';
+    // Peter 11.12. abends: kein Mitspieler direkt anspielbar → Flanke in den Raum vor das Tor (auch ohne volle Zeitreserve, player.kick)
+    if (!c && eckFlanke(game, pl) && autoShot(game, pl, stick).chance < game.P.eckSchuss && planVorFlanke(game, pl, [b.p.x, b.p.z])) return 'pass';
   }
   // Peter 22.11. (mfflanke): aus dem Mittelfeld hoher Pass/Flanke statt Schuss – jeder anspielbare Mitspieler zählt (180°), der
   // Pass-Planer spielt ihn hoch in den freien Raum Richtung Tor

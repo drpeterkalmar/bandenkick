@@ -417,6 +417,21 @@ export const DEFAULTS = {
   // (eckWinkel 180, vorher 20°); Mensch flankt dort immer, wenn ein Mitspieler anspielbar und das Tor nicht leer ist (eckSchuss 1,01 – die
   // Torchance-Schätzung lag aus dem spitzen Winkel bei 0,99, obwohl im Selbstspiel 0 von 18 solchen Schüssen trafen; vorher 0,45), Bot-Schuss-Nutzen × 0,1 (vorher 0,2), Pässe vor
   // das Tor × 1,6 (vorher 1,3). Mittig vor dem Tor (mitteZone) bleibt „immer Schuss“. Stand 0.17.0: ?eckX=5&eckWinkel=20&eckSchuss=0.45&eckBot=0.2&eckPassBonus=1.3
+  // Peter 11.12. abends („Neben dem Tor gibt es noch immer ausschließlich Torschüsse“ – Kick-Knopf kurz vor der Torauslinie neben dem Tor):
+  // die Flanke/der Rückleger von dort in die Mitte vor dem Tor zählt als „nach vorne“ (vorwaerts – vorher musste der Treffpunkt näher am Tor
+  // liegen als der Ball, was neben dem Tor fast nie ging, also blieb nur der Schuss); ohne anspielbaren Mitspieler Flanke in den Raum vor
+  // das Tor. 0 = Stand 0.17.1                                                                                         [?eckVorMitte=0]
+  eckVorMitte: 1,
+  // s Zeitreserve, ab der neben dem Tor die knappe Flanke statt des Schusses kommt. Gemessen (Skript, Kick-Knopf neben dem Tor): -0,3 →
+  // 72 Flanken/28 Schüsse, aber rund 2 von 3 dieser Flanken fängt der Gegner ab; 0,1 → fast nur Schüsse (92 %), kaum abgefangen.
+  // Peter wollte Flanken statt Schüsse – zum Ausprobieren: ?eckSicher=0.1 (nur sichere Flanken)
+  eckSicher: -0.3,
+  // Peter 11.12. abends: „mitteZone sollte wirklich nur die Verlängerung der Stelle sein, wo die Torraumlinie die Außenlinie auf beiden
+  // Seiten des Tors berührt“ – Mitte (immer Schuss) = |z| ≤ torraum (3 m, bisher halbe Torbreite + mitteRand = 3 m, also gleich breit),
+  // Ecke neben dem Tor (Flanke) gleich ab dort statt erst ab 2,3 m (halbe Torbreite + eckRand). 0 = Stand 0.17.1    [?mitteTorraum=0]
+  mitteTorraum: 1,
+  mitteExtra: 0,          // m: Mitte (und Beginn der Ecke) so viel weiter außen als die Torraumlinie (Peter: „oder von mir aus ein bisschen
+                          // weiter außen“ – Standard genau an der Linie)                                          [?mitteExtra=0.5]
   eckflanke: 1, eckX: 6, eckRand: 0.8, eckWinkel: 180, eckSchuss: 1.01, eckBot: 0.1, eckPassBonus: 1.6,
   easy: 0, easyTakt: 0.3, easyVorteil: 1.5, easySchuss: 7.5, easyFrei: 1.8, easySicher: 0.05,
   kickimmer: 1,

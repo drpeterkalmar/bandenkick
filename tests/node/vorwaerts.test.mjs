@@ -57,9 +57,13 @@ function szene(qs, bx, bz, mates, opps, face = 0, human = 1) {
     `vorSicher ${P.vorSicher} s, vorSicherFl ${P.vorSicherFl} s`);
   const { g, pl } = szene('', 3, 0, [], []);
   const nv = (from, meet) => nachVorne(g, pl, from, meet);
+  const gA = szene('eckVorMitte=0', 3, 0, [], []); const nvA = (from, meet) => nachVorne(gA.g, gA.pl, from, meet);
   yes('nach vorne: +1 m ja, +0,5 m nein, quer nein, zurück nein', nv([3, 0], [4, 2]) && !nv([3, 0], [3.5, 0]) && !nv([3, 0], [3, 4]) && !nv([3, 0], [1, 0]));
   yes('nahe der Grundlinie (≤ 6 m): Rückleger vors Tor zählt, wenn näher am Tor; weiter weg vom Tor nicht; 7 m davor gilt die Regel +1 m',
-    nv([10.5, 6], [7, 0.5]) && !nv([10.5, 6], [5, 0]) && !nv([5, 6], [4.5, 0]) && nv([5, 6], [6.2, 0]));
+    nv([10.5, 6], [7, 0.5]) && !nvA([10.5, 6], [5, 0]) && !nv([5, 6], [4.5, 0]) && nv([5, 6], [6.2, 0]));
+  // (Peter 11.12. abends, eckVorMitte: neben dem Tor zählt die Flanke/der Rückleger in die Mitte bis vorGrund + 3 m vor der Grundlinie)
+  yes('neben dem Tor (eckVorMitte): Rückleger in die Mitte bis 9 m vor der Grundlinie zählt, 11 m nicht, seitlich nicht',
+    nv([10.5, 6], [5, 0]) && !nv([10.5, 6], [1, 0]) && !nv([10.5, 6], [5, 4]));
   yes('gegnerische Hälfte nur jenseits der Mittellinie (Anstoßpunkt nicht), Seitenwechsel über game.vor', gegnerHaelfte(g, pl, 0.3) && !gegnerHaelfte(g, pl, 0) && !gegnerHaelfte(g, pl, -0.3) && gegnerHaelfte(g, g.players[g.players.length - 1], -0.3));
   const P0 = szene('vorwaerts=0', 3, 0, [], []);
   yes('?vorwaerts=0: keine Regel (Stufe 0)', vorStufe(P0.g, P0.pl) === 0 && vorStufe(g, pl) === 2);
@@ -146,7 +150,8 @@ for (const sp of [3, 4]) {
 const ab = { alt: [0, 0], neu: [0, 0] }, mf = { neu: [0, 0], gebaut: [0, 0], mit: [0, 0] };
 const zq = (Z, k) => 100 * Z[k] / Math.max(1, Z.n - Z.eigen);
 for (const sp of [3, 4]) {
-  const alt = skriptDruecke(`spieler=${sp}&vorwaerts=0`, D), neu = skriptDruecke(`spieler=${sp}`, D), geb = skriptDruecke(`spieler=${sp}&vorZone=0&vorSicher=0.15`, D);
+  // (11.12. abends: ohne die gewollt riskante Flanke neben dem Tor – eckVorMitte; die misst nebentor_probe.mjs)
+  const alt = skriptDruecke(`spieler=${sp}&vorwaerts=0&eckVorMitte=0`, D), neu = skriptDruecke(`spieler=${sp}&eckVorMitte=0`, D), geb = skriptDruecke(`spieler=${sp}&vorZone=0&vorSicher=0.15&eckVorMitte=0`, D);
   const verteil = (s) => `Schuss ${f1(s.schussProz)} %, Flanke ${f1(s.flankeProz)} %, Bande ${f1(s.bandeProz)} %, anderes ${f1(s.anderesProz)} %, keine ${f1(s.keineProz)} %`;
   check(`Skript ${sp} gegen ${sp} (${neu.n} Drücke): anderes (Querpass, flach, Klären, …)`, neu.anderesProz, 0, 0, '%', `neu: ${verteil(neu)} · K wie gebaut: ${verteil(geb)} · alt: ${verteil(alt)}`);
   check(`Skript ${sp} gegen ${sp}: Pässe mit Treffpunkt nach vorne`, neu.vorneProz, 100, 100, '%', `${neu.paesse} Pässe (alt ${f1(alt.vorneProz)} % von ${alt.paesse})`);

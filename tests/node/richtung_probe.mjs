@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 // Alle Schalter seit 0.15.1, die ein Bot-Spiel verändern, auf „alt“: damit liefert die Probe die Prüfsummen des Basis-Stands
 // (a1 c303cb28dc66ed00, b2 b888d3c93ee5121f). Neue Schalter, die das Spiel der Bots ändern, hier ergänzen.
 // (Peter 11.12.: Schusssperre nach Abstoß, Eckzone = letztes Viertel, Dribbeltricks zu Ende – alle drei ändern das Bot-Spiel)
-export const W1112_AUS = 'abstossSchuss=0&eckX=5&eckWinkel=20&eckSchuss=0.45&eckBot=0.2&eckPassBonus=1.3&dribbelAbbruch=1.6';
+export const W1112_AUS = 'abstossSchuss=0&eckX=5&eckWinkel=20&eckSchuss=0.45&eckBot=0.2&eckPassBonus=1.3&dribbelAbbruch=1.6&eckVorMitte=0&mitteTorraum=0';
 export const ALT_QS = 'seitenwechsel=0&torwartblick=0&mitteschuss=0&vorwaerts=0&' + W1112_AUS;
 
 export function pruefsumme(seed = 'probe1', qs = 'dauer=1', dreh = false, opts = {}) {

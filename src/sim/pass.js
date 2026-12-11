@@ -594,6 +594,13 @@ export function planPass(game, pl, opts = {}) {
   // Peter 09.12. (vorwaerts, K2): kein Ziel vorne → Bande nach vorne in den eigenen Lauf, sonst Flanke in den freien Raum vor dem Tor
   // (nicht für einen festen Empfänger – der fällt weg, vorSperre unten)
   if (!plan && vs === 2 && !(opts.to != null && opts.to >= 0)) plan = planVorErsatz(game, pl, opts, from);
+  // Peter 11.12. abends (opts.eckFlanke, player.kick): neben dem Tor die Flanke vor das Tor auch ohne volle Zeitreserve – lieber die
+  // knappe Flanke als der Schuss aus dem spitzen Winkel (Bande nur, wenn es keine Flanke gibt)
+  if (opts.eckFlanke && vs === 2 && plan?.unsicher && plan.vorErsatz !== 'flanke') {
+    const fl = planVorFlanke(game, pl, from, opts.y0 ?? Math.max(b.r, b.p.y));
+    if (fl) plan = fl;
+  }
+  if (opts.eckFlanke && plan?.unsicher && (plan.vorErsatz === 'flanke' || plan.vorErsatz === 'bande') && plan.slack >= P.eckSicher) { plan.unsicher = false; plan.eckFlanke = true; }
   if (!plan) {
     // freier Raum in Zielrichtung: Tipp 7 m, Halten 4 … 18 m
     let D = freeD ?? (power == null ? P.passFree : 4 + 14 * power);

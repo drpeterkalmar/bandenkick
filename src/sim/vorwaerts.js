@@ -10,6 +10,10 @@
 
 // (Penalty-Schießen, Wunsch 09.12. Teil P: dort gilt die Regel nicht – niemand ist anspielbar, der Kick-Knopf des Schützen schießt wie ohne
 // Teil K, der Bot-Schütze bleibt unverändert; geprüft in tests/node/penalty.test.mjs)
+// Peter 11.12. abends: Mitte vor dem Tor = Verlängerung der Punkte, an denen die Torraumlinie die Torauslinie berührt (|z| ≤ torraum); die
+// Ecke neben dem Tor beginnt gleich daneben. ?mitteTorraum=0 = Stand 0.17.1 (Mitte |z| ≤ halbe Torbreite + mitteRand, Ecke ab + eckRand)
+export const mitteBreite = (P) => P.mitteTorraum ? P.torraum + (P.mitteExtra || 0) : P.goalW / 2 + P.mitteRand;
+export const eckBreite = (P) => P.mitteTorraum ? P.torraum + (P.mitteExtra || 0) : P.goalW / 2 + P.eckRand;
 export const vorAn = (game) => !!(game.P.vorwaerts && game.match && !game.challenge && game.rules.phase !== 'penalty');
 // Ball (bzw. der Punkt x) in der gegnerischen Hälfte dieses Spielers
 export const gegnerHaelfte = (game, pl, x = game.ball.p.x) => vorAn(game) && game.vor(pl.team) * x > 0;
@@ -26,7 +30,13 @@ export const vorFormen = (game, pl, stufe) => stufe === 2 && kickKnopf(game, pl)
 export function nachVorne(game, pl, from, meet) {
   const P = game.P, v = game.vor(pl.team), gx = v * game.cage.hx;
   if (v * (meet[0] - from[0]) >= P.vorMin) return true;
-  return v * (gx - from[0]) <= P.vorGrund && Math.hypot(gx - meet[0], meet[1]) < Math.hypot(gx - from[0], from[1]);
+  if (v * (gx - from[0]) > P.vorGrund) return false;
+  if (Math.hypot(gx - meet[0], meet[1]) < Math.hypot(gx - from[0], from[1])) return true;
+  // Peter 11.12. abends: neben dem Tor (seitlich außerhalb Torbreite + eckRand) zählt auch die Flanke/der Rückleger in den Raum vor dem Tor
+  // (Treffpunkt mittig: in der Mitte vor dem Tor (mitteBreite), ≤ vorGrund + 3 m vor der Grundlinie) – vorher war der Treffpunkt
+  // dort fast nie „näher am Tor als der Ball“ und der Kick-Knopf schoss immer. ?eckVorMitte=0 = Stand 0.17.1
+  return !!(P.eckflanke && P.eckVorMitte) && Math.abs(from[1]) >= eckBreite(P) && Math.abs(meet[1]) <= mitteBreite(P)
+    && v * (gx - meet[0]) <= P.vorGrund + 3;
 }
 // Ziel erlaubt? (stufe aus vorStufe; 0 = alles erlaubt)
 export function vorOk(game, pl, from, meet, stufe = vorStufe(game, pl, from)) {

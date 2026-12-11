@@ -45,6 +45,8 @@ export function botSpiele(qs, N, dauer = 1.5) {
         // Mitspieler; den Fall gab es auch ohne Teil K, mit ?vorwaerts=0 in den Spielen 7–30 zweimal)
         const gx = g.vor(p.team) * g.cage.hx;
         if (!q || g.t - q.t > 1 || !mitteZone(g.P, gx, q.x, q.z) || !mitteZone(g.P, gx, e.x, e.z)) continue;
+        // (11.12.: in der Schusssperre nach dem Abstoß ist der Pass gewollt – gemessen Spiel 4, t 51,5 s)
+        if (g.rules.schussSperre && g.rules.schussSperre(p)) continue;
         if (e.kind === 'pass' && e.to >= 0 && e.to !== e.player) s.mittePass++; else if (e.kind === 'shot') s.mitteSchuss++;
       } } });
       s.tore += st.goals[0] + st.goals[1]; s.haenger += st.stuck.length; s.numerik += st.faults;

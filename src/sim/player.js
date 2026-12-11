@@ -8,7 +8,7 @@ import { perfektPass } from './perfekt.js';
 import { clampCorner } from './world.js';
 import { planPass, passCandidates } from './pass.js';
 import { planShot } from './shot.js';
-import { autoShot, einKnopfArt, eigeneHaelfte, torImFaecher } from './akro.js';
+import { autoShot, einKnopfArt, eigeneHaelfte, torImFaecher, eckFlanke } from './akro.js';
 import { vorStufe } from './vorwaerts.js';
 import { planAir, planAirHelp, stepAir, stepFall } from './air.js';
 import { schussWahl, planMegaferse, jongliere, lupferGespielt } from './spektakel.js';
@@ -1136,8 +1136,11 @@ export class Player {
       // Tor, wenn sicher; sonst Schuss (Megaferse bzw. Drehung zum Tor wie beim Schuss-Tipp, schussWahl). Nie ein Ball nach hinten.
       // (Nacharbeit vorZone: ein sicherer Plan der Mittelfeld-Folge – plan.vorMf – wird gespielt, auch wenn das Tor im Schussfächer liegt)
       if (pd.kind === 'pass' && !pd.easy && !plan.vorMf && (plan.vorErsatz || plan.unsicher) && vorStufe(game, this) === 2) {
-        const fach = torImFaecher(game, this);
-        if (!fach && !plan.vorErsatz) plan = planPass(game, this, { mode: pd.mode, power: pd.power, stick: pd.stick, nurErsatz: true });
+        // Peter 11.12. abends: neben dem Tor (Eckzone) trotzdem die Flanke vor das Tor – auch mit dem Tor im Schussfächer und ohne volle
+        // Zeitreserve (der Schuss aus dem spitzen Winkel traf im Selbstspiel 0 von 18); keine Flanke möglich → Schuss wie bisher
+        const ef = eckFlanke(game, this);
+        const fach = !ef && torImFaecher(game, this);
+        if (!fach && (!plan.vorErsatz || (ef && plan.unsicher))) plan = planPass(game, this, { mode: pd.mode, power: pd.power, stick: pd.stick, nurErsatz: true, eckFlanke: ef });
         if (fach || plan.unsicher) return this.kick({ ...pd, kind: 'shot', immer: false }, game, rel);
       }
       if (plan.vorSperre && pd.easy) { pd.age = 99; return false; } // (vorwaerts: der feste Easy-Empfänger fiel wegen der Regel weg → Ball behalten)
