@@ -378,6 +378,7 @@ export class Rules {
     pl.lastKick = { kind, speed: Math.hypot(b.v.x, b.v.y, b.v.z), spinRps: 0, sideRps: 0, elevDeg: 0, t: g.t };
     this.touch(pl);
     g.abstoss = P.abstoss ? { team: pl.team, keeper: pl.id, t: g.t } : null; // n16 C: Schutz bis zur ersten Mitspieler-Berührung
+    g.abstossSchuss = null; // (Peter 11.12.: Sperre eines früheren Abstoßes endet)
     g.events.push({ type: kind, player: pl.id, speed: Math.hypot(b.v.x, b.v.z), x: b.p.x, y: b.p.y, z: b.p.z, dx, dz });
   }
 
@@ -399,11 +400,27 @@ export class Rules {
   abstossSperre(pl) {
     const g = this.g, a = g.abstoss;
     if (!a) return false;
-    if (this.phase !== 'play' || g.ball.held >= 0 || g.t - a.t > g.P.abstossT) { g.abstoss = null; return false; }
+    if (this.phase !== 'play' || g.ball.held >= 0 || g.t - a.t > g.P.abstossT) { this.abstossEnde(); return false; }
     return pl.team !== a.team;
   }
+  // Peter 11.12.: Abstoß-Schutz endet → Schusssperre des Gegners für abstossSchuss s
+  abstossEnde() {
+    const g = this.g, a = g.abstoss;
+    if (a && g.P.abstossSchuss > 0 && this.phase === 'play') g.abstossSchuss = { team: a.team, bis: g.t + g.P.abstossSchuss };
+    g.abstoss = null;
+  }
+  // Peter 11.12.: darf pl gerade nicht aufs Tor schießen? (Gegner des Abstoß-Teams: während des Abstoß-Schutzes und abstossSchuss s danach)
+  schussSperre(pl) {
+    const g = this.g;
+    if (!g.P.abstossSchuss || this.phase !== 'play') return false;
+    if (g.abstoss && this.abstossSperre(pl)) return true;
+    const s = g.abstossSchuss;
+    if (!s) return false;
+    if (g.t >= s.bis) { g.abstossSchuss = null; return false; }
+    return pl.team !== s.team;
+  }
   touch(pl, deflect = false) {
-    if (this.g.abstoss && pl.id !== this.g.abstoss.keeper) this.g.abstoss = null; // n16 C: erste Berührung nach dem Abstoß
+    if (this.g.abstoss && pl.id !== this.g.abstoss.keeper) this.abstossEnde(); // n16 C: erste Berührung nach dem Abstoß
     if (this.backPass >= 0 && this.keeper[this.backPass] !== pl.id) this.clearBackPass(); // (ein Kick setzt ihn danach neu)
     // n7: der Empfänger hat den Ball berührt → Pass angekommen (sonst galt er als „unterwegs“, solange der Passgeber den Ball
     // zufällig weiter berührte – im Selbstspiel klemmten so zwei Mitspieler den Ball 8 s an der Bande ein)

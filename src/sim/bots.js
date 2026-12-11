@@ -277,6 +277,7 @@ export class Bots {
     if (!purpose && hochZuMir) purpose = 'pass';
     // n16 B: Luftball in der Eckzone (spitzer Winkel) → direkt quer vor das Tor weiterleiten statt draufhalten
     if (purpose === 'shot' && g.P.eckflanke && eckZone(g.P, gx, b.p.x, b.p.z)) purpose = 'pass';
+    if (purpose === 'shot' && R && R.schussSperre(pl)) purpose = 'pass'; // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß
     if (!purpose) return false;
     const plan = planAir(g, pl, { tPress: g.t, purpose, minScore: 0.4, minSpeed: purpose === 'pass' ? 2 : 4 });
     if (!plan) return false;
@@ -631,7 +632,8 @@ export class Bots {
     // Peter 02.12. (mitteschuss): mittig vor dem Tor ist der Schuss immer eine Option, und von dort gibt es kein Abspiel zum Mitspieler
     // (unten, vor der Wahl)
     const mitte = !!g.P.mitteschuss && !g.challenge && !eigen && mitteZone(g.P, gx, b.p.x, b.p.z);
-    if (!eigen && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty || mitte)) {
+    const sperre = !!R && R.schussSperre(pl); // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß – kein Torschuss, Pass oder Dribbling
+    if (!eigen && !sperre && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty || mitte)) {
       const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
       const tz = Math.abs(kz - zc) > Math.abs(kz + zc) ? zc : -zc;
       const lane = this.laneFree(team, b.p.x, b.p.z, gx, tz, kp ? kp.id : -1);

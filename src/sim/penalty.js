@@ -124,7 +124,7 @@ export class PenaltyVersuch {
       this.plaetze.push({ p, x, z: zB, face });
     }
     // Zustand eines neuen Balls
-    g.lastTouch = -1; g.lastTouchT = g.t; g.passTo = -1; g.passPlan = null; g.perfekt = null; g.lastPass = null; g.abstoss = null;
+    g.lastTouch = -1; g.lastTouchT = g.t; g.passTo = -1; g.passPlan = null; g.perfekt = null; g.lastPass = null; g.abstoss = null; g.abstossSchuss = null;
     g.nd = null; g.recvLatch = null; g.recvHold = null; g.ueberrascht = null;
     if (R) {
       R.clearBackPass(); R.lastDeflect = -1; R.lastPlay = -1;

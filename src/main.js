@@ -614,7 +614,7 @@ function handleEvents(ev) {
       const b = k ? bewerte(k, game) : null;
       if (b && !aktion.moment) { aktion.moment = { ...b, w: 1, art: 'ramp', grund: 'comic', t: 0, tSpiel: game.t, real: 0, rueck: 0.12, langsam: 0.2 }; aktion.zahl++; }
     }
-    if (e.type === 'skill' && (e.player === game.human || e.human)) { hud.skillInfo(`${e.name}${e.ok ? ' ✓' : ''}`); if (e.ok) hud.trickName(e.name); } // n15 E4, n16: groß
+    if (e.type === 'skill' && (e.player === game.human || e.human)) { hud.skillInfo(e.ok ? `${e.name} ✓` : `${e.name} misslungen`); if (e.ok) hud.trickName(e.name); } // n15 E4, n16: groß; Peter 11.12.: misslungener Trick als solcher benannt
     if (e.type === 'kickvor' && e.human) { kickPuls = 1; hud.kickPuls(); } // n15 E1: Quittung für jeden Kick-Druck
     if (e.type === 'kick') {
       const k = game.players[e.player].lastKick;
@@ -656,6 +656,8 @@ function handleEvents(ev) {
       if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, 6);
+    } else if (e.type === 'schusssperre' && e.human) {
+      if (P.meldungen) hud.flash('Noch kein Torschuss', 'Nach dem Abstoß 2 s Schusssperre', 1.0); // Peter 11.12.
     } else if (e.type === 'passsperre' && e.human) {
       if (P.meldungen) hud.flash('Kein freier Pass', 'Ball bleibt am Fuß – der Pass geht, sobald ein Weg frei ist', 1.0); // n11
     } else if (e.type === 'tackle' && e.phase === 'hit' && e.human) {

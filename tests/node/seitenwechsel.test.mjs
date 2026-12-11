@@ -8,7 +8,7 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';
-import { pruefsumme, ALT_QS } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS, W1112_AUS } from './richtung_probe.mjs';
 import { vergleich } from './dreh_probe.mjs';
 import { playGame } from './selfplay.mjs';
 import { report } from './report.mjs';
@@ -121,7 +121,7 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
   for (let i = 0; i < 120 * 5; i++) h.step([]);
   yes('Golden Goal: Verlängerung ohne weiteren Seitenwechsel', gg && h.rules.golden && h.seite === s2 && s2 === -1, `Wechsel im ganzen Spiel: ${n}${golden ? ' (mit Verlängerung)' : ''}; Seite in der Verlängerung ${h.seite}`);
   check('Seitenwechsel je Spiel (Golden-Goal-Spiel bis zum Ende)', n, 1, 1, '×', 1);
-  const z = new Game(makeParams('dauer=0.1&seitenwechsel=0'), 3, { match: true, human: -1 });
+  const z = new Game(makeParams('dauer=0.1&seitenwechsel=0&' + W1112_AUS), 3, { match: true, human: -1 }); // (11.12.: Spiel wie vorher, sonst Verlängerung > 60 s)
   let w = 0; while (z.rules.phase !== 'end' && z.t < 60) for (const e of z.step([])) if (e.type === 'halftime' && e.seitenwechsel) w++;
   yes('?seitenwechsel=0: kein Wechsel, Seite bleibt +1', w === 0 && z.seite === 1 && z.rules.phase === 'end');
 }

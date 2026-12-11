@@ -343,7 +343,10 @@ export const DEFAULTS = {
   // n16 (Peter 18.11.: „Bandenkick fehlen mir die Dribbeltricks“, src/sim/skills.js FREI): freie Dribbeltricks beim Laufen mit Ball, ohne
   // Knopf – einmal je Ballbesitz gewürfelt (Mensch dribbelMensch, Bots dribbelBot, beides × dribbel), ausgelöst bei der Annahme (≤ dribbelAnnahme s)
   // oder sobald ein Gegner ≤ dribbelNah m ist; Kick bricht ab. 0 = aus, 2 = doppelt so oft                         [?dribbel=]
-  dribbel: 1, dribbelMensch: 0.9, dribbelBot: 0.03, dribbelAnnahme: 0.5, dribbelNah: 4, dribbelFrei: 2.5, dribbelAbbruch: 1.6, dribbelTorD: 11,
+  // Peter 11.12. („Dribbeltricks werden trotz Ankündigung nicht immer durchgeführt“): ein angesagter freier Trick läuft zu Ende – kein Abbruch
+  // mehr, nur weil ein Gegner herankommt (vorher ≤ 1,6 m: gemessen 18 von 25 angesagten Tricks abgebrochen, trick_mensch_probe.mjs). Er endet
+  // nur, wenn der Gegner den Ball erobert, der Ball wegspringt oder der Kick-Knopf gedrückt wird. Stand 0.17.0: ?dribbelAbbruch=1.6
+  dribbel: 1, dribbelMensch: 0.9, dribbelBot: 0.03, dribbelAnnahme: 0.5, dribbelNah: 4, dribbelFrei: 2.5, dribbelAbbruch: 0, dribbelTorD: 11,
   // Peter 20.11.: Zielmarker für Pass und Torschuss aus (bringen nichts). 1 = wieder an [?zielhilfe=1]
   zielhilfe: 0,
   // Peter 21.11.: alle Boden-Markierungen im Spiel aus (Ring + Pfeil unter dem gesteuerten Spieler, goldener Traumpass-Ring,
@@ -405,7 +408,16 @@ export const DEFAULTS = {
   // abstossT s, Ball tot oder in der Hand) kommt kein Gegner an den Ball (Fuß, Kopf, Körper, Grätsche, Hände). Gilt für Mensch-Tormann,
   // Auto-Torwart und Bots. 0 = Stand 0.11.1                                                              [?abstoss=0]
   abstoss: 1, abstossT: 5,
-  eckflanke: 1, eckX: 5, eckRand: 0.8, eckWinkel: 20, eckSchuss: 0.45, eckBot: 0.2, eckPassBonus: 1.3,
+  // Peter 11.12. (Schusssperre nach Abstoß, rules.js schussSperre): endet der Abstoß-Schutz (erste Berührung eines Mitspielers bzw. nach
+  // abstossT s), darf der Gegner noch abstossSchuss s nicht aufs Tor schießen – Kick-Knopf spielt dann einen Pass bzw. behält den Ball,
+  // Bots passen oder dribbeln. Wirkt nur mit ?abstoss=1. 0 = Stand 0.17.0                                 [?abstossSchuss=0]
+  abstossSchuss: 2,
+  // Peter 11.12. („Spieler, die im letzten Viertel seitlich des Tors stehen, flanken eher als dass sie aufs Tor schießen“): Eckzone =
+  // letztes Viertel (fieldL/4 = 6 m vor der Grundlinie, vorher 5), seitlich neben dem Tor (|z| ≥ goalW/2 + eckRand), ohne Winkel-Grenze
+  // (eckWinkel 180, vorher 20°); Mensch flankt dort immer, wenn ein Mitspieler anspielbar und das Tor nicht leer ist (eckSchuss 1,01 – die
+  // Torchance-Schätzung lag aus dem spitzen Winkel bei 0,99, obwohl im Selbstspiel 0 von 18 solchen Schüssen trafen; vorher 0,45), Bot-Schuss-Nutzen × 0,1 (vorher 0,2), Pässe vor
+  // das Tor × 1,6 (vorher 1,3). Mittig vor dem Tor (mitteZone) bleibt „immer Schuss“. Stand 0.17.0: ?eckX=5&eckWinkel=20&eckSchuss=0.45&eckBot=0.2&eckPassBonus=1.3
+  eckflanke: 1, eckX: 6, eckRand: 0.8, eckWinkel: 180, eckSchuss: 1.01, eckBot: 0.1, eckPassBonus: 1.6,
   easy: 0, easyTakt: 0.3, easyVorteil: 1.5, easySchuss: 7.5, easyFrei: 1.8, easySicher: 0.05,
   kickimmer: 1,
   // n15 E10 (Peter 16.11.: „Ballmagnet/Ballführung verstärken. Ich verliere den Ball bei Richtungswechsel und kann ihn aus der Luft nicht

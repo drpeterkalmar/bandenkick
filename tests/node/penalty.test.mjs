@@ -18,7 +18,7 @@ import { goalSide } from '../../src/sim/world.js';
 import { penaltyStand, schuetzenFolge, PenaltyVersuch } from '../../src/sim/penalty.js';
 import { challengeDef } from '../../src/sim/challenges.js';
 import { makeScript, playChallenge } from './scripts.mjs';
-import { pruefsumme } from './richtung_probe.mjs';
+import { pruefsumme, W1112_AUS } from './richtung_probe.mjs';
 import { report } from './report.mjs';
 
 const rows = [];
@@ -245,7 +245,7 @@ function versuchAuf(seed = 'r1', human = 1, qs = '') {
   check('?golden=1 hat Vorrang (Golden Goal, kein Penalty-Schießen)', golden && gg.rules.golden && gg.rules.phase !== 'penalty' && !gg.rules.pen ? 1 : 0, 1, 1, '', 1, `Phase ${gg.rules.phase}`);
   // (zusammengeführt mit Teil K: K ändert das Bot-Spiel, der Basis-Vergleich gilt deshalb mit dessen Aus-Schalter vorwaerts=0)
   const soll = { a1: ['0:5', '48af8ae235ddc63d'], b2: ['1:2', 'ecaf4268419fdf48'] }, ist = [];
-  for (const seed of ['a1', 'b2']) for (const qs of ['dauer=1&vorwaerts=0', 'dauer=1&vorwaerts=0&penalty=0']) { const r = pruefsumme(seed, qs); ist.push(`${seed}${qs.includes('penalty') ? '+penalty=0' : ''} ${r.stand} ${r.summe}`); if (r.stand !== soll[seed][0] || r.summe !== soll[seed][1]) ist.push('ABWEICHUNG'); }
+  for (const seed of ['a1', 'b2']) for (const qs of ['dauer=1&vorwaerts=0&' + W1112_AUS, 'dauer=1&vorwaerts=0&penalty=0&' + W1112_AUS]) /* (11.12.: plus Aus-Schalter der Wünsche vom 11.12.) */ { const r = pruefsumme(seed, qs); ist.push(`${seed}${qs.includes('penalty') ? '+penalty=0' : ''} ${r.stand} ${r.summe}`); if (r.stand !== soll[seed][0] || r.summe !== soll[seed][1]) ist.push('ABWEICHUNG'); }
   const ohne = ['a1', 'b2'].map((seed) => { const r = pruefsumme(seed, 'dauer=1'); return `${seed} ${r.stand} ${r.summe}`; }).join(' · ');
   check('Prüfsummen der Bot-Spiele unverändert (mit ?vorwaerts=0, ohne und mit ?penalty=0)', ist.filter((x) => x === 'ABWEICHUNG').length, 0, 0, '', 0, `${ist.join(' · ')} · ohne Schalter (mit Teil K): ${ohne}`);
 }

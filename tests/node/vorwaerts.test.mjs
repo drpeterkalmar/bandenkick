@@ -21,7 +21,7 @@ import { planPass } from '../../src/sim/pass.js';
 import { schussWahl } from '../../src/sim/spektakel.js';
 import { vorStufe, nachVorne, gegnerHaelfte } from '../../src/sim/vorwaerts.js';
 import { botSpiele, skriptDruecke } from './vorwaerts_probe.mjs';
-import { pruefsumme, ALT_QS } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS, W1112_AUS } from './richtung_probe.mjs';
 import { report } from './report.mjs';
 
 const rows = [];
@@ -125,7 +125,8 @@ function szene(qs, bx, bz, mates, opps, face = 0, human = 1) {
 // 4) Bots
 const bots = {};
 for (const sp of [3, 4]) {
-  const alt = botSpiele(`spieler=${sp}&vorwaerts=0`, N), neu = botSpiele(`spieler=${sp}`, N);
+  // (11.12.: beide mit den Aus-Schaltern der Wünsche vom 11.12. – hier wird nur Teil K gemessen; deren Wirkung misst w1112_probe.mjs)
+  const alt = botSpiele(`spieler=${sp}&vorwaerts=0&${W1112_AUS}`, N), neu = botSpiele(`spieler=${sp}&${W1112_AUS}`, N);
   bots[sp] = { alt, neu };
   check(`Bots ${sp} gegen ${sp}: Pässe aus der gegnerischen Hälfte mit Treffpunkt in der eigenen Hälfte`, neu.rueck, 0, 0, '', `alt ${alt.rueck} in ${N} Spielen (${f1(alt.rueckJeSpiel)} je Spiel)`);
   check(`Bots ${sp} gegen ${sp}: Tore je Spiel (alt ±35 %)`, neu.toreJeSpiel, 0.65 * alt.toreJeSpiel, 1.35 * alt.toreJeSpiel, '', `alt ${f1(alt.toreJeSpiel)}`);
@@ -170,7 +171,7 @@ for (const sp of [3, 4]) {
 
 // 6) ?vorwaerts=0 = Basis-Stand
 {
-  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0');
+  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0&' + W1112_AUS); // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.)
   yes('?vorwaerts=0: Prüfsumme a1 = 48af8ae235ddc63d (Stand acc9cec)', a.summe === '48af8ae235ddc63d', `${a.summe}, Stand ${a.stand}`);
   const b = pruefsumme('a1', 'dauer=1&' + ALT_QS);
   yes('alle Alt-Schalter (ALT_QS mit vorwaerts=0): Prüfsumme a1 = c303cb28dc66ed00', b.summe === 'c303cb28dc66ed00', b.summe);

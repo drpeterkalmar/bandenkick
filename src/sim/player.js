@@ -788,6 +788,7 @@ export class Player {
   // Luftball versuchen (Schuss gedrückt): Plan aus air.js übernehmen → true
   tryAir(game, tPress, purpose = 'shot', aim = null, out = null) {
     if (game.match && game.abstoss && game.rules.abstossSperre(this)) return false; // n16 C
+    if (purpose === 'shot' && game.match && game.rules.schussSperre(this)) purpose = 'pass'; // Peter 11.12.: Schusssperre nach Abstoß → Volley-/Kopfpass
     const plan = this.P.timinghilfe > 0 && !this.P.laden ? planAirHelp(game, this, this.P.timinghilfe, purpose, aim, out) : planAir(game, this, { tPress, purpose, aim });
     if (!plan) return false;
     if (this.pending && this.pending.immer) plan.immer = true; // n15: Kick-Druck – Kontakt etwas großzügiger
@@ -1083,6 +1084,14 @@ export class Player {
     if (pd.immer && pd.btn === 'shot' && pd.age > 0.3 && this.P.einknopf) pd.kind = einKnopfArt(game, this, pd.stick);
     // n15 E2: aus der eigenen Hälfte kein Torschuss (Mensch und Bots) – Befreiung ins mittlere Drittel bzw. in eine gegnerische Ecke
     if (this.P.eigenhaelfte && ((pd.kind === 'shot' && !this.P.treffpunkt) || (pd.api && pd.befreien)) && eigeneHaelfte(game, this)) return this.befreien(game, pd, rel);
+    // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß → Pass zum anspielbaren Mitspieler, sonst Ball behalten (einmal Hinweis)
+    if (pd.kind === 'shot' && game.match && game.rules.schussSperre(this)) {
+      const b = game.ball, st = pd.stick || null;
+      const c = !pd.keinSchuss && passCandidates(game, this, st || [Math.cos(this.face), Math.sin(this.face)], [b.p.x, b.p.z], 180).find((m) => !m.virtual && m.lane >= 0.4);
+      if (!pd.sperreGemeldet) { pd.sperreGemeldet = true; game.events.push({ type: 'schusssperre', player: this.id, human: game.human === this.id }); }
+      if (c) return this.kick({ ...pd, kind: 'pass', keinSchuss: true, to: pd.api ? c.id ?? pd.to : pd.to }, game, rel);
+      pd.age = 99; return false;
+    }
     // n13 Schusskegel (spektakel.js): außerhalb ±schusskegel kein Vollspann/Innen-/Außenrist – Lupfer-Pass, Jonglier-Fallrückzieher,
     // Megaferse oder blitzschnelle Drehung zum Tor
     if (pd.kind === 'shot' && (pd.mode === 'auto' || (pd.api && this.P.autotech)) && game.ball.p.y < 0.6) {
