@@ -9,6 +9,7 @@ import { airScores, AIR_TECH, AIR_KEYS, AIR_PROPS, AKRO2, timingFit, spektakelRa
 import { planShot, attackGoalX } from './shot.js';
 import { planPass, passCandidates } from './pass.js';
 import { vorStufe } from './vorwaerts.js';
+import { eckFlanke } from './akro.js';
 
 const DEG = Math.PI / 180;
 const frac = (x) => x - Math.floor(x);
@@ -53,8 +54,9 @@ export function planAir(game, pl, { tPress = game.t, purpose = 'shot', minScore 
   if (purpose === 'pass') {
     const a0 = aim || [Math.cos(pl.face), Math.sin(pl.face)];
     const c = passCandidates(game, pl, a0, [b.p.x, b.p.z], aim ? 70 : 180).find((m) => !m.bank && !m.virtual);
-    if (!c) return null;
-    passT = [c.x + (c.vx || 0) * 0.6, c.z + (c.vz || 0) * 0.6];
+    // Peter 12.12. (spitzflanke): neben dem Tor bzw. im spitzen Winkel auch ohne Mitspieler die Flanke in den Raum vor dem Tor
+    if (!c && !(P.spitzflanke && eckFlanke(game, pl))) return null;
+    passT = c ? [c.x + (c.vx || 0) * 0.6, c.z + (c.vz || 0) * 0.6] : [gx - Math.sign(gx) * 5, 0];
   }
   let best = null, maxScore = 0; // maxScore: bester Technik-Wert ohne Timing (für Bots/Skripte: auf die beste warten)
   const byTech = {};
@@ -263,8 +265,15 @@ function airKick(pl, game, a, errFrac) {
   if (a.jongl) { sp = Math.min(T.vmax * lw * P.jonglWucht, sp * P.jonglWucht, lw > 1 ? P.jonglMax : 99); qMul = Math.min(1, qMul + P.jonglQ); }
   if (a.purpose === 'pass') { // n11: Direktpass aus der Luft – hohe Bahn zum Mitspieler wie am Boden (planPass ab dem Treffpunkt)
     // (n14: Direktpass aus der Luft folgt den Pässen – Tempo-Grenze × passtempo, nicht der Luftball-Wucht)
-    const plan = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul) });
-    if (plan && plan.to !== -1 && plan.hoch && !plan.unsicher) { // (unsicher nur mit vorwaerts K2: Flanke nicht sicher → aufs Tor)
+    let plan = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul) });
+    // Peter 12.12. (spitzflanke): neben dem Tor / im spitzen Winkel kein Volley aufs Tor, wenn es die Flanke vor das Tor gibt (wie am Boden,
+    // player.kick: auch ohne volle Zeitreserve bis eckSicher, auch in den Raum ohne festen Empfänger). Vorher: unsicher → aufs Tor.
+    let ecke = false;
+    if (P.spitzflanke && (!plan || plan.unsicher || plan.to === -1 || !plan.hoch) && eckFlanke(game, pl)) {
+      const p2 = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul), nurErsatz: true, eckFlanke: true });
+      if (p2 && !p2.unsicher) { plan = p2; ecke = true; }
+    }
+    if (plan && (ecke || (plan.to !== -1 && plan.hoch)) && !plan.unsicher) { // (unsicher nur mit vorwaerts K2: Flanke nicht sicher → aufs Tor)
       plan.tech = a.tech === 'kopf' || a.tech === 'flugkopf' ? 'kopfpass' : a.tech === 'volley' || a.tech === 'dropkick' ? 'volleypass' : a.tech;
       plan.timing = a.tq;
       pl.applyPlan(plan, game, 0);

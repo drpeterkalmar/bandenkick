@@ -432,6 +432,10 @@ export const DEFAULTS = {
   mitteTorraum: 1,
   mitteExtra: 0,          // m: Mitte (und Beginn der Ecke) so viel weiter außen als die Torraumlinie (Peter: „oder von mir aus ein bisschen
                           // weiter außen“ – Standard genau an der Linie)                                          [?mitteExtra=0.5]
+  // Peter 12.12. („schießt noch immer direkt aus spitzem Winkel … den Winkel zum Tor als Grund zum Flanken verwenden“, vorwaerts.js
+  // spitzZone): ≤ spitzX m vor der Grundlinie, seitlich außerhalb der Toröffnung (halbe Torbreite + spitzMund m), Linie zur Tormitte
+  // ≥ spitzWinkel ° neben der Torachse → Kick-Knopf flankt wie in der Ecke (auch innerhalb der Torraum-Breite). 0 = Stand 0.17.2 [?spitzflanke=0]
+  spitzflanke: 1, spitzWinkel: 50, spitzMund: 0.3, spitzX: 6,                                                 // [?spitzWinkel=60]
   eckflanke: 1, eckX: 6, eckRand: 0.8, eckWinkel: 180, eckSchuss: 1.01, eckBot: 0.1, eckPassBonus: 1.6,
   easy: 0, easyTakt: 0.3, easyVorteil: 1.5, easySchuss: 7.5, easyFrei: 1.8, easySicher: 0.05,
   kickimmer: 1,

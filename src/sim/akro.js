@@ -9,7 +9,7 @@ import { previewShot, attackGoalX, autoShotPower, shotFeatures, shotQuality, spe
 import { spektakelRang } from './technique.js';
 import { passCandidates, planVorBande, planVorFlanke, mfZone, vorMfPlan } from './pass.js';
 import { kegelWinkel } from './spektakel.js';
-import { vorStufe, mitteBreite, eckBreite } from './vorwaerts.js';
+import { vorStufe, mitteBreite, eckBreite, spitzZone } from './vorwaerts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const DEG = Math.PI / 180;
@@ -82,12 +82,14 @@ export const eckZone = (P, gx, x, z) => Math.abs(gx - x) <= P.eckX && Math.abs(z
 // Peter 02.12. (mitteschuss): mittig vor dem gegnerischen Tor – ≤ mitteX m vor der Grundlinie, seitlich ≤ halbe Torbreite + mitteRand m
 // (Peter 11.12. abends: „mitteZone sollte wirklich nur die Verlängerung der Stelle sein, wo die Torraumlinie die Außenlinie auf beiden
 // Seiten des Tors berührt“ – seitliche Grenze = Torraum-Halbkreis an der Torauslinie (|z| ≤ torraum), Eckzone gleich daneben; mitteBreite)
+// Peter 12.12.: Flanke statt Schuss (Kick-Knopf) = Ecke neben dem Tor ODER spitzer Winkel (vorwaerts.js spitzZone)
+export const flankZone = (P, gx, x, z) => eckZone(P, gx, x, z) || spitzZone(P, gx, x, z);
 export const mitteZone = (P, gx, x, z) => Math.abs(gx - x) <= P.mitteX && Math.abs(z) <= mitteBreite(P);
 // Peter 11.12. abends: Kick-Knopf neben dem Tor (Eckzone, Tormann im Tor) → Flanke vor das Tor statt Schuss (?eckVorMitte=0 = Stand 0.17.1)
 export function eckFlanke(game, pl) {
   const P = game.P, b = game.ball;
   if (!P.eckflanke || !P.eckVorMitte || !game.match || game.challenge || vorStufe(game, pl) !== 2) return false;
-  if (!eckZone(P, attackGoalX(game, pl), b.p.x, b.p.z)) return false;
+  if (!flankZone(P, attackGoalX(game, pl), b.p.x, b.p.z)) return false;
   const R = game.rules, kp = game.players[R.keeper[1 - pl.team]];
   return !!kp && R.inBox(1 - pl.team, kp.x, kp.z) && kp.hand.mode !== 'ground';
 }
@@ -101,10 +103,10 @@ export function einKnopfArt(game, pl, stick = null) {
     return c ? 'pass' : 'shot';
   }
   // Peter 02.12. (mitteschuss): mittig vor dem Tor immer Schuss – kein Abspiel zur Seite, egal wohin Stick oder Körper zeigen
-  if (game.P.mitteschuss && game.match && !game.challenge && mitteZone(game.P, gx, b.p.x, b.p.z)) return 'shot';
+  if (game.P.mitteschuss && game.match && !game.challenge && mitteZone(game.P, gx, b.p.x, b.p.z) && !spitzZone(game.P, gx, b.p.x, b.p.z)) return 'shot';
   // n16 B: Eckzone → Flanke (hoher Pass vor das Tor, Pass-Planer wählt Mitspieler/Raum Richtung Tor), Schuss nur bei guter Chance
   // oder leerem Tor; kein Mitspieler anspielbar → wie bisher
-  if (game.P.eckflanke && eckZone(game.P, gx, b.p.x, b.p.z)) {
+  if (game.P.eckflanke && flankZone(game.P, gx, b.p.x, b.p.z)) {
     const R = game.match ? game.rules : null, kp = R ? game.players[R.keeper[1 - pl.team]] : null;
     const leer = R && (!kp || !R.inBox(1 - pl.team, kp.x, kp.z) || kp.hand.mode === 'ground');
     const c = passCandidates(game, pl, a, [b.p.x, b.p.z], 180).find((m) => !m.bank && !m.virtual && m.lane >= 0.4);

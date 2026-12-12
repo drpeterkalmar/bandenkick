@@ -509,6 +509,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Spitzer Winkel → Flanke (Version 0.17.3)** – Peter 12.12.: „Bandenkick flankt noch immer nicht neben dem tor sondern schießt
+  noch immer direkt aus spitzem winkel. Vielleicht kannst du den winkel zum tor als grund zum Flanken verwenden“. Neu `spitzZone`
+  (vorwaerts.js): Ball ≤ 6 m vor der Grundlinie, seitlich außerhalb der Toröffnung, Linie zur Tormitte ≥ 50° neben der Torachse → der
+  Kick-Knopf flankt wie in der Ecke, auch innerhalb der Torraum-Breite („Mitte = Schuss“ gilt dort nicht mehr) und aus der Luft (air.js:
+  bisher wurde ein springender Ball als Volley aufs Tor genommen, wenn die Flanke nicht ganz sicher war – die Hauptursache). Selbstspiel
+  (`tests/node/spitz_probe.mjs`, 6 Spiele): Schuss 72 / Flanke 140 → 15 / 210; Flanke beim Mitspieler 70 → 101, Gegner 52 → 88.
+  Regler `?spitzflanke=0` (= 0.17.2), `?spitzWinkel=60`, `?spitzMund`, `?spitzX`. Test `spitz.test.mjs`.
 - **Acht Wünsche vom 09.12. (Version 0.17.0)** – Peter: „bei unentschieden eishockey-artiges penalty shootout mit anlauf von
   der Mittellinie“ · „Sollte auch trainierbar sein“ · „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“ · „Und die
   Spieler sollen nicht mehr aus der gegnerischen Hälfte in die eigene Hälfte zurückpassen können, beim kick knopf in der gegn hälfte

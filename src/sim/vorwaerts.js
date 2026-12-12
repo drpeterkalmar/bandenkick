@@ -14,6 +14,13 @@
 // Ecke neben dem Tor beginnt gleich daneben. ?mitteTorraum=0 = Stand 0.17.1 (Mitte |z| ≤ halbe Torbreite + mitteRand, Ecke ab + eckRand)
 export const mitteBreite = (P) => P.mitteTorraum ? P.torraum + (P.mitteExtra || 0) : P.goalW / 2 + P.mitteRand;
 export const eckBreite = (P) => P.mitteTorraum ? P.torraum + (P.mitteExtra || 0) : P.goalW / 2 + P.eckRand;
+// Peter 12.12.2026 („schießt noch immer direkt aus spitzem Winkel – vielleicht kannst du den Winkel zum Tor als Grund zum Flanken
+// verwenden“): spitzer Winkel = Ball ≤ spitzX m vor der Grundlinie, seitlich außerhalb der Toröffnung (|z| ≥ halbe Torbreite + spitzMund m)
+// und die Linie Ball → Tormitte weicht ≥ spitzWinkel ° von der Torachse ab. Dort flankt der Kick-Knopf wie in der Ecke neben dem Tor (auch
+// innerhalb der Torraum-Breite, wo sonst „Mitte = immer Schuss“ gilt). ?spitzflanke=0 = Stand 0.17.2
+export const spitzWinkelVon = (gx, x, z) => Math.atan2(Math.abs(z), Math.max(0.05, Math.abs(gx - x))) * 180 / Math.PI;
+export const spitzZone = (P, gx, x, z) => !!(P.spitzflanke && P.eckflanke) && Math.abs(gx - x) <= P.spitzX
+  && Math.abs(z) >= P.goalW / 2 + P.spitzMund && spitzWinkelVon(gx, x, z) >= P.spitzWinkel;
 export const vorAn = (game) => !!(game.P.vorwaerts && game.match && !game.challenge && game.rules.phase !== 'penalty');
 // Ball (bzw. der Punkt x) in der gegnerischen Hälfte dieses Spielers
 export const gegnerHaelfte = (game, pl, x = game.ball.p.x) => vorAn(game) && game.vor(pl.team) * x > 0;
@@ -35,7 +42,7 @@ export function nachVorne(game, pl, from, meet) {
   // Peter 11.12. abends: neben dem Tor (seitlich außerhalb Torbreite + eckRand) zählt auch die Flanke/der Rückleger in den Raum vor dem Tor
   // (Treffpunkt mittig: in der Mitte vor dem Tor (mitteBreite), ≤ vorGrund + 3 m vor der Grundlinie) – vorher war der Treffpunkt
   // dort fast nie „näher am Tor als der Ball“ und der Kick-Knopf schoss immer. ?eckVorMitte=0 = Stand 0.17.1
-  return !!(P.eckflanke && P.eckVorMitte) && Math.abs(from[1]) >= eckBreite(P) && Math.abs(meet[1]) <= mitteBreite(P)
+  return !!(P.eckflanke && P.eckVorMitte) && (Math.abs(from[1]) >= eckBreite(P) || spitzZone(P, gx, from[0], from[1])) && Math.abs(meet[1]) <= mitteBreite(P)
     && v * (gx - meet[0]) <= P.vorGrund + 3;
 }
 // Ziel erlaubt? (stufe aus vorStufe; 0 = alles erlaubt)
