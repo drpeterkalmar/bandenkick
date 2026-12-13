@@ -565,6 +565,9 @@ export const DEFAULTS = {
                           // 0,1 – mit dem stärkeren Magnet liegt der Ball enger am Fuß des Gegners, Grätschen sollen weiter erobern)
   tackleShotD: 0,         // Peter 13.11.: kein Torschuss aus der Grätsche (Schuss-Knopf → Pass zum freien Mitspieler, sonst klären); ?tackleShotD=11 = alt (m: Schuss, wenn das Tor näher ist)
   zeitlupe: 1,            // Zeitlupe + Kurz-Zoom bei spektakulären Luftbällen (0 = aus)            [?zeitlupe=0]
+  // Peter 13.12.: Zeitlupe im laufenden Spiel zeigt nur den Schuss, danach springt das Bild – „bringt nur Verwirrung“ → aus.
+  // Comic-Spektakel bleibt als Einblendung, ohne Zeitlupe/Rückblick. 1 = Stand 0.17.3        [?comicZeitlupe=1]
+  comicZeitlupe: 0,
   // Nacht 2d (Peter: „nach tor Actionreplay mit extrem zoom und effekt fan cam slo mo im moment des Ballkontaktes und im
   // Torbereich“): Wiederholung nach jedem Tor im Spiel (nicht im Training), nach replayDelay s Live-Jubel; Tippen überspringt
   replay: 1,              // 0 = aus (sonst im Pause-Menü umschaltbar)                              [?replay=0]

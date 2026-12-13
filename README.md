@@ -509,6 +509,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Zeitlupe im Spiel aus (Version 0.17.4)** – Peter 13.12.: „Bandenkick Zeitlupe aus dem Spiel heraus zeigt nur den Schuss, dann kommt ein
+  Zeitsprung und der Ball ist irgendwo vom Torwart abgeprallt oder im Tor. Bringt nicht mehr als Verwirrung, ich würde es momentan abschalten.“
+  Comic-Spektakel (Megaferse, Fallrückzieher …) nur noch als Einblendung, ohne Zeitlupe/Rückblick (`?comicZeitlupe=1` = 0.17.3);
+  Action-Momente zurück auf „Aus“ für alle (neuer Speicher-Schlüssel `bk_action174`, im Pause-Menü weiter einschaltbar).
+  Tor-Wiederholung nach einem Tor unverändert.
 - **Spitzer Winkel → Flanke (Version 0.17.3)** – Peter 12.12.: „Bandenkick flankt noch immer nicht neben dem tor sondern schießt
   noch immer direkt aus spitzem winkel. Vielleicht kannst du den winkel zum tor als grund zum Flanken verwenden“. Neu `spitzZone`
   (vorwaerts.js): Ball ≤ 6 m vor der Grundlinie, seitlich außerhalb der Toröffnung, Linie zur Tormitte ≥ 50° neben der Torachse → der

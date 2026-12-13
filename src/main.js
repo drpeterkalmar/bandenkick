@@ -219,7 +219,8 @@ const fmtScore = (def, v) => (v == null ? '–' : def.unit === 's' ? `${Number(v
 const ACTION_STUFEN = ['aus', 'selten', 'oft'];
 const qa = qs.get('action');
 let actionStufe = !P.zeitlupe ? 'aus' : qa != null ? (qa === '0' || qa === 'aus' ? 'aus' : qa === '2' || qa === 'oft' ? 'oft' : 'selten')
-  : ACTION_STUFEN.includes(localStorage.getItem('bk_action13')) ? localStorage.getItem('bk_action13') : 'aus';
+  : ACTION_STUFEN.includes(localStorage.getItem('bk_action174')) ? localStorage.getItem('bk_action174') : 'aus';
+// Peter 13.12. („Zeitlupe aus dem Spiel heraus … abschalten“): neuer Schlüssel bk_action174 → wer „Selten/Oft“ gewählt hatte, ist wieder auf Aus
 const aktion = new ActionRegie(actionStufe);
 const slowBtn = hud.menu.querySelector('[data-act="slowmo"]');
 const slowLabel = () => { slowBtn.textContent = '🎬 Action-Momente: ' + { aus: 'Aus', selten: 'Selten', oft: 'Oft' }[actionStufe]; };
@@ -346,7 +347,7 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'chagain') startChallenge(challengeId || pendingCh);
   if (a === 'help') { helpBack = mode; helpThen = null; setMode('help'); }
   if (a === 'helpok') { localStorage.setItem('bk_hilfe', '1'); if (helpThen) { const f = helpThen; helpThen = null; f(); } else setMode(helpBack); }
-  if (a === 'slowmo') { actionStufe = ACTION_STUFEN[(ACTION_STUFEN.indexOf(actionStufe) + 1) % 3]; aktion.stufe = actionStufe; aktion.abbrechen(); localStorage.setItem('bk_action13', actionStufe); slowLabel(); }
+  if (a === 'slowmo') { actionStufe = ACTION_STUFEN[(ACTION_STUFEN.indexOf(actionStufe) + 1) % 3]; aktion.stufe = actionStufe; aktion.abbrechen(); localStorage.setItem('bk_action174', actionStufe); slowLabel(); }
   if (a === 'replay') {
     replayArt = REPLAY_ARTEN[(REPLAY_ARTEN.indexOf(replayArt) + 1) % 3]; replayOn = replayArt !== 'aus';
     localStorage.setItem('bk_replay_art13', replayArt); localStorage.setItem('bk_replay', replayOn ? '1' : '0'); replayLabel();
@@ -612,7 +613,7 @@ function handleEvents(ev) {
       hud.comic(e.text, blitzeSanft);
       const k = ev.find((x) => x.type === 'kick' && x.player === e.player);
       const b = k ? bewerte(k, game) : null;
-      if (b && !aktion.moment) { aktion.moment = { ...b, w: 1, art: 'ramp', grund: 'comic', t: 0, tSpiel: game.t, real: 0, rueck: 0.12, langsam: 0.2 }; aktion.zahl++; }
+      if (b && P.comicZeitlupe && !aktion.moment) { aktion.moment = { ...b, w: 1, art: 'ramp', grund: 'comic', t: 0, tSpiel: game.t, real: 0, rueck: 0.12, langsam: 0.2 }; aktion.zahl++; }
     }
     if (e.type === 'skill' && (e.player === game.human || e.human)) { hud.skillInfo(e.ok ? `${e.name} ✓` : `${e.name} misslungen`); if (e.ok) hud.trickName(e.name); } // n15 E4, n16: groß; Peter 11.12.: misslungener Trick als solcher benannt
     if (e.type === 'kickvor' && e.human) { kickPuls = 1; hud.kickPuls(); } // n15 E1: Quittung für jeden Kick-Druck
