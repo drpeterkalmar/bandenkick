@@ -464,7 +464,7 @@ async function boot() {
   G.avatars = !!A; G.ktx2 = A ? A.ktx2 || 0 : 0; G.figs = figs;
   if (DEKO) {
     deko = new Deko({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs: figs.filter((f) => f.root), schoen: SCHOEN, cage: game.cage,
-      zuschauer: P.zuschauerZahl, spar: P.zuschauerSpar }); // Wunsch 09.12.: mehr Zuschauer
+      zuschauer: P.zuschauerZahl, spar: P.zuschauerSpar, jubel: P.zuschauerJubel }); // Wunsch 09.12.: mehr Zuschauer
     setLicht(lichtMode()); lichtLabel(); G.deko = deko;
     if (OPTIK3.an) { G.o3 = optik3Bauen({ THREE, scene, renderer, kino, gcam, sun, sky, sunDir, field, deko, figs: figs.filter((f) => f.root), quality, P, cage: game.cage, game, qs, reduceMotion }); optik3Licht(G.o3, lichtMode()); }
   }
@@ -997,7 +997,7 @@ function frame() {
     const R = game.rules;
     const rest = R.half === 1 ? R.halfLen - R.clock : 2 * R.halfLen - R.clock;
     const endText = P.endknopf && R.phase === 'end' ? (R.winner < 0 ? 'Unentschieden' : R.winner === pl.team ? 'Sieg!' : 'Niederlage') : '';
-    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end', endText, game.sonder ? regelZeile(game.sonder.view(), pl.team) : '');
+    hud.setMatch(game.score, rest, R.half, R.golden, R.phase === 'end', endText, game.sonder ? regelZeile(game.sonder.view(), pl.team, P.goldZeit) : '');
     const holder = b.held >= 0 ? game.players[b.held] : null;
     hud.setHold(holder && holder.team === pl.team && holder.id === game.human ? holder.holdT / P.holdMax : -1, holder ? P.holdMax - holder.holdT : 0);
   }

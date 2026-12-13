@@ -509,6 +509,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Mehr jubelnde Zuschauertiere, Goldener Ball ohne Zeit (Version 0.17.6)** – Peter 13.12.: „Bitte auch mehr jubelnde Zuschauertiere“. 110 statt 72
+  Zuschauer rund um den Käfig (im Querbild im Mittel 39 statt 26 zu sehen, Hochformat 11 statt 7; Regeln wie bisher: keiner auf
+  der Kameraseite, keiner vor Feld, Spielstand oder Menüknopf; niedrigste Grafikstufe weiter höchstens 40). Beim Tor hüpfen jetzt
+  85 % mit erhobenen Armen statt 55 % (99 von 110 statt rund 40 von 72), der Rest klatscht. Zurück auf 0.17.5:
+  `?zuschauerZahl=72&zuschauerJubel=0.55`. Test: tests/node/zuschauer.test.mjs.
+  „Und die zeitanzeige neben goldener Ball ausblenden“: die Regel-Zeile im Spielstand zeigt nur noch „★ Goldener Ball“ ohne die
+  ablaufenden Sekunden (die Spieluhr läuft ohnehin mit). Mit Zeit wie 0.17.5: `?goldZeit=1`. Test: tests/node/w1312b.test.mjs.
 - **Schusssperre nach jedem Tormann-Abspiel, Ball unter der Sohle (Version 0.17.5)** – Peter 13.12.: „Die 2 sek Schusssperre für den
   Gegenspieler nach Torwartabspiel funktioniert auch noch nicht.“ Die Sperre galt nur nach Abwurf/Abschlag aus der Hand; spielte der
   Tormann den Ball mit dem Fuß, gab es keine (Selbstspiel Seed 1300: Gegner schoss 0,41 und 0,62 s danach). Jetzt sperrt jedes Abspiel

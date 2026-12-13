@@ -115,6 +115,7 @@ export class Zuschauer {
   constructor(atlas, opts = {}) {
     const spots = opts.spots || SPOTS, neu = spots.length > 0 && spots[0].art != null;
     const rnd = mulberry32(31337), n = spots.length;
+    const jubel = opts.jubel ?? 0.55;  // Peter 13.12.: Anteil der Jubler beim Tor (P.zuschauerJubel; ohne Angabe wie bisher)
     const base = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     const g = new THREE.InstancedBufferGeometry();
     g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
@@ -125,7 +126,7 @@ export class Zuschauer {
       let who = Math.floor(rnd() * atlas.rows);
       if (atlas.reihum) who = (i * 5 + 2) % atlas.rows; // n9: Tiere reihum – jede Gruppe hat fünf verschiedene (Zufallsfolge bleibt gleich)
       if (neu) who = s.art % atlas.rows;                 // Wunsch 09.12.: Nachbarn verschieden (zuschauer_plaetze.js)
-      a.set([face, who, rnd() * 10, rnd() < 0.55 ? 1 : 0], i * 4);   // Blick, Person, Phase, Jubler (1) oder Klatscher (0)
+      a.set([face, who, rnd() * 10, rnd() < jubel ? 1 : 0], i * 4);   // Blick, Person, Phase, Jubler (1) oder Klatscher (0)
       const gr = s.kid ? 0.66 : 0.93 + rnd() * 0.12;
       b.set([neu ? s.g : gr, rnd() < 0.5 ? 1 : -1, 0.86 + rnd() * 0.22, rnd() * 0.35], i * 4); // Größe, Spiegel, Helligkeit, Reaktionszeit
     });

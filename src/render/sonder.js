@@ -95,11 +95,12 @@ export class SonderBild {
 }
 
 // Text der Regel-Zeile im Spielstand (Mannschaft des Menschen = team)
-export function regelZeile(v, team) {
+// Peter 13.12.: goldZeit 0 = „★ Goldener Ball“ ohne Sekunden (P.goldZeit; ohne Angabe mit Zeit wie bisher)
+export function regelZeile(v, team, goldZeit = 1) {
   if (!v) return '';
   const s = (x) => `0:${String(Math.max(0, Math.ceil(x))).padStart(2, '0')}`;
   const L = [];
-  if (v.gold > 0) L.push(`★ Goldener Ball ${s(v.gold)}`);
+  if (v.gold > 0) L.push(goldZeit ? `★ Goldener Ball ${s(v.gold)}` : '★ Goldener Ball');
   if (v.bande > 0) L.push('Bandentor ×2');
   // (Wunsch 09.12.: Namen der laufenden Paarung, Farben über css/style.css --t0-/--t1-text)
   if (v.bonus[0] > 0) L.push(`<b>★ ${TEAM_NAMES[0]} ×2</b> ${s(v.bonus[0])}`);

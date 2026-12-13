@@ -386,6 +386,9 @@ export const DEFAULTS = {
   // in den letzten goldEnde Sekunden der zweiten Halbzeit (echte Sekunden, bis zum Abpfiff); die Karten „Goldener Ball“ zur Mitte der
   // Halbzeiten und „Bandentor doppelt“ entfallen. 0 = Karten wie bis 0.16.1 [?goldEnde=0]
   goldEnde: 30,
+  // Peter 13.12. („Und die zeitanzeige neben goldener Ball ausblenden“): die Regel-Zeile zeigt nur „★ Goldener Ball“ ohne die
+  // ablaufenden Sekunden (die Spieluhr zeigt sie ohnehin). 1 = mit Zeit wie 0.17.5               [?goldZeit=1]
+  goldZeit: 0,
   // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
   aufholen: 1,
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
@@ -626,7 +629,10 @@ export const DEFAULTS = {
   // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Zuschauer in lockeren Reihen rund um den Käfig, auch an der fernen Längsseite
   // im Spielbild (durch die Bande zu sehen); nie zwischen Kamera und Feld, nie hinter Spielstand und Menüknopf
   // (render/zuschauer_plaetze.js). Bis 20 = die alten festen Plätze
-  zuschauerZahl: 72,      // 20 = wie bisher                                                           [?zuschauerZahl=20]
+  // Peter 13.12. („Bitte auch mehr jubelnde Zuschauertiere“): 110 statt 72 Zuschauer und mehr Jubler beim Tor (85 % hüpfen mit
+  // erhobenen Armen statt 55 %, der Rest klatscht). Alt: ?zuschauerZahl=72&zuschauerJubel=0.55
+  zuschauerZahl: 110,     // 72 = 0.17.5, 20 = wie vor dem 09.12.                                       [?zuschauerZahl=72]
+  zuschauerJubel: 0.85,   // Anteil der Jubler beim Tor (0.55 = 0.17.5)                                 [?zuschauerJubel=0.55]
   zuschauerSpar: 40,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
   // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform
   // für perTeam; Standard bleibt perTeam: 3 unten) oder Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (localStorage bk_spieler, gilt ab

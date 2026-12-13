@@ -1,6 +1,7 @@
 // Wunsch 09.12.2026 (Peter: „Und mehr Zuschauer“, „Und mach die Bande 75% transparent“): Plätze der Zuschauer (Anzahl,
 // Abstand, keiner im Feld, frei von Anlage und Kameras), Sichtbarkeit in der Spielkamera (Kameraseite frei, nichts hinter
 // Spielstand und Menüknopf, kein Zuschauer verdeckt das Feld) und die Schalter ?zuschauerZahl= / ?bandeDeck=.
+// Peter 13.12. („Bitte auch mehr jubelnde Zuschauertiere“): 110 Zuschauer, 85 % Jubler (?zuschauerZahl=72&zuschauerJubel=0.55 = 0.17.5).
 // Aufruf: node tests/node/zuschauer.test.mjs   (Ausgabe als Tabelle, JSON unter tests/out/zuschauer.json)
 import { report } from './report.mjs';
 await import('./three_hook.mjs');
@@ -27,7 +28,17 @@ const cage = new Game(P, 1, { match: true, human: 0 }).cage;
 
 // 1) Schalter
 {
-  check('zuschauerZahl Standard', P.zuschauerZahl, 72, 72, '', 72, 'Peter 09.12.: „Und mehr Zuschauer“ (vorher 20)');
+  check('zuschauerZahl Standard', P.zuschauerZahl, 110, 110, '', 110, 'Peter 13.12.: „Bitte auch mehr jubelnde Zuschauertiere“ (0.17.5: 72, vor 09.12.: 20)');
+  check('?zuschauerZahl=72 → wie 0.17.5', makeParams('zuschauerZahl=72').zuschauerZahl, 72, 72, '', 72);
+  check('zuschauerJubel Standard (Anteil Jubler beim Tor)', P.zuschauerJubel, 0.85, 0.85, '', 0.85, 'Peter 13.12.; 0.17.5: 0.55');
+  check('?zuschauerJubel=0.55 → wie 0.17.5', makeParams('zuschauerJubel=0.55').zuschauerJubel, 0.55, 0.55, '', 0.55);
+  // Jubler wirklich im Spiel: Anteil im Zuschauer-Objekt (iA.w = 1 → hüpft mit erhobenen Armen beim Tor)
+  const { Zuschauer } = await import('../../src/render/zuschauer.js');
+  const atlas = { tex: null, cols: 7, rows: 6, zelle: ZELLE.kuscheltiere };
+  const anteil = (jubel) => { const f = new Zuschauer(atlas, { spots: zuschauerAufstellung(P.zuschauerZahl, cage), jubel }); const a = f.mesh.geometry.attributes.iA.array; let j = 0; for (let i = 0; i < f.n; i++) j += a[i * 4 + 3]; return { j, n: f.n }; };
+  const jNeu = anteil(P.zuschauerJubel), jAlt = anteil(undefined);
+  check('Jubler beim Tor (Standard)', jNeu.j / jNeu.n, 0.75, 0.95, '', 0.85, `${jNeu.j} von ${jNeu.n}; 0.17.5: ${Math.round(0.55 * 72)} von 72 (ca.)`);
+  check('ohne Angabe Jubler-Anteil wie bisher (0.55)', jAlt.j / jAlt.n, 0.4, 0.7, '', 0.55);
   check('?zuschauerZahl=20 → 20', makeParams('zuschauerZahl=20').zuschauerZahl, 20, 20, '', 20);
   check('bandeDeck Standard (Deckkraft der Bande)', P.bandeDeck, 0.25, 0.25, '', 0.25, 'Peter 09.12.: „Und mach die Bande 75% transparent“');
   check('?bandeDeck=1 → deckend wie bisher', makeParams('bandeDeck=1').bandeDeck, 1, 1, '', 1);
@@ -40,7 +51,7 @@ const cage = new Game(P, 1, { match: true, human: 0 }).cage;
 // 2) Aufstellung
 const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
 {
-  check('Anzahl Plätze (Standard)', PL.length, 72, 72, '', 72);
+  check('Anzahl Plätze (Standard)', PL.length, P.zuschauerZahl, P.zuschauerZahl, '', P.zuschauerZahl);
   const zonen = {}; for (const p of PL) zonen[p.zone] = (zonen[p.zone] || 0) + 1;
   info('je Zone', PL.length, '', Object.entries(zonen).map(([k, v]) => `${k} ${v}`).join(', '));
   let dmin = Infinity; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) dmin = Math.min(dmin, Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z));
@@ -56,7 +67,7 @@ const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
   check('Personen/Tiere gleichmäßig (seltenste / häufigste)', Math.min(...arts) / Math.max(...arts), 0.7, 1, '', 1, arts.join('/'));
   let gleich = 0; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) if (PL[i].art === PL[j].art && Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z) < 1.2) gleich++;
   check('Nachbarn (< 1,2 m) mit gleicher Person/gleichem Tier', gleich, 0, 2, 'Paare', 0);
-  const b = JSON.stringify(zuschauerAufstellung(72, cage)) === JSON.stringify(PL);
+  const b = JSON.stringify(zuschauerAufstellung(P.zuschauerZahl, cage)) === JSON.stringify(PL);
   yes('fester Zufallsstrom: zweimal gezogen = gleich', b);
   // Anfang der Liste (niedrigste Grafikstufe) rundum verteilt
   const spar = PL.slice(0, P.zuschauerSpar), sz = {}; for (const p of spar) sz[p.zone] = (sz[p.zone] || 0) + 1;
