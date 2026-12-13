@@ -379,6 +379,7 @@ export class Rules {
     this.touch(pl);
     g.abstoss = P.abstoss ? { team: pl.team, keeper: pl.id, t: g.t } : null; // n16 C: Schutz bis zur ersten Mitspieler-Berührung
     g.abstossSchuss = null; // (Peter 11.12.: Sperre eines früheren Abstoßes endet)
+    this.tormannAbspiel(pl); // Peter 13.12.: Schusssperre gilt auch ab dem Abspiel selbst (mindestens abstossSchuss s)
     g.events.push({ type: kind, player: pl.id, speed: Math.hypot(b.v.x, b.v.z), x: b.p.x, y: b.p.y, z: b.p.z, dx, dz });
   }
 
@@ -406,8 +407,23 @@ export class Rules {
   // Peter 11.12.: Abstoß-Schutz endet → Schusssperre des Gegners für abstossSchuss s
   abstossEnde() {
     const g = this.g, a = g.abstoss;
-    if (a && g.P.abstossSchuss > 0 && this.phase === 'play') g.abstossSchuss = { team: a.team, bis: g.t + g.P.abstossSchuss };
+    if (a && g.P.abstossSchuss > 0 && this.phase === 'play') this.sperreBis(a.team, g.t + g.P.abstossSchuss);
     g.abstoss = null;
+  }
+  // Schusssperre gegen die Gegner von team bis zum Zeitpunkt bis (verlängert eine laufende Sperre desselben Teams, kürzt nie)
+  sperreBis(team, bis) {
+    const g = this.g, s = g.abstossSchuss;
+    if (s && s.team === team && s.bis > bis && g.P.tormannSperre) return;
+    g.abstossSchuss = { team, bis };
+  }
+  // Peter 13.12. („Die 2 sek Schusssperre für den Gegenspieler nach Torwartabspiel funktioniert auch noch nicht“): JEDES Abspiel des
+  // Tormanns (Abwurf/Abschlag aus der Hand und Kick mit dem Fuß – Pass, Befreiung, Volley) sperrt den Gegner abstossSchuss s ab dem Abspiel
+  // (aus der Hand zusätzlich bis abstossSchuss s nach Ende des Abstoß-Schutzes, wie 0.17.1). Aufruf aus release, applyPlan und finishAir.
+  tormannAbspiel(pl) {
+    const g = this.g, P = g.P;
+    if (!P.tormannSperre || !(P.abstossSchuss > 0) || this.phase !== 'play' || this.keeper[pl.team] !== pl.id) return;
+    this.sperreBis(pl.team, g.t + P.abstossSchuss);
+    g.events.push({ type: 'tormannAbspiel', player: pl.id, team: pl.team });
   }
   // Peter 11.12.: darf pl gerade nicht aufs Tor schießen? (Gegner des Abstoß-Teams: während des Abstoß-Schutzes und abstossSchuss s danach)
   schussSperre(pl) {

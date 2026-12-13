@@ -263,6 +263,9 @@ function airKick(pl, game, a, errFrac) {
   // n13 Jonglier-Fallrückzieher: selbst aufgelegt (Ball genau im Treffpunkt) → kräftiger und sauberer als ein Fallrückzieher aus dem Spiel
   // (n14: höchstens jonglMax m/s – mit luftwucht wäre er sonst bis ~45 m/s)
   if (a.jongl) { sp = Math.min(T.vmax * lw * P.jonglWucht, sp * P.jonglWucht, lw > 1 ? P.jonglMax : 99); qMul = Math.min(1, qMul + P.jonglQ); }
+  // Peter 13.12.: Schusssperre nach dem Abspiel des gegnerischen Tormanns gilt auch für Luftbälle, die vor ihrem Beginn geplant wurden
+  const sperre = game.match && a.purpose === 'shot' && game.rules.schussSperre(pl);
+  if (sperre && P.tormannSperre) a.purpose = 'pass';
   if (a.purpose === 'pass') { // n11: Direktpass aus der Luft – hohe Bahn zum Mitspieler wie am Boden (planPass ab dem Treffpunkt)
     // (n14: Direktpass aus der Luft folgt den Pässen – Tempo-Grenze × passtempo, nicht der Luftball-Wucht)
     let plan = planPass(game, pl, { stick: a.aim, must: true, maxU: T.vmax * Math.max(1, P.passtempo), noiseMul: (pl.airNoise ?? 1) * (2 - qMul) });
@@ -285,7 +288,7 @@ function airKick(pl, game, a, errFrac) {
     a.purpose = 'clear'; // kein Mitspieler erreichbar: wegschlagen
   }
   // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte – nicht wegschlagen (ginge oft zurück), sondern aufs Tor
-  if (a.purpose === 'clear' && vorStufe(game, pl) === 2) a.purpose = 'shot';
+  if (a.purpose === 'clear' && vorStufe(game, pl) === 2 && !(sperre && P.tormannSperre)) a.purpose = 'shot';
   // n15 E2: aus der eigenen Hälfte kein Torschuss aus der Luft – hoch weggeschlagen (Richtung gegnerische Hälfte)
   let hoch = false;
   if (a.purpose === 'shot' && P.eigenhaelfte && game.match && !game.challenge && Math.sign(attackGoalX(game, pl)) * b.p.x < 0) { a.purpose = 'clear'; hoch = true; }
@@ -322,7 +325,7 @@ function finishAir(pl, game, a, k) {
   const b = game.ball;
   pl.touchCd = 0.35; pl.bodyOffT = 0.3; pl.lastTouchT = game.t; pl.kickT = 0; pl.touchT = 0;
   pl.lastKick = { kind: k.kind, tech: k.tech, mode: 'air', speed: k.speed, q: k.q, t: game.t, timing: a.tq, spinRps: 0, sideRps: 0, elevDeg: 0 };
-  if (game.match) { game.passTo = -1; game.rules.touch(pl); }
+  if (game.match) { game.passTo = -1; game.rules.touch(pl); game.rules.tormannAbspiel(pl); }
   game.passPlan = null;
   game.events.push({ type: 'kick', kind: k.kind, tech: k.tech, player: pl.id, speed: k.speed, x: b.p.x, y: b.p.y, z: b.p.z, dx: k.dir[0], dz: k.dir[1], to: -1 });
   game.events.push({ type: 'air', tech: a.tech, player: pl.id, speed: k.speed, q: k.q, timing: a.tq, x: b.p.x, y: b.p.y, z: b.p.z });

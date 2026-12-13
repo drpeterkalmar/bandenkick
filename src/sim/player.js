@@ -320,6 +320,7 @@ export class Player {
     const carry = !want && !recv && !(targetW > 0 && this.pending) && (this.charging || this.armed || this.mitT > 0) && this.speed > 1.2 && !held;
     if (carry) { dirX = this.mitT > 0 ? this.mitX : this.hx; dirZ = this.mitT > 0 ? this.mitZ : this.hz; } // (n12: dem vorgelegten Ball nach)
     const moving = want || (targetW > 0 && this.pending) || recv || carry;
+    this.sohle = !moving && !held && P.ballStopp > 0 && this.sohleLage(game); // Peter 13.12.: Stick los mit Ball am Fuß → Ball unter die Sohle
 
     // --- Bewegung ---
     let vd = 0;
@@ -377,7 +378,8 @@ export class Player {
     this.gait += s * dt / 1.1;
 
     // --- Ballmagnet (Nacht 2c, ?magnet=): weiche Feder zur Soll-Vorlage vor dem Fuß ---
-    if (P.magnet > 0 && !held) this.magnetPull(game, want, sx, sz, dt);
+    if (this.sohle) this.sohlePull(game, dt); // Peter 13.12. (ballStopp): statt der Längs-Feder hält die Sohle den Ball
+    else if (P.magnet > 0 && !held) this.magnetPull(game, want, sx, sz, dt);
 
     // --- Ball spielen ---
     const [fx, fz] = this.footPoint();
@@ -527,7 +529,7 @@ export class Player {
     const aLat = P.aLat * agil, aPlant = P.aPlant * agil;
     let plant = 0;
     if (!moving) {
-      const ns = Math.max(0, s - P.aBrake * dt);
+      const ns = Math.max(0, s - (this.sohle ? Math.max(P.aBrake, P.stoppBrake) : P.aBrake) * dt); // (Peter 13.12.: mit Ball am Fuß schneller stehen)
       if (s > 1e-9) { vx *= ns / s; vz *= ns / s; }
     } else if (s < 0.05) {
       const ns = Math.min(vd, s + this.accel(s) * dt);
@@ -637,6 +639,39 @@ export class Player {
   magnetEng(m) {
     const P = this.P;
     return Math.max(P.magnetEngMin, 1 - P.magnetEng * Math.max(0, m - P.magnetEng0));
+  }
+  // Peter 13.12. („Ball Kontrolle geht noch immer sehr schlecht, wenn ich mit dem Ball stehen bleibe rollt er mir einfach von den Füßen weg“,
+  // ?ballStopp=0 = 0.17.4): Stick los mit Ball am Fuß → bisher bremste nur der Spieler (aBrake 9 m/s², aus vollem Lauf 0,7 s/2,4 m), der
+  // Ballmagnet wirkt längs erst 0,25 m hinter der Soll-Vorlage bzw. ab 1 m/s Vorsprung – der Ball rollte mit 4,5 m/s (nach 0,3 s) weiter
+  // vor dem Spieler her (ballstopp_probe.mjs). Jetzt „Ball unter der Sohle“: Spieler bremst mit stoppBrake m/s², eine gedämpfte Feder in alle
+  // Richtungen zieht den Ball auf stoppVor m vor den Fuß und gleicht sein Tempo dem des Spielers an (Stärke × Ballmagnet-Anteil, Grätsche 0);
+  // kommt ein Gegner in den Abschirm-Radius, gilt wieder der Ballmagnet mit Abschirmen wie bisher – Zweikämpfe bleiben, wie sie sind.
+  // Nur der Mensch (Bots führen ohne Stick-Loslassen).
+  sohleLage(game) {
+    const P = this.P, b = game.ball;
+    if (game.human !== this.id || this.pending || this.charging || this.armed || this.mitT > 0 || this.air || this.fall || this.slide || this.hand.mode !== 'none') return false;
+    if ((game.match && game.lastTouch !== this.id) || game.t - this.lastTouchT > 2.5 || this.kickT < 0.4 || b.held >= 0) return false;
+    if (b.p.y > 0.3 || Math.abs(b.v.y) > 1.5) return false;
+    const [fx, fz] = this.footPoint();
+    if (Math.hypot(b.p.x - fx, b.p.z - fz) > P.stoppR) return false;
+    // Gegner im Abschirm-Radius am Ball → Ballmagnet mit Abschirmen wie bisher (Zweikampf unverändert)
+    const R = P.abschirmen ? P.schirmR * (1 + 0.25 * Math.max(0, P.schirm - 1)) : 1.2;
+    for (const o of game.players) if (o.team !== this.team && Math.hypot(o.x - b.p.x, o.z - b.p.z) < R) return false;
+    return Math.hypot(this.vx - b.v.x, this.vz - b.v.z) < 7; // (harter Abpraller: kein Ball am Fuß)
+  }
+  sohlePull(game, dt) {
+    const P = this.P, b = game.ball;
+    const m = this.magnetStrength(game, false, 0, 0) / Math.max(1e-6, P.magnet); // 1 = frei, Gegner nah/Grätsche schwächer
+    if (m <= 0.01) return;
+    const [fx, fz] = this.footPoint(), cf = Math.cos(this.face), sf = Math.sin(this.face);
+    let tx = clamp(fx + cf * P.stoppVor, -game.cage.hx + 0.4, game.cage.hx - 0.4), tz = clamp(fz + sf * P.stoppVor, -game.cage.hz + 0.4, game.cage.hz - 0.4);
+    if (game.cage.ecke) { const T = { x: tx, z: tz }; if (clampCorner(game.cage, T, 0.4)) { tx = T.x; tz = T.z; } }
+    const w = P.stoppOmega; // kritisch gedämpft: Feder w², Dämpfung 2w
+    let ax = (w * w * (tx - b.p.x) + 2 * w * (this.vx - b.v.x)) * m, az = (w * w * (tz - b.p.z) + 2 * w * (this.vz - b.v.z)) * m;
+    const al = Math.hypot(ax, az), amax = P.stoppAcc * m;
+    if (al > amax) { ax *= amax / al; az *= amax / al; }
+    b.v.x += ax * dt; b.v.z += az * dt;
+    if (b.p.y < b.r + 0.02) { b.w.x = b.v.z / b.r; b.w.z = -b.v.x / b.r; }       // rollt (kein Rutschen)
   }
   magnetPull(game, want, sx, sz, dt) {
     const P = this.P, b = game.ball;
@@ -1038,7 +1073,7 @@ export class Player {
       const gx = goalX(game, this), Dg = Math.hypot(gx - b.p.x, b.p.z);
       let mate = null;
       if (sl.kind === 'pass') this.applyPlan(planPass(game, this, { mode: 'std', power: null, stick: sl.stick || [sl.dx, sl.dz] }), game, Math.min(rel, P.ctrlRel));
-      else if (Dg < P.tackleShotD) this.applyPlan(planShot(game, this, { mode: 'std', power: null, stick: sl.stick }), game, Math.min(rel, P.ctrlRel));
+      else if (Dg < P.tackleShotD && !(game.match && game.rules.schussSperre(this))) this.applyPlan(planShot(game, this, { mode: 'std', power: null, stick: sl.stick }), game, Math.min(rel, P.ctrlRel));
       // Peter 13.11. („Der Grätschenschuss muss aufhören“, tackleShotD 0): Schuss-Knopf (auch Ein-Knopf) → Pass zum freien Mitspieler
       // (mit Stick ±90° um die Stick-Richtung, ohne Stick jeder; direkter Weg frei) wie mit dem Pass-Knopf, sonst klären wie bisher
       else if (P.tackleShotD <= 0 && (mate = passCandidates(game, this, sl.stick || [sl.dx, sl.dz], [b.p.x, b.p.z], sl.stick ? 90 : 180).find((c) => !c.bank && !c.virtual && c.lane >= 0.6)))
@@ -1247,7 +1282,7 @@ export class Player {
         if (c > best) { best = c; to = m.id; }
       }
     }
-    if (game.match) { game.rules.touch(this); game.passTo = pd.kind === 'pass' ? to : -1; if (pd.to !== this.id) game.rules.markKick(this, dx, dz, to); }
+    if (game.match) { game.rules.touch(this); game.rules.tormannAbspiel(this); game.passTo = pd.kind === 'pass' ? to : -1; if (pd.to !== this.id) game.rules.markKick(this, dx, dz, to); }
     game.passPlan = null;
     game.events.push({ type: 'kick', kind: pd.kind, tech: techL, player: this.id, human: game.human === this.id, speed, x: ball.p.x, y: ball.p.y, z: ball.p.z, dx, dz, to });
   }
@@ -1312,7 +1347,7 @@ export class Player {
       planDir: plan.dir ? [plan.dir[0], plan.dir[1]] : null };
     let to = plan.kind === 'pass' ? (plan.to ?? -1) : -1;
     if (to < -1) to = -1; // Challenge-Ziel (virtuell)
-    if (game.match) { game.rules.touch(this); game.passTo = to; if (plan.tech !== 'kopf' && plan.tech !== 'flugkopf' && plan.to !== this.id) game.rules.markKick(this, dx, dz, to); }
+    if (game.match) { game.rules.touch(this); game.rules.tormannAbspiel(this); game.passTo = to; if (plan.tech !== 'kopf' && plan.tech !== 'flugkopf' && plan.to !== this.id) game.rules.markKick(this, dx, dz, to); }
     game.passPlan = plan.kind === 'pass' && plan.meet ? { to: plan.to ?? -1, from: this.id, x: plan.meet[0], z: plan.meet[1], t: game.t + (plan.T || 1), chip: !!plan.chip, bank: plan.bank || 0, hoch: !!plan.hoch, h: plan.hArr ?? 0 } : null;
     this.lastKick.hoch = !!plan.hoch; this.lastKick.hArr = plan.hArr ?? null; this.lastKick.slack = plan.slack ?? null; this.lastKick.apex = plan.apex ?? null; this.lastKick.raum = !!plan.raum;
     game.events.push({ type: 'kick', kind: plan.kind === 'air' ? 'shot' : plan.kind, tech: plan.tech, player: this.id, human: game.human === this.id, speed, x: ball.p.x, y: ball.p.y, z: ball.p.z, dx, dz, to, q: plan.q ?? null, perfekt: !!plan.perfekt, kurve: Math.abs(plan.side || 0) > 18, hoch: !!plan.hoch });

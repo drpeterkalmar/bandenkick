@@ -509,6 +509,16 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Schusssperre nach jedem Tormann-Abspiel, Ball unter der Sohle (Version 0.17.5)** – Peter 13.12.: „Die 2 sek Schusssperre für den
+  Gegenspieler nach Torwartabspiel funktioniert auch noch nicht.“ Die Sperre galt nur nach Abwurf/Abschlag aus der Hand; spielte der
+  Tormann den Ball mit dem Fuß, gab es keine (Selbstspiel Seed 1300: Gegner schoss 0,41 und 0,62 s danach). Jetzt sperrt jedes Abspiel
+  des Tormanns (Hand oder Fuß; Mensch-, Auto- und Bot-Tormann) den Gegner 2 s lang – auch Volley/Kopfball/Grätschenschuss; aus der Hand
+  weiterhin bis 2 s nach Ende des Abstoß-Schutzes. Selbstspiel 3 Spiele: Gegner-Schüsse ≤ 2 s nach einem Tormann-Abspiel 3 → 0
+  (`?tormannSperre=0` = 0.17.4). – „Ball Kontrolle geht noch immer sehr schlecht, wenn ich mit dem Ball stehen bleibe rollt er mir einfach
+  von den Füßen weg.“ Lässt der Mensch mit dem Ball am Fuß den Stick los, bremst er jetzt kräftiger (20 statt 9 m/s²) und eine Feder hält
+  den Ball 0,2 m vor dem Fuß: aus vollem Lauf rollt der Ball nach 0,3 s noch mit 0,8 statt 4,1 m/s, Abstand nach 1 s höchstens 0,21 statt
+  0,7 m. Kommt ein Gegner in den Abschirm-Radius, gilt der Ballmagnet wie bisher (Bot erobert 17 statt 16 von 40 Bällen)
+  (`?ballStopp=0` = 0.17.4). Test: `tests/node/w1312.test.mjs`, Proben `sperre_luecke_probe.mjs`, `ballstopp_probe.mjs`.
 - **Zeitlupe im Spiel aus (Version 0.17.4)** – Peter 13.12.: „Bandenkick Zeitlupe aus dem Spiel heraus zeigt nur den Schuss, dann kommt ein
   Zeitsprung und der Ball ist irgendwo vom Torwart abgeprallt oder im Tor. Bringt nicht mehr als Verwirrung, ich würde es momentan abschalten.“
   Comic-Spektakel (Megaferse, Fallrückzieher …) nur noch als Einblendung, ohne Zeitlupe/Rückblick (`?comicZeitlupe=1` = 0.17.3);

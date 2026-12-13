@@ -6,7 +6,7 @@ import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 
 export function luecke(qs = '', games = 3, fenster = 4, seed0 = 1300) {
-  const r = { schuesse: 0, nachAbspiel: {}, beispiele: [] };
+  const r = { schuesse: 0, bis2s: 0, nachAbspiel: {}, beispiele: [] };
   for (let s = 0; s < games; s++) {
     const letzt = [null, null]; // je Team: letztes Abspiel seines Tormanns {t, art}
     playGame(seed0 + s, { qs, onStep: (g, ev) => {
@@ -21,7 +21,10 @@ export function luecke(qs = '', games = 3, fenster = 4, seed0 = 1300) {
           r.schuesse++;
           const a = letzt[1 - pl.team];
           if (!a || g.t - a.t > fenster) continue;
-          const k = a.art + (g.abstoss || g.abstossSchuss ? ' (Sperre aktiv?!)' : ' (keine Sperre)');
+          const dt = g.t - a.t;
+          if (dt <= 2) r.bis2s++; // Peter 13.12.: Ziel 0 (Schuss ≤ 2 s nach dem Abspiel des gegnerischen Tormanns)
+          const aktiv = (g.abstoss && g.abstoss.team !== pl.team) || (g.abstossSchuss && g.abstossSchuss.team !== pl.team && g.t < g.abstossSchuss.bis);
+          const k = a.art + (dt <= 2 ? ' ≤2s' : ' 2–' + fenster + 's') + (aktiv ? ' (Sperre aktiv?!)' : ' (keine Sperre)');
           r.nachAbspiel[k] = (r.nachAbspiel[k] || 0) + 1;
           if (r.beispiele.length < 6) r.beispiele.push({ seed: seed0 + s, t: +g.t.toFixed(2), dt: +(g.t - a.t).toFixed(2), art: a.art, schuetze: pl.id, human: g.human === pl.id });
         }

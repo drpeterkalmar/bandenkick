@@ -173,6 +173,11 @@ export const DEFAULTS = {
   magnetEng0: 1.8,        // n10: ab dieser Stärke (0.7.0-Wert; ?magnet=1.8 = 0.7.0)
   magnetEngMin: 0.25,     // n10: höchstens so eng
   magnetOpp: 0.5,         // Anteil, wenn ein Gegner ≤ 0,4 m am Ball ist (ab 1 m voll) – Tackles bleiben möglich
+  // Peter 13.12. („wenn ich mit dem Ball stehen bleibe rollt er mir einfach von den Füßen weg“, player.js sohleLage/sohlePull): Mensch lässt
+  // den Stick los, Ball am Fuß (≤ stoppR m, zuletzt selbst berührt, nicht eben gekickt) → Spieler bremst mit stoppBrake m/s² (sonst aBrake),
+  // gedämpfte Feder (stoppOmega 1/s, höchstens stoppAcc m/s²) hält den Ball stoppVor m vor dem Fuß; Gegner im Abschirm-Radius
+  // → Ballmagnet mit Abschirmen wie bisher. 0 = Stand 0.17.4                                                                         [?ballStopp=0]
+  ballStopp: 1, stoppBrake: 20, stoppVor: 0.2, stoppOmega: 11, stoppAcc: 45, stoppR: 1.6,
   // n7 Etappe 0: Abschirmen. Fast alle Ballverluste beim Führen passierten im Zweikampf (3,56 von 3,8 je Minute) – mehr Magnet
   // allein half kaum (−10 %). Steht ein Gegner ≤ schirmR m am Ball, legt der Führende kürzer vor (Vorlage × 1 − schirmVorlage
   // · Nähe) und den Ball auf die abgewandte Seite (bis schirmSeite m). Ein Gegner bekommt den Ball dann per bloßem Kontakt
@@ -412,6 +417,13 @@ export const DEFAULTS = {
   // abstossT s), darf der Gegner noch abstossSchuss s nicht aufs Tor schießen – Kick-Knopf spielt dann einen Pass bzw. behält den Ball,
   // Bots passen oder dribbeln. Wirkt nur mit ?abstoss=1. 0 = Stand 0.17.0                                 [?abstossSchuss=0]
   abstossSchuss: 2,
+  // Peter 13.12. („Die 2 sek Schusssperre für den Gegenspieler nach Torwartabspiel funktioniert auch noch nicht“, rules.js tormannAbspiel):
+  // die Sperre galt nur nach Abwurf/Abschlag aus der Hand und endete 2 s nach der ersten Mitspieler-Berührung; spielte der Tormann den Ball
+  // mit dem Fuß (Pass, Befreiung, Volley), gab es gar keine – im Selbstspiel schoss der Gegner 0,4–0,6 s danach. Jetzt: nach JEDEM Abspiel
+  // des Tormanns (Hand oder Fuß; Mensch-, Auto- und Bot-Tormann) mindestens abstossSchuss s keine Torschüsse des Gegners (auch kein Volley/
+  // Kopfball/Grätschenschuss, der schon vorher geplant war); aus der Hand weiterhin bis abstossSchuss s nach Ende des Abstoß-Schutzes.
+  // 0 = Stand 0.17.4                                                                                    [?tormannSperre=0]
+  tormannSperre: 1,
   // Peter 11.12. („Spieler, die im letzten Viertel seitlich des Tors stehen, flanken eher als dass sie aufs Tor schießen“): Eckzone =
   // letztes Viertel (fieldL/4 = 6 m vor der Grundlinie, vorher 5), seitlich neben dem Tor (|z| ≥ goalW/2 + eckRand), ohne Winkel-Grenze
   // (eckWinkel 180, vorher 20°); Mensch flankt dort immer, wenn ein Mitspieler anspielbar und das Tor nicht leer ist (eckSchuss 1,01 – die
