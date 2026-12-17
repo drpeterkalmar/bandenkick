@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '9ba8b1609b';
+const VERSION = '6bc65cb331';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
