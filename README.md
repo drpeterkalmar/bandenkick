@@ -509,6 +509,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Kopfball ohne Tritt (Version VERSION_KOPF)** – Peter 17.12.: „bei Kopfbällen wird oft zusätzlich in der Luft getreten“. Ursache: die
+  Fuß-IK griff bei jedem Ballkontakt mit dem Schussfuß zum Ball – auch bei Kopfball, Brust und Oberschenkel (Fuß schnellte bis
+  ~48 cm Richtung Ball in Kopfhöhe), dazu der allgemeine Schuss-Schwung des Beins. Jetzt greift bei diesen Kontakten kein Fuß zum
+  Ball und das Bein schwingt nicht (Abweichung des Schussfußes ~1,6 cm statt ~48 cm). Zurück auf 0.17.6: `?kopfTritt=1`.
+  Test: tests/node/avatar.test.mjs („Kopfball ohne Tritt“).
 - **Mehr jubelnde Zuschauertiere, Goldener Ball ohne Zeit (Version 0.17.6)** – Peter 13.12.: „Bitte auch mehr jubelnde Zuschauertiere“. 110 statt 72
   Zuschauer rund um den Käfig (im Querbild im Mittel 39 statt 26 zu sehen, Hochformat 11 statt 7; Regeln wie bisher: keiner auf
   der Kameraseite, keiner vor Feld, Spielstand oder Menüknopf; niedrigste Grafikstufe weiter höchstens 40). Beim Tor hüpfen jetzt

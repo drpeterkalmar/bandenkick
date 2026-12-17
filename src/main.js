@@ -451,7 +451,7 @@ async function boot() {
     figTeam = [[], []];
     for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) {
       const name = R[team][i % R[team].length];
-      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, gelenke: qs.get('gelenke') !== '0' && !!P.akro, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
+      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, gelenke: qs.get('gelenke') !== '0' && !!P.akro, kopfTritt: qs.get('kopfTritt') === '1', glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
       figTeam[team].push(av); scene.add(av.root);
       if (figNach) figNach[name] = av;
     }

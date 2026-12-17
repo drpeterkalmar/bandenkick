@@ -134,6 +134,26 @@ for (const glatt of [false, true]) {
     check('Ballkontakt' + tag + ': kein Sprung – Fuß-Ruck mit IK höchstens 4 cm/Bild² über ohne IK', (ruckMax(lage) - ruckMax(lageO)) * 100, -Infinity, 4, 'cm', `mit ${(ruckMax(lage) * 100).toFixed(1)}, ohne ${(ruckMax(lageO) * 100).toFixed(1)}`);
   }
 }
+// Peter 17.12.: Kopfball ohne Tritt – beim Kopfball (auch Brust) greift kein Fuß zum Ball und das Schussbein schwingt nicht;
+// ?kopfTritt=1 (Option kopfTritt) = Stand 0.17.6. Gemessen: Schussfuß relativ zum anderen Fuß (der Kopfball-Hüpfer hebt beide gleich)
+// gegen dieselbe Figur ohne Kontakt (kickT 9).
+for (const [tech, ball] of [['kopf', [0.3, 1.7, 0.05]], ['brust', [0.3, 1.2, 0.05]], ['vollspann', [0.55, 0.11, 0.1]]]) {
+  const fuss = (opts) => {
+    const av = new Avatar(A, 'Sports_Male_03', 0, { shadows: false, ...opts }); av.phase = 0;
+    const pl = (kt) => spieler({ kickT: kt, kickFoot: 1, techT: kt < 9 ? kt : 9, tech: kt < 9 ? tech : '' });
+    for (let i = 0; i < 20; i++) av.update(1 / 60, pl(9), { x: 0, z: 0, t: 0, ball });
+    let maxD = 0; const L = [];
+    for (let k = 0; k < 24; k++) { av.update(1 / 60, pl(opts.ohne ? 9 : k / 60), { x: 0, z: 0, t: 0, ball }); av.root.updateMatrixWorld(true); L.push(av.bones.Bip01_R_Foot.getWorldPosition(new THREE.Vector3()).sub(av.bones.Bip01_L_Foot.getWorldPosition(new THREE.Vector3()))); }
+    return L;
+  };
+  const ohne = fuss({ ohne: true }), neu = fuss({}), alt = fuss({ kopfTritt: true });
+  const ab = (X) => Math.max(...X.map((p, i) => p.distanceTo(ohne[i])));
+  if (tech === 'vollspann') check('Kopfball ohne Tritt: Vollspann greift weiter mit dem Fuß zum Ball (größte Abweichung)', ab(neu) * 100, 3, Infinity, 'cm');
+  else {
+    check(`Kopfball ohne Tritt: ${tech} – Schussfuß bleibt ruhig (größte Abweichung vom Bild ohne Kontakt)`, ab(neu) * 100, 0, 5, 'cm', `?kopfTritt=1: ${(ab(alt) * 100).toFixed(1)} cm`);
+    check(`Kopfball ohne Tritt: ${tech} – ?kopfTritt=1 tritt wie bisher (Info, > 3 cm)`, ab(alt) * 100, 3, Infinity, 'cm');
+  }
+}
 // Ohne prozedurale Schicht (reiner Clip) ändert die IK nichts
 {
   const a0 = new Avatar(A, 'Sports_Female_02', 0, { shadows: false, ik: false }), a1 = new Avatar(A, 'Sports_Female_02', 0, { shadows: false });

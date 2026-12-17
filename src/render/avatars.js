@@ -15,6 +15,10 @@ import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
 import { zweiKnochen, bodenHub, kickGewicht, kickZiel, KICK_AN } from './ik.js';
 import { kontaktTeil, zielFuerTeil, begrenzeZiel } from './gelenke.js';
+// Peter 17.12.: „bei Kopfbällen wird oft zusätzlich in der Luft getreten“ – Kopf, Brust und Oberschenkel treffen den Ball ohne Fuß:
+// kein Fuß-Griff zum Ball (fussIK) und kein Schuss-Schwung. ?kopfTritt=1 = Stand 0.17.6
+const OHNE_FUSS = new Set(['kopf', 'brust', 'oberschenkel']);
+export const fussKontakt = (tech) => !OHNE_FUSS.has(kontaktTeil(tech || ''));
 import { federKrit, federKritVek } from './glatt.js';
 
 // Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Leibchenfarben und Namen der laufenden Paarung kommen aus
@@ -519,6 +523,7 @@ export class Avatar {
     // n4 Fuß-IK (Audit #5): Ruhehöhen von Knöchel und Zehen (Sohle auf dem Rasen) einmal messen; ?ik=0 = aus
     const beine = ['L', 'R'].every((s) => this.bones[`Bip01_${s}_Thigh`] && this.bones[`Bip01_${s}_Calf`] && this.bones[`Bip01_${s}_Foot`] && this.bones[`Bip01_${s}_Toe0`]);
     this.ik = opts.ik !== false && beine;
+    this.kopfTritt = opts.kopfTritt === true; // Peter 17.12.: true = Fuß greift auch bei Kopfball/Brust/Oberschenkel zum Ball (Stand 0.17.6)
     this.gelenke = opts.gelenke !== false; // n11: Schuss-IK je Körperteil + Gelenkgrenzen (?gelenke=0 = wie 0.8.0)
     if (beine) {
       this.root.updateMatrixWorld(true);
@@ -789,7 +794,7 @@ export class Avatar {
         if (T.spreiz) for (const sd of ['L', 'R']) this.rotBoneWorld(BN[sd].Thigh, 'fwd', (sd === 'L' ? 1 : -1) * T.spreiz * tl); // n7: Beine seitlich
       }
       // Schwung geglättet: beim Dribbeln setzt der nächste Kontakt ein, bevor der alte Schwung zu Ende ist (Bein schnappte zurück)
-      const kZiel = kt < 0.4 ? Math.sin(Math.min(1, kt / 0.4) * Math.PI) * (1 - tl) : 0, cZiel = kt < 0.4 ? kZiel * (1 - kt / 0.4) : 0;
+      const kZiel = kt < 0.4 && (this.kopfTritt || fussKontakt(pl.tech)) ? Math.sin(Math.min(1, kt / 0.4) * Math.PI) * (1 - tl) : 0, cZiel = kt < 0.4 ? kZiel * (1 - kt / 0.4) : 0;
       const kk = Math.min(1, ds * 30);
       this.schwung = (this.schwung || 0) + (kZiel - (this.schwung || 0)) * kk; this.schwungC = (this.schwungC || 0) + (cZiel - (this.schwungC || 0)) * kk;
       if (this.schwung > 0.01) {
@@ -887,7 +892,7 @@ export class Avatar {
     // Gewicht: vor dem Kontakt (nur Wiederholung) weich ein, danach vom vollen Gewicht weich aus; sonst Kontakt-Kurve
     const ein = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     const sp = this.gelenke ? 1 : 0.85; // n11: mit Gelenkgrenzen trifft das Körperteil ganz
-    const kw = !this.kickPunkt ? 0 : this.kickVor !== null ? sp * ein(1 - this.kickVor / 0.12)
+    const kw = !this.kickPunkt || (!this.kopfTritt && !fussKontakt(this.kickTech)) ? 0 : this.kickVor !== null ? sp * ein(1 - this.kickVor / 0.12)
       : this.vorKick ? (this.seitKontakt < 0.15 ? sp * (1 - ein(Math.max(0, this.seitKontakt) / 0.15)) : 0) : kickGewicht(kt, this.glatt ? KICK_AN : 0, sp);
     const vorher = this.kickVor !== null || this.vorKick; // Ziel bewegt sich schon stetig → ohne Feder (die liefe hinterher)
     const rest = this.glatt && (this.ikOff.L[0] || this.ikOff.L[1] || this.ikOff.L[2] || this.ikOff.R[0] || this.ikOff.R[1] || this.ikOff.R[2]);
