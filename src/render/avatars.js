@@ -22,7 +22,7 @@ const spezialTeil = (tech) => {
   const T = AKRO2[tech];
   if (!T) return kontaktTeil(tech);
   const t = T.teil.toLowerCase();
-  return t.startsWith('ferse') ? 'ferse' : t === 'sohle' ? 'sohle' : t === 'innenseite' ? 'innenseite' : t.startsWith('außen') ? 'aussenrist' : 'spann';
+  return t.startsWith('ferse') ? 'ferse' : t === 'sohle' ? 'sohle' : t === 'knie' ? 'knie' : t === 'innenseite' ? 'innenseite' : t.startsWith('außen') ? 'aussenrist' : 'spann';
 };
 // Peter 17.12.: „bei Kopfbällen wird oft zusätzlich in der Luft getreten“ – Kopf, Brust und Oberschenkel treffen den Ball ohne Fuß:
 // kein Fuß-Griff zum Ball (fussIK) und kein Schuss-Schwung. ?kopfTritt=1 = Stand 0.17.6
@@ -1121,6 +1121,12 @@ export class Avatar {
     if (!this.gelenke) return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
     const teil = this.akroPose ? spezialTeil(this.kickTech) : kontaktTeil(this.kickTech);
     if (teil === 'kopf' || teil === 'brust' || teil === 'oberschenkel') return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
+    if (teil === 'knie') { // W1712: Flying Knee – Knöchel so setzen, dass das Knie (nicht der Fuß) an der Balloberfläche ist
+      const [, C, F] = this.bein[s], P = this.kickPunkt;
+      IK.b.setFromMatrixPosition(C.matrixWorld); IK.c.setFromMatrixPosition(F.matrixWorld);
+      const nx = P[0] - IK.b.x, ny = P[1] - IK.b.y, nz = P[2] - IK.b.z, nl = Math.hypot(nx, ny, nz) || 1;
+      return [P[0] - nx / nl * BALL_R + IK.c.x - IK.b.x, P[1] - ny / nl * BALL_R + IK.c.y - IK.b.y, P[2] - nz / nl * BALL_R + IK.c.z - IK.b.z];
+    }
     const hoch = this.kickPunkt[1] > 0.45;
     return zielFuerTeil(this.kickPunkt, this.kickVon, BALL_R, R.knoechel, teil, this.koerperAchsen(), s === 'R' ? 1 : -1, hoch);
   }
@@ -1250,7 +1256,7 @@ export const SPEZIAL_POSE = {
   teep: { merkmal: 'Vorstoß: weit zurückgelehnt, Sohle schiebt waagrecht nach vorn, ein Arm schwingt nach hinten',
     M: { thigh: -1.7, calf: 2.1, pitch: -0.2, armA: 1.4, armK: 0.3 }, mBei: 0.5, K: { thigh: -1.5, calf: 0, pitch: -0.85, armA: 1.6, armK: -1.0, nod: 0.3 } },
   knie: { merkmal: 'fliegendes Knie: Knie hoch vor der Brust, Körper im Hohlkreuz, beide Arme hoch (V), Bein hinten',
-    M: { thigh: -1.2, calf: 1.5, arms: 1.2 }, K: { pitch: -0.5, thigh: -2.3, calf: 2.4, thigh2: 0.7, calf2: 0.3, arms: 2.9, armS: 0.4, nod: 0.25 } },
+    M: { thigh: -1.2, calf: 1.5, arms: 1.2 }, K: { pitch: -0.5, thigh: -1.9, calf: 2.4, thigh2: 0.7, calf2: 0.3, arms: 2.9, armS: 0.4, nod: 0.25 } },
   twio: { merkmal: 'Rückwärts-Tritt: Rumpf weit vorgebeugt, gestrecktes Bein stößt waagrecht nach hinten, Blick über die Schulter',
     K: { pitch: 1.25, thigh: 1.7, calf: 0, thigh2: -0.4, calf2: 0.6, arms: -0.4, nod: -0.5 } },
   hook: { merkmal: 'Dreh-Hakentritt: Rumpf kippt seitlich, Bein seitlich hoch gestreckt, dann hakt die Ferse ein',

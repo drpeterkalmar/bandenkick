@@ -509,6 +509,12 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Spezialkicks aufs Tor unverwechselbar (Version VERSION_W1712)** – Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich
+  teilweise recht ähnlich.“ Jede Spezialtechnik hat eine eigene Silhouette über die ganze Bewegung (Tabelle `SPEZIAL_POSE` in
+  src/render/avatars.js, je Technik ein Erkennungsmerkmal). 9 Doppelgänger (k540, whirlwind, korken, aerial, webster, flash, dollyo,
+  mawashi, hook) schießen nicht mehr aufs Tor, bei Pässen bleiben sie. Derselbe Spieler nimmt nicht zweimal hintereinander denselben
+  Trick. Blindtest aus der Spielkamera: 53 % → 88 %. Zurück auf 0.17.7: `?akroPose=0` (Posen), `?spezialMix=0` (Auswahl).
+  Test: tests/node/w1712.test.mjs, Bericht: W1712_SPEZIALKICKS_BERICHT.md.
 - **Kopfball ohne Tritt (Version 0.17.7)** – Peter 17.12.: „bei Kopfbällen wird oft zusätzlich in der Luft getreten“. Ursache: die
   Fuß-IK griff bei jedem Ballkontakt mit dem Schussfuß zum Ball – auch bei Kopfball, Brust und Oberschenkel (Fuß schnellte bis
   ~48 cm Richtung Ball in Kopfhöhe), dazu der allgemeine Schuss-Schwung des Beins. Jetzt greift bei diesen Kontakten kein Fuß zum

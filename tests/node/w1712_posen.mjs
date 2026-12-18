@@ -104,7 +104,7 @@ export function ablauf(tech, { qs = '', figur = 'Teddy', nach = 0.75, akroPose }
 // Ablauf aus der echten Simulation: Ball wird wie in tests/n15_akro_bilder.py angespielt, der Spieler plant den Luftball mit genau dieser
 // Technik (BK_AIR_NUR) und führt ihn aus; je Takt wird sein Zustand aufgezeichnet und danach an der Figur abgespielt. null = nicht erreicht.
 export function simAufnahme(tech, qs = '') {
-  const P = makeParams('dauer=4&' + qs);
+  const P = makeParams('dauer=4&spezialMix=0&' + qs); // (Aufnahme: auch die zusammengelegten Techniken aufs Tor, nur für die Messung)
   const T = AKRO2[tech], frame = T ? T.frame : FRAME[tech];
   const hw = T ? [T.h[1], T.h[2]] : H[tech];
   const src = { vor: [8.5, 3.5], seit: [2.6, 6.5], rueck: [-5.0, 1.2] }[frame];
