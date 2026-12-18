@@ -701,7 +701,7 @@ export class Avatar {
     if (tp && this.glatt) {
       // n5: Ziel-Pose glätten – beim Ballkontakt wechselt z. B. die Luftball-Pose (Bein oben) in die Schuss-Pose (Bein
       // unten), vorher in einem Bild
-      if (!this.tpGl || ds === 1 || this.tpW < 0.05) { this.tpGl = { ...tp }; this.tpV = {}; this.techBein = pl.kickFoot > 0 ? 'R' : 'L'; }
+      if (!this.tpGl || ds === 1 || this.tpW < 0.05) { this.tpGl = { ...tp }; this.tpV = {}; this.techBein = ((this.akroPose && pl.air && pl.air.foot) || pl.kickFoot) > 0 ? 'R' : 'L'; } // (W1712: Bein des Plans – die Pose beginnt vor dem Absprung)
       const g = this.tpGl, gv = this.tpV;
       for (const n of TECH_WERTE) {
         // W1712: Drehwinkel (Salto, Rad, Schraube) laufen über ganze Umdrehungen – die Feder nimmt den kurzen Weg und der Wert bleibt in ±π
@@ -1246,9 +1246,9 @@ export const SPEZIAL_POSE = {
   martelo: { merkmal: 'Martelo do chão: tief, Körper kippt seitlich auf eine Hand, Bein tritt von unten hoch',
     K: { roll: -1.35, drop: -0.4, thigh: -1.4, abd: 1.0, twist: 0.6, armS: 1.4 } },
   neryo: { merkmal: 'Axt-Tritt: gestrecktes Bein senkrecht über den Kopf, dann von oben auf den Ball, Arme seitlich',
-    M: { thigh: -2.9, calf: 0, pitch: -0.35, armS: 1.0 }, mBei: 0.55, K: { thigh: -1.0, calf: 0.05, pitch: 0.15, armS: 0.6, arms: 0.5 } },
+    M: { thigh: -3.1, calf: 0, pitch: -0.45, armS: 1.3 }, mBei: 0.6, K: { thigh: -1.0, calf: 0.05, pitch: 0.15, armS: 0.6, arms: 0.5 } },
   teep: { merkmal: 'Vorstoß: weit zurückgelehnt, Sohle schiebt waagrecht nach vorn, ein Arm schwingt nach hinten',
-    M: { thigh: -1.7, calf: 2.1, pitch: -0.2, armA: 1.4, armK: 0.3 }, mBei: 0.5, K: { thigh: -1.45, calf: 0, pitch: -0.65, armA: 1.3, armK: -0.8, nod: 0.2 } },
+    M: { thigh: -1.7, calf: 2.1, pitch: -0.2, armA: 1.4, armK: 0.3 }, mBei: 0.5, K: { thigh: -1.5, calf: 0, pitch: -0.85, armA: 1.6, armK: -1.0, nod: 0.3 } },
   knie: { merkmal: 'fliegendes Knie: Knie hoch vor der Brust, Körper im Hohlkreuz, beide Arme hoch (V), Bein hinten',
     M: { thigh: -1.2, calf: 1.5, arms: 1.2 }, K: { pitch: -0.5, thigh: -2.3, calf: 2.4, thigh2: 0.7, calf2: 0.3, arms: 2.9, armS: 0.4, nod: 0.25 } },
   twio: { merkmal: 'Rückwärts-Tritt: Rumpf weit vorgebeugt, gestrecktes Bein stößt waagrecht nach hinten, Blick über die Schulter',
@@ -1268,7 +1268,7 @@ export const SPEZIAL_POSE = {
     K: { thigh: -1.1, thigh2: 1.1, arms: 3.0, drop: -0.5 }, N: { thigh: -0.9, thigh2: -0.5, arms: 0.5, drop: -0.72 },
     rot: (f, v) => ({ pitch: Math.PI * ab01(f, 0, 0.6) + (Math.PI * 0.55) * ab01(v, 0.05, 0.4) }) },
 };
-const SP_NULL = { pitch: 0, roll: 0, drop: 0 };
+const SP_DAUER = 0.4; // s vor dem Treffpunkt
 // Pose einer Spezialtechnik bei u (0…2), s = Seite des Schussbeins
 export function spezialPoseU(tech, u, s) {
   const D = SPEZIAL_POSE[tech];
@@ -1280,18 +1280,18 @@ export function spezialPoseU(tech, u, s) {
     const K = D.K[k] ?? 0, M = D.M ? D.M[k] ?? 0 : null, N = D.N ? D.N[k] ?? 0 : null;
     let x;
     if (u <= 1) x = M === null ? K * ab01(f, 0, 0.85) : f < m ? M * ab01(f, 0, m) : M + (K - M) * ab01(f, m, 0.9);
-    else if (N === null) x = K * (1 - ab01(v, 0.15, 1));
+    else if (N === null) x = K * (1 - ab01(v, 0.3, 1)); // (Kontaktpose hält gut 0,15 s, klingt dann aus)
     else x = v < 0.6 ? K + (N - K) * ab01(v, 0.08, 0.4) : N * (1 - ab01(v, 0.6, 1));
     o[k] = x * sg(k);
   }
   if (D.rot) { const r = D.rot(f, v, s); for (const k in r) o[k] = (o[k] || 0) + r[k]; }
-  void SP_NULL;
   return o;
 }
 // techPose-Zweig: Flug (pl.air.go), am Boden nach dem Kontakt (pl.fall) bzw. Nachklingen (techT); undefined = keine Spezialtechnik
 function spezialPose(pl, t, side) {
   const a = pl.air;
-  if (a && a.go && SPEZIAL_POSE[a.tech]) return spezialPoseU(a.tech, Math.min(1, Math.max(0, (t - a.t0) / Math.max(0.05, a.tc - a.t0))), side);
+  // (die Bewegung beginnt 0,4 s vor dem Treffpunkt – auch schon im Anlauf vor dem Absprung –, sonst blieben Tritten aus dem Stand nur 0,2 s)
+  if (a && a.tc != null && SPEZIAL_POSE[a.tech] && (a.go || a.tc - t < SP_DAUER)) return spezialPoseU(a.tech, Math.min(1, Math.max(0, 1 - (a.tc - t) / SP_DAUER)), a.foot ? (a.foot > 0 ? 1 : -1) : side);
   const f = pl.fall;
   if (f && SPEZIAL_POSE[f.tech]) return spezialPoseU(f.tech, 1 + Math.min(1, f.t / Math.max(0.1, f.dur)), side);
   const k = pl.techT ?? 9;

@@ -5,7 +5,7 @@
 // idealen Vorlauf kostet Tempo und Genauigkeit. Die Ballbahn kommt aus der echten Physik (predictBall), der Schuss
 // aus shot.js (Ziel im Tor, Qualität) – danach fliegt der Ball normal weiter.
 import { predictBall, clamp, setKick } from './kickplan.js';
-import { airScores, AIR_TECH, AIR_KEYS, AIR_PROPS, AKRO2, timingFit, spektakelRang } from './technique.js';
+import { airScores, AIR_TECH, AIR_KEYS, AIR_PROPS, AKRO2, timingFit, spektakelRang, SPEZIAL_ZUSAMMEN } from './technique.js';
 import { planShot, attackGoalX } from './shot.js';
 import { planPass, passCandidates } from './pass.js';
 import { vorStufe } from './vorwaerts.js';
@@ -27,6 +27,8 @@ const JUMP_V = { seitfall: 2.6, fallrueck: 2.6, flugkopf: 1.8, salto: 2.4 };
 for (const [k, T] of Object.entries(AKRO2)) { TAKEOFF[k] = T.jump > 1.5 ? 0.3 : 0.2; TECH_Q[k] = T.q; TOL[k] = T.tol; JUMP_V[k] = T.jump; }
 // n15 E5: Dreh-Kicks (Tornado, 540, Corkscrew, Whirlwind, Spinning Hook, Twio, Butterfly, Armada, Meia Lua) drehen sich im Sprung um die
 // Hochachse (Umdrehungen bis zum Treffpunkt; W1712: exportiert für die Posen-Messung, Werte unverändert)
+// W1712: Spezialkicks (für die Abwechslung): die Akrobatik-Kontakte und die klassischen Spektakel-Luftbälle
+const SPEZIAL = new Set([...Object.keys(AKRO2), 'fallrueck', 'seitfall', 'salto', 'flugkopf']);
 export const DREH = { tornado: 1, k540: 1.5, korken: 1, whirlwind: 1, hook: 1, twio: 0.5, butterfly: 1, armada: 1, meialua: 0.5 };
 export function jumpFor(P, tech, h) {
   if (tech === 'kopf') { const jh = Math.max(0, h - P.headH); return jh > 0.02 ? Math.sqrt(2 * P.g * jh) : 0; }
@@ -80,6 +82,7 @@ export function planAir(game, pl, { tPress = game.t, purpose = 'shot', minScore 
     const theta = Math.acos(clamp((sx * gdx + sz * gdz) / gl, -1, 1)) / DEG;
     const bounced = s.t - lastBounce < 0.2 && lastBounce > 0;
     const sc = airScores(h, theta, bounced, scale, ext, salto && purpose !== 'clear', !!P.akro2);
+    if (P.spezialMix && purpose === 'shot') for (const k in SPEZIAL_ZUSAMMEN) sc[k] = 0; // W1712: Doppelgänger schießen nicht aufs Tor
     if (globalThis.BK_AIR_NUR) for (const k in sc) if (k !== globalThis.BK_AIR_NUR) sc[k] = 0; // (Tests/Fotos: nur diese Technik)
     const lead = game.t + s.t - tPress;
     for (const tech of AIR_KEYS) {
@@ -112,11 +115,19 @@ export function planAir(game, pl, { tPress = game.t, purpose = 'shot', minScore 
   if (!best) return null;
   // n15 E5: liegt ein Kopfball nicht weit dahinter (≥ 70 %), bleibt es beim Kopfball (Peter 16.11.: „Kopfbälle sollen bleiben“)
   if (AKRO2[best.tech] && byTech.kopf && byTech.kopf.total >= 0.7 * best.total) best = byTech.kopf;
+  // W1712: war der beste derselbe Spezialkick wie zuletzt, nimmt die Abwechslung einen mindestens 90 % so guten anderen Spezialkick
+  if (P.spezialMix && best.tech === pl.letzteSpezial) {
+    let alt = null;
+    for (const k in byTech) { const c = byTech[k]; if (k !== best.tech && SPEZIAL.has(k) && c.total >= 0.9 * best.total && (!alt || c.total > alt.total)) alt = c; }
+    if (alt) best = alt;
+  }
   // n11 Spektakel: unter fast gleich erfolgreichen Techniken die spektakulärste (nie eine klar schlechtere)
   if (P.akro && P.spektakel > 0) {
     const lim = (1 - P.spektakel) * succOf(best);
     // (n15 E5: unter den neuen Kontakten je Szene – Spieler + letzte Berührung – eine feste Zufallsreihenfolge, sonst gewänne immer derselbe)
-    const rg = (t) => spektakelRang(t) + (P.akro2 && AKRO2[t] ? 2.5 * frac(Math.sin((pl.id + 1) * 12.9898 + game.lastTouchT * 78.233 + t.length * 37.719 + t.charCodeAt(0) * 4.1414) * 43758.5453) : 0);
+    // (W1712 spezialMix: dieselbe Spezialtechnik wie beim letzten Spezialschuss dieses Spielers zählt 4 Ränge weniger – Abwechslung)
+    const rg = (t) => spektakelRang(t) + (P.akro2 && AKRO2[t] ? 2.5 * frac(Math.sin((pl.id + 1) * 12.9898 + game.lastTouchT * 78.233 + t.length * 37.719 + t.charCodeAt(0) * 4.1414) * 43758.5453) : 0)
+      - (P.spezialMix && t === pl.letzteSpezial ? 4 : 0);
     // (Kopfbälle bleiben – Peter 16.11.: ein Kopfball wird nicht durch einen neuen Akrobatik-Kontakt ersetzt)
     const kopfBleibt = best.tech === 'kopf' || best.tech === 'flugkopf';
     for (const k in byTech) { const c = byTech[k]; if (kopfBleibt && AKRO2[c.tech]) continue; if (c.total >= minScore && succOf(c) >= lim && rg(c.tech) > rg(best.tech)) best = c; }
@@ -313,6 +324,7 @@ function airKick(pl, game, a, errFrac) {
   });
   plan.timing = a.tq;
   plan.kind = 'shot';
+  if (SPEZIAL.has(a.tech)) pl.letzteSpezial = a.tech; // W1712: Abwechslung (planAir)
   pl.applyPlan(plan, game, 0);
   // n13 Comic-Spektakel: Einblendung beim Jonglier-Fallrückzieher bzw. der Direktabnahme nach dem Lupfer-Pass
   if (a.jongl || a.direkt || pl.direktAuf) game.ueberrascht = { team: pl.team, bis: game.t + 0.6, dt: P.jonglUeberrascht }; // n13: Tormann überrascht (Trick bzw. Querlupfer)

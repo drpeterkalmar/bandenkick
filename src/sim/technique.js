@@ -114,6 +114,12 @@ for (const [k, T] of Object.entries(AKRO2)) {
   TECH_NAMES[k] = T.name; SPEKTAKEL[k] = T.rang;
 }
 export const AIR_KEYS = Object.keys(AIR_TECH);
+// W1712 (?spezialMix=0 = aus): Spezialkicks, die aus der Spielkamera wie ein anderer aussehen (Messung W1712_SPEZIALKICKS_BERICHT.md), schießen
+// nicht mehr aufs Tor – an ihre Stelle tritt der nächstbeste Luftball. Technik → der, mit dem sie zusammengelegt ist (Bericht/Tests)
+export const SPEZIAL_ZUSAMMEN = {
+  webster: 'salto', flash: 'fallrueck', aerial: 'rad', korken: 'butterfly', k540: 'tornado', whirlwind: 'tornado',
+  dollyo: 'martelo', mawashi: 'martelo', hook: 'armada',
+};
 // Körperhaltung am Treffpunkt (Grafik: render/avatars.js techPose; Tests prüfen damit die Fallrichtung). pitch in rad:
 // + = vorn über, − = rückwärts (Fallrückzieher: Kopf nach hinten, also zum Tor), roll: seitlich (× Seite des Schussbeins)
 export const AIR_POSE = {
