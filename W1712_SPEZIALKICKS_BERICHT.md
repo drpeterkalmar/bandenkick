@@ -1,10 +1,10 @@
-# W1712 – Spezialkicks aufs Tor unverwechselbar (Version VERSION_W1712)
+# W1712 – Spezialkicks aufs Tor unverwechselbar (Version 0.17.8)
 
 Peter, 17.12.2026: „Die Bandenkick Spezialkicks aufs Tor sehen sich teilweise recht ähnlich. Und bei Kopfbällen wird oft zusätzlich in
 der Luft getreten.“
 
 ## Abschluss
-Version VERSION_W1712 ist live. Jeder Spezialkick aufs Tor hat jetzt eine eigene Körperhaltung (liegend, kopfüber, Rad, Handstand,
+Version 0.17.8 ist live. Jeder Spezialkick aufs Tor hat jetzt eine eigene Körperhaltung (liegend, kopfüber, Rad, Handstand,
 Knie, Axt-Tritt …). Das erkennt man auf einen Blick.
 Blindtest (Bilder aus der Spielkamera ohne Namen zuordnen): vorher 9 von 17 richtig (53 %), jetzt 15 von 17 (88 %).
 9 Tricks, die wie ein anderer aussahen, schießen nicht mehr aufs Tor, bei Pässen kommen sie weiter vor. Aufs Tor gibt es jetzt 17 statt 26.

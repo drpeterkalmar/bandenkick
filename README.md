@@ -509,7 +509,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Spezialkicks aufs Tor unverwechselbar (Version VERSION_W1712)** – Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich
+- **Spezialkicks aufs Tor unverwechselbar (Version 0.17.8)** – Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich
   teilweise recht ähnlich.“ Jede Spezialtechnik hat eine eigene Silhouette über die ganze Bewegung (Tabelle `SPEZIAL_POSE` in
   src/render/avatars.js, je Technik ein Erkennungsmerkmal). 9 Doppelgänger (k540, whirlwind, korken, aerial, webster, flash, dollyo,
   mawashi, hook) schießen nicht mehr aufs Tor, bei Pässen bleiben sie. Derselbe Spieler nimmt nicht zweimal hintereinander denselben
