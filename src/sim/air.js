@@ -25,6 +25,9 @@ const TOL = { volley: 0.42, dropkick: 0.4, seitfall: 0.45, fallrueck: 0.42, kopf
 const JUMP_V = { seitfall: 2.6, fallrueck: 2.6, flugkopf: 1.8, salto: 2.4 };
 // n15 E5: Anlauf, Güte, Toleranz und Sprung der neuen Kontakte aus der Tabelle
 for (const [k, T] of Object.entries(AKRO2)) { TAKEOFF[k] = T.jump > 1.5 ? 0.3 : 0.2; TECH_Q[k] = T.q; TOL[k] = T.tol; JUMP_V[k] = T.jump; }
+// n15 E5: Dreh-Kicks (Tornado, 540, Corkscrew, Whirlwind, Spinning Hook, Twio, Butterfly, Armada, Meia Lua) drehen sich im Sprung um die
+// Hochachse (Umdrehungen bis zum Treffpunkt; W1712: exportiert für die Posen-Messung, Werte unverändert)
+export const DREH = { tornado: 1, k540: 1.5, korken: 1, whirlwind: 1, hook: 1, twio: 0.5, butterfly: 1, armada: 1, meialua: 0.5 };
 export function jumpFor(P, tech, h) {
   if (tech === 'kopf') { const jh = Math.max(0, h - P.headH); return jh > 0.02 ? Math.sqrt(2 * P.g * jh) : 0; }
   if (tech === 'volley') return P.akro && h > 0.85 ? Math.sqrt(2 * P.g * (h - 0.85)) : 0;
@@ -214,7 +217,6 @@ export function stepAir(pl, dt, game, want, sx, sz) {
   pl.speed = Math.hypot(pl.vx, pl.vz);
   // Blick je Technik (airFrame): Fallrückzieher zum Ball mit dem Rücken zum Tor, Seitfall seitlich, sonst zwischen Ball und Tor
   // n15 E5: Dreh-Kicks (Tornado, 540, Corkscrew, Whirlwind, Spinning Hook, Twio, Butterfly) drehen sich im Sprung einmal um die Hochachse
-  const DREH = { tornado: 1, k540: 1.5, korken: 1, whirlwind: 1, hook: 1, twio: 0.5, butterfly: 1, armada: 1, meialua: 0.5 };
   const fAng = Math.atan2(a.fz, a.fx);
   if (a.go && DREH[a.tech] && P.akro2) { const u = clamp((game.t - a.t0) / Math.max(0.05, a.tc - a.t0), 0, 1); pl.face = fAng + (pl.kickFoot || 1) * DREH[a.tech] * 2 * Math.PI * (1 - u); }
   else { let df = fAng - pl.face; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; pl.face += clamp(df, -P.turnCap * dt, P.turnCap * dt); }

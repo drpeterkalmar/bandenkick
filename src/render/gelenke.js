@@ -30,6 +30,7 @@ export const kontaktTeil = (tech) => KONTAKT_TEIL[tech] || 'spann';
 // gemessen an den Figuren: Knöchel ~9 cm über der Sohle, Tatze ~16 cm lang)
 export const TEIL_VERSATZ = {
   spann: [0.075, -0.035, 0], innenseite: [0.035, -0.055, -0.05], aussenrist: [0.06, -0.055, 0.05], ferse: [-0.06, -0.06, 0],
+  sohle: [0.03, -0.09, 0], // W1712: Teep (Vorstoß mit der Sohle)
 };
 
 // Knöchel-Ziel, damit das Körperteil die Balloberfläche trifft. ball, spieler (Körpermitte am Boden) [x, y, z]; fwd/up/right =

@@ -15,6 +15,15 @@ import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
 import { zweiKnochen, bodenHub, kickGewicht, kickZiel, KICK_AN } from './ik.js';
 import { kontaktTeil, zielFuerTeil, begrenzeZiel } from './gelenke.js';
+import { AKRO2 } from '../sim/technique.js';
+// W1712: Körperteil der Akrobatik-Kontakte laut Tabelle (AKRO2.teil: Spann, Ferse, Sohle, Innenseite, Außenrist, Knie) – bis 0.17.7 traf die
+// Fuß-IK bei allen mit dem Spann
+const spezialTeil = (tech) => {
+  const T = AKRO2[tech];
+  if (!T) return kontaktTeil(tech);
+  const t = T.teil.toLowerCase();
+  return t.startsWith('ferse') ? 'ferse' : t === 'sohle' ? 'sohle' : t === 'innenseite' ? 'innenseite' : t.startsWith('außen') ? 'aussenrist' : 'spann';
+};
 // Peter 17.12.: „bei Kopfbällen wird oft zusätzlich in der Luft getreten“ – Kopf, Brust und Oberschenkel treffen den Ball ohne Fuß:
 // kein Fuß-Griff zum Ball (fussIK) und kein Schuss-Schwung. ?kopfTritt=1 = Stand 0.17.6
 const OHNE_FUSS = new Set(['kopf', 'brust', 'oberschenkel']);
@@ -77,6 +86,7 @@ const W_DREH = 30;   // Blickrichtung: Feder 1/s (halber Weg ~0,06 s) – Bots k
 const W_TECH = 25;   // Technik-Pose: Werte folgen dem Ziel über eine Feder 1/s (Wechsel Luftball → Schuss → am Boden ohne Sprung)
 const W_IK = 30;     // Fuß-IK beim Ballkontakt: Versatz zum Ball über eine Feder (Dribbel-Kontakte folgen im 0,3-s-Takt) …
 const IK_MAX = 0.35; // … und höchstens 0,35 m weit: weiter in 2–3 Bildern zum Ball zu greifen ist selbst ein Sprung
+const IK_MAX_SPEZIAL = 1.0; // W1712
 const IK_MAX_LUFT = 0.6; // n11: Luftball (Volley, Fallrückzieher, Salto-Hacke) – die Pose bringt das Bein nur grob hin
 const IKZ = [0, 0, 0];
 // W1 (Peter 02.12.): Nachstellschritt des Torwarts – Anteil des Zyklus je Schwungbein (Rest: beide Füße am Boden), Phase der
@@ -98,7 +108,10 @@ const TR_KNOCHEN = ['Bip01_L_Thigh', 'Bip01_L_Calf', 'Bip01_L_Foot', 'Bip01_R_Th
 const TR_GRENZE = 0.45, TR_WEG = 0.08, TR_TAU = 0.04;
 const _qi = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _va = new THREE.Vector3();
 const GLOVE_GRAU = new THREE.Color(0x5f625a); // n7 E1: Handschuhe eines müden Tormanns
-const TECH_WERTE = ['pitch', 'roll', 'drop', 'thigh', 'calf', 'twist', 'thigh2', 'calf2', 'arms', 'nod', 'spreiz', 'hop'];
+const TECH_WERTE = ['pitch', 'roll', 'drop', 'thigh', 'calf', 'twist', 'thigh2', 'calf2', 'arms', 'nod', 'spreiz', 'hop',
+  'yaw', 'ldreh', 'armK', 'armA', 'armS', 'abd', 'abd2']; // W1712: Körper um die Hochachse/Längsachse, Arme einzeln/seitlich, Bein seitlich
+const WINKEL_WERTE = new Set(['pitch', 'roll', 'yaw', 'ldreh']);
+const ACHSE_Y = new THREE.Vector3(0, 1, 0);
 const KERN = new Set([...LOCO, 'idle', 'crouch']);
 // Knochennamen je Seite (statt je Bild per Zeichenkette zusammengesetzt)
 const BN = Object.fromEntries(['L', 'R'].map((sd) => [sd, Object.fromEntries(['Thigh', 'Calf', 'Foot', 'UpperArm', 'Forearm'].map((k) => [k, `Bip01_${sd}_${k}`]))]));
@@ -523,6 +536,7 @@ export class Avatar {
     // n4 Fuß-IK (Audit #5): Ruhehöhen von Knöchel und Zehen (Sohle auf dem Rasen) einmal messen; ?ik=0 = aus
     const beine = ['L', 'R'].every((s) => this.bones[`Bip01_${s}_Thigh`] && this.bones[`Bip01_${s}_Calf`] && this.bones[`Bip01_${s}_Foot`] && this.bones[`Bip01_${s}_Toe0`]);
     this.ik = opts.ik !== false && beine;
+    this.akroPose = opts.akroPose !== false; // W1712 (Peter 17.12.): eigene Silhouette je Spezialkick; false = Posen von 0.17.7 (?akroPose=0)
     this.kopfTritt = opts.kopfTritt === true; // Peter 17.12.: true = Fuß greift auch bei Kopfball/Brust/Oberschenkel zum Ball (Stand 0.17.6)
     this.gelenke = opts.gelenke !== false; // n11: Schuss-IK je Körperteil + Gelenkgrenzen (?gelenke=0 = wie 0.8.0)
     if (beine) {
@@ -670,7 +684,7 @@ export class Avatar {
     // n4: Ballkontakt merken (kickT springt auf ~0) → Ziel für die Fuß-IK des Schussbeins
     // n5 Wiederholung: Kontakt steht bevor (st.kickBald aus der Aufzeichnung) → Ziel ist der Ball beim Kontakt, der Fuß greift
     // schon vorher hin; danach klingt die IK vom vollen Gewicht aus (this.vorKick)
-    const kb = this.glatt ? st.kickBald : null;
+    const kb = this.glatt ? st.kickBald || this.spezialVorgriff(pl, st) : null;
     this.kickVor = kb ? kb.dt : null;
     if (kb) {
       this.kickPunkt = [kb.x, kb.y, kb.z]; this.kickVon = [st.x, 0, st.z]; this.kickFussVor = kb.fuss; this.vorKick = true;
@@ -682,16 +696,21 @@ export class Avatar {
     if (this.vorKick && !kb && this.seitKontakt > 0.2) this.vorKick = false;
     this.ktPrev = kt;
     // Technik-Pose (Nacht 2b, prozedural bis zu den Mixamo-Clips): Luftball im Anflug, am Boden danach, Kick-Arten
-    const tp = techPose(pl, st.t ?? 0, this.beinF);
+    const tp = techPose(pl, st.t ?? 0, this.beinF, this.akroPose);
     this.tpW = (this.tpW || 0) + ((tp ? 1 : 0) - (this.tpW || 0)) * Math.min(1, ds * (tp ? 14 : 5));
     if (tp && this.glatt) {
       // n5: Ziel-Pose glätten – beim Ballkontakt wechselt z. B. die Luftball-Pose (Bein oben) in die Schuss-Pose (Bein
       // unten), vorher in einem Bild
       if (!this.tpGl || ds === 1 || this.tpW < 0.05) { this.tpGl = { ...tp }; this.tpV = {}; this.techBein = pl.kickFoot > 0 ? 'R' : 'L'; }
       const g = this.tpGl, gv = this.tpV;
-      for (const n of TECH_WERTE) { const f = federKrit(g[n] || 0, gv[n] || 0, tp[n] || 0, dt, W_TECH); g[n] = f[0]; gv[n] = f[1]; }
+      for (const n of TECH_WERTE) {
+        // W1712: Drehwinkel (Salto, Rad, Schraube) laufen über ganze Umdrehungen – die Feder nimmt den kurzen Weg und der Wert bleibt in ±π
+        // (sonst drehte die Figur nach einer ganzen Umdrehung beim Ausblenden wieder zurück)
+        if (WINKEL_WERTE.has(n)) { const z = (g[n] || 0) + wrap((tp[n] || 0) - (g[n] || 0)), f = federKrit(g[n] || 0, gv[n] || 0, z, dt, W_TECH); g[n] = wrap(f[0]); gv[n] = f[1]; continue; }
+        const f = federKrit(g[n] || 0, gv[n] || 0, tp[n] || 0, dt, W_TECH); g[n] = f[0]; gv[n] = f[1];
+      }
       g.legs = tp.legs; this.tp = g;
-    } else if (tp) this.tp = tp;
+    } else if (tp) { this.tp = tp; for (const n of WINKEL_WERTE) if (tp[n]) tp[n] = wrap(tp[n]); }
     this.root.position.y = pl.jumpY || 0;
     const proc = plantK > 0.01 || this.lean > 0.01 || this.trAn > 0 || this.kickVor !== null || this.vorKick || (this.schwung || 0) > 0.01 || Math.abs(this.leanP) + Math.abs(this.leanR) > 0.01 || this.dive > 0.01 || kt < 0.4 || this.holdW > 0.01 || this.ready > 0.05 || this.tpW > 0.01 || (st.armeHoch || 0) > 0.01 || this.tbS > 0.01; // n6: Jubel-Arme brauchen die prozeduralen Schichten (W1: Nachstellschritt)
     this.gloves[0].visible = this.gloves[1].visible = !!st.keeper;
@@ -758,7 +777,7 @@ export class Avatar {
     // Technik-Pose überblendet Neigung/Absenken
     const T = this.tp, tw = this.tpW;
     if (T && tw > 0.01) {
-      pitch = pitch * (1 - tw) + T.pitch * tw; roll = roll * (1 - tw) + T.roll * tw;
+      pitch = pitch * (1 - tw) + wrap(T.pitch) * tw; roll = roll * (1 - tw) + wrap(T.roll) * tw;
       this.tilt.position.y = this.tilt.position.y * (1 - tw) + (this.hh + T.drop + (this.senk + this.kopfSenk) * (T.hop || 0)) * tw; // n10: Kopfball mit Hüpfer (n14: + tieferer Kopf)
     }
     // n9: liegend (Hechtsprung, Grätsche, Fallrückzieher) den dickeren Plüsch-Körper anheben, damit er nicht im Rasen steckt
@@ -769,7 +788,8 @@ export class Avatar {
       this.tilt.position.y += this.dicke * liegt;
       this.rlZiel = Math.min(1, Math.max(0, (-pitch - 0.35) / 0.45)); // Rückenlage: Schwanz zieht sich ein (wackeln)
     }
-    this.tilt.rotation.set(pitch, 0, roll, 'YXZ');
+    this.tilt.rotation.set(pitch, T && tw > 0.01 && T.yaw ? wrap(T.yaw) * tw : 0, roll, 'YXZ');
+    if (T && tw > 0.01 && T.ldreh) this.tilt.quaternion.multiply(_qs.setFromAxisAngle(ACHSE_Y, wrap(T.ldreh) * tw)); // W1712: Schraube um die Längsachse
     // n5: nur Kette root → tilt → model und den Knochenbaum aktualisieren – die Meshes (Körper, Leibchen, Handschuhe,
     // Schatten) braucht hier niemand, das erledigt das Zeichnen ohnehin (spart je Bild mit Zusatzschichten die Hälfte)
     if (this.knochenWurzel) {
@@ -789,9 +809,11 @@ export class Avatar {
         if (T.twist) this.rotBoneWorld(BN[leg].Thigh, 'up', T.twist * (leg === 'R' ? 1 : -1) * tl);
         if (T.thigh2) this.rotBoneWorld(BN[other].Thigh, 'side', T.thigh2 * tl);
         if (T.calf2) this.rotBoneWorld(BN[other].Calf, 'side', T.calf2 * tl);
-        if (T.arms) for (const sd of ['L', 'R']) this.rotBoneWorld(BN[sd].UpperArm, 'side', -T.arms * tl);
+        this.armePose(T, tl, leg);
         if (T.nod) this.rotBoneWorld('Bip01_Head', 'side', T.nod * tl);
         if (T.spreiz) for (const sd of ['L', 'R']) this.rotBoneWorld(BN[sd].Thigh, 'fwd', (sd === 'L' ? 1 : -1) * T.spreiz * tl); // n7: Beine seitlich
+        if (T.abd) this.rotBoneWorld(BN[leg].Thigh, 'fwd', (leg === 'L' ? 1 : -1) * T.abd * tl); // W1712: Schussbein seitlich ab
+        if (T.abd2) this.rotBoneWorld(BN[other].Thigh, 'fwd', (other === 'L' ? 1 : -1) * T.abd2 * tl);
       }
       // Schwung geglättet: beim Dribbeln setzt der nächste Kontakt ein, bevor der alte Schwung zu Ende ist (Bein schnappte zurück)
       const kZiel = kt < 0.4 && (this.kopfTritt || fussKontakt(pl.tech)) ? Math.sin(Math.min(1, kt / 0.4) * Math.PI) * (1 - tl) : 0, cZiel = kt < 0.4 ? kZiel * (1 - kt / 0.4) : 0;
@@ -808,9 +830,11 @@ export class Avatar {
       if (T.twist) this.rotBoneWorld(BN[leg].Thigh, 'up', T.twist * (leg === 'R' ? 1 : -1) * tw);
       if (T.thigh2) this.rotBoneWorld(BN[other].Thigh, 'side', T.thigh2 * tw);
       if (T.calf2) this.rotBoneWorld(BN[other].Calf, 'side', T.calf2 * tw);
-      if (T.arms) for (const sd of ['L', 'R']) this.rotBoneWorld(BN[sd].UpperArm, 'side', -T.arms * tw);
+      this.armePose(T, tw, leg);
       if (T.nod) this.rotBoneWorld('Bip01_Head', 'side', T.nod * tw);
       if (T.spreiz) for (const sd of ['L', 'R']) this.rotBoneWorld(BN[sd].Thigh, 'fwd', (sd === 'L' ? 1 : -1) * T.spreiz * tw);
+      if (T.abd) this.rotBoneWorld(BN[leg].Thigh, 'fwd', (leg === 'L' ? 1 : -1) * T.abd * tw);
+      if (T.abd2) this.rotBoneWorld(BN[other].Thigh, 'fwd', (other === 'L' ? 1 : -1) * T.abd2 * tw);
     } else if (kt < 0.4) {
       // Schuss/Pass: Schussbein schwingt nach vorn
       const k = Math.sin(Math.min(1, kt / 0.4) * Math.PI);
@@ -831,7 +855,7 @@ export class Avatar {
     const ah = st.armeHoch || 0;
     if (ah > 0.01) for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; this.rotBoneWorld(BN[s].UpperArm, 'side', -2.55 * ah); this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * 0.5 * ah); this.rotBoneWorld(BN[s].Forearm, 'side', -0.25 * ah); }
     if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
-    if (this.ik && this.gelenke) this.ausfall(kt);
+    if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt);
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
   }
@@ -913,7 +937,8 @@ export class Avatar {
           const k = this.kickZielTeil(s, R);
           IKZ[0] = (k[0] - tx) * kw; IKZ[1] = (k[1] - ty) * kw; IKZ[2] = (k[2] - tz) * kw;
           // (n11: Luftball-Treffer dürfen weiter greifen – die Pose bringt das Bein nur grob hin)
-          const iM = this.gelenke && this.kickPunkt[1] > 0.45 ? IK_MAX_LUFT : IK_MAX;
+          // (W1712: Spezialkicks mit den neuen Posen bis 1 m – die Pose zeigt die Bewegung, das Körperteil muss am Ball sein)
+          const iM = this.gelenke && this.kickPunkt[1] > 0.45 ? (this.akroPose && SPEZIAL_POSE[this.kickTech] ? IK_MAX_SPEZIAL : IK_MAX_LUFT) : IK_MAX;
           const l = Math.hypot(IKZ[0], IKZ[1], IKZ[2]); if (l > iM && !(vorher && !this.kickWeit)) { IKZ[0] *= iM / l; IKZ[1] *= iM / l; IKZ[2] *= iM / l; }
         } else IKZ[0] = IKZ[1] = IKZ[2] = 0;
         const o = this.ikOff[s], ov = this.ikVel[s];
@@ -1047,6 +1072,43 @@ export class Avatar {
     F.quaternion.copy(IK.qP.copy(IK.knee).invert().multiply(IK.qF));
     T.updateMatrixWorld(true);
   }
+  // W1712: Spezialkick – die Sim plant den Treffpunkt für die alten, langen Beine (Ball bis ~2 m hoch). Damit das Körperteil der
+  // Kuscheltier-Figur sichtbar am Ball ist, hebt/schiebt die Grafik den ganzen Körper über den Flug weich zum Ball (wie der Ausfallschritt,
+  // aber bis 0,8 m und schon ab dem Absprung; danach 0,35 s zurück). true = aktiv (statt ausfall).
+  spezialHub(pl, st, ds) {
+    const a = pl.air, kb = st.kickBald;
+    let w = 0;
+    if (a && a.go && SPEZIAL_POSE[a.tech] && st.t != null) {
+      const u = Math.min(1, Math.max(0, (st.t - a.t0) / Math.max(0.05, a.tc - a.t0)));
+      if (a.cx != null) { this.hubZiel = [a.cx, a.cy, a.cz]; w = ease(u / 0.9); }
+      else if (kb) { this.hubZiel = [kb.x, kb.y, kb.z]; w = ease(1 - kb.dt / 0.12); } // Wiederholung: Treffpunkt erst kurz vorher bekannt
+      this.hubNach = 0; this.hubTech = a.tech;
+    } else if (this.hubZiel && (this.hubNach += ds) < 0.35 && (pl.tech === this.hubTech || (pl.fall && pl.fall.tech === this.hubTech))) w = 1 - ease(this.hubNach / 0.35);
+    else { this.hubZiel = null; this.hubW = 0; return false; }
+    if (!this.hubZiel) return false;
+    const [T] = this.bein[this.techBein || (pl.kickFoot > 0 ? 'R' : 'L')];
+    if (!this.beinL) this.beinLaenge(), (this.beinL = this.beinLen);
+    IK.a.setFromMatrixPosition(T.matrixWorld);
+    const Z = this.hubZiel, dx = Z[0] - IK.a.x, dy = Z[1] - IK.a.y, dz = Z[2] - IK.a.z, d = Math.hypot(dx, dy, dz);
+    const need = Math.min(0.8, Math.max(0, d - (this.beinL + BALL_R + 0.02)));
+    this.hubW = w;
+    if (need < 0.005 || w <= 0) return true;
+    const k = need * w / (d || 1);
+    this.root.position.x += dx * k; this.root.position.y += Math.max(0, dy) * k; this.root.position.z += dz * k;
+    this.root.updateMatrixWorld(true);
+    return true;
+  }
+  // W1712: Spezialkick im laufenden Spiel – der Treffpunkt steht im Plan (pl.air.cx/cy/cz), also greift das Körperteil wie in der
+  // Wiederholung schon 0,12 s vor dem Kontakt zum Ball (sonst erst danach, der Ball ist dann schon weg). Nur mit den neuen Posen.
+  spezialVorgriff(pl, st) {
+    const a = pl.air;
+    if (!this.akroPose || !a || !a.go || a.cx == null || !SPEZIAL_POSE[a.tech] || st.t == null) return null;
+    const dtc = a.tc - st.t;
+    if (dtc < 0 || dtc > 0.12) return null;
+    const o = this._vg || (this._vg = {});
+    o.dt = dtc; o.x = a.cx; o.y = a.cy; o.z = a.cz; o.tech = a.tech; o.fuss = a.foot || pl.kickFoot; o.rate = 1;
+    return o;
+  }
   // n11: Körperachsen (Welt) aus root + tilt: vorn, oben, rechts (Becken-Rahmen für die Gelenkgrenzen)
   koerperAchsen() {
     const q = _qk.copy(this.root.quaternion).multiply(this.tilt.quaternion);
@@ -1057,7 +1119,7 @@ export class Avatar {
   // Balloberfläche; ohne ?gelenke (Standard an) wie n4 der Spann hinter dem Ball
   kickZielTeil(s, R) {
     if (!this.gelenke) return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
-    const teil = kontaktTeil(this.kickTech);
+    const teil = this.akroPose ? spezialTeil(this.kickTech) : kontaktTeil(this.kickTech);
     if (teil === 'kopf' || teil === 'brust' || teil === 'oberschenkel') return kickZiel(this.kickPunkt, this.kickVon, BALL_R, R.knoechel);
     const hoch = this.kickPunkt[1] > 0.45;
     return zielFuerTeil(this.kickPunkt, this.kickVon, BALL_R, R.knoechel, teil, this.koerperAchsen(), s === 'R' ? 1 : -1, hoch);
@@ -1090,6 +1152,15 @@ export class Avatar {
     }
   }
 
+  // Arme der Technik-Pose: arms = beide nach vorn/oben (+) bzw. hinten (−); W1712: armK/armA = Arm auf der Seite des Schussbeins bzw. der
+  // andere einzeln (statt arms), armS = beide seitlich hoch (T-Haltung)
+  armePose(T, w, leg) {
+    for (const sd of ['L', 'R']) {
+      const a = sd === leg ? T.armK ?? T.arms : T.armA ?? T.arms;
+      if (a) this.rotBoneWorld(BN[sd].UpperArm, 'side', -a * w);
+      if (T.armS) this.rotBoneWorld(BN[sd].UpperArm, 'fwd', (sd === 'L' ? 1 : -1) * T.armS * w);
+    }
+  }
   // Knochen um eine Achse im Figuren-Raum drehen (unabhängig von den lokalen Achsen des Biped-Skeletts):
   // side = Querachse (Beugen/Strecken nach vorn), fwd = Längsachse, up = Hochachse
   rotBoneWorld(name, axis, ang) {
@@ -1134,10 +1205,105 @@ const AKRO2_POSE = {
   martelo: (u, s) => ({ pitch: -0.45 * u, roll: s * 0.8 * u, drop: 0, legs: true, thigh: -1.9 * u, twist: 1.4 * u, calf: 0.5 * (1 - u), arms: 0.7 * u }),
   schere: (u) => ({ pitch: 2.9 * u, roll: 0, drop: -0.35 * u, legs: true, thigh: -1.0 * u, thigh2: 0.9 * u, spreiz: 1.0 * u, arms: 2.6 * u }), // Handstand: Hände am Boden, Beine scheren
 };
+// W1712 (Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich teilweise recht ähnlich“): jede Spezialtechnik bekommt eine eigene,
+// grobe Silhouette über den ganzen Ablauf – aus der Spielkamera am Handy erkennbar. Eine Zeile je Technik: Erkennungsmerkmal, Zwischenpose M
+// (Ausholen, bei mBei des Flugs), Kontaktpose K, Landung N (nach dem Kontakt), Drehung rot (ganze Salti/Räder/Schrauben, nur Grafik). Werte
+// wie oben (pitch vor +, roll zur Schussbeinseite +, yaw/ldreh = Drehung um Hoch-/Längsachse; abd = Schussbein seitlich ab, armK/armA = Arm
+// auf Schussbein-/anderer Seite, armS = Arme seitlich hoch). u 0…1 = Absprung … Kontakt, 1…2 = danach (am Boden bzw. Nachklingen).
+// ?akroPose=0 = Posen von 0.17.7 (AKRO2_POSE). Messung/Belege: tests/node/w1712_posen.mjs, W1712_SPEZIALKICKS_BERICHT.md
+const ab01 = (x, a, b) => ease((x - a) / (b - a));
+const TAU = 2 * Math.PI;
+export const SPEZIAL_POSE = {
+  butterfly: { merkmal: 'flache Scheibe: waagrecht bäuchlings, dreht sich, Beine gespreizt, Arme seitlich (T)',
+    M: { pitch: 0.9, thigh: -0.3, armS: 0.7 }, K: { pitch: 1.45, thigh: 0.5, thigh2: -0.6, spreiz: 0.45, armS: 1.35, arms: 0.2, calf: 0.1 } },
+  tornado: { merkmal: 'aufrecht drehend, gestrecktes Bein schwingt vorn hoch, Arme ungleich (einer hoch, einer unten), Knie angezogen',
+    M: { thigh: -0.8, calf: 1.2, thigh2: -0.6, calf2: 1.2, armK: 1.2, armA: 0.8 }, K: { pitch: -0.3, roll: -0.35, thigh: -2.2, twist: 0.9, thigh2: -1.2, calf2: 1.9, armK: 2.5, armA: -0.5 } },
+  k540: { merkmal: 'höchster Sprung, 1½ Drehungen, weit zurückgelehnt, beide Knie angehockt, Arme hoch (V), landet seitlich',
+    M: { pitch: -0.3, thigh: -1.5, calf: 2.0, thigh2: -1.5, calf2: 2.2, arms: 2.0 }, mBei: 0.5,
+    K: { pitch: -1.0, roll: -0.5, thigh: -2.0, calf: 0.1, thigh2: -1.6, calf2: 2.3, arms: 2.8, armS: 0.5 },
+    N: { roll: -1.45, drop: -0.45, thigh: -0.6, thigh2: -0.3, arms: 0.4 } },
+  rad: { merkmal: 'Rad mit Händen: dreht seitlich über Kopf (ganze Umdrehung), Beine weit gegrätscht (V), Arme gestreckt zum Boden',
+    K: { arms: 3.0, spreiz: 1.1, thigh: -0.3, drop: -0.3 }, N: { spreiz: 0.4, arms: 1.0 },
+    rot: (f, v, s) => ({ roll: s * (Math.PI * 0.95 * ab01(f, 0, 1) + Math.PI * 1.05 * ab01(v, 0, 0.55)) }) },
+  aerial: { merkmal: 'Rad ohne Hände: dreht seitlich über Kopf, Arme an der Brust, Beine vorn/hinten gespreizt',
+    K: { arms: 0.9, armS: -0.2, thigh: -1.2, thigh2: 0.8, calf2: 0.6 },
+    rot: (f, v, s) => ({ roll: -s * (Math.PI * 0.8 * ab01(f, 0, 1) + Math.PI * 1.2 * ab01(v, 0, 0.6)) }) },
+  flash: { merkmal: 'ganzer Rückwärtssalto, beim Kontakt kopfüber, Bein über dem Kopf, landet in der Hocke auf den Füßen',
+    K: { thigh: -1.9, thigh2: -0.4, calf: 0.1, arms: 2.6 }, N: { drop: -0.35, thigh: -1.2, thigh2: -1.2, calf: 1.6, calf2: 1.6, arms: 1.4 },
+    rot: (f, v) => ({ pitch: -(Math.PI * 0.9 * ab01(f, 0.05, 1) + Math.PI * 1.1 * ab01(v, 0, 0.55)) }) },
+  korken: { merkmal: 'Schraube: liegt rücklings schräg in der Luft und rollt einmal um die Längsachse, landet seitlich',
+    K: { pitch: -1.2, roll: -0.4, thigh: -1.7, thigh2: -1.0, calf2: 1.4, arms: 1.1, armS: -0.3 }, N: { roll: 1.45, drop: -0.45, thigh: -0.6, arms: 0.4 },
+    rot: (f, v, s) => ({ ldreh: s * TAU * ab01(f, 0.1, 1) }) },
+  webster: { merkmal: 'ganzer Vorwärtssalto im Spagat, Arme seitlich (T), landet auf den Füßen',
+    K: { thigh: 0.9, thigh2: -1.0, spreiz: 0.2, armS: 1.3, arms: 0.3 },
+    rot: (f, v) => ({ pitch: Math.PI * 1.15 * ab01(f, 0.05, 1) + Math.PI * 0.85 * ab01(v, 0, 0.6) }) },
+  whirlwind: { merkmal: 'drehend weit vornüber gebeugt, Bein kreist innen hoch, eine Hand schlägt zum Fuß',
+    M: { pitch: 0.5, thigh: -0.8, armA: 1.0 }, K: { pitch: 0.85, roll: 0.3, thigh: -1.9, twist: -1.2, armA: 2.2, armK: -0.6, thigh2: 0.6 } },
+  dollyo: { merkmal: 'Halbkreis-Tritt im Stand: Rumpf kippt weit weg, Rumpf und Bein bilden eine waagrechte Linie (T)',
+    M: { roll: -0.5, thigh: -1.5, calf: 1.9, abd: 0.8 }, K: { roll: -1.15, thigh: -0.35, abd: 1.45, twist: 0.5, calf: 0.05, armK: 0.4, armA: 1.5, armS: 0.2 } },
+  mawashi: { merkmal: 'aufrechter Karate-Tritt: Knie hoch angezogen, dann schnalzt der Unterschenkel, Fäuste vor dem Gesicht',
+    M: { thigh: -2.0, calf: 2.2, abd: 0.6, twist: 0.8, arms: 1.6 }, mBei: 0.6, K: { pitch: -0.15, roll: -0.4, thigh: -2.0, abd: 0.7, twist: 1.2, calf: 0, arms: 1.7, nod: -0.1 } },
+  martelo: { merkmal: 'Martelo do chão: tief, Körper kippt seitlich auf eine Hand, Bein tritt von unten hoch',
+    K: { roll: -1.35, drop: -0.4, thigh: -1.4, abd: 1.0, twist: 0.6, armS: 1.4 } },
+  neryo: { merkmal: 'Axt-Tritt: gestrecktes Bein senkrecht über den Kopf, dann von oben auf den Ball, Arme seitlich',
+    M: { thigh: -2.9, calf: 0, pitch: -0.35, armS: 1.0 }, mBei: 0.55, K: { thigh: -1.0, calf: 0.05, pitch: 0.15, armS: 0.6, arms: 0.5 } },
+  teep: { merkmal: 'Vorstoß: weit zurückgelehnt, Sohle schiebt waagrecht nach vorn, ein Arm schwingt nach hinten',
+    M: { thigh: -1.7, calf: 2.1, pitch: -0.2, armA: 1.4, armK: 0.3 }, mBei: 0.5, K: { thigh: -1.45, calf: 0, pitch: -0.65, armA: 1.3, armK: -0.8, nod: 0.2 } },
+  knie: { merkmal: 'fliegendes Knie: Knie hoch vor der Brust, Körper im Hohlkreuz, beide Arme hoch (V), Bein hinten',
+    M: { thigh: -1.2, calf: 1.5, arms: 1.2 }, K: { pitch: -0.5, thigh: -2.3, calf: 2.4, thigh2: 0.7, calf2: 0.3, arms: 2.9, armS: 0.4, nod: 0.25 } },
+  twio: { merkmal: 'Rückwärts-Tritt: Rumpf weit vorgebeugt, gestrecktes Bein stößt waagrecht nach hinten, Blick über die Schulter',
+    K: { pitch: 1.05, thigh: 1.55, calf: 0, thigh2: -1.1, calf2: 1.8, arms: 0.5, nod: -0.45 } },
+  hook: { merkmal: 'Dreh-Hakentritt: Rumpf kippt seitlich, Bein seitlich hoch gestreckt, dann hakt die Ferse ein',
+    M: { roll: -0.5, thigh: -1.4, abd: 1.0, calf: 0.1 }, mBei: 0.65, K: { roll: -0.9, thigh: -0.9, abd: 1.2, calf: 1.5, twist: -0.4, armK: 1.4, armA: 0.6, armS: 0.5 } },
+  armada: { merkmal: 'Capoeira-Drehung aufrecht, beide Arme hoch (V), gestrecktes Bein schwingt hinten-seitlich hoch',
+    M: { thigh: 0.5, arms: 2.0 }, K: { pitch: -0.1, thigh: 1.5, abd: 0.7, calf: 0, arms: 2.9, armS: 0.5 } },
+  meialua: { merkmal: 'Meia Lua: Oberkörper tief, Hände am Boden, gestrecktes Bein fegt hinten hoch',
+    K: { pitch: 1.35, drop: -0.3, thigh: 2.0, abd: 0.5, calf: 0.1, armA: 2.6, armK: 1.2, nod: -0.3 } },
+  queixada: { merkmal: 'aufrecht, gestrecktes Bein schwingt seitlich-außen über Kopfhöhe (Y), Arme seitlich (T)',
+    M: { thigh: -1.2, abd: 1.2 }, K: { pitch: -0.25, thigh: -2.4, abd: 0.85, twist: -1.0, calf: 0, armS: 1.45 } },
+  yop: { merkmal: 'fliegender Seittritt: Körper schräg in der Luft, Bein gestreckt zur Seite, anderes Knie eng angezogen, landet in der Hocke',
+    K: { roll: -1.0, thigh: -0.25, abd: 1.45, calf: 0, thigh2: -1.6, calf2: 2.3, armK: 1.6, armA: 0.9 },
+    N: { drop: -0.3, thigh: -1.0, thigh2: -1.0, calf: 1.5, calf2: 1.5, arms: 0.9 } },
+  schere: { merkmal: 'Handstand: kopfüber auf den Händen, Beine scheren vorn/hinten, fällt danach auf den Rücken',
+    K: { thigh: -1.1, thigh2: 1.1, arms: 3.0, drop: -0.5 }, N: { thigh: -0.9, thigh2: -0.5, arms: 0.5, drop: -0.72 },
+    rot: (f, v) => ({ pitch: Math.PI * ab01(f, 0, 0.6) + (Math.PI * 0.55) * ab01(v, 0.05, 0.4) }) },
+};
+const SP_NULL = { pitch: 0, roll: 0, drop: 0 };
+// Pose einer Spezialtechnik bei u (0…2), s = Seite des Schussbeins
+export function spezialPoseU(tech, u, s) {
+  const D = SPEZIAL_POSE[tech];
+  if (!D) return null;
+  const f = Math.min(1, u), v = Math.max(0, u - 1), m = D.mBei ?? 0.4, o = { legs: true };
+  const sg = (k) => (k === 'roll' || k === 'yaw' || k === 'ldreh' ? s : 1);
+  const keys = new Set([...Object.keys(D.K), ...Object.keys(D.M || {}), ...Object.keys(D.N || {}), 'pitch', 'roll', 'drop']);
+  for (const k of keys) {
+    const K = D.K[k] ?? 0, M = D.M ? D.M[k] ?? 0 : null, N = D.N ? D.N[k] ?? 0 : null;
+    let x;
+    if (u <= 1) x = M === null ? K * ab01(f, 0, 0.85) : f < m ? M * ab01(f, 0, m) : M + (K - M) * ab01(f, m, 0.9);
+    else if (N === null) x = K * (1 - ab01(v, 0.15, 1));
+    else x = v < 0.6 ? K + (N - K) * ab01(v, 0.08, 0.4) : N * (1 - ab01(v, 0.6, 1));
+    o[k] = x * sg(k);
+  }
+  if (D.rot) { const r = D.rot(f, v, s); for (const k in r) o[k] = (o[k] || 0) + r[k]; }
+  void SP_NULL;
+  return o;
+}
+// techPose-Zweig: Flug (pl.air.go), am Boden nach dem Kontakt (pl.fall) bzw. Nachklingen (techT); undefined = keine Spezialtechnik
+function spezialPose(pl, t, side) {
+  const a = pl.air;
+  if (a && a.go && SPEZIAL_POSE[a.tech]) return spezialPoseU(a.tech, Math.min(1, Math.max(0, (t - a.t0) / Math.max(0.05, a.tc - a.t0))), side);
+  const f = pl.fall;
+  if (f && SPEZIAL_POSE[f.tech]) return spezialPoseU(f.tech, 1 + Math.min(1, f.t / Math.max(0.1, f.dur)), side);
+  const k = pl.techT ?? 9;
+  if (!f && !(a && a.go) && SPEZIAL_POSE[pl.tech] && k < 0.5) return spezialPoseU(pl.tech, 1 + k / 0.5, side);
+  return undefined;
+}
 const AKRO2_FALL = { flash: 'rueck', schere: 'rueck', k540: 'seit', korken: 'seit', rad: 'seit', yop: 'seit' };
-function techPose(pl, t, beinF = 1) {
+function techPose(pl, t, beinF = 1, neu = false) {
   const side = pl.kickFoot > 0 ? 1 : -1; // Schussbein rechts → Körper kippt nach links
   const sl = pl.slide;
+  // W1712: neue Spezialkick-Posen über den ganzen Ablauf (Absprung → Kontakt → Landung), u 0…1 Flug, 1…2 danach
+  if (neu && !sl) { const r = spezialPose(pl, t, side); if (r !== undefined) return r; }
   if (sl) { // Grätsche (Nacht 2c): zurückgelehnt, tief, führendes Bein gestreckt voraus, danach liegen und aufstehen
     if (sl.phase === 'slide') { const u = ease(sl.t / 0.12); return { pitch: -0.95 * u, roll: -side * 0.2 * u, drop: -0.62 * u, legs: true, thigh: -1.4 * u, calf: 0.05, thigh2: -0.45 * u, arms: 0.7 * u }; }
     const lie = 1 - ease((sl.t - ((pl.P && pl.P.slideGroundT) || 0.6) + 0.3) / 0.3);
