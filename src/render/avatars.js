@@ -816,7 +816,9 @@ export class Avatar {
         if (T.abd2) this.rotBoneWorld(BN[other].Thigh, 'fwd', (other === 'L' ? 1 : -1) * T.abd2 * tl);
       }
       // Schwung geglättet: beim Dribbeln setzt der nächste Kontakt ein, bevor der alte Schwung zu Ende ist (Bein schnappte zurück)
-      const kZiel = kt < 0.4 && (this.kopfTritt || fussKontakt(pl.tech)) ? Math.sin(Math.min(1, kt / 0.4) * Math.PI) * (1 - tl) : 0, cZiel = kt < 0.4 ? kZiel * (1 - kt / 0.4) : 0;
+      // Peter 19.12.: Schwung läuft Avatar.animVor s vor (Bein beim Kontakt schon fast vorn, nicht erst 0,2 s danach)
+      const ktv = kt + (Avatar.animVor || 0);
+      const kZiel = ktv < 0.4 && (this.kopfTritt || fussKontakt(pl.tech)) ? Math.sin(Math.min(1, ktv / 0.4) * Math.PI) * (1 - tl) : 0, cZiel = ktv < 0.4 ? kZiel * (1 - ktv / 0.4) : 0;
       const kk = Math.min(1, ds * 30);
       this.schwung = (this.schwung || 0) + (kZiel - (this.schwung || 0)) * kk; this.schwungC = (this.schwungC || 0) + (cZiel - (this.schwungC || 0)) * kk;
       if (this.schwung > 0.01) {
@@ -1372,7 +1374,8 @@ function techPose(pl, t, beinF = 1, neu = false) {
       : { pitch: -0.2 * u, roll: 0, drop: 0.05 * u, legs: true, thigh: -0.35 * u, arms: 2.6 * u, nod: -0.2 * u };
   }
   if (k < 0.45) {
-    const u = Math.sin(Math.min(1, k / 0.45) * Math.PI);
+    // Peter 19.12.: Bodenschuss-Posen laufen Avatar.animVor s vor (die Sim setzt die Technik erst im Kontakt-Takt); Akrobatik-Kontakte unten mit k
+    const kv = k + (Avatar.animVor || 0), u = kv < 0.45 ? Math.sin(kv / 0.45 * Math.PI) : 0;
     switch (pl.tech) {
       case 'ferse': return { pitch: 0.1 * u, roll: 0, drop: 0, legs: true, thigh: 0.75 * u, calf: 1.3 * u };
       // n13: Megaferse – übertrieben: Oberkörper weit vor, Ferse schlägt hoch hinter den Po, Arme reißen nach vorn oben

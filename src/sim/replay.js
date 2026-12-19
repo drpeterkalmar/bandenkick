@@ -16,7 +16,12 @@ export const REC_SECS = 10;     // s Ringpuffer (n6: 10 statt 8 – der Fan-Edit
 export const REC_HZ = 120;      // je Spieltakt (DT = 1/120 s)
 const TECHS = ['', 'volley', 'dropkick', 'seitfall', 'fallrueck', 'kopf', 'flugkopf', 'vollspann', 'innenrist', 'aussenrist',
   'innen', 'aussen', 'ferse', 'chip', 'brust', 'oberschenkel', 'graetsche', 'stolpern', 'heber',
-  'salto', 'lupfer', 'kurve', 'kopfpass', 'volleypass']; // n11 (hinten angehängt: alte Aufzeichnungen behalten ihre Nummern)
+  'salto', 'lupfer', 'kurve', 'kopfpass', 'volleypass', // n11 (hinten angehängt: alte Aufzeichnungen behalten ihre Nummern)
+  // Peter 19.12.2026 („in den Highlights dieselbe Animation wie beim Tor“): bis 0.17.7 fehlten n13/n15-Techniken → in der Wiederholung
+  // Nummer 0 = keine Technik-Pose (Meia Lua, Tornado … sahen anders aus als im Spiel). Nur hinten anhängen.
+  'megaferse', 'jongl', 'parade', 'fausten', 'blocken',
+  'butterfly', 'tornado', 'k540', 'rad', 'aerial', 'flash', 'korken', 'webster', 'whirlwind', 'dollyo', 'neryo', 'twio', 'hook', 'yop',
+  'mawashi', 'teep', 'knie', 'meialua', 'armada', 'queixada', 'martelo', 'schere'];
 const TECH_ID = Object.fromEntries(TECHS.map((t, i) => [t, i]));
 const HAND = ['none', 'hold', 'dive', 'ground'];
 const HAND_ID = { none: 0, hold: 1, dive: 2, ground: 3 };

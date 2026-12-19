@@ -13,6 +13,7 @@
 //    kein RGB-Versatz, weniger Wackler und Punches.
 //  - Kamera-Rechnung (Lage, Blickpunkt, Öffnungswinkel) inkl. Effekten – die Grafik setzt sie nur um.
 import { findContact, REC_HZ, weiterWeg } from './replay.js';
+import { TECH_NAMES } from './technique.js';
 
 export const EDIT_BPM = 128;
 export const BEAT = 60 / EDIT_BPM; // s je Schlag (0,469 s)
@@ -257,7 +258,8 @@ export class FanEdit {
     for (const ev of this.events) if (ev.emoji) ev.emoji = em[alt.indexOf(ev.emoji)] || ev.emoji;
     this.wort = EDIT_WORT[(seed >> 2) % EDIT_WORT.length]; // zweites Jubelwort nach GOLAZO!
     this.gag = EDIT_GAG[(seed >> 3) % EDIT_GAG.length];
-    this.tech = c ? EDIT_TECH[c.tech] || (c.type === 'air' ? 'VOLLEY' : 'KNALLER') : 'ABSTAUBER';
+    // Peter 19.12.: Techniken ohne eigenen Kurztext (Megaferse, die 22 n15-Kontakte) mit ihrem echten Namen statt „VOLLEY“/„KNALLER“
+    this.tech = c ? EDIT_TECH[c.tech] || (TECH_NAMES[c.tech] ? TECH_NAMES[c.tech].toUpperCase() : c.type === 'air' ? 'VOLLEY' : 'KNALLER') : 'ABSTAUBER';
     this.kmh = c ? Math.round((c.speed || 0) * 3.6) : 0;
     // langsame Schüsse (Kopfball, Lupfer): statt km/h die Entfernung zum Tor hochzählen
     this.dist = c && opts.cage ? Math.hypot(goal.side * opts.cage.hx - c.x, c.z) : 0;

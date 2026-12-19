@@ -344,6 +344,13 @@ export const DEFAULTS = {
   // mit eigener Silhouette (technique.js SPEZIAL_ZUSAMMEN: 9 Doppelgänger zusammengelegt, für Pässe aus der Luft bleiben sie), und derselbe
   // Spieler nimmt nicht zweimal hintereinander dieselbe Spezialtechnik, wenn eine fast gleich gute andere geht. 0 = Wahl wie 0.17.7 [?spezialMix=0]
   spezialMix: 1,
+  // Peter 19.12.2026 („dreht sich dieser meia lua de compasso in die falsche richtung?“): Fersen-Drehkicks (Meia Lua de Compasso, Spinning
+  // Hook, Twio, Armada) drehen über die Schulter des Schussbeins (rechtes Bein → nach rechts, von oben im Uhrzeigersinn, Ferse führt);
+  // vor dem Absprung dreht die Figur schon in die Ausgangslage, kein 180°-Ruck beim Absprung. 0 = Stand 0.17.7        [?drehfix=0]
+  drehfix: 1,
+  // Peter 19.12.2026 („Schuss-Animationen generell etwas zu spät“): Schwung- und Technik-Pose der Bodenschüsse laufen so viele s vor –
+  // das Bein ist beim Kontakt schon fast vorn statt erst 0,2 s danach (nur Grafik, avatars.js). 0 = Stand 0.17.7      [?animvor=0]
+  animvor: 0.15,
   skills: 1, skillQuote: 0.5, skillChance: 0.7, skillBot: 0.15, skillPause: 1.2,
   // Chaos-Modus (Peter 20.11.): alle chaos s (Standard 3) am Ball ein zufälliger Trick, auch ohne Druck. 0 = aus [?chaos=0]
   // n16: der Chaos-Modus ist durch die freien Dribbeltricks (dribbel) ersetzt – er startete am Ball bei 3 von 4 Ballbesitzen einen Trick (auch

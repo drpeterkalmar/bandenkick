@@ -371,6 +371,8 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?anspiel=0` | n15 E9: keine Anspielstation beim Tormann-Ball |
 | `?skills=0`, `?skillQuote=0.5` | n15 E4: keine Skill-Moves; Erfolgsquote des Menschen (Bots je Stufe 40/50/60 %) |
 | `?akro2=0` | n15 E5: ohne die 22 Akrobatik-/Tricking-/Kampfsport-Kontakte |
+| `?drehfix=0` | Fersen-Drehkicks wie bis 0.17.7 (andersherum, Absprung-Ruck) |
+| `?animvor=0` | Schuss-Animationen wie bis 0.17.7; Standard 0,15 s Vorlauf |
 | `?easy=1` | n15 E6: Einfach-Modus (auch im Pause-Menü „Einfach“): spielt am Ball selbst ab bzw. schießt, Empfänger schließt direkt ab |
 | `?effet2=0`, `?flankehoch=1` | n15 E7: Effet wie n14 (Kurve 9,9 statt 12,7 m auf 20 m); Flanken nicht höher |
 | `?megafersecut=1`, `?schusscam=0` | n15 E3: Megaferse wieder mit Comic-Einblendung; Tormann-Zeitlupe ohne Rückblick auf den Schuss |
@@ -509,6 +511,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Drehkicks richtig herum, Schüsse früher, Highlights wie im Spiel (Version 0.17.9)** – Peter 19.12.: „dreht sich dieser
+  meia lua de compasso in die falsche Richtung?“, „Schuss-Animationen generell etwas zu spät“, „in den Highlights dieselbe Animation
+  wie beim Tor“. (1) Meia Lua de Compasso, Spinning Hook, Twio und Armada drehen über die Schulter des Schussbeins (rechtes Bein →
+  nach rechts, Ferse führt), ohne 180°-Ruck beim Absprung. Zurück: `?drehfix=0`. (2) Schwung und Technik-Pose der Bodenschüsse
+  laufen 0,15 s vor. Zurück: `?animvor=0`. (3) Die Wiederholung kannte die Techniken ab n13 nicht (Megaferse, Jongliertrick, die 22
+  Akrobatik-Kontakte, Parade/Fausten/Blocken) → andere Animation; die Fan-Edit-Einblendung zeigte „VOLLEY“/„KNALLER“ statt des
+  Namens. Test: tests/node/drehkick.test.mjs.
 - **Spezialkicks aufs Tor unverwechselbar (Version 0.17.8)** – Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich
   teilweise recht ähnlich.“ Jede Spezialtechnik hat eine eigene Silhouette über die ganze Bewegung (Tabelle `SPEZIAL_POSE` in
   src/render/avatars.js, je Technik ein Erkennungsmerkmal). 9 Doppelgänger (k540, whirlwind, korken, aerial, webster, flash, dollyo,

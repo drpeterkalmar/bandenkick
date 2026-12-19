@@ -228,9 +228,18 @@ export function stepAir(pl, dt, game, want, sx, sz) {
   pl.speed = Math.hypot(pl.vx, pl.vz);
   // Blick je Technik (airFrame): Fallrückzieher zum Ball mit dem Rücken zum Tor, Seitfall seitlich, sonst zwischen Ball und Tor
   // n15 E5: Dreh-Kicks (Tornado, 540, Corkscrew, Whirlwind, Spinning Hook, Twio, Butterfly) drehen sich im Sprung einmal um die Hochachse
+  const DREH_FERSE = { hook: 1, twio: 1, armada: 1, meialua: 1 };
   const fAng = Math.atan2(a.fz, a.fx);
-  if (a.go && DREH[a.tech] && P.akro2) { const u = clamp((game.t - a.t0) / Math.max(0.05, a.tc - a.t0), 0, 1); pl.face = fAng + (pl.kickFoot || 1) * DREH[a.tech] * 2 * Math.PI * (1 - u); }
-  else { let df = fAng - pl.face; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; pl.face += clamp(df, -P.turnCap * dt, P.turnCap * dt); }
+  // Drehsinn (face + = von oben im Uhrzeigersinn = nach rechts): Halbkreis-/Roundhouse-Drehkicks (Tornado, 540 …) drehen zur Gegenseite des
+  // Schussbeins, Fersen-Drehkicks (DREH_FERSE) über die Schulter des Schussbeins (Peter 19.12., ?drehfix=0 = alle wie die Halbkreis-Kicks)
+  const dreh = DREH[a.tech] && P.akro2 ? (pl.kickFoot || 1) * (P.drehfix && DREH_FERSE[a.tech] ? -1 : 1) * DREH[a.tech] * 2 * Math.PI : 0;
+  if (a.go && dreh && P.drehfix) {
+    // ab dem Absprung vom tatsächlichen Blick aus drehen (reicht die Zeit davor nicht für die Ausgangslage, kein Sprung): Drehweg = Weg zum
+    // Ziel-Blick, um ganze Umdrehungen so ergänzt, dass er dem gewünschten Weg (−dreh) am nächsten liegt
+    if (a.f0 == null) { a.f0 = pl.face; let w = fAng - pl.face; w += Math.round((-dreh - w) / (2 * Math.PI)) * 2 * Math.PI; a.dw = w; }
+    const u = clamp((game.t - a.t0) / Math.max(0.05, a.tc - a.t0), 0, 1); pl.face = a.f0 + a.dw * u;
+  } else if (a.go && dreh) { const u = clamp((game.t - a.t0) / Math.max(0.05, a.tc - a.t0), 0, 1); pl.face = fAng + dreh * (1 - u); }
+  else { const ziel = dreh && P.drehfix ? fAng + dreh : fAng; let df = ziel - pl.face; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; pl.face += clamp(df, -P.turnCap * dt, P.turnCap * dt); }
   // Treffpunkt
   if (tRem <= dt * 0.5) {
     const err = Math.hypot(b.p.x - a.cx, b.p.y - a.cy, b.p.z - a.cz) + 0.6 * Math.hypot(pl.x - a.bx, pl.z - a.bz);
