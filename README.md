@@ -511,6 +511,16 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Geheimer Aufhol-Boost im Goldenen Ball (Version VERSION_W2012)** – Peter 20.12.: „bau in der goldener Ball Zeit einen geheimem
+  Boost für das Team ein das hintenliegt (schneller laufen, mehr Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder
+  in Führung gelangt, dann wechselt der Boost ans andere Team das jetzt hintenliegt bis zum Abpfiff. Kein Boost bei Gleichstand“ und
+  „das hinten liegende team soll in den tests meistens zumindest bis auf ein tor herankommen“. Solange der Goldene Ball läuft (letzte
+  30 s), spielt die Mannschaft mit weniger Toren unsichtbar stärker (Mensch und Bots): Lauf/Sprint/Antritt +20 %, Ballmagnet +35 %,
+  Schüsse +40 % härter und ohne Zielfehler, Bots schießen öfter; der Tormann der führenden Mannschaft reagiert gegen sie etwas
+  langsamer, ihr Ballmagnet −30 %. Sanft ein-/ausgeblendet (0,4 s), nach jedem Tor neu bestimmt, bei Gleichstand nichts, nie im
+  Penalty-Schießen, Golden Goal oder Training. „Bis auf 1 Tor heran“ ab 0:2 / 0:3 / 0:4 (Bot gegen Bot): 30 → 64 %, 30 → 71 %,
+  5 → 39 % (W2012_GOLDBOOST_BERICHT.md). Zurück: `?goldBoost=0`; Prüf-Anzeige: `?goldBoostZeigen=1`; Einzelregler `goldBoostLauf`,
+  `goldBoostMagnet`, `goldBoostSchirm`, `goldBoostSchuss`, `goldBoostZiel`, `goldBoostGegner`, `goldBoostTorwart`, `goldBoostMut`.
 - **Drehkicks richtig herum, Schüsse früher, Highlights wie im Spiel (Version 0.17.9)** – Peter 19.12.: „dreht sich dieser
   meia lua de compasso in die falsche Richtung?“, „Schuss-Animationen generell etwas zu spät“, „in den Highlights dieselbe Animation
   wie beim Tor“. (1) Meia Lua de Compasso, Spinning Hook, Twio und Armada drehen über die Schulter des Schussbeins (rechtes Bein →

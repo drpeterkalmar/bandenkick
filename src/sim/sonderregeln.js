@@ -14,6 +14,9 @@
 //  • Aufholen (Balance für Einsteiger, ?aufholen=0): liegt Orange (Mensch) mit 2 Toren hinten, spielen die blauen Bots eine
 //    halbe Stufe schwächer, ab 3 Toren eine ganze (Stufe −1, mind. 1), und Tore von Blau zählen dann nie doppelt. Läuft
 //    Orange wieder heran, kehrt die Stufe zurück.
+//  • W2012 geheimer Gold-Boost (Peter 20.12., ?goldBoost=0): im Goldenen Ball spielt die Mannschaft mit weniger Toren unsichtbar stärker
+//    (Tempo, Ballmagnet, Schuss, Tormann des Gegners) – goldBoost()/gbFaktor() unten, Regler in params.js. Ändert als einzige Regel hier
+//    das Spiel selbst (nur in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
 // Höchstens 2 Punkte je Tor (Gründe werden nur aufgezählt). Zufall: eigener Strom (nicht game.rng → Bots/Physik unberührt).
 import { Rng } from './rng.js';
 import { LEVELS, keeperLevel } from './bots.js';
