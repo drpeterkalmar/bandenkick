@@ -511,7 +511,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Geheimer Aufhol-Boost im Goldenen Ball (Version VERSION_W2012)** – Peter 20.12.: „bau in der goldener Ball Zeit einen geheimem
+- **Geheimer Aufhol-Boost im Goldenen Ball (Version 0.18.0)** – Peter 20.12.: „bau in der goldener Ball Zeit einen geheimem
   Boost für das Team ein das hintenliegt (schneller laufen, mehr Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder
   in Führung gelangt, dann wechselt der Boost ans andere Team das jetzt hintenliegt bis zum Abpfiff. Kein Boost bei Gleichstand“ und
   „das hinten liegende team soll in den tests meistens zumindest bis auf ein tor herankommen“. Solange der Goldene Ball läuft (letzte

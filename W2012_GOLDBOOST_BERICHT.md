@@ -1,4 +1,4 @@
-# W2012 – geheimer Aufhol-Boost im Goldenen Ball (Version VERSION_W2012)
+# W2012 – geheimer Aufhol-Boost im Goldenen Ball (Version 0.18.0)
 
 Peter 20.12.2026, 22:24: „bau in der goldener Ball Zeit einen geheimem Boost für das Team ein das hintenliegt (schneller laufen,
 mehr Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder in Führung gelangt, dann wechselt der Boost ans andere
@@ -108,7 +108,7 @@ Stand unterhalb der Sichtbarkeitsgrenze.
 
 ## Abschluss
 
-Ab Version VERSION_W2012 bekommt im Goldenen Ball (letzte 30 s) das Team, das hinten liegt, unsichtbar einen Boost: schneller,
+Ab Version 0.18.0 bekommt im Goldenen Ball (letzte 30 s) das Team, das hinten liegt, unsichtbar einen Boost: schneller,
 mehr Ballkontrolle, härtere und genauere Schüsse. Bei Gleichstand gibt es keinen Boost, nach einem Führungswechsel wechselt er.
 Quote „bis auf 1 Tor heran“ ohne → mit Boost (je 200 Läufe, Bot gegen Bot / mit Mensch-Ersatz):
 - 0:2: 30 → 64 % / 45 → 74 %
