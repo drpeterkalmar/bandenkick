@@ -105,6 +105,8 @@ export function regelZeile(v, team, goldZeit = 1) {
   // (Wunsch 09.12.: Namen der laufenden Paarung, Farben über css/style.css --t0-/--t1-text)
   if (v.bonus[0] > 0) L.push(`<b>★ ${TEAM_NAMES[0]} ×2</b> ${s(v.bonus[0])}`);
   if (v.bonus[1] > 0) L.push(`<i>★ ${TEAM_NAMES[1]} ×2</i> ${s(v.bonus[1])}`);
+  // W2012: geheimer Gold-Boost – nur mit dem Debug-Schalter ?goldBoostZeigen=1 (view() liefert gb sonst gar nicht)
+  if (v.gb) for (let t = 0; t < 2; t++) if (v.gb[t] > 0.01) L.push(`<small>⚡${t ? 'B' : 'O'} ${Math.round(v.gb[t] * 100)}%</small>`);
   void team;
   return L.join(' · ');
 }

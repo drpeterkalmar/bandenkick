@@ -402,6 +402,16 @@ export const DEFAULTS = {
   goldZeit: 0,
   // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
   aufholen: 1,
+  // Peter 20.12.2026 („bau in der goldener Ball Zeit einen geheimem Boost für das Team ein das hintenliegt (schneller laufen, mehr
+  // Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder in Führung gelangt, dann wechselt der Boost ans andere Team das
+  // jetzt hintenliegt bis zum Abpfiff. Kein Boost bei Gleichstand“; Nachtrag 22.36: „das hinten liegende team soll in den tests meistens
+  // zumindest bis auf ein tor herankommen“). Sonderregeln.goldBoost (sonderregeln.js): solange der Goldene Ball läuft, bekommt das Team
+  // mit weniger Toren (angezeigter Stand) unsichtbar Stärke w (0…1, geglättet mit goldBoostGlatt s), Mensch und Bots. Je Regler × w:
+  // Lauf-/Sprinttempo und Antritt + goldBoostLauf, Ballmagnet + goldBoostMagnet, Magnet-Verlust unter Gegnerdruck − goldBoostSchirm
+  // (Anteil), Schusstempo + goldBoostSchuss, Schuss-Zielfehler − goldBoostZiel, Ballmagnet des führenden Teams − goldBoostGegner.
+  // Keine Anzeige (nur ?goldBoostZeigen=1: kleine Markierung in der Regel-Zeile). 0 = Stand 0.17.9 [?goldBoost=0]
+  goldBoost: 1, goldBoostLauf: 0.12, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.12, goldBoostZiel: 0.5,
+  goldBoostGegner: 0, goldBoostTorwart: 0, goldBoostMut: 0, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):

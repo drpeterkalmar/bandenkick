@@ -46,7 +46,55 @@ export class Sonderregeln {
     this.aufholStufe = 0;         // 0 | 0,5 | 1 (Stufen, die Blau schwächer spielt)
     this.baseL = game.bots ? game.bots.L[1] : null;
     this.baseK = game.bots ? game.bots.K[1] : null;
-    this.stats = { sterne: 0, sterneGeholt: 0, karten: 0, doppel: 0 };
+    this.stats = { sterne: 0, sterneGeholt: 0, karten: 0, doppel: 0, gbWechsel: 0 };
+    this.gb = [0, 0];             // W2012 geheimer Gold-Boost: Stärke je Mannschaft 0…1 (geglättet)
+    this.gbZiel = -1;             // Mannschaft, die gerade geboostet wird (−1: niemand)
+    this.gbLetzt = -1;            // zuletzt geboostete Mannschaft (für die Zählung „Boost wechselt“)
+  }
+
+  // W2012 (Peter 20.12., params.js goldBoost): geheimer Aufhol-Boost im Goldenen Ball. Ziel = Mannschaft mit weniger Toren (angezeigter
+  // Stand, Doppeltore doppelt), Gleichstand/kein Goldener Ball/Golden Goal → niemand. Nach jedem Tor sofort neu bestimmt; die Stärke folgt
+  // mit goldBoostGlatt s Zeitkonstante (kein Ruck), bei Gleichstand blendet sie im Torjubel aus. Kein game.rng → Bots/Physik sonst gleich.
+  goldBoost() {
+    const g = this.g, P = this.P, R = g.rules;
+    let ziel = -1;
+    if (P.goldBoost && this.gold && !R.golden && !R.pen && R.phase !== 'end') {
+      const d = g.score[0] - g.score[1];
+      if (d) ziel = d < 0 ? 0 : 1;
+    }
+    if (ziel >= 0 && ziel !== this.gbLetzt) { if (this.gbLetzt >= 0) this.stats.gbWechsel++; this.gbLetzt = ziel; }
+    this.gbZiel = ziel;
+    const k = 1 - Math.exp(-(1 / 120) / Math.max(1e-3, P.goldBoostGlatt)); // (Takt DT = 1/120 s)
+    for (let t = 0; t < 2; t++) {
+      const w = this.gb[t] + ((t === ziel ? 1 : 0) - this.gb[t]) * k;
+      this.gb[t] = w < 1e-3 && t !== ziel ? 0 : w;
+    }
+  }
+
+  // Zentrale Stelle: Boost-Stärke der Mannschaft (0…1). Lauf, Magnet und Schuss holen ihre Faktoren nur hier ab (gbFaktor).
+  // Im Penalty-Schießen nie (dort läuft update() nicht mehr).
+  gbW(team) { return this.gb[team] && !this.g.rules.pen ? this.gb[team] : 0; }
+  // art: 'lauf' (Tempo, Antritt), 'magnet' (eigener Ballmagnet × Abzug des Gegner-Boosts), 'schuss' (Tempo), 'ziel' (Zielfehler),
+  // 'schirm' (Anteil, um den der Magnet-Verlust unter Gegnerdruck kleiner wird)
+  gbFaktor(team, art) {
+    const P = this.P, w = this.gbW(team);
+    switch (art) {
+      case 'lauf': return 1 + P.goldBoostLauf * w;
+      case 'magnet': return (1 + P.goldBoostMagnet * w) * (1 - P.goldBoostGegner * this.gbW(1 - team));
+      case 'schuss': return 1 + P.goldBoostSchuss * w;
+      case 'ziel': return Math.max(0, 1 - P.goldBoostZiel * w);
+      case 'schirm': return Math.min(1, P.goldBoostSchirm * w);
+      case 'mut': return 1 + P.goldBoostMut * w;
+      default: return 1;
+    }
+  }
+  // Abwehr gegen das Boost-Team (Nachtrag 22.36: „die gegnerische … Abwehr gegen das Boost-Team darf leicht sinken“): Tormann-Werte K der
+  // Mannschaft `team`, wenn der Gegner geboostet wird – Reaktion × (1 + a), Reichweite/Hechten × (1 − a/2), Fangsicherheit × (1 − a),
+  // a = goldBoostTorwart · w(Gegner). Ohne Boost dasselbe Objekt (nichts ändert sich).
+  gbTorwart(K, team) {
+    const a = this.P.goldBoostTorwart * this.gbW(1 - team);
+    if (!(a > 0)) return K;
+    return { ...K, react: K.react * (1 + a), reach: (K.reach ?? 1) * (1 - a / 2), diveReach: (K.diveReach ?? 1) * (1 - a / 2), dive: K.dive * (1 - a / 2), catchSkill: K.catchSkill * (1 - a) };
   }
 
   // Spielzeit (gespielt, ohne Pausen)
@@ -60,7 +108,7 @@ export class Sonderregeln {
       else if (e.type === 'board' && this.kick) this.kick.bande = true;
     }
     if (R.phase === 'end' && (this.stern || this.gold || this.bande || this.bonus[0] || this.bonus[1])) { this.stern = this.gold = this.bande = null; this.bonus = [null, null]; } // Abpfiff: nichts mehr anzeigen
-    if (R.phase !== 'play' && R.phase !== 'kickoff') { this.aufholen(); return; }
+    if (R.phase !== 'play' && R.phase !== 'kickoff') { this.aufholen(); this.goldBoost(); return; }
     // Regel-Karten
     while (this.karten.length && c >= this.karten[0].t) {
       const k = this.karten.shift();
@@ -94,6 +142,7 @@ export class Sonderregeln {
       }
     }
     this.aufholen();
+    this.goldBoost();
   }
 
   // W2: Seitenwechsel zur Halbzeit (rules.post) – ein sichtbarer Stern dreht mit dem Feld und bleibt vor dem Tor, auf das Orange spielt
@@ -139,6 +188,8 @@ export class Sonderregeln {
       gold: this.gold ? this.gold.bis - c : 0,
       bande: this.bande ? this.bande.bis - c : 0,
       aufhol: this.aufholStufe,
+      // W2012: geheim – nur mit dem Debug-Schalter ?goldBoostZeigen=1 in der Ansicht
+      ...(this.P.goldBoostZeigen ? { gb: [this.gbW(0), this.gbW(1)] } : {}),
     };
   }
 }

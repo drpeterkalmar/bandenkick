@@ -229,7 +229,7 @@ export class Bots {
     inp.pass = false; inp.shootHeld = false; inp.shootRelease = false; inp.dive = false; inp.throw = false; inp.punt = false;
     inp.hand = false; inp.autoCatch = false; inp.sprint = false; inp.aim = false; inp.speedCap = L.speed;
     pl.block = 0; // n7 E1: Blocken setzt nur die Tormann-Logik, jeden Takt neu
-    const K = this.K[pl.team];
+    const K = g.sonder ? g.sonder.gbTorwart(this.K[pl.team], pl.team) : this.K[pl.team]; // W2012: Gold-Boost des Gegners
     inp.catchSkill = K.catchSkill; inp.fumble = br.catchRoll < K.fumble;
     inp.diveReach = K.diveReach; inp.catchRel = K.catchRel; inp.tip = K.tip; inp.reachMul = K.reach;
     const phase = g.rules.phase;
@@ -633,7 +633,9 @@ export class Bots {
     // (unten, vor der Wahl)
     const mitte = !!g.P.mitteschuss && !g.challenge && !eigen && mitteZone(g.P, gx, b.p.x, b.p.z);
     const sperre = !!R && R.schussSperre(pl); // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß – kein Torschuss, Pass oder Dribbling
-    if (!eigen && !sperre && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) >= L.minXg || empty || mitte)) {
+    // W2012 Gold-Boost: wer härter und genauer schießt, traut sich mehr Schüsse zu – Nutzwert × mut, Mindest-xG / mut (sonst mut = 1)
+    const mut = g.sonder ? g.sonder.gbFaktor(team, 'mut') : 1;
+    if (!eigen && !sperre && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) * mut >= L.minXg || empty || mitte)) {
       const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
       const tz = Math.abs(kz - zc) > Math.abs(kz + zc) ? zc : -zc;
       const lane = this.laneFree(team, b.p.x, b.p.z, gx, tz, kp ? kp.id : -1);
@@ -643,7 +645,7 @@ export class Bots {
       // Schussqualität q wie beim Menschen (Lage, Körper, Ball am Fuß, Druck): schlechte Lage = langsamer, zentraler
       const q = Math.pow(shotQuality(shotFeatures(g, pl, [gx, 0.35, 0], pl.strong), g.P).qEff, 1 / L.skill);
       const eck = g.P.eckflanke && !empty && eckZone(g.P, gx, b.p.x, b.p.z) ? g.P.eckBot : 1; // n16 B: aus der Ecke seltener schießen
-      const u = eck * this.xg(team, b.p.x, b.p.z) * (lane > 0.8 ? 1 : 0.2) * (0.7 + 0.5 * kpOff) * (empty ? 2.2 : 1) * (rushed ? 0.6 : 1) * (0.55 + 0.45 * q);
+      const u = eck * this.xg(team, b.p.x, b.p.z) * (lane > 0.8 ? 1 : 0.2) * (0.7 + 0.5 * kpOff) * (empty ? 2.2 : 1) * (rushed ? 0.6 : 1) * (0.55 + 0.45 * q) * mut;
       // Schuss wie beim Menschen (Nacht 2b): Ziel automatisch am Tormann vorbei, Qualität q aus der Lage, Vollspann
       // oder angeschnitten (Innen-/Außenrist); Stärke-Streuung der Bots über noise
       opts.push({ kind: 'shot', u, act: () => { pl.kickAt({ kind: 'shot', auto: true, mode: rng.next() < 0.4 ? 'var' : 'std', power: Math.min(1, (rushed ? 0.55 : 0.7) + L.shotPow + 0.3 * rng.next()), noise: L.aimNoise * (rushed ? 1.5 : 1), skill: L.skill }); this.stats.shots++; } });
@@ -1206,6 +1208,7 @@ export class Bots {
     const busy = stick || hin.throw || hin.punt || hin.passDown || hin.shotDown;
     br.idleT = b.held === pl.id && !busy ? br.idleT + 1 / 120 : 0;
     const L = this.L[pl.team];
+    if (g.sonder) K = g.sonder.gbTorwart(K, pl.team); // W2012: Stellungsspiel/Reaktion gegen den Gold-Boost (Hände unverändert)
     this.keeper(pl, br, out, L, K, true);
     out.catchSkill = HUMAN_KEEPER.catchSkill; out.fumble = br.catchRoll < HUMAN_KEEPER.fumble;
     out.diveReach = 1; out.catchRel = null; out.tip = 0; out.reachMul = 1;

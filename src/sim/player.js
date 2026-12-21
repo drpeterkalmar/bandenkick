@@ -31,6 +31,7 @@ export const EMPTY_INPUT = Object.freeze({ mx: 0, mz: 0, sprint: false, pass: fa
 export class Player {
   constructor(P, id = 0, team = 0) {
     this.P = P; this.id = id; this.team = team;
+    this.gbLauf = 1;              // W2012 Gold-Boost: Tempo-/Antritts-Faktor (Sonderregeln.gbFaktor, je Takt in step gesetzt)
     this.x = 0; this.z = 0; this.vx = 0; this.vz = 0;
     this.hx = 1; this.hz = 0;     // Laufrichtung
     this.face = 0;                // Blickrichtung (rad, 0 = +x)
@@ -154,6 +155,7 @@ export class Player {
 
   step(dt, inp, game) {
     const P = this.P, ball = game.ball, t = game.t;
+    this.gbLauf = game.sonder ? game.sonder.gbFaktor(this.team, 'lauf') : 1; // W2012: geheimer Gold-Boost (sonst 1)
     this.touchCd -= dt; this.mitT -= dt; this.kickT += dt; this.touchT += dt; this.clearT += dt; this.plantT += dt; this.techT += dt;
     this.blick = 0; // Peter 02.12. (W1): Torwartblick – 0 aus, 1 Blick ins Feld, 2 Ausnahme (Ball hinter ihm, Fuß); gesetzt unten
     // Sprung (Kopfball, Absprung beim Fallrückzieher): Füße über dem Boden
@@ -336,6 +338,7 @@ export class Player {
       if (inp.speedCap) vd *= inp.speedCap;                              // Bot-Stärke
       if (this.stumbleT > 0) vd *= 0.3;                                  // gestolpert (Grätsche des Gegners)
       if (this.blick === 1) vd *= this.tbTempo(dirX, dirZ);              // Peter 02.12. (W1): seitlich/rückwärts etwas langsamer
+      vd *= this.gbLauf;                                                 // W2012: Gold-Boost (Lauf, Sprint)
       if (carry) vd = this.speed;   // weiterlaufen: Tempo halten (nach allen Faktoren, sonst schrumpft es je Takt)
       if (recv) vd = recvV;
     }
@@ -569,7 +572,7 @@ export class Player {
   // Antrittskurve: dv/dt = (vA − v)/τ(v) mit τ(v) = τ0 + τ1·v/vA (erste Schritte spritzig); vA = vSprint, n8 ohne Sprint
   // 1,15 × Lauftempo (P.vAcc)
   accel(v) {
-    const P = this.P, vA = P.vAcc || P.vSprint;
+    const P = this.P, vA = (P.vAcc || P.vSprint) * this.gbLauf; // (W2012: Gold-Boost auch im Antritt)
     return Math.max(0, vA - v) / (P.tauAcc0 + P.tauAcc1 * Math.max(0, v) / vA);
   }
 
@@ -625,7 +628,9 @@ export class Player {
     let dOpp = 9;                                                              // Gegner am Ball
     for (const o of game.players) if (o.team !== this.team) dOpp = Math.min(dOpp, Math.hypot(o.x - b.p.x, o.z - b.p.z));
     // (n14 schirm: unter Druck lässt der Magnet weniger nach – Anteil 1 − (1 − magnetOpp)/schirm, bei 2: 0,75 statt 0,5)
-    const mOpp = 1 - (1 - P.magnetOpp) / Math.max(1, P.schirm);
+    const S = game.sonder;
+    let mOpp = 1 - (1 - P.magnetOpp) / Math.max(1, P.schirm);
+    if (S) { mOpp += (1 - mOpp) * S.gbFaktor(this.team, 'schirm'); m *= S.gbFaktor(this.team, 'magnet'); } // W2012: Gold-Boost
     if (dOpp < 1) m *= mOpp + (1 - mOpp) * clamp((dOpp - 0.4) / 0.6, 0, 1);
     // Nacht 2d: Grätscht ein Gegner (rutscht, ≤ 3 m am Ball), hält der Magnet den Ball nicht fest – die Grätsche soll ihn
     // weiter erobern können (mit Magnet 1,5 sonst −20 % Grätschen mit Ballgewinn)
@@ -1248,6 +1253,8 @@ export class Player {
       noiseDeg = 0.8 + 2.5 * f * f + sprintPen;
     }
     if (rel > P.ctrlRel) noiseDeg += (rel - P.ctrlRel) * 0.8;
+    // W2012: Gold-Boost für Schüsse und Befreiungen/Abschläge (Pässe unverändert)
+    if (game.sonder && pd.kind !== 'pass') { speed *= game.sonder.gbFaktor(this.team, 'schuss'); noiseDeg *= game.sonder.gbFaktor(this.team, 'ziel'); }
     const e = noiseDeg * DEG * rng.gauss();
     const c = Math.cos(e), s = Math.sin(e);
     [dx, dz] = [dx * c - dz * s, dx * s + dz * c];

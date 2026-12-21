@@ -187,6 +187,8 @@ export function planShot(game, pl, opts = {}) {
     noiseDeg = (0.7 + 1.1 * power * power) * noiseFactor(q) * (aussen ? P.aussenNoise : 1);
   }
   noiseDeg *= opts.noiseMul ?? 1;
+  // W2012 (Peter 20.12.): geheimer Gold-Boost – härter und genauer (Sonderregeln.gbFaktor; ohne Boost × 1)
+  if (game.sonder) { speed *= game.sonder.gbFaktor(pl.team, 'schuss'); noiseDeg *= game.sonder.gbFaktor(pl.team, 'ziel'); }
   let sol = aimAt(P, from, aim, speed, spinOf(back, side), [Math.sign(gx), 0, 0]);
   if (!sol.ok) {
     // Tor im Flug nicht erreichbar (schwacher Schuss von weit weg): flach Richtung Ziel, rollt/springt aufs Tor
