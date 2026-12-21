@@ -410,8 +410,11 @@ export const DEFAULTS = {
   // Lauf-/Sprinttempo und Antritt + goldBoostLauf, Ballmagnet + goldBoostMagnet, Magnet-Verlust unter Gegnerdruck − goldBoostSchirm
   // (Anteil), Schusstempo + goldBoostSchuss, Schuss-Zielfehler − goldBoostZiel, Ballmagnet des führenden Teams − goldBoostGegner.
   // Keine Anzeige (nur ?goldBoostZeigen=1: kleine Markierung in der Regel-Zeile). 0 = Stand 0.17.9 [?goldBoost=0]
-  goldBoost: 1, goldBoostLauf: 0.12, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.12, goldBoostZiel: 0.5,
-  goldBoostGegner: 0, goldBoostTorwart: 0, goldBoostMut: 0, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
+  // Zusätzlich (Nachtrag): Tormann des führenden Teams reagiert langsamer/greift kürzer/fängt unsicherer (goldBoostTorwart, bots.js), Bots des
+  // Boost-Teams schießen öfter (Schuss-Nutzwert × 1 + goldBoostMut). Gemessen (W2012_GOLDBOOST_BERICHT.md): Tempo half kaum, Magnet nichts,
+  // Schüsse und Tormann am meisten; Startwerte des Briefs (0,12/0,35/0,12/0,5) reichten nicht → Tempo 0,2 (Richtwert ≤ 0,3), Schuss 0,4, Ziel 1.
+  goldBoost: 1, goldBoostLauf: 0.2, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.4, goldBoostZiel: 1,
+  goldBoostGegner: 0.3, goldBoostTorwart: 0.6, goldBoostMut: 1, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):

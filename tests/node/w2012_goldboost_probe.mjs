@@ -62,7 +62,9 @@ if (process.argv[1] && process.argv[1].endsWith('w2012_goldboost_probe.mjs')) {
   const [stand = '0:2', art = 'bot', variante = 'neu', von = '1', bis = '5', datei = '', extra = ''] = process.argv.slice(2);
   const st = stand.split(':').map(Number);
   const qs = [variante === 'alt' ? 'goldBoost=0' : '', extra].filter(Boolean).join('&');
+  const t0 = Date.now(), zeit = +(process.env.ZEIT || 0); // ZEIT=s: danach keinen neuen Lauf mehr beginnen (Messung in kurzen Teilen)
   for (let s = +von; s <= +bis; s++) {
+    if (zeit && (Date.now() - t0) / 1000 > zeit) break;
     const r = { variante, extra, ...lauf(qs, s, st, art) };
     if (datei) appendFileSync(datei, JSON.stringify(r) + '\n'); else console.log(JSON.stringify(r));
   }
