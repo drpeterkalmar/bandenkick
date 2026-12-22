@@ -16,7 +16,7 @@ const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI)
 const DEG = Math.PI / 180;
 // Lage des Balls beim Treffpunkt im Körper-Rahmen (m): vor dem Körper und auf der Standbeinseite; Körper so weit neben der Kickrichtung
 // (rad, zur Schussbeinseite eingedreht: der Ball geht nach vorn über die Standbeinseite weg)
-export const RABONA = { vor: 0.14, seit: 0.27, dreh: 0.45, basis: 0.25 };
+export const RABONA = { vor: 0.03, seit: 0.29, dreh: 0.45, basis: 0.25 };
 
 // gemeinsame Bedingungen: Match, eigener Ball flach am Fuß, Platz zum Durchschwingen, nicht an der Bande eingeklemmt
 export function rabonaMoeglich(game, pl) {

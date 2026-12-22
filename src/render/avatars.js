@@ -617,7 +617,9 @@ export class Avatar {
     // ohne den Körper zu drehen; null = wie bisher (?torwartblick=0, Feldspieler)
     const tb = this.torwartGang(pl, st, face, ds, dt);
     // ---- Lauf-Blend nach Tempo ----
-    const v = tb ? tb.v : pl.speed, M = this.meta;
+    // (W2112: bei der Rabona steht das Standbein – kein Laufschritt unter der Pose, danach blendet er wieder ein)
+    const rab = pl.tech === 'rabonaaus' ? 1 : pl.tech === 'rabona' && !pl.air ? 1 - ease((pl.techT - 0.3) / 0.3) : 0;
+    const v = tb ? tb.v : pl.speed * (1 - 0.9 * rab), M = this.meta;
     // n10: kürzere Beine (beinF) → kürzere Schritte: Gangart und Schrittweg je Zyklus × beinF (höhere Schrittfrequenz, kein Gleiten)
     const bf = this.schrittF, sp = this._sp || (this._sp = { walk: M.walk.speed * bf, jog: M.jog.speed * bf, run: M.run.speed * bf, sprint: M.sprint.speed * bf });
     const w = laufGewichte(0, sp, this._w || (this._w = {}));
@@ -1316,9 +1318,9 @@ function spezialPose(pl, t, side) {
 // hinter dem Standbein durch (Beine überkreuzt), Rumpf zur Standbeinseite gedreht und etwas zurückgelehnt, Arme weit zur Balance.
 // A = Ausholen, K = Kontakt, D = Durchschwung (Fuß kommt auf der anderen Seite des Standbeins hoch). u 0…1 = Ausholen, danach k s nach dem Kontakt.
 const RABONA_POSE = {
-  A: { pitch: 0.12, roll: 0.10, drop: -0.03, thigh: 0.75, calf: 1.15, abd: 0.25, thigh2: -0.35, calf2: 0.35, armS: 0.9, armK: 0.5, armA: -0.4, yaw: 0 },
-  K: { pitch: 0.05, roll: 0.22, drop: -0.05, thigh: 0.45, calf: 0.55, abd: -0.7, thigh2: -0.45, calf2: 0.45, armS: 1.25, armK: -0.3, armA: 0.6, yaw: 0.15 },
-  D: { pitch: 0.0, roll: 0.30, drop: -0.04, thigh: 0.35, calf: 0.95, abd: -1.0, thigh2: -0.4, calf2: 0.4, armS: 1.35, armK: -0.5, armA: 0.9, yaw: 0.3 },
+  A: { pitch: 0.12, roll: 0.10, drop: -0.03, thigh: 0.75, calf: 1.15, abd: 0.25, thigh2: -0.35, calf2: 0.35, abd2: 0, armS: 0.9, armK: 0.5, armA: -0.4, yaw: 0 },
+  K: { pitch: 0.0, roll: 0.22, drop: -0.07, thigh: 0.3, calf: 0.3, abd: -1.0, thigh2: -0.5, calf2: 0.45, abd2: -0.12, armS: 1.25, armK: -0.3, armA: 0.6, yaw: 0.15 },
+  D: { pitch: -0.05, roll: 0.34, drop: -0.06, thigh: 0.25, calf: 0.4, abd: -1.05, thigh2: -0.45, calf2: 0.4, abd2: -0.05, armS: 1.35, armK: -0.5, armA: 0.9, yaw: 0.3 },
 };
 const RABONA_NACH = 0.65; // s nach dem Kontakt, bis die Pose ausgeklungen ist
 function rabonaPose(u, k, side) {
