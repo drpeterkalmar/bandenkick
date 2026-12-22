@@ -511,7 +511,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Beide Mannschaften gleich schnell, deutlicher Extra-Boost im Goldenen Ball (Version VERSION_W2212)** – Peter 22.12.: „dass bei Banden Kick
+- **Beide Mannschaften gleich schnell, deutlicher Extra-Boost im Goldenen Ball (Version 0.19.0)** – Peter 22.12.: „dass bei Banden Kick
   meine Mannschaft von Anfang an schneller läuft als die andere“, „beide Mannschaften von Anfang an“ und „in der Zeit des goldenen Balles ein
   Extra Boost (aber jetzt wirklich) für die hinten liegende Mannschaft“. Gemessen war kein Boost aktiv, aber die Bots liefen gebremst (6,2 m/s,
   der Mensch 7,0). (1) Im echten Spiel laufen alle Feldspieler beider Mannschaften bis 7,0 m/s, auch wenn „Aufholen“ Blau schwächer stellt.
