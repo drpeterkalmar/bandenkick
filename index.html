@@ -25,11 +25,17 @@
   addEventListener('error', function (e) { __errors.push(String(e.message || e)); });
   addEventListener('unhandledrejection', function (e) { __errors.push('Promise: ' + String(e.reason && e.reason.message || e.reason)); });
   if ('serviceWorker' in navigator && !/[?&]nosw/.test(location.search) && location.protocol === 'https:') {
-    var hadCtl = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadCtl && document.body.dataset.mode !== 'play') location.reload();
-    });
+    // Peter 22.12.: die App am Home-Bildschirm wacht nur auf und blieb auf der alten Version. Darum bei jedem Zurückkehren nachsehen;
+    // neu geladen wird nur im Startmenü, nie mitten im Spiel oder aus der Pause heraus.
+    var hadCtl = !!navigator.serviceWorker.controller, neu = false;
+    var laden = function () { if (neu && document.body.dataset.mode === 'menu') { neu = false; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl) { neu = true; laden(); } hadCtl = true; });
+    new MutationObserver(laden).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      var suchen = function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); };
+      document.addEventListener('visibilitychange', suchen);
+      addEventListener('pageshow', function (e) { if (e.persisted) suchen(); });
+    }).catch(function () {});
   }
 </script>
 <script type="module" src="src/main.js"></script>

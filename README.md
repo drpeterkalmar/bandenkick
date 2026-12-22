@@ -511,6 +511,9 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **App aktualisiert sich beim Zurückkehren (Version 0.19.1)** – Peter 22.12.: am iPhone stand eine Stunde nach dem Release noch 0.18.0.
+  Die App am Home-Bildschirm sah nur beim echten Neustart nach, nicht beim Aufwecken. Jetzt sucht sie bei jedem Zurückkehren und lädt im
+  Startmenü neu, nie im Spiel oder aus der Pause (dort ging bisher das Spiel verloren). Test: tests/update_pwa.py.
 - **Beide Mannschaften gleich schnell, deutlicher Extra-Boost im Goldenen Ball (Version 0.19.0)** – Peter 22.12.: „dass bei Banden Kick
   meine Mannschaft von Anfang an schneller läuft als die andere“, „beide Mannschaften von Anfang an“ und „in der Zeit des goldenen Balles ein
   Extra Boost (aber jetzt wirklich) für die hinten liegende Mannschaft“. Gemessen war kein Boost aktiv, aber die Bots liefen gebremst (6,2 m/s,
