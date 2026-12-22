@@ -1,0 +1,33 @@
+// W2212 (Peter 22.12.2026): beide Mannschaften laufen von Anfang an gleich schnell (botTempo), im Goldenen Ball ist die hinten liegende
+// Mannschaft deutlich schneller (goldBoostLauf 0,3) – egal welche. Aufruf: node tests/node/w2212.test.mjs
+import { makeParams } from '../../src/sim/params.js';
+import { Game } from '../../src/sim/step.js';
+import { goldStart } from './w2012_goldboost_probe.mjs';
+import { tempo } from './w2212_tempo_probe.mjs';
+import { report } from './report.mjs';
+
+const rows = [];
+const check = (name, value, lo, hi, unit, target, note = '') => { rows.push({ name, value, lo, hi, unit, target, ok: value >= lo && value <= hi, note }); };
+const yes = (name, c, note = '') => check(name, c ? 1 : 0, 1, 1, '', 1, note);
+const V = makeParams('').vTop;
+
+yes('Schalter: botTempo 1, ?botTempo=0 und ?goldBoostLauf=0.2 stellen 0.18.0 her', makeParams('').botTempo === 1 && makeParams('botTempo=0').botTempo === 0 && makeParams('goldBoostLauf=0.2').goldBoostLauf === 0.2);
+{
+  const g = new Game(makeParams(''), 1, { match: true, human: 1, sonder: true });
+  const r = tempo(g, 40);
+  check('ab Anpfiff: Höchsttempo Mensch', r.mensch, V - 0.1, V + 0.1, 'm/s', V);
+  check('ab Anpfiff: Höchsttempo Mitspieler', r.mit, V - 0.15, V + 0.1, 'm/s', V);
+  check('ab Anpfiff: Höchsttempo Gegner', r.gegner, V - 0.15, V + 0.1, 'm/s', V);
+  yes('Aufholen-Regel bremst das Tempo nicht mehr (Blau 3 vorn)', (() => { g.score[0] = 0; g.score[1] = 3; g.step([]); return g.sonder.aufholStufe === 1 && g.bots.tempo(g.bots.L[1]) === 1; })());
+}
+for (const [st, hinten, vorn] of [[[0, 2], 'mit', 'gegner'], [[2, 0], 'gegner', 'mensch']]) {
+  const g = goldStart('', 3, st, 'mensch'), end = 2 * g.rules.halfLen;
+  tempo(g, end - 28, st);
+  const r = tempo(g, end - 0.1, st);
+  check(`Goldener Ball bei ${st.join(':')}: hinten liegende Mannschaft um … schneller`, r[hinten] / r[vorn], 1.2, 1.32, '×', 1.3, `${r[hinten]} gegen ${r[vorn]} m/s`);
+}
+{
+  const g = new Game(makeParams(''), 1, { match: true, human: -1 });
+  yes('ohne Sonderregeln (Training, Tests): Bot-Tempo der Stufe unverändert', g.bots.tempo(g.bots.L[1]) === g.bots.L[1].speed);
+}
+process.exit(report('W2212 gleiches Tempo, deutlicher Gold-Boost', rows) ? 0 : 1);

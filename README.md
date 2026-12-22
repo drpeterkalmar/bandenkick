@@ -511,6 +511,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Beide Mannschaften gleich schnell, deutlicher Extra-Boost im Goldenen Ball (Version VERSION_W2212)** – Peter 22.12.: „dass bei Banden Kick
+  meine Mannschaft von Anfang an schneller läuft als die andere“, „beide Mannschaften von Anfang an“ und „in der Zeit des goldenen Balles ein
+  Extra Boost (aber jetzt wirklich) für die hinten liegende Mannschaft“. Gemessen war kein Boost aktiv, aber die Bots liefen gebremst (6,2 m/s,
+  der Mensch 7,0). (1) Im echten Spiel laufen alle Feldspieler beider Mannschaften bis 7,0 m/s, auch wenn „Aufholen“ Blau schwächer stellt.
+  Zurück: `?botTempo=0`. (2) Goldener Ball: hinten liegende Mannschaft +30 % statt +20 % Tempo (9,1 gegen 7,0 m/s; Blau hatte bisher nur 7,4),
+  ihre Bots traben nicht mehr. Zurück: `?goldBoostLauf=0.2&goldBoostTrab=0`. Tore vor dem Goldenen Ball (16 Spiele, Test-Spieler statt Mensch)
+  Orange : Blau 45 : 36 → 29 : 29. Test: tests/node/w2212.test.mjs, Messung: tests/node/w2212_tempo_probe.mjs. Nebenbei: n2-, spitz- und
+  w2012-Test melden einen Fehler jetzt auch über den Exit-Code.
 - **Geheimer Aufhol-Boost im Goldenen Ball (Version 0.18.0)** – Peter 20.12.: „bau in der goldener Ball Zeit einen geheimem
   Boost für das Team ein das hintenliegt (schneller laufen, mehr Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder
   in Führung gelangt, dann wechselt der Boost ans andere Team das jetzt hintenliegt bis zum Abpfiff. Kein Boost bei Gleichstand“ und

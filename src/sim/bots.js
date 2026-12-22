@@ -153,10 +153,16 @@ export class Bots {
     }
   }
 
+  // W2212 (Peter 22.12., params.js botTempo): Lauftempo-Anteil der Feldspieler-Bots – im echten Spiel mindestens botTempo (1 = so schnell
+  // wie der Mensch), auch wenn die Aufholen-Regel Blau schwächer stellt. Training/Tests ohne Sonderregeln: Wert der Stufe wie bisher.
+  tempo(L) { return this.g.sonder ? Math.max(L.speed, this.g.P.botTempo) : L.speed; }
+  // Traben ohne Eile (P.trab); mit dem Gold-Boost (W2212, goldBoostTrab) laufen sie stattdessen voll – sonst kam der Boost bei Bots kaum an
+  trab(pl) { const P = this.g.P, w = this.g.sonder ? this.g.sonder.gbW(pl.team) * P.goldBoostTrab : 0; return P.trab + (1 - P.trab) * w; }
+
   // Frühester Zeitpunkt, zu dem der Spieler den (vorhergesagten) Ball am Fuß haben kann
   // (n8: k0 = Versatz in der alten Bahn, die vor k0·PDT s begann)
   timeToBall(p, L, px = this.px, py = this.py, pz = this.pz, k0 = 0) {
-    const vmax = this.g.P.vTop * L.speed;
+    const vmax = this.g.P.vTop * this.tempo(L) * p.gbLauf; // (W2212: gleiches Tempo wie der Mensch; W2012: Gold-Boost)
     for (let k = k0; k < NP; k++) {
       if (py[k] > 1.0) continue;
       const t = (k - k0) * PDT;
@@ -227,7 +233,7 @@ export class Bots {
   input(i) {
     const g = this.g, pl = g.players[i], br = this.brain[i], inp = this.inp[i], L = this.L[pl.team];
     inp.pass = false; inp.shootHeld = false; inp.shootRelease = false; inp.dive = false; inp.throw = false; inp.punt = false;
-    inp.hand = false; inp.autoCatch = false; inp.sprint = false; inp.aim = false; inp.speedCap = L.speed;
+    inp.hand = false; inp.autoCatch = false; inp.sprint = false; inp.aim = false; inp.speedCap = this.tempo(L);
     pl.block = 0; // n7 E1: Blocken setzt nur die Tormann-Logik, jeden Takt neu
     const K = g.sonder ? g.sonder.gbTorwart(this.K[pl.team], pl.team) : this.K[pl.team]; // W2012: Gold-Boost des Gegners
     inp.catchSkill = K.catchSkill; inp.fumble = br.catchRoll < K.fumble;
@@ -413,7 +419,7 @@ export class Bots {
     const dx = x - pl.x, dz = z - pl.z, d = Math.hypot(dx, dz);
     if (d < 0.18) { inp.mx = 0; inp.mz = 0; return d; }
     const P = this.g.P;
-    const m = Math.min(1, d / slow) * (P.sprintfrei && !(urgent && d > 2.0) ? P.trab : 1); // n7: ohne Eile traben
+    const m = Math.min(1, d / slow) * (P.sprintfrei && !(urgent && d > 2.0) ? this.trab(pl) : 1); // n7: ohne Eile traben
     inp.mx = dx / d * m; inp.mz = dz / d * m;
     inp.sprint = urgent && d > 2.0;
     return d;
@@ -553,7 +559,7 @@ export class Bots {
       this.moveTo(inp, pl, b.p.x, b.p.z, false, 0.4); return;
     }
     inp.sprint = this.space(pl) > 3.5;
-    const k = g.P.sprintfrei && !inp.sprint ? g.P.trab : 1; // n7: wo er früher nicht sprintete, trabt er
+    const k = g.P.sprintfrei && !inp.sprint ? this.trab(pl) : 1; // n7: wo er früher nicht sprintete, trabt er
     inp.mx = br.dribX * k; inp.mz = br.dribZ * k;
   }
 

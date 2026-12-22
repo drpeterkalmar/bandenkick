@@ -402,6 +402,10 @@ export const DEFAULTS = {
   goldZeit: 0,
   // Aufholen (Balance): Orange 2 Tore hinten → Blau eine halbe Stufe schwächer, ab 3 eine ganze. 0 = aus [?aufholen=0]
   aufholen: 1,
+  // Peter 22.12.2026 („bei Banden Kick läuft meine Mannschaft von Anfang an schneller“, „beide Mannschaften von Anfang an“ schnell): kein Boost,
+  // sondern die Tempobremse der Bots (Stufe 2: 88 % = 6,2 m/s, Mensch 7,0). Im echten Spiel laufen jetzt alle Feldspieler beider Mannschaften
+  // mit mindestens botTempo × Lauftempo, also so schnell wie der Mensch. 0 = Bremse wie 0.18.0          [?botTempo=0]
+  botTempo: 1,
   // Peter 20.12.2026 („bau in der goldener Ball Zeit einen geheimem Boost für das Team ein das hintenliegt (schneller laufen, mehr
   // Ballkontrolle, härtere und genauere Schüsse) bis es ausgleicht oder in Führung gelangt, dann wechselt der Boost ans andere Team das
   // jetzt hintenliegt bis zum Abpfiff. Kein Boost bei Gleichstand“; Nachtrag 22.36: „das hinten liegende team soll in den tests meistens
@@ -413,8 +417,11 @@ export const DEFAULTS = {
   // Zusätzlich (Nachtrag): Tormann des führenden Teams reagiert langsamer/greift kürzer/fängt unsicherer (goldBoostTorwart, bots.js), Bots des
   // Boost-Teams schießen öfter (Schuss-Nutzwert × 1 + goldBoostMut). Gemessen (W2012_GOLDBOOST_BERICHT.md): Tempo half kaum, Magnet nichts,
   // Schüsse und Tormann am meisten; Startwerte des Briefs (0,12/0,35/0,12/0,5) reichten nicht → Tempo 0,2 (Richtwert ≤ 0,3), Schuss 0,4, Ziel 1.
-  goldBoost: 1, goldBoostLauf: 0.2, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.4, goldBoostZiel: 1,
+  // Peter 22.12.2026: im Goldenen Ball „ein Extra Boost (aber jetzt wirklich) für die hinten liegende Mannschaft“ → Tempo 0,3 statt 0,2: Blau kam
+  // hinten liegend nur auf 7,4 m/s gegen 7,0 des Menschen (kaum merkbar), jetzt 9,1 gegen 7,0. [?goldBoostLauf=0.2 = 0.18.0]
+  goldBoost: 1, goldBoostLauf: 0.3, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.4, goldBoostZiel: 1,
   goldBoostGegner: 0.3, goldBoostTorwart: 0.6, goldBoostMut: 1, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
+  goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
   // Peter 22.11.: „kick button soll aus dem Mittelfeld mehr flanken und hoch passen anstatt aufs Tor pfeffern“ (akro.js einKnopfArt):

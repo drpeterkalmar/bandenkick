@@ -46,4 +46,4 @@ yes('Ein-Knopf mittig 4 m vor dem Tor → weiter Schuss', art('', 4, 0) === 'sho
   check('… deutlich weniger als Stand 0.17.2', (alt.s / alt.d) - (neu.s / neu.d), 0.1, 1, '', null);
 }
 
-report('Spitzer Winkel → Flanke (Peter 12.12.)', rows);
+process.exit(report('Spitzer Winkel → Flanke (Peter 12.12.)', rows) ? 0 : 1);

@@ -61,7 +61,7 @@ check('Tempo-Boost im Richtwert „nicht sichtbar unnatürlich“ (≤ +30 %)', 
   }
   yes('?goldBoost=0: kein Boost in der ganzen Gold-Zeit, alle Faktoren = 1 (Stand 0.17.9)', mx === 0 && eins && g.players.every((p) => p.gbLauf === 1));
   // und bitgleich zu einem Spiel, dessen Boost-Faktoren alle 0 sind
-  const a = goldStart('goldBoost=0', 11, [1, 3], 'bot'), b = goldStart('goldBoostLauf=0&goldBoostMagnet=0&goldBoostSchirm=0&goldBoostSchuss=0&goldBoostZiel=0&goldBoostGegner=0&goldBoostTorwart=0&goldBoostMut=0', 11, [1, 3], 'bot');
+  const a = goldStart('goldBoost=0', 11, [1, 3], 'bot'), b = goldStart('goldBoostLauf=0&goldBoostMagnet=0&goldBoostSchirm=0&goldBoostSchuss=0&goldBoostZiel=0&goldBoostGegner=0&goldBoostTorwart=0&goldBoostMut=0&goldBoostTrab=0', 11, [1, 3], 'bot');
   lauf(a, 12); lauf(b, 12);
   yes('?goldBoost=0 bitgleich zu „alle Boost-Regler 0“ (12 s Gold-Zeit, gleicher Seed)', JSON.stringify(a.snapshot()) === JSON.stringify(b.snapshot()));
 }
@@ -75,4 +75,4 @@ check('Tempo-Boost im Richtwert „nicht sichtbar unnatürlich“ (≤ +30 %)', 
   const m = new Game(P0, 1, { match: true, human: -1 }); lauf(m, 1);
   yes('Training und Spiele ohne Sonderregeln: kein Boost (Tempo-Faktor 1)', !t.sonder && !m.sonder && t.players.every((p) => p.gbLauf === 1) && m.players.every((p) => p.gbLauf === 1));
 }
-report('W2012 geheimer Gold-Boost', rows);
+process.exit(report('W2012 geheimer Gold-Boost', rows) ? 0 : 1);
