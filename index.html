@@ -34,6 +34,12 @@
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       var suchen = function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); };
       document.addEventListener('visibilitychange', suchen);
+      var zeigen = function () {  // Startmenü: „neue Version wird geladen“
+        var w = reg.installing; if (!w || !hadCtl) return;
+        document.body.dataset.update = '1';
+        w.addEventListener('statechange', function () { if (w.state === 'redundant' || w.state === 'activated') delete document.body.dataset.update; });
+      };
+      zeigen(); reg.addEventListener('updatefound', zeigen);
       addEventListener('pageshow', function (e) { if (e.persisted) suchen(); });
     }).catch(function () {});
   }

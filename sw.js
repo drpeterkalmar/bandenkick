@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '86beb7f09c';
+const VERSION = '7afd0d3639';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -119,9 +119,144 @@ const ASSETS = [
   'src/ui/penalty_anzeige.js',
   'src/ui/torliste.js'
 ];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
-});
+// Peter 22.12.: am iPhone blieb 0.18.0 hängen. addAll lud alle Dateien in einem Stück; ging die App vorher zu, begann alles von vorne.
+// Jetzt Datei für Datei: schon Geladenes und Unverändertes aus der alten Version bleibt (Prüfsumme), nur der Rest kommt übers Netz.
+const HASH = {
+"assets/anims/f.glb": "9c0fc1c834673a67",
+"assets/anims/f.json": "2d43a642b53a8e50",
+"assets/anims/m.glb": "6bb941da80e004ec",
+"assets/anims/m.json": "006d6b308305091a",
+"assets/avatars/Female_Adult_12.glb": "eb2487fc3d3b2214",
+"assets/avatars/Male_Adult_10.glb": "45af3dfa1824497a",
+"assets/avatars/Sports_Female_02.glb": "6e5b753e146a80d3",
+"assets/avatars/Sports_Male_02.glb": "13439dbf4db5dafd",
+"assets/avatars/Sports_Male_03.glb": "34651094e4ac8006",
+"assets/avatars/Sports_Male_04.glb": "957a6bdf291a0bff",
+"assets/hdri/env_1k.hdr": "0677e4aca4658117",
+"assets/hdri/sky.jpg": "76d28efebb8827f2",
+"assets/hdri/sky.json": "f1b15fe71e815bf8",
+"assets/kuscheltiere/Elefant.glb": "7f4fac9f2deb9aff",
+"assets/kuscheltiere/Fuchs.glb": "567f278fd6e1aaef",
+"assets/kuscheltiere/Hase.glb": "754e38463571920d",
+"assets/kuscheltiere/Katze.glb": "8212155982b757ec",
+"assets/kuscheltiere/Loewe.glb": "82d047caf3edf747",
+"assets/kuscheltiere/Panda.glb": "85480bfbcba9d23f",
+"assets/kuscheltiere/Pinguin.glb": "5e6209897c3980ca",
+"assets/kuscheltiere/Teddy.glb": "2a913a3a590fb9b3",
+"assets/kuscheltiere/kuscheltiere.json": "efcd4b62786eba5e",
+"assets/tex/grass_color.jpg": "df51f6b2115a7294",
+"assets/tex/grass_normal.jpg": "90468e3ca6ef451c",
+"assets/tex/turf_color.jpg": "782f5047f3f58b05",
+"assets/tex/turf_normal.jpg": "5fa3171f979cfd71",
+"css/style.css": "b68f545feb4ed5dd",
+"icons/apple-touch-icon.png": "b392ce55d9af6db2",
+"icons/icon-192.png": "ff6cdf5b6d829cef",
+"icons/icon-512.png": "f7ddcd11eccfb36c",
+"icons/icon-maskable-512.png": "d31f122cb40bb9f6",
+"index.html": "5e52f628ce34c931",
+"lib/three/addons/libs/meshopt_decoder.module.js": "d428e73a000057c6",
+"lib/three/addons/loaders/GLTFLoader.js": "d6a2ddf42b914b8a",
+"lib/three/addons/loaders/HDRLoader.js": "cf8b90d0a9478ba6",
+"lib/three/addons/utils/BufferGeometryUtils.js": "aba9507c8d98a4e1",
+"lib/three/addons/utils/SkeletonUtils.js": "6c660e1682721267",
+"lib/three/three.core.min.js": "c001a388abbe6958",
+"lib/three/three.module.min.js": "f6079427efb0eef1",
+"manifest.webmanifest": "3eae362f3e4e26ce",
+"src/audio/sound.js": "c74c6f3af16ded56",
+"src/build.js": "644894c4d6f4d125",
+"src/input/gesture.js": "8e79b8e7c502f910",
+"src/input/input.js": "8e01cc0366204f9b",
+"src/main.js": "28d30975b05e108a",
+"src/render/abend.js": "9a8de020fa2c322c",
+"src/render/actors.js": "4433ba92a641743f",
+"src/render/avatar_ktx2.js": "fab109c8b5315ede",
+"src/render/avatars.js": "78c8e55ddba7beea",
+"src/render/camera.js": "f3b1ba05f9cbc899",
+"src/render/deko.js": "8ae795e9f0d179fc",
+"src/render/effekte.js": "ea0bb083fe6f8fe8",
+"src/render/field.js": "f3b0f0f34422fd18",
+"src/render/gelenke.js": "c982704fb1e60121",
+"src/render/glatt.js": "7dc7dbe26a627b38",
+"src/render/grafik.js": "b2a5da3fece22d79",
+"src/render/ik.js": "34039262781ea98c",
+"src/render/kern/autopilot.js": "9804180ee7af0a23",
+"src/render/kern/kinolook.js": "17e6a65990403acd",
+"src/render/kern/startprobe.js": "f0d7c3697f819a3a",
+"src/render/kino.js": "2472915579ed3aa2",
+"src/render/kino_logik.js": "2d3335f1f8b4dfd5",
+"src/render/optik.js": "4769dadafa47ec2d",
+"src/render/replayfx.js": "f049fc02d504b110",
+"src/render/ruckmess.js": "589aed1f0ce4f7de",
+"src/render/scene.js": "e5983846e096d7b7",
+"src/render/schatten.js": "e6bfa8ca9c7ab322",
+"src/render/schoen.js": "7dd4d8016fd80951",
+"src/render/sonder.js": "d98dbdbb6cad1423",
+"src/render/stimmung.js": "b7195522664cbad6",
+"src/render/teamfarben.js": "cd0697393fa2f982",
+"src/render/training.js": "d207e6d654d0e7b4",
+"src/render/umgebung.js": "ac2393443253bda8",
+"src/render/zuschauer.js": "fd7f57c222acfbb9",
+"src/render/zuschauer_plaetze.js": "4c27a753a7f7e930",
+"src/render3/fell.js": "369b97f915c8ac73",
+"src/render3/index.js": "cf4d46f39f5e87f8",
+"src/render3/kulisse.js": "990feda319d5d0db",
+"src/render3/platz.js": "b150dbbeeedc3632",
+"src/render3/stil.js": "75e1d09cd2dc7f3d",
+"src/sim/action.js": "9ec07656555c7910",
+"src/sim/aero.js": "9d5eb9ab04d2a378",
+"src/sim/air.js": "c31ebe4366b8fd26",
+"src/sim/akro.js": "187621fe9dbda692",
+"src/sim/ball.js": "f808a6db12581b70",
+"src/sim/besetzung.js": "e2f30cf342f1b743",
+"src/sim/bots.js": "962c1809b75648a7",
+"src/sim/challenges.js": "3263948717c36eba",
+"src/sim/fanedit.js": "a684a988e31ad2da",
+"src/sim/highlights.js": "857531bda21ded31",
+"src/sim/hochpass.js": "96951fcdd5c53a6d",
+"src/sim/kickplan.js": "47010273bca620be",
+"src/sim/lab.js": "4941875d97647657",
+"src/sim/nachdrall.js": "a94f94029a48fe45",
+"src/sim/params.js": "bae5d131041b7367",
+"src/sim/pass.js": "164378f3572600d9",
+"src/sim/penalty.js": "931ac1cb616a1c06",
+"src/sim/perfekt.js": "b0689023a35a0833",
+"src/sim/player.js": "1dc5fa0c876c4885",
+"src/sim/replay.js": "2d4e72bb3fbcd5d1",
+"src/sim/rng.js": "3210c6e8c9db83da",
+"src/sim/rules.js": "297b573c8e256007",
+"src/sim/shot.js": "4cd6aaf47ae2dc91",
+"src/sim/skills.js": "2c16a37203c0ef8f",
+"src/sim/sonderregeln.js": "562ca147dfe06d6e",
+"src/sim/spektakel.js": "e9b791605aad6014",
+"src/sim/step.js": "326ae464075e7b52",
+"src/sim/technique.js": "59ba6ac177b339d7",
+"src/sim/v3.js": "fb4ffb211658579c",
+"src/sim/vorwaerts.js": "3e1896d9161ac2c6",
+"src/sim/world.js": "de5da05d92976528",
+"src/ui/farbwahl.js": "687919b0fe43f941",
+"src/ui/hud.js": "0008b1d93535feb7",
+"src/ui/penalty_anzeige.js": "9bdb94b0f8782c2b",
+"src/ui/torliste.js": "7eda15640778bd03",
+"./": "5e52f628ce34c931"
+};
+const summe = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
+async function hole(neu, alte, u) {
+  for (const c of [neu, ...alte]) {
+    const r = await c.match(u);
+    if (r && await summe(r) === HASH[u]) { if (c !== neu) await neu.put(u, r); return; }
+  }
+  let r = await fetch(new Request(u, { cache: 'reload' }));
+  if (r.ok && await summe(r) !== HASH[u]) r = await fetch(new Request(u + '?h=' + HASH[u], { cache: 'reload' })); // Zwischenspeicher bei GitHub noch alt
+  if (!r.ok) throw new Error(u + ' ' + r.status);
+  await neu.put(u, r);
+}
+async function laden() {
+  const neu = await caches.open(CACHE);
+  const alte = await Promise.all((await caches.keys()).filter((k) => k.startsWith('bandenkick-') && k !== CACHE).map((k) => caches.open(k)));
+  const rest = ASSETS.slice();
+  await Promise.all(Array.from({ length: 6 }, async () => { while (rest.length) await hole(neu, alte, rest.shift()); }));
+}
+self.addEventListener('install', (e) => { e.waitUntil(laden().then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('bandenkick-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

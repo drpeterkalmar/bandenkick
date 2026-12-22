@@ -21,9 +21,11 @@ for f in files:
 nummer = json.load(open(os.path.join(ROOT, 'package.json'), encoding='utf-8'))['version']
 h.update(nummer.encode())
 ver = h.hexdigest()[:10]
-tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
-out = tpl.replace('__VERSION__', ver).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
-open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)  # LF auch unter Windows
 open(os.path.join(ROOT, 'src', 'build.js'), 'w', encoding='utf-8', newline='\n').write(f"export const BUILD = '{ver}';\nexport const VERSION = '{nummer}';\n")
+summen = {f: hashlib.sha256(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:16] for f in files}
+summen['./'] = summen['index.html']
+tpl = open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8').read()
+out = tpl.replace('__VERSION__', ver).replace('__HASHES__', json.dumps(summen, indent=0)).replace('__ASSETS__', ',\n  '.join("'" + f + "'" for f in files))
+open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(out)  # LF auch unter Windows
 size = sum(os.path.getsize(os.path.join(ROOT, f)) for f in files)
 print('Version', nummer, '· sw.js', ver, len(files), 'Dateien', round(size / 1e6, 2), 'MB')

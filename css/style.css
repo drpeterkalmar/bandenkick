@@ -389,3 +389,5 @@ body.quer .banner.regel, body.hoch .banner.regel { font-size: 40px; }
 body.trickplatz.hoch.regelzeile .holdbar { top: calc(env(safe-area-inset-top, 0px) + 100px); }
 body.trickplatz.quer .holdbar { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
 body.trickplatz.hoch .banner { white-space: normal; width: 94vw; line-height: 1.05; }
+
+body[data-update] .ver::after { content: ' · neue Version wird geladen …'; }
