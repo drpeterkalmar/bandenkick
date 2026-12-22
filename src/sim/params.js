@@ -649,6 +649,11 @@ export const DEFAULTS = {
   // n13 (Peter 07.11.: „Fancam default aus“): die klassische Wiederholung zeigt den Einschlag in Zeitlupe aus der TV-Kamera statt aus
   // der wackelnden Fan-Cam hinter dem Tor. Die Art (Normal / mit Fan-Cam = Fan-Edit / Aus) wählt das Pause-Menü, ?fancam=1 = Fan-Edit
   fancam: 0,
+  // Peter 22.12.2026: „verschiedene und wechselnde Kameraperspektiven bei den Torwiederholungen“ – Aufbau, Schuss und Einschlag wechseln
+  // von Tor zu Tor zwischen neun Kameras (replaykams.js), gezeigt wird nur, wo Ball und Schütze frei im Bild sind. rzweit: danach der
+  // Einschlag noch einmal aus einem anderen Winkel (~2 s; nicht in der Highlight-Folge).            [?rkamera=0 = 0.19.2, ?rzweit=0]
+  rkamera: 1,
+  rzweit: 1,
   // Verschönerung (Peter 05.10.: „mehr Details und Eye Candy“, reine Optik): Himmel, Rasen, Schatten, Umgebung,
   // Zuschauer, Effekte. 0 = Aussehen wie Nacht 2e (A/B-Vergleich)                                        [?deko=0]
   deko: 1,

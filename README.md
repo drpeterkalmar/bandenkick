@@ -511,6 +511,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Wechselnde Kameras in der Tor-Wiederholung (Version 0.20.0)** – Peter 22.12.: „verschiedene und wechselnde Kameraperspektiven bei
+  den Torwiederholungen“. Neun Kameras statt zwei: TV, Zoom, Seite, Schulter, Gegenschuss, Hintertor, Torkamera, Ecke, Drohne. Aufbau, Schuss
+  und Einschlag wechseln von Tor zu Tor, danach kommt der Einschlag noch einmal aus einem anderen Winkel (rund 2 s länger, höchstens 9 s;
+  nicht in der Highlight-Folge). Gewählt wird nur, wo Ball und Schütze frei im Bild sind. Zurück: `?rkamera=0`, ohne zweiten Blick `?rzweit=0`.
+  Code: src/sim/replaykams.js, Test: tests/node/replaykams.test.mjs, Bilder: tests/replaykams_bilder.py.
 - **Update übersteht das Schließen der App (Version 0.19.2)** – Peter 22.12.: 0.18.0 blieb am iPhone trotz Neustart. Der Service-Worker lädt
   jetzt Datei für Datei, übernimmt Unverändertes per Prüfsumme und setzt nach einem Abbruch fort; das Startmenü zeigt „neue Version wird
   geladen …“. Test mit Safari-Technik: tests/update_safari.py.

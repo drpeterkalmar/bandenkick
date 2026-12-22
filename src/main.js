@@ -25,6 +25,7 @@ import { Input } from './input/input.js';
 import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
+import { NEUE_KAMERAS } from './sim/replaykams.js';
 import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes } from './sim/highlights.js';
 import { buildTorListe, spielzeit } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
@@ -955,6 +956,10 @@ function frame() {
   const tA = performance.now();
   drawPlayers(rf ? rdt * rp.rate : dt, a, rf);
   if (rf && rp.dir && rp.dir.edit) editNachFiguren();
+  else if (rf && rp.dir && NEUE_KAMERAS.includes(rp.dir.cur.cam) && gcam.override) { // wer direkt vor der Linse steht, wird ausgeblendet
+    const cp = gcam.override.pos;
+    for (const f of figs) if (f.root && f.root.visible && cp[1] < 2.6 && Math.hypot(f.root.position.x - cp[0], f.root.position.z - cp[2]) < 1.1) f.root.visible = false;
+  }
   else if (am.an) { // n6 Action-Moment: Figuren direkt vor der Linse ausblenden (Zoom-Punch, Bullet-Time), Ringe weg
     const cp = gcam.cam.position;
     // (auch wer auf der Sichtlinie dicht vor der Linse steht)
@@ -975,7 +980,7 @@ function frame() {
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
-  field.update(rf ? rf.ball.net : b.net, gcam.cam, !!(rf && rp.dir && (rp.dir.cur.cam === 'fan' || (rp.dir.edit && ED_NAHFADE.has(rp.dir.cur.cam)))));
+  field.update(rf ? rf.ball.net : b.net, gcam.cam, !!(rf && rp.dir && (rp.dir.cur.cam === 'fan' || rp.dir.cur.cam === 'torkamera' || (rp.dir.edit && ED_NAHFADE.has(rp.dir.cur.cam)))));
   gran.update(dt);
   // n4: Punkt-Größen in Pixeln gelten für den Bildschirm – im verkleinerten Render-Target des Kino-Looks mitskalieren
   const pxK = kino && kino.pipeline && kino.stages.scale ? kino.renderScale : 1;
@@ -1046,7 +1051,7 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // Aufzeichnung je Spieltakt (nur im Spiel), nach einem Tor P.replayDelay s Live-Jubel, dann Wiederholung: die Simulation
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
-const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, szFang: null, szFrame: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, merk: {}, szFang: null, szFrame: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
 function recordReplay(evs) {
   if (!game.match || game.challenge) { rp.recGame = null; if (rp.hlGame && rp.hlGame !== game) hlFreigeben(); return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
   if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; if (rp.hlGame !== game) hlFreigeben(game); }
@@ -1063,16 +1068,19 @@ function startReplay() {
   if (replayArt === 'edit') { startEdit(); return; }
   startKlassisch();
 }
+const kontaktSeite = (c, v) => { const dl = Math.hypot(v.x, v.z) || 1; return (-v.z * -c.x + v.x * -c.z) / dl >= 0 ? 1 : -1; };
 // Wunsch 09.12.: klassische TV-Wiederholung von rp.rec/rp.goal (auch für Highlights und die Tor-Liste); titel ersetzt „WIEDERHOLUNG“
 function startKlassisch(titel = '') {
-  const D = new ReplayDirector(rp.rec, rp.goal, { regie: !RCAM_ALT, fancam: !!P.fancam });
+  // Peter 22.12.: wechselnde Kameras – Gedächtnis rp.merk über alle Tore, damit sich die Perspektiven nicht wiederholen
+  const wechsel = P.rkamera && !P.fancam && !RCAM_ALT, k0 = findContact(rp.rec, rp.goal), kf = k0 ? rp.rec.frameAt(k0.t + 1 / 60, {}, P) : null;
+  const D = new ReplayDirector(rp.rec, rp.goal, { regie: !RCAM_ALT, fancam: !!P.fancam, kameras: wechsel ? { merk: rp.merk, zweit: !!P.rzweit && !rp.hl, P,
+    ctx: { cage: game.cage, mode: gcam.mode, goal: { side: rp.goal.side }, side: kf ? kontaktSeite(k0, kf.ball.v) : 1, weit: P.replayweit, asp: innerWidth / innerHeight } } : null });
   rp.kam = new ReplayKamera(rp.rec, !RCAM_ALT);
   if (D.done) return;
   rp.dir = D; rp.held = false;
   const c = D.contact, g = rp.goal;
   // Kamera beim Kontakt auf der Feldseite (nicht hinter dem Zaun), Text: Schütze · Technik · km/h
-  let side = 1;
-  if (c) { const dl = Math.hypot(c.dx, c.dz) || 1, nx = -c.dz / dl, nz = c.dx / dl; side = nx * -c.x + nz * -c.z >= 0 ? 1 : -1; }
+  const side = c ? kontaktSeite(c, { x: c.dx, z: c.dz }) : 1;
   rp.ctx = { cage: game.cage, mode: gcam.mode, contact: c, goal: { side: g.side }, time: 0, frac: 0, side, calm: DEKO && reduceMotion, weit: P.replayweit, fanH: SCHOEN.replaykam ? 2.25 : 0 };
   const sc = g.scorer >= 0 ? game.players[g.scorer] : null;
   const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
@@ -1383,6 +1391,7 @@ function replayFrame(dt, raw) {
   rp.rate = D.done ? 1 : RCAM_ALT ? s0.rate : dt > 0 ? (t - tVor) / dt : D.rateAt(t);
   if (rp.hold && !D.done && D.phase === rp.hold.phase && D.segFrac() >= rp.hold.frac) { rp.held = true; }
   if (D.done) { endReplay(); return null; }
+  if (t < tVor) { rp.rate = D.rateAt(t); if (GLATT) for (const g of figs) if (g.schnitt) g.schnitt(); } // zweiter Blick: Zeitsprung zurück
   const f = rp.rec.frameAt(t, rp.frame, P);
   const ctx = rp.ctx; ctx.time = D.real; ctx.frac = D.segFrac(); ctx.mode = gcam.mode;
   const cam = rp.kam.bild(D.cur.cam, f, ctx, dt, rp.rate);
@@ -1693,7 +1702,7 @@ Object.assign(G, {
   freezeWhen(src) { G.freezeFn = new Function('g', 'return (' + src + ')'); },
   cam(pos, look) { gcam.override = pos ? { pos, look } : null; },
   // Tor-Wiederholung (Tests/Fotos): Zustand, sofort starten (letztes Tor), anhalten in Abschnitt/Anteil, überspringen
-  replay() { const D = rp.dir; return { art: replayArt, edit: D && D.edit ? { i: D.i, beat: +D.beat.toFixed(3), schnitte: D.schnitte, cam: D.cur.cam, ablauf: D.ablauf, tech: D.tech, kmh: D.kmh, schuetze: D.schuetze, tc: D.tc, ti: D.ti, t: D.t } : null, active: !!D, wait: rp.wait, phase: D ? D.phase : null, frac: D ? D.segFrac() : 0, real: D ? D.real : 0, total: D ? D.realTotal : 0, label: rp.label, held: rp.held, contact: D && D.contact ? { ...D.contact } : null, recCount: rp.rec ? rp.rec.count : 0, segs: D ? D.segs.map((x) => x.name) : [] }; },
+  replay() { const D = rp.dir; return { art: replayArt, edit: D && D.edit ? { i: D.i, beat: +D.beat.toFixed(3), schnitte: D.schnitte, cam: D.cur.cam, ablauf: D.ablauf, tech: D.tech, kmh: D.kmh, schuetze: D.schuetze, tc: D.tc, ti: D.ti, t: D.t } : null, active: !!D, wait: rp.wait, phase: D ? D.phase : null, frac: D ? D.segFrac() : 0, real: D ? D.real : 0, total: D ? D.realTotal : 0, label: rp.label, held: rp.held, contact: D && D.contact ? { ...D.contact } : null, recCount: rp.rec ? rp.rec.count : 0, segs: D ? D.segs.map((x) => x.name) : [], kams: D ? D.segs.map((x) => x.cam) : [], gut: D ? D.segs.map((x) => x.gut ?? null) : [] }; },
   replayHold(phase = null, frac = 0.5) { rp.hold = phase ? { phase, frac } : null; rp.held = false; },
   replaySkip() { skipReplay(); },
   // n6: Art der Wiederholung setzen ('edit' | 'klassisch' | 'aus'), Fan-Edit-Messung (je Bild Clip-Zeit, Einstellung,

@@ -11,6 +11,7 @@
 //    folgt einem vorausschauend geglätteten Ball (die Aufzeichnung liegt komplett vor) und einer kritisch gedämpften Feder;
 //    Schnitte nur beim Kamerawechsel. opts.regie = false (?rcam=alt) = Ablauf wie Nacht 2d.
 import { federKritVek } from '../render/glatt.js';
+import { perspektive, waehleKameras, NEUE_KAMERAS } from './replaykams.js';
 
 export const REC_SECS = 10;     // s Ringpuffer (n6: 10 statt 8 – der Fan-Edit braucht Anlauf und Jubel)
 export const REC_HZ = 120;      // je Spieltakt (DT = 1/120 s)
@@ -214,12 +215,14 @@ export function findContact(rec, goal) {
 }
 
 // Ablauf. opts: {aufbau: s Echtzeit vor dem Kontakt, maxReal: s gesamt}
-export const REPLAY_SHOTS = { kontaktRate: 0.2, kontaktVor: 0.15, kontaktNach: 0.2, fanRate: 0.3, fanVor: 0.3, fanNach: 0.5, aufbau: 2.2, maxReal: 7.0 };
+export const REPLAY_SHOTS = { kontaktRate: 0.2, kontaktVor: 0.15, kontaktNach: 0.2, fanRate: 0.3, fanVor: 0.3, fanNach: 0.5, aufbau: 2.2, maxReal: 7.0,
+  nochmalVor: 0.55, nochmalNach: 0.35, nochmalRate: 0.45 }; // Peter 22.12.: zweiter Blick auf den Einschlag (~2 s zusätzlich)
 // n5 Regie: Rampen in Spielzeit-s (abbremsen vor dem Zeitlupen-Abschnitt, beschleunigen danach), kürzester Flug-Abschnitt
 // (kürzer → direkt in die Fan-Cam statt zwei Schnitten in 0,2 s), Glättungsfenster des Balls (±s Spielzeit; Zoom ohne: am
 // Kontakt muss der Ball noch am Fuß im Bild sein, nicht schon dort, wo er gleich hinfliegt) und Feder (1/s)
 // je Kamera
-export const REGIE = { rampeLangsam: 0.15, rampeSchnell: 0.12, flugMin: 0.45, ballFenster: { tv: 0.7, zoom: 0, fan: 0.4 }, feder: { tv: 2.5, zoom: 7, fan: 4 } };
+export const REGIE = { rampeLangsam: 0.15, rampeSchnell: 0.12, flugMin: 0.45, ballFenster: { tv: 0.7, zoom: 0, fan: 0.4, seite: 0.3, schulter: 0.2, gegen: 0.05, hintertor: 0.3, torkamera: 0.15, ecke: 0.3, drohne: 0.4 },
+  feder: { tv: 2.5, zoom: 7, fan: 4, seite: 4, schulter: 5, gegen: 7, hintertor: 4, torkamera: 6, ecke: 4, drohne: 3.5 } };
 const ss = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export class ReplayDirector {
   constructor(rec, goal, opts = {}) {
@@ -249,10 +252,22 @@ export class ReplayDirector {
       { name: 'flug', t0: k1, t1: f0, rate: 1, cam: 'tv' },
       { name: 'fancam', t0: f0, t1: f1, rate: S.fanRate, cam: opts.fancam === false ? 'tv' : 'fan' }, // n13: ohne Fan-Cam TV-Kamera in Zeitlupe
     ].filter((s) => s.t1 - s.t0 > 1e-3);
+    this.seg = 0;
     this.realTotal = this.dauer();
     if (this.regie && this.segs.length && this.segs[0].name === 'aufbau' && this.realTotal > S.maxReal) {
       // Rampen kosten etwas Echtzeit → Aufbau entsprechend kürzen (Echtzeit-Tempo 1)
       this.segs[0].t0 = Math.min(this.segs[0].t1 - 0.3, this.segs[0].t0 + (this.realTotal - S.maxReal));
+      this.realTotal = this.dauer();
+    }
+    // Peter 22.12.: wechselnde Kameras – opts.kameras = {ctx, merk, zweit, P}; danach der Einschlag noch einmal aus einem anderen Winkel
+    // (Zeitsprung zurück: seg.sprung). Ohne opts.kameras Ablauf wie 0.19.2
+    if (opts.kameras && this.regie && this.segs.length) {
+      const K = opts.kameras;
+      if (K.zweit !== false) {
+        const n0 = Math.max(this.segs[0].t0, tg - S.nochmalVor), n1 = Math.min(rec.tLast, tg + S.nochmalNach);
+        if (n1 - n0 > 0.4) this.segs.push({ name: 'nochmal', t0: n0, t1: n1, rate: S.nochmalRate, cam: 'tv', sprung: true });
+      }
+      waehleKameras(rec, this.segs, { ...K.ctx, contact: c }, replayCamera, K.merk || {}, K.P || null);
       this.realTotal = this.dauer();
     }
     this.seg = 0; this.t = this.segs.length ? this.segs[0].t0 : tg; this.real = 0; this.done = !this.segs.length; this.skipped = false;
@@ -260,12 +275,17 @@ export class ReplayDirector {
   }
   // Abspieltempo zur Spielzeit t. n5 Regie: stetig – vor einem langsameren Abschnitt abbremsen, nach einem langsameren
   // beschleunigen (Rampen REGIE.rampeLangsam/-Schnell, weich), die Zeitlupen-Abschnitte selbst bleiben ganz langsam
-  rateAt(t) {
+  // (nach einem Zeitsprung liegt dieselbe Spielzeit in zwei Abschnitten → es zählt der laufende, i = Abschnitt)
+  rateAt(t, i = null) {
     const S = this.segs; if (!S.length) return 1;
-    let i = 0; while (i < S.length - 1 && t >= S[i].t1) i++;
+    if (i == null) {
+      i = 0;
+      if (S[this.seg] && S[this.seg].sprung) i = this.seg;
+      else while (i < S.length - 1 && t >= S[i].t1 && !S[i + 1].sprung) i++;
+    }
     const s = S[i]; let r = s.rate;
     if (!this.regie) return r;
-    const nx = S[i + 1], pv = S[i - 1];
+    const nx = S[i + 1] && !S[i + 1].sprung ? S[i + 1] : null, pv = s.sprung ? null : S[i - 1];
     if (nx && nx.rate < s.rate) { const w = Math.min(REGIE.rampeLangsam, s.t1 - s.t0), u = (t - (s.t1 - w)) / w; if (u > 0) r = Math.min(r, s.rate + (nx.rate - s.rate) * ss(u)); }
     if (pv && pv.rate < s.rate) { const w = Math.min(REGIE.rampeSchnell, s.t1 - s.t0), u = (t - s.t0) / w; if (u < 1) r = Math.min(r, pv.rate + (s.rate - pv.rate) * ss(u)); }
     return r;
@@ -273,8 +293,9 @@ export class ReplayDirector {
   dauer() {
     if (!this.segs.length) return 0;
     if (!this.regie) return this.segs.reduce((a, s) => a + (s.t1 - s.t0) / s.rate, 0);
-    const t0 = this.segs[0].t0, t1 = this.segs[this.segs.length - 1].t1, h = 1 / 600;
-    let real = 0; for (let t = t0; t < t1; t += h) real += Math.min(h, t1 - t) / this.rateAt(t + h / 2);
+    const h = 1 / 600;
+    let real = 0;
+    this.segs.forEach((s, i) => { for (let t = s.t0; t < s.t1 - 1e-9; t += h) { const w = Math.min(h, s.t1 - t); real += w / this.rateAt(t + w / 2, i); } });
     return real;
   }
   get phase() { return this.done ? 'ende' : this.segs[this.seg].name; }
@@ -292,6 +313,7 @@ export class ReplayDirector {
         while (!this.done && this.t >= this.segs[this.seg].t1 - 1e-9) {
           this.seg++;
           if (this.seg >= this.segs.length) { this.done = true; this.t = this.segs[this.segs.length - 1].t1; }
+          else if (this.segs[this.seg].sprung) this.t = this.segs[this.seg].t0;
         }
       }
       return this.t;
@@ -315,7 +337,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // (TV, Fan-Cam, Fan-Edit-Einstellungen) vom Blickpunkt weg – Abstand × 1 + (weit − 2)/6 (3,5 → × 1,25; mit × 1,5 waren die Tiere in der TV-Totale am Handy winzig), Öffnungswinkel × 1 + 0,1·(weit − 2)/1,5,
 // nie tiefer als vorher und nicht ins Unendliche (bis 12 bzw. 16 m hinter Bande/Netz). Zoom/Makro wachsen schon selbst mit weit (Abstand × weit).
 // Torwart-Sicht (im Tor) und Netz-Kamera (direkt hinter dem Netz) bleiben – sonst wäre das Netz bzw. der Tormann nicht mehr im Vordergrund.
-const WEIT_FIX = new Set(['zoom', 'makro', 'keeper', 'netz']);
+const WEIT_FIX = new Set(['zoom', 'makro', 'keeper', 'netz', ...NEUE_KAMERAS]); // (neue Kameras stehen schon im Abstand von 0.11)
 export function weiterWeg(cam, kind, ctx) {
   const W = ctx.weit || 1;
   if (!(W > 2) || WEIT_FIX.has(kind) || !ctx.cage) return cam;
@@ -329,6 +351,7 @@ export function replayCamera(kind, f, ctx) { return weiterWeg(replayCamera0(kind
 function replayCamera0(kind, f, ctx) {
   const { cage, mode, contact: c, goal, time } = ctx;
   const b = f.ball.p, hoch = mode === 'hoch';
+  const neu = perspektive(kind, f, ctx); if (neu) return neu;
   if (kind === 'zoom' && c) {
     // Extremer Zoom auf Fuß und Ball: seitlich zur Schussrichtung, knapp über dem Boden, langsames Kreisen; nach dem
     // Kontakt zieht die Kamera mit dem Ball mit (Blick zwischen Kontaktpunkt und Ball, etwas weiter weg)
