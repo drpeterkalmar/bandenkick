@@ -14,8 +14,9 @@ import { AIR_POSE } from '../sim/technique.js';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
 import { zweiKnochen, bodenHub, kickGewicht, kickZiel, KICK_AN } from './ik.js';
-import { kontaktTeil, zielFuerTeil, begrenzeZiel } from './gelenke.js';
+import { kontaktTeil, zielFuerTeil, begrenzeZiel, GRENZEN_RABONA } from './gelenke.js';
 import { AKRO2 } from '../sim/technique.js';
+import { rabonaPunkt } from '../sim/rabona.js';
 // W1712: Körperteil der Akrobatik-Kontakte laut Tabelle (AKRO2.teil: Spann, Ferse, Sohle, Innenseite, Außenrist, Knie) – bis 0.17.7 traf die
 // Fuß-IK bei allen mit dem Spann
 const spezialTeil = (tech) => {
@@ -960,7 +961,7 @@ export class Avatar {
       }
       if (!an) continue;
       // n11: Gelenkgrenzen (gelenke.js) – Hüfte (Beugung, Abspreizen) und Knie bleiben in der Tabelle
-      if (this.gelenke) { const z = begrenzeZiel(IK.a.toArray(), IK.a.distanceTo(IK.b), IK.b.distanceTo(IK.c), [tx, ty, tz], this.koerperAchsen(), s === 'R' ? 1 : -1); tx = z[0]; ty = z[1]; tz = z[2]; }
+      if (this.gelenke) { const z = begrenzeZiel(IK.a.toArray(), IK.a.distanceTo(IK.b), IK.b.distanceTo(IK.c), [tx, ty, tz], this.koerperAchsen(), s === 'R' ? 1 : -1, kick && this.kickTech === 'rabona' ? GRENZEN_RABONA : undefined); tx = z[0]; ty = z[1]; tz = z[2]; }
       const L = zweiKnochen(IK.a.toArray(), IK.b.toArray(), IK.c.toArray(), [tx, ty, tz], this.koerperAchsen().fwd);
       for (const b of [T, C, F]) if (!this.touched.has(b)) this.touched.set(b, b.quaternion.clone());
       T.matrixWorld.decompose(IK.p, IK.qT, IK.s); C.matrixWorld.decompose(IK.p, IK.qC, IK.s); F.matrixWorld.decompose(IK.p, IK.qF, IK.s);
@@ -1103,7 +1104,12 @@ export class Avatar {
   // W1712: Spezialkick im laufenden Spiel – der Treffpunkt steht im Plan (pl.air.cx/cy/cz), also greift das Körperteil wie in der
   // Wiederholung schon 0,12 s vor dem Kontakt zum Ball (sonst erst danach, der Ball ist dann schon weg). Nur mit den neuen Posen.
   spezialVorgriff(pl, st) {
-    const a = pl.air;
+    const a = pl.air, rb = pl.rabona;
+    if (rb && rb.T - rb.t < 0.12) { // W2112 Rabona: der Fuß greift schon im Ausholen hinter dem Standbein durch zum Ball
+      const o = this._vg || (this._vg = {}), dt = Math.max(0, rb.T - rb.t), Z = rabonaPunkt(pl, rb.foot, rb.face);
+      o.dt = dt; o.x = Z[0] + pl.vx * dt; o.y = BALL_R; o.z = Z[1] + pl.vz * dt; o.tech = 'rabona'; o.fuss = rb.foot; o.rate = 1;
+      return o;
+    }
     if (!this.akroPose || !a || !a.go || a.cx == null || !SPEZIAL_POSE[a.tech] || st.t == null) return null;
     const dtc = a.tc - st.t;
     if (dtc < 0 || dtc > 0.12) return null;
@@ -1306,6 +1312,25 @@ function spezialPose(pl, t, side) {
   if (!f && !(a && a.go) && SPEZIAL_POSE[pl.tech] && k < 0.5) return spezialPoseU(pl.tech, 1 + k / 0.5, side);
   return undefined;
 }
+// W2112 (Peter 21.12.: „Rabona flanken und Torschüsse“): Rabona – Standbein vorn mit gebeugtem Knie, das Schussbein holt hinten aus und schwingt
+// hinter dem Standbein durch (Beine überkreuzt), Rumpf zur Standbeinseite gedreht und etwas zurückgelehnt, Arme weit zur Balance.
+// A = Ausholen, K = Kontakt, D = Durchschwung (Fuß kommt auf der anderen Seite des Standbeins hoch). u 0…1 = Ausholen, danach k s nach dem Kontakt.
+const RABONA_POSE = {
+  A: { pitch: 0.12, roll: 0.10, drop: -0.03, thigh: 0.75, calf: 1.15, abd: 0.25, thigh2: -0.35, calf2: 0.35, armS: 0.9, armK: 0.5, armA: -0.4, yaw: 0 },
+  K: { pitch: 0.05, roll: 0.22, drop: -0.05, thigh: 0.45, calf: 0.55, abd: -0.7, thigh2: -0.45, calf2: 0.45, armS: 1.25, armK: -0.3, armA: 0.6, yaw: 0.15 },
+  D: { pitch: 0.0, roll: 0.30, drop: -0.04, thigh: 0.35, calf: 0.95, abd: -1.0, thigh2: -0.4, calf2: 0.4, armS: 1.35, armK: -0.5, armA: 0.9, yaw: 0.3 },
+};
+const RABONA_NACH = 0.65; // s nach dem Kontakt, bis die Pose ausgeklungen ist
+function rabonaPose(u, k, side) {
+  const { A, K, D } = RABONA_POSE, o = { legs: true };
+  for (const n in A) {
+    let x;
+    if (k < 0) x = u < 0.5 ? A[n] * ease(u / 0.5) : A[n] + (K[n] - A[n]) * ease((u - 0.5) / 0.45);
+    else x = (K[n] + (D[n] - K[n]) * ease((k - 0.02) / 0.13)) * (1 - ease((k - 0.32) / (RABONA_NACH - 0.32)));
+    o[n] = n === 'roll' || n === 'yaw' ? x * side : x;
+  }
+  return o;
+}
 const AKRO2_FALL = { flash: 'rueck', schere: 'rueck', k540: 'seit', korken: 'seit', rad: 'seit', yop: 'seit' };
 function techPose(pl, t, beinF = 1, neu = false) {
   const side = pl.kickFoot > 0 ? 1 : -1; // Schussbein rechts → Körper kippt nach links
@@ -1367,6 +1392,9 @@ function techPose(pl, t, beinF = 1, neu = false) {
       default: return { pitch: 0.12 * w, roll: side * 0.2 * w, drop: -0.08 * w, legs: true, thigh: -0.5 * w, calf: 0.4 * w, twist: 0.4 * w, arms: 0.4 * w }; // Tunnel, Sohlenroller
     }
   }
+  // W2112: Rabona – Ausholen (Technik rabonaaus, dauert rabonaAushol s) und Durchschwung
+  if (pl.tech === 'rabonaaus' && k < 0.4) return rabonaPose(Math.min(1, k / ((pl.P && pl.P.rabonaAushol) || 0.17)), -1, side);
+  if (pl.tech === 'rabona' && k < RABONA_NACH) return rabonaPose(1, k, side);
   // n7: Abklatschen/Fausten – die Sim setzt die Technik erst im Kontakt-Takt, deshalb Arme in 0,05 s ganz oben, dann 0,4 s zurück
   if ((pl.tech === 'parade' || pl.tech === 'fausten') && k < 0.45) {
     const u = k < 0.05 ? k / 0.05 : Math.max(0, 1 - (k - 0.05) / 0.4);

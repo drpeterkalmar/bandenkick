@@ -22,7 +22,8 @@ const TECHS = ['', 'volley', 'dropkick', 'seitfall', 'fallrueck', 'kopf', 'flugk
   // Nummer 0 = keine Technik-Pose (Meia Lua, Tornado … sahen anders aus als im Spiel). Nur hinten anhängen.
   'megaferse', 'jongl', 'parade', 'fausten', 'blocken',
   'butterfly', 'tornado', 'k540', 'rad', 'aerial', 'flash', 'korken', 'webster', 'whirlwind', 'dollyo', 'neryo', 'twio', 'hook', 'yop',
-  'mawashi', 'teep', 'knie', 'meialua', 'armada', 'queixada', 'martelo', 'schere'];
+  'mawashi', 'teep', 'knie', 'meialua', 'armada', 'queixada', 'martelo', 'schere',
+  'rabona', 'rabonaaus']; // W2112 (rabonaaus = Ausholen)
 const TECH_ID = Object.fromEntries(TECHS.map((t, i) => [t, i]));
 const HAND = ['none', 'hold', 'dive', 'ground'];
 const HAND_ID = { none: 0, hold: 1, dive: 2, ground: 3 };

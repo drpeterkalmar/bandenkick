@@ -10,6 +10,8 @@ export const GELENK_GRENZEN = {
   knie: [0, 160],
   sprung: [-50, 45],
 };
+// W2112 Rabona: das Schussbein kreuzt hinter dem Standbein weiter über die Mitte
+export const GRENZEN_RABONA = { ...GELENK_GRENZEN, huefte: { ...GELENK_GRENZEN.huefte, beugung: [-60, 150], abspreizen: [-60, 90] } };
 const DEG = Math.PI / 180;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -22,7 +24,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const KONTAKT_TEIL = {
   innen: 'innenseite', innenrist: 'innenseite', lupfer: 'innenseite', kurve: 'innenseite', chip: 'innenseite',
   aussen: 'aussenrist', aussenrist: 'aussenrist', vollspann: 'spann', volley: 'spann', dropkick: 'spann', seitfall: 'spann',
-  fallrueck: 'spann', volleypass: 'spann', ferse: 'ferse', salto: 'ferse', kopf: 'kopf', flugkopf: 'kopf', kopfpass: 'kopf',
+  fallrueck: 'spann', volleypass: 'spann', rabona: 'spann', ferse: 'ferse', salto: 'ferse', kopf: 'kopf', flugkopf: 'kopf', kopfpass: 'kopf',
   brust: 'brust', oberschenkel: 'oberschenkel',
 };
 export const kontaktTeil = (tech) => KONTAKT_TEIL[tech] || 'spann';

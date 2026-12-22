@@ -618,6 +618,7 @@ function handleEvents(ev) {
       if (b && P.comicZeitlupe && !aktion.moment) { aktion.moment = { ...b, w: 1, art: 'ramp', grund: 'comic', t: 0, tSpiel: game.t, real: 0, rueck: 0.12, langsam: 0.2 }; aktion.zahl++; }
     }
     if (e.type === 'skill' && (e.player === game.human || e.human)) { hud.skillInfo(e.ok ? `${e.name} ✓` : `${e.name} misslungen`); if (e.ok) hud.trickName(e.name); } // n15 E4, n16: groß; Peter 11.12.: misslungener Trick als solcher benannt
+    if (e.type === 'rabona' && e.human) hud.trickName('✦ Rabona'); // W2112
     if (e.type === 'kickvor' && e.human) { kickPuls = 1; hud.kickPuls(); } // n15 E1: Quittung für jeden Kick-Druck
     if (e.type === 'kick') {
       const k = game.players[e.player].lastKick;
@@ -688,7 +689,7 @@ const MODE_LOOK = {
 const tapPower = (pl) => autoShotPower(Math.hypot(attackGoalX(game, pl) - game.ball.p.x, game.ball.p.z));
 // n11 (autotech): kein Ring – über den Knöpfen steht, was ein Tipp gerade spielen würde (alle 0,2 s aus denselben Planern)
 const AUTO_SYM = { vollspann: '⚡', innenrist: '↪', aussenrist: '↩', ferse: '🦶', lupfer: '⌒', aussen: '↩', kurve: '↪', chip: '⌒',
-  volley: '✦', dropkick: '✦', seitfall: '✦', fallrueck: '✦', kopf: '●', flugkopf: '✦', salto: '✦', innen: '→' };
+  volley: '✦', dropkick: '✦', seitfall: '✦', fallrueck: '✦', kopf: '●', flugkopf: '✦', salto: '✦', rabona: '✦', rabonaaus: '✦', innen: '→' };
 const autoV = { t: -9, shot: null, pass: null };
 function autoFrame(pl, raw) {
   if (!P.autotech || mode !== 'play' || game.human < 0 || keeperMode() || rp.dir) { hud.setAuto(null, null); return; }
@@ -698,6 +699,7 @@ function autoFrame(pl, raw) {
   const v = (tech, warn = false) => ({ sym: warn ? '✋' : AUTO_SYM[tech] || '•', label: warn ? 'kein freier Pass' : techName(tech), warn });
   autoV.shot = autoV.pass = null;
   if (pl.air) autoV.shot = v(pl.air.tech);
+  else if (pl.rabona) autoV.shot = v('rabona');
   else if (b.held < 0 && d < 6 && (b.p.y > 0.45 || !b.contact)) {
     const ps = planAir(game, pl, { purpose: 'shot' }); if (ps) autoV.shot = v(ps.tech);
     const pp = game.match ? planAir(game, pl, { purpose: 'pass', aim: st }) : null; if (pp) autoV.pass = v(pp.tech === 'kopf' || pp.tech === 'flugkopf' ? 'kopf' : pp.tech);
@@ -1086,7 +1088,7 @@ function startKlassisch(titel = '') {
   const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
   const who = g.own ? 'Eigentor' : sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[g.team];
   const tech = c && c.tech ? techName(c.tech) : '';
-  rp.label = [who, tech ? tech + (c.tech === 'fallrueck' || c.tech === 'seitfall' || c.tech === 'flugkopf' ? '!' : '') : '', c && c.speed ? `${Math.round(c.speed * 3.6)} km/h` : ''].filter(Boolean).join(' · ');
+  rp.label = [who, tech ? tech + (c.tech === 'fallrueck' || c.tech === 'seitfall' || c.tech === 'flugkopf' || c.tech === 'rabona' ? '!' : '') : '', c && c.speed ? `${Math.round(c.speed * 3.6)} km/h` : ''].filter(Boolean).join(' · ');
   hud.replayShow(true, rp.label);
   tl.titel(titel);
   markers && markers.hide();

@@ -214,6 +214,22 @@ export function bestLob(game, pl, from, m, runPath, { curve = true, maxU = 26, y
   return hoeher();
 }
 
+// W2112 (Rabona-Flanke: Effet zum Tor hin): derselbe hohe Pass mit dem Effet andersherum – Bahn an der Linie Ball → Treffpunkt gespiegelt
+// (Tempo, Höhe, Flugzeit gleich). Gibt {side, dir, dirH, curve, slack} mit neu gerechneter Zeitreserve der Gegner zurück, ohne Effet null
+export function spiegelEffet(game, pl, from, plan, y0) {
+  if (!plan.curve || !plan.meet) return null;
+  const P = game.P, D = Math.hypot(plan.meet[0] - from[0], plan.meet[1] - from[1]);
+  if (D < 1) return null;
+  const dx = (plan.meet[0] - from[0]) / D, dz = (plan.meet[1] - from[1]) / D, sg = -plan.curve, e = Math.round((plan.el - LE0) / LDE);
+  const path = pathRow(lobTable(P, true), e, plan.u, _q), r = atDist(path, D);
+  if (!r) return null;
+  const zD = sg * r.z, bowK = zD / D, rot = -Math.atan2(zD, D);
+  if (sg < 0) for (let k = 0; k < path.n; k++) path.z[k] = -path.z[k];
+  const slack = slackOf(game, pl.team, from, [dx, dz], path, r.k, y0 - P.ballR, bowK);
+  const dir = [dx * Math.cos(rot) - dz * Math.sin(rot), dx * Math.sin(rot) + dz * Math.cos(rot)];
+  return { side: -plan.side, curve: sg, dir, dirH: dir, slack };
+}
+
 // Flacher Pass (Fallback, wenn kein hoher sicher ist): Zeitreserve der Gegner entlang der Rollbahn (Roll-Tabelle aus kickplan.js)
 export function flatSlack(game, team, from, dir, u, T, passDist, skip = -1) {
   const n = Math.min(LNT - 1, Math.ceil(T / LDT));

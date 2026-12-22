@@ -344,6 +344,11 @@ export const DEFAULTS = {
   // mit eigener Silhouette (technique.js SPEZIAL_ZUSAMMEN: 9 Doppelgänger zusammengelegt, für Pässe aus der Luft bleiben sie), und derselbe
   // Spieler nimmt nicht zweimal hintereinander dieselbe Spezialtechnik, wenn eine fast gleich gute andere geht. 0 = Wahl wie 0.17.7 [?spezialMix=0]
   spezialMix: 1,
+  // W2112 (Peter 21.12.2026: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“): Rabona (src/sim/rabona.js) – Schussbein hinter
+  // dem Standbein durch. rabonaAnteil = Anteil der passenden Flanken (von der Seite, falscher Fuß bzw. Ball auf der abgewandten Seite),
+  // rabonaSchuss = Anteil der passenden Torschüsse (halbspitzer Winkel/Strafraumkante; wächst mit rabonaAnteil mit), rabonaAushol = s
+  // Ausholen, rabonaWucht = Tempo relativ zum Vollspann, rabonaStreu = Streuung, rabonaFrei = m Platz. 0 = Stand 0.18.0   [?rabona=0]
+  rabona: 1, rabonaAnteil: 0.25, rabonaSchuss: 0.12, rabonaAushol: 0.17, rabonaWucht: 0.85, rabonaStreu: 1.25, rabonaFrei: 0.65,
   // Peter 19.12.2026 („dreht sich dieser meia lua de compasso in die falsche richtung?“): Fersen-Drehkicks (Meia Lua de Compasso, Spinning
   // Hook, Twio, Armada) drehen über die Schulter des Schussbeins (rechtes Bein → nach rechts, von oben im Uhrzeigersinn, Ferse führt);
   // vor dem Absprung dreht die Figur schon in die Ausgangslage, kein 180°-Ruck beim Absprung. 0 = Stand 0.17.7        [?drehfix=0]

@@ -20,7 +20,7 @@ export const AKTION = {
   langsam: 0.12,         // Tempo in der Zeitlupe
 };
 // n11: Salto-Hacke (Skorpion) ganz oben, Direktpässe aus der Luft und der Kurvenpass zählen mit
-const SPEKTAKEL_TECH = { salto: 1.0, fallrueck: 0.95, megaferse: 0.9, seitfall: 0.85, flugkopf: 0.8, volley: 0.7, dropkick: 0.6, innenrist: 0.55, aussenrist: 0.6, ferse: 0.6, chip: 0.45, kopf: 0.45, volleypass: 0.55, kopfpass: 0.45, kurve: 0.4 };
+const SPEKTAKEL_TECH = { salto: 1.0, fallrueck: 0.95, megaferse: 0.9, seitfall: 0.85, flugkopf: 0.8, volley: 0.7, rabona: 0.7, dropkick: 0.6, innenrist: 0.55, aussenrist: 0.6, ferse: 0.6, chip: 0.45, kopf: 0.45, volleypass: 0.55, kopfpass: 0.45, kurve: 0.4 };
 const BULLET_TECH = new Set(['salto', 'fallrueck', 'seitfall', 'flugkopf', 'k540', 'flash', 'schere', 'korken', 'tornado']);
 // n15 E5: die neuen Akrobatik-/Kampfsport-Kontakte zählen als spektakulär
 for (const k of ['butterfly', 'tornado', 'k540', 'rad', 'aerial', 'flash', 'korken', 'webster', 'whirlwind', 'dollyo', 'neryo', 'twio', 'hook', 'yop', 'mawashi', 'teep', 'knie', 'meialua', 'armada', 'queixada', 'martelo', 'schere']) SPEKTAKEL_TECH[k] ??= 0.8;

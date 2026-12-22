@@ -215,7 +215,7 @@ class Volley extends Challenge {
   status() { return `Volley-Station · Ball ${Math.min(this.attempt, 10)}/10 · Tore ${this.score}`; }
 }
 const TECH_DE = { volley: 'Volley', dropkick: 'Dropkick', seitfall: 'Seitfallzieher', fallrueck: 'Fallrückzieher', kopf: 'Kopfball', flugkopf: 'Flugkopfball', vollspann: 'Vollspann', innenrist: 'Innenrist', aussenrist: 'Außenrist', innen: 'Innenseite', aussen: 'Außenrist', ferse: 'Hacke', chip: 'Chip', brust: 'Brust', oberschenkel: 'Oberschenkel', graetsche: 'Grätsche',
-  salto: 'Salto-Hacke', megaferse: 'Megaferse', jongl: 'Jongliertrick', lupfer: 'Lupfer', kurve: 'Kurvenpass', kopfpass: 'Kopfballpass', volleypass: 'Volleypass' }; // n11
+  salto: 'Salto-Hacke', megaferse: 'Megaferse', jongl: 'Jongliertrick', lupfer: 'Lupfer', kurve: 'Kurvenpass', kopfpass: 'Kopfballpass', volleypass: 'Volleypass', rabona: 'Rabona' }; // n11, W2112
 export const techName = (t) => TECH_DE[t] || TECH_NAMES[t] || t || ''; // (n15: auch die neuen Akrobatik-Kontakte)
 
 // ---------------- Bandenpass: Puppen versperren den Weg, Ball über die Bande in den Kreis ----------------

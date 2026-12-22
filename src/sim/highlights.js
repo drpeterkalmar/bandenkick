@@ -10,7 +10,7 @@
 //  - Tor-Liste (torListe): je Tor des Spiels (rules.goals, Spielreihenfolge) ein Eintrag mit Spielminute, Stand nach dem Tor,
 //    Mannschaft, Schütze, Technik, km/h und dem Clip (solange er gespeichert ist).
 export const PRO_HALBZEIT = 3;
-export const TECH_BONUS = { fallrueck: 60, seitfall: 50, flugkopf: 45, volley: 35, dropkick: 25, innenrist: 20, aussenrist: 25, ferse: 30 };
+export const TECH_BONUS = { fallrueck: 60, seitfall: 50, flugkopf: 45, volley: 35, dropkick: 25, innenrist: 20, aussenrist: 25, ferse: 30, rabona: 40 };
 export const torWert = (kmh, tech) => (kmh || 0) + (TECH_BONUS[tech] || 0);
 // Rang: Wert; Eigentore hinter allen anderen Toren, Szenen ohne Tor (Parade, Pfosten) hinter allen Toren
 export const hlRang = (x) => x.wert - (x.szene ? 2000 : x.own ? 1000 : 0);

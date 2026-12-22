@@ -11,6 +11,7 @@ import { planShot } from './shot.js';
 import { autoShot, einKnopfArt, eigeneHaelfte, torImFaecher, eckFlanke } from './akro.js';
 import { vorStufe } from './vorwaerts.js';
 import { planAir, planAirHelp, stepAir, stepFall } from './air.js';
+import { rabonaFlankeBein, rabonaSchussBein, rabonaWurf, rabonaStart, rabonaStep, alsRabonaFlanke } from './rabona.js';
 import { schussWahl, planMegaferse, jongliere, lupferGespielt } from './spektakel.js';
 import { AIR_TECH } from './technique.js';
 import { skillCheck, skillStep, freiStep } from './skills.js';
@@ -130,7 +131,7 @@ export class Player {
     this.face = face; this.hx = Math.cos(face); this.hz = Math.sin(face);
     this.pending = null; this.charging = false; this.charge = 0; this.assistW = 0;
     this.air = null; this.airPress = false; this.fall = null; this.jumpY = 0; this.jumpV = 0; this.armed = null;
-    this.slide = null; this.stumbleT = 0; this.skill2 = null;
+    this.slide = null; this.stumbleT = 0; this.skill2 = null; this.rabona = null;
   }
 
   footPoint() {
@@ -165,6 +166,7 @@ export class Player {
     if (this.hand.mode === 'dive' || this.hand.mode === 'ground') { this.stepDive(dt, game); return; }
     if (this.fall) { stepFall(this, dt, game); this.plant = 0; return; } // am Boden nach Seit-/Fallrückzieher
     if (this.slide) { this.stepSlide(dt, game); return; }                   // Grätsche (Nacht 2c)
+    if (this.rabona && rabonaStep(this, dt, game)) return;                  // W2112: holt zur Rabona aus
     if (this.skill2 && this.skill2.frei) { if (this.pending) { this.skill2 = null; this.touchCd = 0; } else freiStep(this, dt, game); } // n16: freier Dribbeltrick – läuft normal weiter, Kick bricht ab
     else if (this.skill2 && skillStep(this, dt, game)) return;              // n15 E4: Skill-Move läuft
     if (this.stumbleT > 0) this.stumbleT -= dt;
@@ -1156,19 +1158,40 @@ export class Player {
       }
     }
     // n11 (autotech): Schuss-Technik automatisch (Vollspann, Innen-/Außenrist mit Effet, Hacke) nach Erfolgschance + Spektakel
+    // W2112 (Peter 21.12.): Rabona-Torschuss bzw. -Flanke statt des normalen Kicks (rabona.js) – true = er holt dazu aus
+    const rabonaSchuss = (opts) => {
+      if (!this.P.rabona || !(pd.mode === 'auto' || (pd.api && this.P.autotech))) return false;
+      const foot = rabonaSchussBein(game, this);
+      if (!foot || !rabonaWurf(game, this, 'schuss')) return false;
+      const b = game.ball, gx = game.vor(this.team) * game.cage.hx;
+      return rabonaStart(game, this, 'schuss', foot, gx - b.p.x, -b.p.z, (p) => p.applyPlan(planShot(game, p, { mode: 'var', ...opts, tech: 'rabona', foot }), game, 0));
+    };
+    const rabonaFlanke = (plan, neu) => {
+      if (!this.P.rabona) return false;
+      const foot = rabonaFlankeBein(game, this, plan);
+      if (!foot || !rabonaWurf(game, this, 'flanke')) return false;
+      // (beim Kontakt neu gerechnet – der Empfänger ist weitergelaufen –, derselbe Empfänger; ist die Bahn inzwischen zu, gilt der alte Plan)
+      return rabonaStart(game, this, 'flanke', foot, plan.dir[0], plan.dir[1], (p) => {
+        const n = neu(plan.to >= 0 ? plan.to : undefined), gut = n && n.hoch && !n.unsicher && !n.vorSperre;
+        p.applyPlan(alsRabonaFlanke(game, p, gut ? n : plan, foot), game, 0);
+      });
+    };
     const shotOpts = (stick) => {
       if (pd.mode !== 'auto' && !(pd.api && this.P.autotech)) return { mode: pd.mode };
       const a = autoShot(game, this, stick);
       return { mode: a.mode, tech: a.tech === 'ferse' ? 'ferse' : undefined };
     };
     if (pd.api && (pd.lead || pd.auto)) {
+      if (pd.kind === 'shot' && rabonaSchuss({ power: pd.power, noiseMul: pd.noise, skill: pd.skill })) return true;
       const plan = pd.kind === 'shot' ? planShot(game, this, { ...shotOpts(null), power: pd.power, noiseMul: pd.noise, skill: pd.skill })
         : planPass(game, this, { mode: pd.mode, to: pd.to, noiseMul: pd.noise, power: null });
       if (plan.vorSperre) { pd.age = 99; return false; } // Peter 09.12. (vorwaerts): Treffpunkt inzwischen hinter der Mittellinie → Ball behalten
       if (plan.hoch && plan.slack < pd.minSlack) { pd.age = 99; return false; } // n11: Weg inzwischen zu → Ball behalten
+      if (pd.kind === 'pass' && rabonaFlanke(plan, () => planPass(game, this, { mode: pd.mode, to: pd.to, noiseMul: pd.noise, power: null }))) return true;
       return this.applyPlan(plan, game, rel);
     }
     if (!pd.api && !this.P.treffpunkt) {
+      if (pd.kind === 'shot' && rabonaSchuss({ power: pd.power, stick: pd.stick })) return true;
       let plan = pd.kind === 'pass' ? planPass(game, this, pd.easyTo >= 0 ? { to: pd.easyTo } : { mode: pd.mode, power: pd.power, stick: pd.stick, prefer: pd.lock || null })
         : planShot(game, this, { ...shotOpts(pd.stick), power: pd.power, stick: pd.stick });
       // Peter 09.12. (vorwaerts, K2): Kick-Knopf in der gegnerischen Hälfte und kein sicherer Pass nach vorne (planPass: unsicher bzw. schon
@@ -1195,6 +1218,7 @@ export class Player {
           return false;
         }
       }
+      if (pd.kind === 'pass' && !pd.easy && plan.kind === 'pass' && rabonaFlanke(plan, (to) => planPass(game, this, to != null ? { to } : { mode: pd.mode, power: pd.power, stick: pd.stick }))) return true;
       // n15 E6: Einfach-Pass – der Empfänger nimmt direkt ab (Luft-Technik, sonst Schuss beim Ankommen)
       if (pd.easy && plan.kind === 'pass' && plan.to >= 0 && !plan.unsicher) {
         const r = game.players[plan.to];

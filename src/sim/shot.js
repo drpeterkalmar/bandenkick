@@ -153,6 +153,8 @@ export function planShot(game, pl, opts = {}) {
   // n11 Hackenschuss: mit dem Rücken zum Tor ist die Hacke die passende Technik (Körper-Faktor gespiegelt, Güte × 0,8)
   const ferse = tech === 'ferse';
   if (ferse) { feat.bodyAng = 180 - feat.bodyAng; feat.ballAhead = 0.3; feat.ballSide = 0; feat.crossed = false; }
+  // W2112 Rabona: Ball liegt absichtlich auf der Standbeinseite, Körper eingedreht – kein Lagefehler
+  if (tech === 'rabona') { feat.bodyAng = Math.max(0, feat.bodyAng - 45); feat.ballAhead = 0.3; feat.ballSide = 0; feat.crossed = false; }
   const Q = shotQuality(feat, P);
   // Technik des Schützen (Bots je Stufe, Mensch 1): wirkt wie ?schusshilfe= – gute Technik platziert auch aus
   // mittelmäßiger Lage noch gut
@@ -174,6 +176,10 @@ export function planShot(game, pl, opts = {}) {
     // Nacht 2d (Peter: „1,5x härterer Vollspannschuss und Effetschuss“): Endtempo × wucht (?wucht=1 = Nacht 2c)
     speed = (P.shotMin + (P.shotMax - P.shotMin) * power) * speedFactor(q) * W;
     noiseDeg = (0.5 + 1.1 * power * power) * noiseFactor(q);
+  } else if (tech === 'rabona') { // W2112: etwas weniger Wucht als der Vollspann, platziert mit Effet zum Tor hin, etwas mehr Streuung
+    speed = (P.shotMin + (P.shotMax - P.shotMin) * power) * speedFactor(q) * W * P.rabonaWucht;
+    side = curveSign(curveLeft) * P.spinMax * 2 * Math.PI * 0.45 * (0.7 + 0.3 * q);
+    noiseDeg = (0.7 + 1.1 * power * power) * noiseFactor(q) * P.rabonaStreu;
   } else {
     const aussen = tech === 'aussenrist';
     // Nacht 2c: feste Banane (?banane=): Tempo × bananeSpeed statt curveSpeed, Drall wächst über 25 m/s weiter
