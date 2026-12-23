@@ -127,7 +127,8 @@ with Server() as srv, sync_playwright() as pw:
         s.pg.wait_for_function("__game.replay().active && __game.replay().real > 0.5", timeout=20000)
         box = s.pg.locator('#c').bounding_box()
         s.pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
-        time.sleep(0.4)
+        t9 = time.time()  # (Software-Grafik braucht ~0,55 s: bis 2 s warten statt fest 0,4 s)
+        while time.time() - t9 < 2 and s.ev("__game.replay().active"): time.sleep(0.05)
         ok(not s.ev("__game.replay().active"), 'Tor-Wiederholung: Tippen überspringt')
         # Mensch als letzte Hand mit Ball: Knöpfe werden Abwurf/Abschlag, Abwurf per Pass-Taste
         s.ev("__game.newGame(); __game.game.rules.phase = 'play'; __game.game.rules.giveKeeper(0)")
