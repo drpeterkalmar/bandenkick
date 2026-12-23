@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '4cb9afcf1d';
+const VERSION = '5256d5e16b';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -165,7 +165,7 @@ const HASH = {
 "lib/three/three.module.min.js": "f6079427efb0eef1",
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c74c6f3af16ded56",
-"src/build.js": "1ec53f1dcb2b03ea",
+"src/build.js": "486237add86868b3",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/main.js": "be8def2d1491f7c3",

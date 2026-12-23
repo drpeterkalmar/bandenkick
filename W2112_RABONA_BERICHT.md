@@ -1,4 +1,4 @@
-# W2112 – Rabona für Flanken und Torschüsse (Version VERSION_W2112)
+# W2112 – Rabona für Flanken und Torschüsse (Version 0.21.0)
 
 Peter 21.12.2026: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“
 

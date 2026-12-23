@@ -511,7 +511,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Rabona für Flanken und Torschüsse (Version VERSION_W2112)** – Peter 21.12.: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“.
+- **Rabona für Flanken und Torschüsse (Version 0.21.0)** – Peter 21.12.: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“.
   Das Schussbein schwingt hinter dem Standbein durch, Beine überkreuzt, Arme weit zur Balance (Mensch über den Kick-Knopf und Bots, von
   selbst). Flanke: von der Seite mit dem „falschen“ Fuß oder mit dem Ball auf der abgewandten Seite, knapp jede vierte solche Flanke, mit
   Effet zum Tor hin. Torschuss: aus halbspitzem Winkel bzw. von der Strafraumkante, rund jeder zehnte solche Schuss, 85 % der Wucht des
