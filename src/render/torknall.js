@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { mulberry32 } from './stimmung.js';
 
 const DAUER = 1.5;
-// Art: 0 Blitz, 1 Feuer, 2 Rauch, 3 Funken, 4 Netzfetzen
-const TEILE = [[2, 14], [1, 26], [3, 34], [4, 18], [0, 1]];
+// Art: 0 Blitz, 1 Feuer, 2 Rauch, 3 Funken, 4 Netzfetzen; Peter 23.12. abends („rocket league mäßig“): 5 Farbqualm und 6 Leuchtstreifen in
+// der Farbe der Torschützen-Mannschaft, 7 Druckwelle (Ring). Größe E.gross (src/sim/torwucht.js): 1 = Stand 0.23, darunter kleiner
+const TEILE = [[2, 14], [5, 22], [1, 26], [3, 34], [6, 48], [4, 18], [7, 2], [0, 1]];
 export class TorKnall {
   constructor(scene) {
     const rnd = mulberry32(2312), base = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
@@ -20,34 +21,43 @@ export class TorKnall {
     g.setAttribute('aD', new THREE.InstancedBufferAttribute(d, 3)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 4));
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 } },
-      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft; uniform vec3 uO, uN;
-        varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt;
+      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 }, uG: { value: 1 }, uF: { value: new THREE.Color(1, 0.6, 0.2) } },
+      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG; uniform vec3 uO, uN, uF;
+        varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt; varying float vH;
         void main() {
           float art = aK.x, a = uA, life, size, weg, fall = 0.0; vec3 c; float al, deck = 0.0;
           vP = position.xy * 2.0; vArt = art;
-          vec3 dir = normalize(aD + uN * 0.55);
-          if (art < 0.5) { life = 0.13; size = 2.6; weg = 0.0; c = vec3(1.0, 0.86, 0.55); al = 0.5 * (1.0 - uSanft); }
+          vec3 dir = normalize(aD + uN * 0.55); float gS = pow(uG, 0.7), gW = pow(uG, 1.15), gL = pow(uG, 0.45), lang = 1.0; // Größe, Weite, Dauer
+          if (art < 0.5) { life = 0.13; size = 2.6; weg = 0.0; c = mix(vec3(1.0, 0.86, 0.55), uF, uG > 1.2 ? 0.5 : 0.2); al = 0.5 * (1.0 - uSanft); }
           else if (art < 1.5) { life = 0.28 + 0.3 * aK.y; size = (0.32 + 0.34 * aK.z) * (0.45 + 1.1 * smoothstep(0.0, 0.25, a)); weg = (0.35 + 0.65 * aK.w) * (1.0 - exp(-9.0 * a));
-            c = mix(vec3(1.0, 0.78, 0.28), vec3(0.95, 0.2, 0.03), smoothstep(0.0, life, a + 0.12 * aK.w)); al = 0.62; deck = 0.45; }
+            c = mix(vec3(1.0, 0.78, 0.28), vec3(0.95, 0.2, 0.03), smoothstep(0.0, life, a + 0.12 * aK.w)); c = mix(c, uF * 1.1 + 0.12 * (1.0 - a / life), 0.6); al = 0.62; deck = 0.45; }
           else if (art < 2.5) { life = 0.8 + 0.65 * aK.y; size = (0.5 + 0.35 * aK.z) * (0.4 + 1.5 * smoothstep(0.0, 1.1, a)); weg = (0.35 + 0.55 * aK.w) * (1.0 - exp(-5.0 * a));
             fall = -0.55 * a; c = vec3(0.17, 0.165, 0.16) * (0.8 + 0.6 * aK.z); al = 0.42 * smoothstep(0.03, 0.2, a); deck = 1.0; }
           else if (art < 3.5) { life = 0.35 + 0.5 * aK.y; size = 0.075; weg = (1.0 + 2.6 * aK.w) * (1.0 - exp(-3.2 * a)); fall = 3.2 * a * a; c = vec3(1.0, 0.62, 0.2); al = 1.0; }
+          else if (art > 6.5) { life = 0.5; size = 0.6 + 3.4 * (1.0 - exp(-6.0 * a / gL)); weg = 0.0; c = mix(uF, vec3(1.0), 0.08); deck = 0.6; al = uG > 1.2 ? 0.85 * (1.0 - 0.6 * uSanft) : 0.0; if (aK.y > 0.5 && uG < 2.0) al = 0.0; size *= 0.65 + 0.5 * aK.z; }
+          else if (art > 5.5) { life = 0.5 + 0.6 * aK.y; size = 0.11; lang = 8.0 + 8.0 * aK.z; deck = 0.35; weg = (1.3 + 3.4 * aK.w) * (1.0 - exp(-3.6 * a / gL)); fall = 1.5 * a * a; c = mix(uF * 1.15, vec3(1.0), 0.25 * aK.z); al = uG > 0.7 ? 0.95 : 0.6; }
+          else if (art > 4.5) { life = 0.7 + 0.6 * aK.y; size = (0.5 + 0.45 * aK.z) * (0.4 + 1.5 * smoothstep(0.0, 0.9, a)); weg = (0.5 + 1.0 * aK.w) * (1.0 - exp(-5.0 * a)); fall = -0.35 * a; c = uF * (0.75 + 0.4 * aK.z); al = 0.55 * smoothstep(0.02, 0.12, a); deck = 0.8; }
           else { life = 0.7 + 0.7 * aK.y; size = 0.11; weg = (0.35 + 1.0 * aK.w) * (1.0 - exp(-3.5 * a)); fall = 2.4 * a * a; c = vec3(0.92, 0.92, 0.88); al = 1.0; deck = 1.0; }
-          float an = art > 3.5 ? 1.0 : uKnall;
-          if (a < 0.0 || a > life || an < 0.5 || al <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          float an = (art > 3.5 && art < 4.5) ? 1.0 : uKnall;
+          if (art < 3.5 || art > 4.5) { life *= gL; weg *= gW; size *= art > 5.5 && art < 6.5 ? 1.0 : gS; }
+          if (a < 0.0 || a > life || an < 0.5 || al <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vH = 0.0; vC = vec4(0.0); vDeck = 0.0; return; }
           float u = a / life; al *= 1.0 - u * u;
           vec3 p = uO + dir * weg; p.y = max(0.04, p.y - fall);
           vec4 mv = viewMatrix * vec4(p, 1.0);
-          float r = aK.y * 6.28 + (art > 3.5 ? a * (5.0 + 8.0 * aK.z) : 0.0); mat2 R = mat2(cos(r), sin(r), -sin(r), cos(r));
-          mv.xy += R * (position.xy * size * (art > 3.5 ? vec2(1.0, 0.09) : vec2(1.0)));
+          bool fetzen = art > 3.5 && art < 4.5, streif = art > 5.5 && art < 6.5;
+          float r = aK.y * 6.28 + (fetzen ? a * (5.0 + 8.0 * aK.z) : 0.0);
+          if (streif) { vec3 v = mat3(viewMatrix) * (dir * weg * (1.0 - u) * 2.0 - vec3(0.0, 3.0 * a, 0.0)); r = atan(v.y, v.x + 1e-4); lang *= clamp(1.2 - u, 0.15, 1.0); }
+          mat2 R = mat2(cos(r), sin(r), -sin(r), cos(r));
+          mv.xy += R * (position.xy * size * (fetzen ? vec2(1.0, 0.09) : streif ? vec2(lang, 1.0) : vec2(1.0)));
+          vH = dot(viewMatrix[1].xyz, mv.xyz - viewMatrix[3].xyz); // Höhe über dem Rasen: Qualm, Blitz und Ring laufen am Boden weich aus
           vC = vec4(c, al * (1.0 - 0.45 * uSanft)); vDeck = deck;
           gl_Position = projectionMatrix * mv;
         }`,
       // vormultipliziert: Deckung 0 = leuchtet nur dazu (Blitz, Funken), 1 = deckt (Rauch, Fetzen)
-      fragmentShader: `varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt;
+      fragmentShader: `varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt; varying float vH;
         void main() {
-          float r = length(vP), m = vArt > 3.5 ? 1.0 : 1.0 - smoothstep(vArt > 2.5 ? 0.3 : 0.0, 1.0, r);
+          float r = length(vP), m = vArt > 6.5 ? smoothstep(0.72, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r)) : vArt > 3.5 && vArt < 4.5 ? 1.0 : 1.0 - smoothstep(vArt > 2.5 && vArt < 3.5 ? 0.3 : 0.0, 1.0, r);
+          if (vArt < 2.5 || vArt > 4.5 && vArt < 5.5 || vArt > 6.5) m *= smoothstep(0.0, 0.45, vH);
           float a = vC.a * m; if (a < 0.004) discard;
           gl_FragColor = vec4(vC.rgb, 1.0);
           #include <colorspace_fragment>
@@ -59,12 +69,12 @@ export class TorKnall {
     this.mesh.name = 'torknall'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 6;
     scene.add(this.mesh);
   }
-  // E = Einschlag {x, y, z, n, stufe} oder null, alter in Spiel-s seit dem Einschlag
-  zeig(E, alter, sanft = false) {
-    const an = !!E && alter >= 0 && alter < DAUER;
+  // E = Einschlag {x, y, z, n, stufe, gross} oder null, alter in Spiel-s seit dem Einschlag, farbe = Mannschaft des Tors (0xrrggbb)
+  zeig(E, alter, sanft = false, farbe = null) {
+    const an = !!E && alter >= 0 && alter < DAUER * Math.max(1, Math.sqrt(E.gross || 1));
     this.mesh.visible = an;
     if (!an) return;
     const u = this.mat.uniforms;
-    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.stufe >= 2 ? 1 : 0; u.uSanft.value = sanft ? 1 : 0;
+    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.gross > 0 ? 1 : 0; u.uG.value = E.gross || 1; if (farbe !== null) u.uF.value.setHex(farbe); else u.uF.value.setRGB(1, 0.6, 0.2); u.uSanft.value = sanft ? 1 : 0;
   }
 }

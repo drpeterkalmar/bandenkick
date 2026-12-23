@@ -122,9 +122,8 @@ Als App installierbar (PWA), läuft offline.
   Einblendung „WIEDERHOLUNG“ mit Schütze, Technik und km/h, Kinobalken und Vignette. **Tippen** (oder eine Taste)
   überspringt. Im Pause-Menü „Wiederholung: an/aus“, `?replay=0` = aus; im Training keine Wiederholung. Aufgezeichnet
   wird nur der Darstellungs-Zustand (Ringpuffer 8 s), die Simulation steht währenddessen still und bleibt unverändert.
-- **Kein Ton (Nacht 2e, Peter 03.10.: „Lösch mal alle Sounds, es brutzelt noch immer ab Spielstart“):** das Spiel ist
-  komplett stumm – kein AudioContext, keine Umgebungsschleife, keine Effekte, auch nicht in Menü, Training und
-  Wiederholung. Der Ton-Knopf im Pause-Menü ist weg. Wiedereinbau nur auf Wunsch.
+- **Ton (seit 0.24.0):** Musik und Geräusche ab dem ersten Tippen; Pause-Menü „Musik“, „Geräusche“, „Nächstes Lied“, `?ton=0` = stumm.
+  Nur fertige Aufnahmen: Der zur Laufzeit gerechnete Ton bis 03.10. „brutzelte“ am iPhone und war bis 0.23.1 ausgebaut.
 - Beim ersten Start erklärt eine **Hilfekarte** die Gesten; später über ☰ → Steuerung.
 - **Verschönerung (Deko, 06.10., Peter: „mehr Details und Eye Candy“, reine Optik):**
   - **Licht:** freundlicher Himmel mit richtigen Farben, Kunstrasen mit Mähstreifen je Blickrichtung, Faserglanz und
@@ -407,7 +406,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
   Replay), `grafik.js` (Autopilot-Anschluss), `schatten.js` (Schattenkamera folgt dem Bildausschnitt), `ik.js`
   (Zwei-Knochen-Fuß-IK: Boden + Ballkontakt). Mess-Gate: `tests/perf_gate.py --szenen tests/perf_szenen.json`.
 - `src/render/` – Szene, Käfig, Ball/Granulat, `avatars.js` (Kuscheltiere/Rocketbox-Menschen, Plüsch-Material, Lauf-Blend, Leibchen, Posen), Kamera
-  je Format. `src/audio/sound.js` – **stumm** seit Nacht 2e (Stub mit alter Schnittstelle, kein AudioContext).
+  je Format. `src/audio/sound.js` – Musik und Geräusche (seit 0.24.0), Verzeichnis `tonliste.js`, Dateien `assets/ton/`.
   `src/input/` – Touch, Tastatur/Maus, Gamepad.
 - **Menschen-Pipeline:** `tools/fetch_rocketbox.py` (nur benötigte Dateien, Rohdaten in `assets_src/`, gitignored) →
   `tools/rb_to_glb.py` (Blender 5.2 headless: Avatar-Export und Retargeting der Clips per Weltrotation auf das
@@ -480,7 +479,8 @@ node tests/node/keeper_probe.mjs 30 # Tore je Schuss gegen Stufe 1/2/3 (KEEPER_O
 node tests/node/keeper_series.mjs   # Tormann isoliert: feste Eckschuss-Serie je Stufe (mit Hechtsprüngen; SPEED=21-33 = harte Schüsse)
 node tests/node/wucht.test.mjs      # Wucht vorher/nachher (Tempo, Flugzeit, Kurve, leeres Tor), Ziel-Löser, Abwehr > Fang-Grenze, Selbstspiel: Tunneln, Hechtsprünge
 node tests/node/wucht_probe.mjs selfplay "wucht=1" 8   # Messwerkzeug: Schüsse, Tore, Hechtsprünge, schnellster Schuss, Ball draußen
-node tests/node/stumm.test.mjs      # Ton aus: kein Audio-Erzeuger im ausgelieferten Code, Stub ohne Wirkung
+node tests/node/ton.test.mjs        # Ton: Dateien, Schleifenlängen, Lizenzen, alle Spielereignisse ohne Fehler, Stimmen-Grenze
+node tests/node/torgross.test.mjs   # Torexplosion: wächst mit der Spielzeit, am größten bei Führungswechsel und Goldenem Ball
 node tests/node/replay.test.mjs     # Tor-Wiederholung: Ringpuffer, Kontakt-Takt, Ablauf ≤ 7 s, Überspringen, Spielzustand unverändert
 node tests/node/fanedit.test.mjs    # n6 Fan-Edit: Schnitte auf dem Taktraster, Ball am Kontakt im Bild, ≤ 3 Flashes < 120 ms, Blitze reduzieren
 node tests/node/action.test.mjs     # n6 Action-Momente: Verlauf, Häufigkeit je Bot-Spiel, Abkühlzeit, Sicherheitsregel, Simulation unverändert
@@ -519,6 +519,11 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Musik, Geräusche, größere Torexplosionen (Version 0.24.0)** – 18 Lieder aus 10 Stilrichtungen und 56 kurze Geräusche, dazu Publikum, das
+  lauter wird, wenn der Ball vors Tor kommt. Quellen und Lizenzen: `LICENSES.md`. Jedes Tor im Spiel knallt jetzt in der Farbe der
+  Mannschaft, von Anpfiff bis Abpfiff immer größer, am größten bei Führungswechsel und bei Goldenem Ball oder Golden Goal (Druckwelle,
+  Leuchtstreifen, Nachknaller). Schalter: `?torGross=0` (nur ab 120 km/h wie 0.23), `?torGrossVon=`, `?torGrossBis=`, `?torGrossFuehrung=`,
+  `?torGrossGold=`, `?ton=0`.
 - **Menüknopf bleibt im Bild (Version 0.23.1)** – In den Übungen war die Anzeige oben links auf schmalen Handys zu breit (z. B.
   „Torwand · Schuss 10/10 · … Ziel: unten rechts“) und schob ☰ aus dem Bild; sie bricht jetzt um. Der Browser-Test wartet lange genug
   auf Tor-Wiederholungen ohne Grafikkarte.

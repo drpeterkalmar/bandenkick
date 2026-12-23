@@ -8,15 +8,38 @@ export function wuchtStufe(speed, P) {
 }
 // Ball drückt gerade ein Tornetz ein (hinter der Torlinie)
 export const imTornetz = (ball, cage) => !!(ball.net && ball.net.depth > 0.01 && Math.abs(ball.net.x) > cage.hx + 0.02);
-export const wuchtAus = (ball, t, stufe) => ({ t, stufe, x: ball.net.x, y: ball.net.y, z: ball.net.z, n: [...ball.net.n] });
-// Einschlag aus einer Aufzeichnung (Wiederholung, Highlights, Tor-Liste): erster Netzkontakt nach dem Tor, sonst null
+export const wuchtAus = (ball, t, stufe, gross = stufe >= 2 ? 1 : 0, team = -1) => ({ t, stufe, gross, team, x: ball.net.x, y: ball.net.y, z: ball.net.z, n: [...ball.net.n] });
+// Tor ohne Netzkontakt (Kullerball): nach OHNE_NETZ s knallt es am Ball, Richtung ins Feld
+export const OHNE_NETZ = 0.45;
+export const wuchtAmBall = (ball, t, stufe, gross, team = -1) => ({ t, stufe, gross, team, x: ball.p.x, y: ball.p.y, z: ball.p.z, n: [ball.p.x > 0 ? -1 : 1, 0, 0] });
+// Größe der Torexplosion: wächst mit der Spielzeit, hartes Tor etwas größer, am größten bei Führungswechsel und Goldenem Ball.
+// 1 = die Explosion bis 0.23. Übungen und Penalty-Schießen (ohne goal.zeit): wie bisher erst ab torKnallKmh.
+export function torGroesse(goal, P) {
+  if (!P.torwucht || !goal || goal.szene) return 0;
+  const st = wuchtStufe(goal.speed, P);
+  if (!P.torGross || goal.zeit === undefined) return st >= 2 ? 1 : 0;
+  const kmh = (goal.speed || 0) * 3.6, gold = goal.golden || (goal.gruende || []).includes('gold');
+  let g = P.torGrossVon + (P.torGrossBis - P.torGrossVon) * goal.zeit + 0.25 * Math.min(1, Math.max(0, (kmh - 60) / 60));
+  if (goal.fuehrung) g = Math.max(g, P.torGrossFuehrung);
+  if (gold) g = Math.max(g, P.torGrossGold) + (goal.fuehrung ? 0.4 : 0);
+  return g;
+}
+// Stufe (Loch) und Größe zusammen; sehr große Explosionen zerreißen das Netz immer
+export function wuchtVon(goal, P) {
+  const gross = torGroesse(goal, P), stufe = goal && !goal.szene ? wuchtStufe(goal.speed, P) : 0;
+  return { gross, stufe: gross >= 2 ? Math.max(1, stufe) : stufe };
+}
+
+// Einschlag aus einer Aufzeichnung (Wiederholung, Highlights, Tor-Liste): erster Netzkontakt nach dem Tor, sonst am Ball
 export function wuchtAusRec(rec, goal, P, cage) {
-  const stufe = goal && !goal.szene ? wuchtStufe(goal.speed, P) : 0;
-  if (!stufe || !rec) return null;
-  const f = {};
-  for (let t = goal.t - 0.02; t <= Math.min(rec.tLast, goal.t + 0.8); t += 1 / 120) {
+  const { stufe, gross } = wuchtVon(goal, P);
+  if ((!stufe && !gross) || !rec) return null;
+  const f = {}, ende = goal.zeit === undefined ? 0.8 : OHNE_NETZ;
+  for (let t = goal.t - 0.02; t <= Math.min(rec.tLast, goal.t + ende); t += 1 / 120) {
     const r = rec.frameAt(t, f, P);
-    if (r && imTornetz(r.ball, cage)) return wuchtAus(r.ball, t, stufe);
+    if (r && imTornetz(r.ball, cage)) return wuchtAus(r.ball, t, stufe, gross, goal.team);
   }
-  return null;
+  if (!gross || goal.zeit === undefined || rec.tLast < goal.t + ende) return null;
+  const r = rec.frameAt(goal.t + ende, f, P);
+  return r ? wuchtAmBall(r.ball, goal.t + ende, 0, gross, goal.team) : null;
 }

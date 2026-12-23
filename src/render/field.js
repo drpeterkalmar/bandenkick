@@ -482,8 +482,8 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
   // Loch im Tornetz: E = Einschlag (src/sim/torwucht.js) oder null, alter in s; reißt in 0,09 s auf
   function loch(E, alter) {
     const u = goalNetMat.uniforms;
-    if (!E || alter < 0) { u.uLoch.value.w = 0; return; }
-    u.uLoch.value.set(E.x, E.y, E.z, (E.stufe >= 2 ? 0.55 : 0.42) * Math.min(1, 0.25 + alter / 0.12));
+    if (!E || !E.stufe || alter < 0) { u.uLoch.value.w = 0; return; }
+    u.uLoch.value.set(E.x, E.y, E.z, (E.gross >= 2 ? 0.8 : E.stufe >= 2 ? 0.55 : 0.42) * Math.min(1, 0.25 + alter / 0.12));
     u.uLochN.value.set(E.n[0], E.n[1], E.n[2]);
   }
   return { group, update, loch, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };

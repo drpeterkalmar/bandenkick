@@ -9,7 +9,7 @@ for d in ['src', 'lib', 'icons', 'assets']:
         # Wunsch 09.12. (Rumpf gekürzt): ebenso die Figuren bis 0.16.x (?tierform=3) und der Vorrats-Satz mit milderer Kürzung
         if os.path.basename(dp) in ('kuscheltiere_n9', 'kuscheltiere_n10', 'kuscheltiere_n13', 'kuscheltiere_n16', 'kuscheltiere_r055'): continue
         for f in sorted(fn):
-            if f.endswith(('.js', '.png', '.css', '.webp', '.jpg', '.json', '.hdr', '.glb')) and not f.startswith('.'):
+            if f.endswith(('.js', '.png', '.css', '.webp', '.jpg', '.json', '.hdr', '.glb')) and not f.startswith('.') or f == 'effekte.mp3':  # Peter 23.12.: Lieder (assets/ton) nicht vorab, der Service-Worker merkt sie sich beim ersten Abspielen
                 files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))  # Windows: / statt \\
 files = sorted(set(files))
 h = hashlib.sha256()

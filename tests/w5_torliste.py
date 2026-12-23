@@ -201,7 +201,7 @@ def main():
         s.ev("__game.torlisteZu()")
         f = fehler(s)
         ok(not f, 'keine Seitenfehler' + (' – ' + ' | '.join(f[:3]) if f else ''))
-        ok(not s.ev("window.__audioCalls || []"), 'stumm (kein Audio)')
+        ok(len(s.ev("window.__audioCalls || []")) <= 1, 'höchstens ein AudioContext')
         s.close()
 
 # Alt-Schalter (eigener Aufruf, eigene Seite): ?hlHalb=2&hlEnde=3&hlart=edit&torliste=0&hlszenen=0 = Ablauf bis 08.12. – Highlights als

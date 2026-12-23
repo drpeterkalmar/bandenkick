@@ -1,0 +1,28 @@
+// Peter 23.12.2026 abends: Torexplosionen wachsen mit der Spielzeit, am größten bei Führungswechsel und Goldenem Ball; live = Wiederholung; reine Optik.
+import { makeParams } from '../../src/sim/params.js';
+import { Game, DT } from '../../src/sim/step.js';
+import { ReplayRecorder } from '../../src/sim/replay.js';
+import { torGroesse, wuchtVon, imTornetz, wuchtAus, wuchtAmBall, wuchtAusRec, OHNE_NETZ } from '../../src/sim/torwucht.js';
+let bad = 0, n = 0; const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
+const P = makeParams(''), g0 = (o) => torGroesse({ speed: 15, zeit: 0.5, gruende: [], ...o }, P);
+const R = [0, 0.25, 0.5, 0.75, 1].map((zeit) => g0({ zeit }));
+ok('Wächst über die Spielzeit', R.every((x, i) => !i || x > R[i - 1]), R.map((x) => x.toFixed(2)).join(' < '));
+const spaetHart = g0({ zeit: 1, speed: 45 }), f = g0({ zeit: 0.1, fuehrung: true }), gold = g0({ zeit: 0.1, gruende: ['gold'] }), gg = g0({ zeit: 1, golden: true }), beide = g0({ zeit: 1, fuehrung: true, gruende: ['gold'] });
+ok('Führungswechsel, Goldener Ball, Golden Goal größer als jedes andere Tor', Math.min(f, gold, gg) > spaetHart && beide > gold, `sonst max ${spaetHart.toFixed(2)}, Führung ${f}, Gold ${gold}, Golden Goal ${gg}, beides ${beide.toFixed(1)}`);
+ok('Schalter: torGross=0 nur ab 120 km/h, torwucht=0 nichts', torGroesse({ speed: 15, zeit: 1 }, makeParams('torGross=0')) === 0 && torGroesse({ speed: 34, zeit: 1 }, makeParams('torGross=0')) === 1 && torGroesse({ speed: 40, zeit: 1 }, makeParams('torwucht=0')) === 0);
+let tore = 0, live = 0, gleich = 0, fw = 0, falsch = 0, netz = 0;
+for (let s = 1; s <= 14; s++) {
+  const g = new Game(makeParams('penalty=0'), s, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length); let goal = null, L = null, vor = [0, 0];
+  while (g.rules.phase !== 'end' && g.t < 400) {
+    const ev = g.step([]); rec.record(g, ev);
+    for (const e of ev) if (e.type === 'goal') { const nach = [...g.score], t = e.team, w = vor[t] <= vor[1 - t] && nach[t] > nach[1 - t] && nach[1 - t] > 0; if (w !== e.fuehrung) falsch++; if (w) fw++; vor = nach; goal = { ...e, t: g.t - DT }; L = null; }
+    if (!goal) continue;
+    const w = wuchtVon(goal, P);
+    if (!L) { if (imTornetz(g.ball, g.cage)) { L = wuchtAus(g.ball, g.t, w.stufe, w.gross, goal.team); netz++; } else if (g.t - goal.t >= OHNE_NETZ) L = wuchtAmBall(g.ball, g.t, 0, w.gross, goal.team); }
+    if (g.t - goal.t > 0.9 || g.rules.phase === 'end') { if (g.t - goal.t > 0.6) { tore++; const r = wuchtAusRec(rec, goal, P, g.cage); if (L) live++; if (L && r && Math.hypot(L.x - r.x, L.y - r.y, L.z - r.z) < 0.25 && Math.abs(L.t - r.t) < 0.05 && L.gross === r.gross) gleich++; } goal = null; }
+  }
+}
+ok('Jedes Tor knallt', tore > 40 && live === tore, `${live}/${tore}, davon ${netz} im Netz`);
+ok('Wiederholung: gleiche Stelle, Zeit und Größe', gleich >= tore * 0.97, `${gleich}/${tore}`);
+ok('Führungswechsel richtig erkannt', falsch === 0 && fw > 3, `${fw} Führungswechsel, ${falsch} falsch`);
+console.log(bad ? `\n${bad} von ${n} FEHLER` : `\nALLE GRÜN (${n}/${n})`); process.exit(bad ? 1 : 0);

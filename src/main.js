@@ -20,7 +20,7 @@ import { buildField } from './render/field.js';
 import { makeBall, makeBlob, poseBlob, makePlayer, posePlayer, Granulate, setSchwere as setSchwereKrumen } from './render/actors.js';
 import { setSchwere as setSchwereSpur } from './render/effekte.js';
 import { TorKnall } from './render/torknall.js';
-import { wuchtStufe, imTornetz, wuchtAus, wuchtAusRec } from './sim/torwucht.js';
+import { wuchtStufe, wuchtVon, imTornetz, wuchtAus, wuchtAmBall, wuchtAusRec, OHNE_NETZ } from './sim/torwucht.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
 import { Input } from './input/input.js';
@@ -153,7 +153,7 @@ let game = newGame();
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
 const input = new Input(hud);
 input.sprintfrei = !!P.sprintfrei;
-const sound = new Sound(); // Nacht 2e: stumm (Stub), kein AudioContext
+const sound = new Sound({ an: qs.get('ton') !== '0', speicher: localStorage }); // Peter 23.12.: Musik + Effekte (src/audio/sound.js) [?ton=0]
 
 const BIB_NUMS = [[7, 10, 4, 8], [9, 11, 5, 6]]; // Deko: Rückennummern der Leibchen je Platz (Mensch = Orange Mitte → 10; 4. Platz nur bei 4 gegen 4)
 // n13 Zufallsteams (Peter 07.11.): bei jedem neuen Match die Tiere neu auf die Plätze verteilen (3 Orange, 3 Blau, auch welches
@@ -245,6 +245,13 @@ replayLabel();
 // ?blitze=sanft|voll): Flashes → sanftes Aufhellen, kein RGB-Zucken, weniger Wackler
 let blitzeSanft = qs.has('blitze') ? qs.get('blitze') === 'sanft' : localStorage.getItem('bk_blitze') ? localStorage.getItem('bk_blitze') === '1' : reduceMotion;
 const blitzBtn = hud.menu.querySelector('[data-act="blitze"]');
+const tonBtn = (a) => hud.menu.querySelector(`[data-act="${a}"]`);
+const tonLabel = () => { // Peter 23.12.: Ton
+  tonBtn('musik').textContent = '♫ Musik: ' + (sound.musikAn ? 'an' : 'aus'); tonBtn('effekte').textContent = 'Geräusche: ' + (sound.fxAn ? 'an' : 'aus');
+  tonBtn('lied').textContent = sound.lied && sound.musikAn ? `Nächstes Lied (${sound.lied.stil}: ${sound.lied.titel})` : 'Nächstes Lied';
+  tonBtn('musik').parentElement.hidden = !sound.an;
+};
+sound.onLied = tonLabel; tonLabel();
 const blitzLabel = () => { blitzBtn.textContent = 'Blitze reduzieren: ' + (blitzeSanft ? 'an' : 'aus'); };
 blitzLabel();
 // n6 „Clip im Hochformat“: Fan-Edit auf Querformat-Bildschirmen als 9:16-Ausschnitt (localStorage bk_cliphoch, ?clip=hoch|quer)
@@ -356,6 +363,9 @@ hud.root.addEventListener('click', (e) => {
     replayArt = REPLAY_ARTEN[(REPLAY_ARTEN.indexOf(replayArt) + 1) % 3]; replayOn = replayArt !== 'aus';
     localStorage.setItem('bk_replay_art13', replayArt); localStorage.setItem('bk_replay', replayOn ? '1' : '0'); replayLabel();
   }
+  if (a === 'musik') { sound.musik(!sound.musikAn); tonLabel(); }
+  if (a === 'effekte') { sound.effekte(!sound.fxAn); tonLabel(); if (sound.fxAn) sound.spiel('troete', 0.4); }
+  if (a === 'lied') { if (!sound.musikAn) sound.musik(true); else sound.naechstesLied(); tonLabel(); }
   if (a === 'blitze') { blitzeSanft = !blitzeSanft; localStorage.setItem('bk_blitze', blitzeSanft ? '1' : '0'); blitzLabel(); }
   if (a === 'easy') { P.easy = P.easy ? 0 : 1; localStorage.setItem('bk_easy', P.easy ? '1' : '0'); easyLabel(); }
   if (a === 'spieler') { P.perTeam = P.perTeam >= 4 ? 3 : 4; localStorage.setItem('bk_spieler', String(P.perTeam)); spielerLabel(); } // Peter 02.12.: ab dem nächsten Spiel
@@ -598,6 +608,7 @@ function worldInput(inp) {
 function handleEvents(ev) {
   const R = game.match ? game.rules : null;
   for (const e of ev) {
+    sound.event(e, game);
     if (deko) deko.onEvent(e, game);
     if (sonderBild) sonderBild.onEvent(e);
     // n2 Sonderregeln: Regel-Karten, Bonus-Stern
@@ -933,6 +944,7 @@ function frame() {
     }
     if (steps >= 24) acc = 0;
   } else { resetPrev(); acc = 0; edgeQ.length = 0; btnLvl.pass = input.lvl.pass; btnLvl.shot = input.lvl.shot; }
+  sound.tick(dt, game, mode === 'play', !!rp.dir);
   lastFrameT = performance.now() / 1000;
   perf.sim.push(performance.now() - tS); if (perf.sim.length > 240) perf.sim.shift();
   if (!raw.shotDown && !raw.shotRelease) chargeHold = 0;
@@ -1066,15 +1078,17 @@ function wuchtTakt(evs) {
   if (!P.torwucht) return;
   for (const e of evs) {
     if (e.type !== 'goal' && !(e.type === 'penalty_ergebnis' && e.tor)) continue;
-    const st = wuchtStufe(e.type === 'goal' ? e.speed : game.ball.v.len(), P);
-    if (st) Object.assign(wucht, { game, stufe: st, t: game.t, eff: null });
+    const w = wuchtVon(e.type === 'goal' ? e : { speed: game.ball.v.len() }, P);
+    if (w.stufe || w.gross) Object.assign(wucht, { game, stufe: w.stufe, gross: w.gross, team: e.team ?? -1, netz: e.type !== 'goal' || e.zeit === undefined, t: game.t, eff: null });
   }
-  if (!wucht.stufe) return;
-  if (wucht.game !== game) { wucht.stufe = 0; wucht.eff = null; return; }
+  if (!wucht.stufe && !wucht.gross) return;
+  if (wucht.game !== game) { wucht.stufe = wucht.gross = 0; wucht.eff = null; return; }
   if (!wucht.eff) {
-    if (imTornetz(game.ball, game.cage)) { wucht.eff = wuchtAus(game.ball, game.t, wucht.stufe); if (wucht.stufe >= 2 && !reduceMotion) gcam.shake = 1; }
-    else if (game.t - wucht.t > 0.8) wucht.stufe = 0;
-  } else if (game.t - wucht.eff.t > 1.5 && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = 0; wucht.eff = null; }
+    if (imTornetz(game.ball, game.cage)) wucht.eff = wuchtAus(game.ball, game.t, wucht.stufe, wucht.gross, wucht.team);
+    else if (!wucht.netz && wucht.gross && game.t - wucht.t >= OHNE_NETZ) wucht.eff = wuchtAmBall(game.ball, game.t, wucht.stufe = 0, wucht.gross, wucht.team);
+    else if (game.t - wucht.t > 0.8) wucht.stufe = wucht.gross = 0;
+    if (wucht.eff && wucht.gross) { if (!reduceMotion) gcam.shake = Math.min(1.7, 0.3 + 0.7 * wucht.gross); sound.knall(wucht.gross, wucht.eff.x / game.cage.hx); }
+  } else if (game.t - wucht.eff.t > 1.5 && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = wucht.gross = 0; wucht.eff = null; }
 }
 function wuchtBild(rf) {
   if (!P.torwucht) return;
@@ -1082,8 +1096,10 @@ function wuchtBild(rf) {
   if (rp.dir && (wucht.von !== rp.goal || wucht.rec !== rp.rec)) { wucht.von = rp.goal; wucht.rec = rp.rec; wucht.effRec = wuchtAusRec(rp.rec, rp.goal, P, game.cage); }
   if (!rp.dir) wucht.von = wucht.rec = null; // (hält keine Aufzeichnung fest)
   const E = rp.dir ? wucht.effRec : wucht.game === game ? wucht.eff : null, alter = E ? (rf ? rf.t : game.t) - E.t : -1;
-  field.loch(E, alter); knall.zeig(E, alter, blitzeSanft);
-  G.wucht = { stufe: E ? E.stufe : 0, alter, live: !rp.dir };
+  field.loch(E, alter); knall.zeig(E, alter, blitzeSanft, E && E.team >= 0 ? TEAM_COLORS[E.team] : null);
+  if (rp.dir && E && E.gross && alter >= 0 && !(wucht.repAlter >= 0) && alter < 0.3) sound.knall(E.gross, E.x / game.cage.hx, 0.75); // Wiederholung: Knall passend zum Bild
+  wucht.repAlter = rp.dir ? alter : -1;
+  G.wucht = { stufe: E ? E.stufe : 0, gross: E ? E.gross : 0, alter, live: !rp.dir };
 }
 function recordReplay(evs) {
   wuchtTakt(evs);

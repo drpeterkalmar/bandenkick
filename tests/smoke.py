@@ -165,11 +165,12 @@ with Server() as srv, sync_playwright() as pw:
         s.ev("__game.game.P.switchT = 0.6; __game.bots(true)")
         # Nacht 2e: kein Ton – im Menü, Spiel, Tor-Wiederholung, Training (Übung) und nach Taps kein Audio-Objekt
         s.tap('.iconbtn'); s.frames(2)
-        ok(s.ev("document.querySelector('[data-act=\"sound\"]')") is None, 'Pause-Menü ohne Ton-Knopf')
+        ok(s.ev("['musik','effekte','lied'].every(a => document.querySelector(`[data-act=\"${a}\"]`))"), 'Pause-Menü: Musik, Geräusche, Nächstes Lied')
         s.tap('.overlay.on [data-act="trainmenu"]'); s.tap('.overlay.on [data-act="challenge"][data-id="torwand"]'); s.tap('.overlay.on [data-act="chgo"]')
         s.frames(10); s.ev("__game.press([[0, 0.07, 'shot']])"); s.wait_sim(1.5)
         ac = s.ev("window.__audioCalls")
-        ok(ac == [] and s.ev("__game.sound.ctx") is None and s.ev("document.querySelectorAll('audio').length") == 0, f'Ton aus: 0 Audio-Objekte in Menü, Spiel, Wiederholung, Training ({ac})')
+        zt = s.ev("__game.sound.zustand()")  # Peter 23.12.: Ton wieder da – höchstens ein AudioContext, keine Fehler
+        ok(ac.count('AudioContext') + ac.count('webkitAudioContext') <= 1 and 'OfflineAudioContext' not in ac and not zt['fehler'], f'Ton: höchstens ein AudioContext, kein Ladefehler ({ac}, {zt})')
         ok(s.small_buttons() == [], f'Knöpfe ≥ 48 px im Spiel: {s.small_buttons()}')
         ok(s.overlaps(['#bShot', '#bPass', '#bSprint', '#bSwitch', '.score', '.iconbtn']) == [], 'Knöpfe überlappen nicht')
         errs = s.errors + ['JSERR ' + e for e in s.ev('window.__errors')]

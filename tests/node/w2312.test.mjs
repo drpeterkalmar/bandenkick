@@ -7,7 +7,7 @@ import { highlightFolge } from '../../src/sim/highlights.js';
 import { wuchtStufe, imTornetz, wuchtAus, wuchtAusRec } from '../../src/sim/torwucht.js';
 let bad = 0, n = 0;
 const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
-const P = makeParams('');
+const P = makeParams('torGross=0'); // Stand 0.23: Explosion erst ab 120 km/h; „jedes Tor knallt“ (ab 0.24) prüft torgross.test.mjs
 // 1) + 2) an Bot-Spielen
 const liegen = (qs, N) => { const L = []; for (let s = 1; s <= N; s++) { const g = new Game(makeParams('penalty=0&dauer=1&' + qs), s, { match: true, human: -1, botLevels: [2, 2] }), t = {};
   while (g.rules.phase !== 'end' && g.t < 300) { g.step([]); for (const p of g.players) { if (p.hand.mode === 'ground') t[p.id] = (t[p.id] || 0) + DT; else if (t[p.id]) { L.push(t[p.id]); t[p.id] = 0; } } } }

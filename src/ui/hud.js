@@ -52,6 +52,7 @@ export function buildHud(root, canvas) {
       <button class="btn sec" data-act="help">Steuerung</button>
     </div>
     <div class="row"><button class="btn sec" data-act="slowmo">Zeitlupe: an</button><button class="btn sec" data-act="replay">Tor-Wiederholung: Normal</button><button class="btn sec" data-act="licht">Licht: Tag</button></div>
+    <div class="row"><button class="btn sec" data-act="musik">♫ Musik: an</button><button class="btn sec" data-act="effekte">Geräusche: an</button><button class="btn sec" data-act="lied">Nächstes Lied</button></div>
     <div class="row"><button class="btn sec" data-act="blitze">Blitze reduzieren: aus</button><button class="btn sec" data-act="cliphoch">Clip im Hochformat: aus</button><button class="btn sec" data-act="einknopf">Ein Kick-Knopf: an</button><button class="btn sec" data-act="easy">Einfach: aus</button><button class="btn sec" data-act="spieler">Spieler: 3 gegen 3</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button></div>
     <p class="small lastshot"></p>
@@ -71,6 +72,11 @@ export function buildHud(root, canvas) {
         <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener">Microsoft Rocketbox</a>
         (Sports_Male_02/03/04, Sports_Female_02, Male_Adult_10, Female_Adult_12 und 16 Bewegungen), MIT-Lizenz, © 2020 Microsoft.
         Umgerechnet mit Blender; Leibchen, Handschuhe und Posen für Tormann/Schuss eigene Arbeit.</li>
+      <li><b>Musik:</b> CC0: „Vivid Existence“, „Digital Acid“, „Sleight of Hand“ (Deva), „Funky House“, „Liquid Flame“ (Of Far Different Nature), „Starting Over“, „Ascend“,
+        „Flying Temple“, „Bow For Me“ (Tricks &amp; Traps), „Chase“ (Adiutorium), „Black Diamond“ (Joth), „Midnight Drive“ (congusbongus), „Synth Wave“ (Alex McCulloch),
+        „The Bass of the Future“ (Amiga Deluxe). <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: „Dead Space“ (TheMightyRager), „Menu Theme“ (That Souvenir Kid),
+        „Cybermatic Pulse“ (Alexandr Zhelanov), „Victory Party“ (Of Far Different Nature). Alle von <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a>, zu Schleifen gekürzt und in der Lautstärke angeglichen.</li>
+      <li><b>Geräusche:</b> Aufnahmen von <a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a>, alle CC0, einzeln aufgeführt in LICENSES.md.</li>
       <li><b>Physik-Quellen:</b> Hong &amp; Asai 2014 (Sci. Rep. 4:5068), Asai et al. 2007 (Sports Eng. 10), Goff &amp; Carré 2009/2010,
         FIFA Quality Programme for Football Turf – Handbook of Test Methods 2015, Test Manual 2024.</li>
     </ul>

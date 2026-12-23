@@ -497,7 +497,9 @@ export class Rules {
     this.goals.push({ t: this.clock, team, scorer, own, saved, pts });
     this.phase = 'goal'; this.phaseT = 0;
     this.scoredTeam = team; this.clearBackPass();
-    g.events.push({ type: 'goal', side, team, scorer, own, saved, speed: g.ball.v.len(), pts, gruende: wert ? wert.gruende : [] });
+    g.events.push({ type: 'goal', side, team, scorer, own, saved, speed: g.ball.v.len(), pts, gruende: wert ? wert.gruende : [],
+      // Peter 23.12.: Größe der Torexplosion (src/sim/torwucht.js) – Anteil der Spielzeit, Führung übernommen (nicht beim 1:0), Golden Goal
+      zeit: Math.min(1, this.clock / (this.halfLen * 2)), fuehrung: g.score[1 - team] > 0 && g.score[team] > g.score[1 - team] && g.score[team] - pts <= g.score[1 - team], golden: !!this.golden });
     if (this.golden) this.finish();
   }
 

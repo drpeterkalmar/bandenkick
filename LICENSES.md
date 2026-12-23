@@ -2,7 +2,7 @@
 
 Alle fremden Dateien im Repo, mit Quelle, Autor und Lizenz. Code, Kuscheltiere (n9), Käfig-Geometrie, Ball-Textur, Kapsel-Figur,
 Linien, Netz-Texturen, Faser-Normalmap, Icons, Physik, Trainingsleibchen (aus dem Avatar-Mesh erzeugt),
-Tormann-Handschuhe und prozedurale Posen sind eigene Arbeit (MIT, siehe unten; das Spiel hat seit Nacht 2e keinen Ton mehr). Nicht im Repo: Rocketbox-Rohdateien (FBX/TGA) liegen nur lokal in
+Tormann-Handschuhe und prozedurale Posen sind eigene Arbeit (MIT, siehe unten). Nicht im Repo: Rocketbox-Rohdateien (FBX/TGA) liegen nur lokal in
 `assets_src/` (gitignored), geladen mit `tools/fetch_rocketbox.py`.
 
 | Datei(en) | Quelle | Autor | Lizenz | URL |
@@ -47,3 +47,28 @@ Keine Vereins- oder Markenlogos, keine echten Spielernamen.
 
 ## Eigener Code
 MIT-Lizenz, © 2026 Peter Kalmar.
+
+
+## Ton (`assets/ton/`, seit 0.24.0)
+
+Musik von OpenGameArt, auf eine Schleife gekürzt, Übergang überblendet, Lautstärke angeglichen, als MP3 gespeichert. CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+- `vivid.mp3`: Deva, CC0, https://opengameart.org/content/vivid-existence-glitch-hop
+- `acid.mp3`: Deva, CC0, https://opengameart.org/content/xenocity-digital-acid-glitch-hop
+- `sleight.mp3`: Deva, CC0, https://opengameart.org/content/xenocity-sleight-of-hand-glitch-hop
+- `funky.mp3`: Of Far Different Nature, CC0, https://opengameart.org/content/funky-house
+- `flame.mp3`: Of Far Different Nature, CC0, https://opengameart.org/content/liquid-flame
+- `victory.mp3`: Of Far Different Nature, CC BY 4.0, https://opengameart.org/content/victory-party
+- `starting, ascend, temple, bow.mp3`: Tricks & Traps (tricksntraps), CC0, https://opengameart.org/content/free-rhythm-game-music-pack-1
+- `chase.mp3`: Adiutorium, CC0, https://opengameart.org/content/chase-2
+- `diamond.mp3`: Joth, CC0, https://opengameart.org/content/black-diamond
+- `rager.mp3`: TheMightyRager, CC BY 4.0, https://opengameart.org/content/rager-dead-space-dubstep
+- `souvenir.mp3`: That Souvenir Kid (eingestellt von Umplix), CC BY 4.0, https://opengameart.org/content/trap-menu-theme
+- `midnight.mp3`: congusbongus, CC0, https://opengameart.org/content/midnight-drive
+- `synth.mp3`: Alex McCulloch (Pro Sensory), CC0, https://opengameart.org/content/synth-wave
+- `future.mp3`: Chance de la Soul / Amiga Deluxe, CC0, https://opengameart.org/content/the-bass-of-the-future
+- `cyber.mp3`: Alexandr Zhelanov, CC BY 4.0, https://opengameart.org/content/cybermatic-pulse
+
+NCS (ncs.io) ist bewusst nicht dabei: Die freie Nutzung gilt dort nur für Videos und Streams, Spiele laufen über eine Lizenzanfrage (ncs.io/usage-policy, gelesen 23.12.2026).
+
+`effekte.mp3`: Ausschnitte aus Freesound-Aufnahmen, alle CC0 1.0: „metal pole.wav“ (denalwa, https://freesound.org/s/57918/); „record_scratch.wav“ (ludvique, https://freesound.org/s/71853/); „Boing.wav“ (davidou, https://freesound.org/s/88451/); „goalloop.wav“ (huubjeroen, https://freesound.org/s/113698/); „fireworks exploding 1.wav“ (soundmary, https://freesound.org/s/117616/); „RoaringCrowd.wav“ (benfree, https://freesound.org/s/130568/); „Industrial Air Horn“ (mcpable, https://freesound.org/s/131930/); „Glove Catch 8 FF007.aif“ (martinimeniscus, https://freesound.org/s/164532/); „swoosh“ (Halgrimm, https://freesound.org/s/169867/); „drumroll.wav“ (adriann, https://freesound.org/s/191718/); „Short Explosion.wav“ (animationIsaac, https://freesound.org/s/207322/); „Referee whistle blow, gymnasium.wav“ (SpliceSound, https://freesound.org/s/218318/); „Glass Break“ (unfa, https://freesound.org/s/221528/); „roof_slide1“ (FngerSounds, https://freesound.org/s/249547/); „Soccer Kick.wav“ (musita182, https://freesound.org/s/261267/); „small crowd gasp shock surprise“ (HowardV, https://freesound.org/s/264376/); „Crowd Ooohs and Ahhhs in Excitement“ (noah0189, https://freesound.org/s/264499/); „Crowd reaction at ice hockey match“ (icmusic, https://freesound.org/s/268932/); „Crowd Ouch.wav“ (deleted_user_2104797, https://freesound.org/s/324897/); „Metal Pole Hit“ (Ev-Dawg, https://freesound.org/s/336000/); „paisaje_sonoro_uem_verja.wav“ (irisjimenez, https://freesound.org/s/377091/); „bouncing football ball off the ground“ (13GPanska_Lakota_Jan, https://freesound.org/s/378355/); „Swing Woosh“ (Jofae, https://freesound.org/s/389590/); „Body falling on the ground 1“ (ihitokage, https://freesound.org/s/395331/); „Airhorn“ (jacksonacademyashmore, https://freesound.org/s/414208/); „Kicking the ball.WAV“ (14FPanskaBubik_Lukas, https://freesound.org/s/418552/); „Glass Shatter 3“ (lurpsis, https://freesound.org/s/444136/); „mitt.wav“ (180007, https://freesound.org/s/445527/); „Ball Kick“ (Nicolas4677, https://freesound.org/s/446639/); „cannon.mp3“ (Kneeling, https://freesound.org/s/448002/); „Squeaky Toy #2“ (Breviceps, https://freesound.org/s/468444/); „Referee whistle sound.wav“ (Rosa-Orenes256, https://freesound.org/s/538422/); „kicking a ball against a wall OWI.wav“ (1skyland, https://freesound.org/s/543167/); „Soccer Ball Kick“ (bittermelonheart, https://freesound.org/s/555042/); „Vuvuzela“ (nomerodin1, https://freesound.org/s/557277/); „crowd `oh - - disappointed.mp3“ (mrrap4food, https://freesound.org/s/619007/); „crowd large cheer arena stadium hockey game Montreal Canadiens Habs chant applause whistle.flac“ (kyles, https://freesound.org/s/629884/); „Tennis Ball Hits Metal Fence Hard“ (jamesdrake89, https://freesound.org/s/662261/); „quick woosh“ (florianreichelt, https://freesound.org/s/683101/); „Hockey arena goal horn with crowd applause“ (SEF7, https://freesound.org/s/702099/); „Soccer net“ (Luisa_Sanchez, https://freesound.org/s/813410/).
