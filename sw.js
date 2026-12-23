@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '5472b9d2c3';
+const VERSION = '87b2ab1e69';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -164,7 +164,7 @@ const HASH = {
 "lib/three/three.module.min.js": "f6079427efb0eef1",
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c74c6f3af16ded56",
-"src/build.js": "69cad3379f4ee349",
+"src/build.js": "1751492224501af2",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/main.js": "d83f89611bd36b37",
@@ -222,7 +222,7 @@ const HASH = {
 "src/sim/penalty.js": "931ac1cb616a1c06",
 "src/sim/perfekt.js": "b0689023a35a0833",
 "src/sim/player.js": "1dc5fa0c876c4885",
-"src/sim/replay.js": "a571b453e688c28e",
+"src/sim/replay.js": "d0740335aff8a211",
 "src/sim/replaykams.js": "a5a3329e8b878764",
 "src/sim/rng.js": "3210c6e8c9db83da",
 "src/sim/rules.js": "297b573c8e256007",

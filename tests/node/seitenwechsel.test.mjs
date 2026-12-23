@@ -191,7 +191,7 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 
 // 10) Dreh-Probe: Spiel mit getauschten Seiten (seite = −1 ab Anpfiff) trifft dieselben Entscheidungen wie das normale (um 180° gedreht)
 {
-  const r = vergleich('a1', 'dauer=1');
+  const r = vergleich('a1', 'dauer=1&penalty=0'); // (das Penalty-Schießen läuft immer auf dasselbe Tor, dort gilt die Drehung nicht)
   yes('Dreh-Probe a1 (mit Seitenwechsel): keine diskrete Abweichung, gleicher Stand', !r.diskret && r.stand[0] === r.stand[1],
     r.diskret ? `erste Abweichung Takt ${r.diskret.tick}: ${r.diskret.grund} – Ursache mit node tests/node/dreh_probe.mjs a1 suchen` : `Stand ${r.stand[0]}, größte Lage-Abweichung ${r.maxLage.toExponential(1)} m (Rundung)`);
 }

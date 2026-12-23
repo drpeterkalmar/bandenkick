@@ -1,2 +1,2 @@
-export const BUILD = '5472b9d2c3';
-export const VERSION = '0.20.0';
+export const BUILD = '87b2ab1e69';
+export const VERSION = '0.20.1';

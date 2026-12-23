@@ -413,6 +413,17 @@ export class ReplayKamera {
     if (schnitt) { this.kind = kind; this.schnitte++; }
     if (!this.regie || schnitt) {
       for (let i = 0; i < 3; i++) { this.pos[i] = c.pos[i]; this.look[i] = c.look[i]; this.vp[i] = this.vl[i] = 0; }
+      if (this.regie) {
+        // Nach dem Schnitt gleich eingeschwungen beginnen: Lage beim Ball von JETZT, Geschwindigkeit wie der Ball. (Vorher stand die Kamera
+        // beim Ball von f.t + vor, bei tv 0,8 s voraus, und der Ball lag am Anfang des Aufbaus teils außerhalb des Bildes.)
+        const h = 0.05, F = REGIE.ballFenster[kind] || 0;
+        this.rec.ballGlatt(f.t, F, this._b); const a = replayCamera(kind, src, ctx), ap = [...a.pos], al = [...a.look];
+        this.rec.ballGlatt(f.t + h, F, this._b); const b = replayCamera(kind, src, ctx);
+        for (let i = 0; i < 3; i++) {
+          this.pos[i] = ap[i]; this.look[i] = al[i];
+          this.vp[i] = (b.pos[i] - ap[i]) / h * rate; this.vl[i] = (b.look[i] - al[i]) / h * rate;
+        }
+      }
     } else if (dt > 0) {
       const w = REGIE.feder[kind] || 8;
       federKritVek(this.pos, this.vp, c.pos, dt, w); federKritVek(this.look, this.vl, c.look, dt, w);

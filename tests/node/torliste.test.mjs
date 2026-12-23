@@ -167,7 +167,7 @@ const arrayMB = () => { gc(); gc(); return process.memoryUsage().arrayBuffers / 
 const mem = [['vorher', arrayMB()]];
 // neues Spiel → alles des vorigen freigeben (wie main.js hlFreigeben: Aufzeichnungen der Clips lösen, Listen leeren)
 const freigeben = () => { for (const x of zust.liste || []) x.rec = null; zust.liste = []; zust.infos = []; };
-const seeds = [4, 6, 7]; // 4 gegen 4, Halbzeit 1 min: seed 4 = 5:2 (5 Tore in der 1. HZ), seed 6 = 4:1 mit Eigentor, seed 7 = 2:0 (Szenen füllen auf)
+const seeds = [4, 6, 18]; // 4 gegen 4, Halbzeit 1 min: seed 4 = 5:2 (5 Tore in der 1. HZ), seed 6 = 4:1 mit Eigentor, seed 18 = 2:0 (Szenen füllen auf; bis 0.17.8 seed 7)
 const spitze = [], frei = [];
 for (let s = 0; s < seeds.length; s++) {
   // (zusammengeführt mit Teil K: K ändert das Bot-Spiel – die Seeds sind nach dem Spielverlauf ohne K gewählt, deshalb ?vorwaerts=0)

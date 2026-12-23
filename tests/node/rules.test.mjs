@@ -189,10 +189,14 @@ const park = (g) => { // alle Spieler weit weg von Ball und Toren
   gg.ball.place(-9.5, 0.5, 0); gg.ball.contact = false; gg.ball.v.set(-12, 0, 0);
   const ev2 = run(gg, 0.6);
   check('Golden Goal: erstes Tor beendet das Spiel', ev2.some((e) => e.type === 'end') && gg.rules.winner === 1 ? 1 : 0, 1, 1, '', 1);
-  const nog = mk('?dauer=0.1'); park(nog);
+  const nog = mk('?dauer=0.1&penalty=0'); park(nog); // (seit 10.12. entscheidet im Standard das Penalty-Schießen)
   nog.rules.clock = nog.rules.halfLen * 2 - 0.05; nog.rules.half = 2;
   run(nog, 0.2);
-  check('Ohne Golden Goal: 0:0 → Unentschieden', nog.rules.phase === 'end' && nog.rules.winner === -1 ? 1 : 0, 1, 1, '', 1);
+  check('Ohne Golden Goal und Penalty (?penalty=0): 0:0 → Unentschieden', nog.rules.phase === 'end' && nog.rules.winner === -1 ? 1 : 0, 1, 1, '', 1);
+  const pen = mk('?dauer=0.1'); park(pen);
+  pen.rules.clock = pen.rules.halfLen * 2 - 0.05; pen.rules.half = 2;
+  run(pen, 0.2);
+  check('Standard: 0:0 → Penalty-Schießen', pen.rules.phase === 'penalty' && !!pen.rules.pen ? 1 : 0, 1, 1, '', 1);
 }
 
 process.exit(report('Regeln 3 gegen 3 (letzte Hand, Torraum, 3 s, Schnellstart, Spielzeit)', rows, 'regeln_3_gegen_3_letzte_hand_torraum_6_s') ? 0 : 1);

@@ -511,6 +511,10 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Wiederholung: Ball von Anfang an im Bild (Version 0.20.1)** – nach jedem Schnitt stand die Kamera beim Ball von bis zu 0,8 s
+  später (Ausgleich der Kamera-Feder), bei schnellen Bällen lag er am Anfang des Aufbaus kurz außerhalb. Jetzt beginnt sie beim Ball von jetzt
+  und gleich im richtigen Tempo (ReplayKamera.bild). Dazu veraltete Tests an gewollte Regeln angepasst (Penalty-Schießen, kein Rückpass über
+  die Mittellinie, Drehkicks/Spezialkicks 0.17.8–0.17.9).
 - **Wechselnde Kameras in der Tor-Wiederholung (Version 0.20.0)** – Peter 22.12.: „verschiedene und wechselnde Kameraperspektiven bei
   den Torwiederholungen“. Neun Kameras statt zwei: TV, Zoom, Seite, Schulter, Gegenschuss, Hintertor, Torkamera, Ecke, Drohne. Aufbau, Schuss
   und Einschlag wechseln von Tor zu Tor, danach kommt der Einschlag noch einmal aus einem anderen Winkel (rund 2 s länger, höchstens 9 s;
