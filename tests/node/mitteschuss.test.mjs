@@ -18,7 +18,7 @@ const rows = [];
 const check = (name, value, lo, hi, unit = '', note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target: null, ok, note }); return ok; };
 const yes = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', note);
 const info = (name, value, unit = '', note = '') => check(name, value, -Infinity, Infinity, unit, note);
-const N = +(process.argv[2] || 6);
+const N = +(process.argv[2] || 20); // 23.12.: 20 statt 6 Spiele (6 streuten: Verhältnis 0,81–1,12; 40 Spiele: 1,03)
 const P = makeParams('');
 
 // 1) Schalter und Zone
