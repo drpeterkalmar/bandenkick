@@ -22,11 +22,11 @@ yes('Standard: kickimmer 1, graetschKlug 1, eigenhaelfte 1, megafersecut 0, schu
 yes('N15_AUS = 6416fb8 (alle n15-Regler aus, Ballführung/Effet zurück)', P0.kickimmer === 0 && P0.graetschKlug === 0 && P0.eigenhaelfte === 0 && P0.megafersecut === 1 && P0.schusscam === 0 && P0.skills === 0 && P0.akro2 === 0 && P0.anspiel === 0 && P0.ballfuehrung === 0 && P0.reach === 0.48 && P0.clSteig === 1.7 && P0.flankehoch === 1);
 yes('Peters Standardwerte bleiben: magnet 3, luft 1,1', P.magnet === 3 && P.luft === 1.1);
 
-// E1: Knopf-Spam (Kurzfassung, 120 Drücke)
+// E1: Knopf-Spam (400 Drücke; mit 120 schwankte der Wert um ±4 Punkte: 70 und 79 % bei gleichem Verhalten)
 {
-  const a = spam('', 120), b = spam('kickimmer=0', 120);
+  const a = spam('', 400), b = spam('kickimmer=0', 120);
   // (Ziel im Brief 97 %; mit Nachtrag 5 – keine Auto-Grätschen mehr – gemessen 78–81 % auf 600 Drücke, siehe N15_BERICHT.md)
-  check('E1: Kick-Druck → Ballaktion binnen 1,5 s (120 Drücke, Rest begründet)', 100 * a.ok / a.presses, 72, 100, '%', 90, `?kickimmer=0: ${(100 * b.ok / b.presses).toFixed(0)} %`);
+  check('E1: Kick-Druck → Ballaktion binnen 1,5 s (400 Drücke, Rest begründet)', 100 * a.ok / a.presses, 72, 100, '%', 90, `?kickimmer=0: ${(100 * b.ok / b.presses).toFixed(0)} %`);
 }
 // E2: eigene Hälfte → nie Schuss
 {
