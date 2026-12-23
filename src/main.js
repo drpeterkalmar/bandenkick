@@ -19,6 +19,8 @@ import { Deko } from './render/deko.js';
 import { buildField } from './render/field.js';
 import { makeBall, makeBlob, poseBlob, makePlayer, posePlayer, Granulate, setSchwere as setSchwereKrumen } from './render/actors.js';
 import { setSchwere as setSchwereSpur } from './render/effekte.js';
+import { TorKnall } from './render/torknall.js';
+import { wuchtStufe, imTornetz, wuchtAus, wuchtAusRec } from './sim/torwucht.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
 import { Input } from './input/input.js';
@@ -982,6 +984,7 @@ function frame() {
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
+  wuchtBild(rf);
   field.update(rf ? rf.ball.net : b.net, gcam.cam, !!(rf && rp.dir && (rp.dir.cur.cam === 'fan' || rp.dir.cur.cam === 'torkamera' || (rp.dir.edit && ED_NAHFADE.has(rp.dir.cur.cam)))));
   gran.update(dt);
   // n4: Punkt-Größen in Pixeln gelten für den Bildschirm – im verkleinerten Render-Target des Kino-Looks mitskalieren
@@ -1054,7 +1057,36 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
 const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, merk: {}, szFang: null, szFrame: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+// ---------------- Harte Tore (Peter 23.12.): Loch im Netz, ab torKnallKmh kleine Explosion ----------------
+// Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
+// wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
+const wucht = { game: null, stufe: 0, t: 0, eff: null, von: null, rec: null, effRec: null };
+let knall = null;
+function wuchtTakt(evs) {
+  if (!P.torwucht) return;
+  for (const e of evs) {
+    if (e.type !== 'goal' && !(e.type === 'penalty_ergebnis' && e.tor)) continue;
+    const st = wuchtStufe(e.type === 'goal' ? e.speed : game.ball.v.len(), P);
+    if (st) Object.assign(wucht, { game, stufe: st, t: game.t, eff: null });
+  }
+  if (!wucht.stufe) return;
+  if (wucht.game !== game) { wucht.stufe = 0; wucht.eff = null; return; }
+  if (!wucht.eff) {
+    if (imTornetz(game.ball, game.cage)) { wucht.eff = wuchtAus(game.ball, game.t, wucht.stufe); if (wucht.stufe >= 2 && !reduceMotion) gcam.shake = 1; }
+    else if (game.t - wucht.t > 0.8) wucht.stufe = 0;
+  } else if (game.t - wucht.eff.t > 1.5 && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = 0; wucht.eff = null; }
+}
+function wuchtBild(rf) {
+  if (!P.torwucht) return;
+  if (!knall) knall = new TorKnall(scene);
+  if (rp.dir && (wucht.von !== rp.goal || wucht.rec !== rp.rec)) { wucht.von = rp.goal; wucht.rec = rp.rec; wucht.effRec = wuchtAusRec(rp.rec, rp.goal, P, game.cage); }
+  if (!rp.dir) wucht.von = wucht.rec = null; // (hält keine Aufzeichnung fest)
+  const E = rp.dir ? wucht.effRec : wucht.game === game ? wucht.eff : null, alter = E ? (rf ? rf.t : game.t) - E.t : -1;
+  field.loch(E, alter); knall.zeig(E, alter, blitzeSanft);
+  G.wucht = { stufe: E ? E.stufe : 0, alter, live: !rp.dir };
+}
 function recordReplay(evs) {
+  wuchtTakt(evs);
   if (!game.match || game.challenge) { rp.recGame = null; if (rp.hlGame && rp.hlGame !== game) hlFreigeben(); return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
   if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; if (rp.hlGame !== game) hlFreigeben(game); }
   rp.rec.record(game, evs);
@@ -1189,16 +1221,21 @@ function hlFreigeben(g = null) {
 }
 // H4 (Wunsch 09.12.): Szenen ohne Tor – starke Parade oder Treffer an Pfosten/Latte (src/sim/highlights.js szeneAus); Kopie
 // EDIT_DELAY s danach, keine, wenn bis dahin ein Tor fällt (dann ist es ein Tor-Clip); immer nur eine Szene zur selben Zeit
+const SZENE_MIN = 0.6;
 function hlSzenen(evs) {
-  if (evs.some((e) => e.type === 'goal')) { rp.szFang = null; return; }
+  // Peter 23.12. („alle Paraden“): fällt kurz danach ein Tor oder kommt die nächste Szene, wird die laufende gleich gemerkt (ab
+  // SZENE_MIN s danach; früher zeigt sie der folgende Clip ohnehin im Aufbau)
+  const fertig = () => { if (rp.szFang && rp.szFang.game === game && game.t - rp.szFang.tEv >= SZENE_MIN) hlSzeneMerken(); rp.szFang = null; };
+  if (evs.some((e) => e.type === 'goal')) { fertig(); return; }
   const R = game.rules;
-  if (rp.szFang || !R || R.phase !== 'play') return;
+  if (!R || R.phase !== 'play') return;
   if (R.clock >= 2 * R.halfLen && !R.golden) return; // nach der regulären Spielzeit ohne Golden Goal (Teil P: Penalty-Schießen) keine Szenen
   for (const e of evs) {
     if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
     const vor = rp.rec.frameAt(game.t - DT, rp.szFrame); // Ball vor diesem Takt
     const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh });
-    if (s) { rp.szFang = { s, e: { ...e }, tEv: game.t - DT, t: game.t + EDIT_DELAY, halbzeit: R.half, game }; return; }
+    if (s && rp.szFang && game.t - rp.szFang.tEv < SZENE_MIN) return; // Doppelparade: ein Clip
+    if (s) { fertig(); rp.szFang = { s, e: { ...e }, tEv: game.t - DT, t: game.t + EDIT_DELAY, halbzeit: R.half, game }; return; }
   }
 }
 function hlSzeneMerken() {
@@ -1217,7 +1254,7 @@ function hlFrame(dt) {
     if (rp.wait > 0 || (rp.hlFang && rp.hlFang.game === game)) return; // Wiederholung bzw. Kopie des letzten Tors (Golden Goal) abwarten
     if ((H.warte -= dt) > 0) return; // erst „Halbzeit“/„Abpfiff“ lesen lassen
     // „Tor-Wiederholung: Aus“: keine Folge von selbst (die Clips bleiben für „Tor des Spiels“ und die Tor-Liste)
-    H.folge = replayArt === 'aus' && !HL_EDIT_IMMER ? [] : highlightFolge(rp.hlGame === game ? rp.hlListe : [], H.art, { halb: P.hlHalb, ende: P.hlEnde });
+    H.folge = replayArt === 'aus' && !HL_EDIT_IMMER ? [] : highlightFolge(rp.hlGame === game ? rp.hlListe : [], H.art, { halb: P.hlHalb, ende: P.hlEnde, reihe: P.hlReihe });
     rp.hlAbbruch = false;
   } else if (rp.hlAbbruch) { hlEnde(); return; } // „Überspringen“: ganze Folge vorbei (Tippen = nur dieser Clip)
   if (++H.i >= H.folge.length) { hlEnde(); return; }

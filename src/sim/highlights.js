@@ -17,6 +17,7 @@ export const hlRang = (x) => x.wert - (x.szene ? 2000 : x.own ? 1000 : 0);
 const rang = hlRang;
 // Titel der Szenen ohne Tor (H4)
 export const SZENE_TITEL = { parade: '🧤 GLANZPARADE', pfosten: '💥 PFOSTEN' };
+export const GLANZ_KMH = 50; // darunter heißt sie schlicht „PARADE“ (Peter 23.12.: alle Paraden, ab hlParadeKmh)
 
 // alt (bis 08.12., hlSpeicher = 0): Tor eintragen (x: {wert, halbzeit, own, ...}); behält je Halbzeit die besten n (Reihenfolge der
 // Liste: nach Tor-Zeit)
@@ -59,7 +60,20 @@ export const besterTorClip = (liste) => besteTore(liste.filter((y) => !y.szene),
 // Ablauf: Halbzeit höchstens halb (bestes zuerst, „⭐ HALBZEIT-HIGHLIGHTS i/n“); Abpfiff höchstens ende, aufsteigend nach Rang, das
 // beste zuletzt als „🏆 TOR DES SPIELS“. 0 = alle gespeicherten. Szenen ohne Tor füllen nur auf (Rang hinter allen Toren) und
 // tragen ihren eigenen Titel. Standard der Funktion = Werte bis 08.12. (2 und 3); das Spiel übergibt P.hlHalb / P.hlEnde.
-export function highlightFolge(liste, art, { halb = 2, ende = 3 } = {}) {
+// reihe (Peter 23.12.: „alle Highlights … am besten alle Paraden und Tore“): Tore und Szenen in der Reihenfolge des Spiels, jeder Clip
+// mit i/n im Titel; nach dem Abpfiff kommt das beste Tor als Letztes. Eine Höchstzahl wählt weiter nach Rang aus.
+export function highlightFolge(liste, art, { halb = 2, ende = 3, reihe = 0 } = {}) {
+  if (reihe) {
+    const hz = art === 'halbzeit', b = besteTore(liste, hz ? halb : ende, hz ? 1 : 0).sort((x, y) => x.goal.t - y.goal.t);
+    const top = hz ? null : besterTorClip(b);
+    if (top) { b.splice(b.indexOf(top), 1); b.push(top); }
+    return b.map((x, i) => {
+      const nr = `${i + 1}/${b.length}`;
+      if (x === top) return { x, titel: '🏆 TOR DES SPIELS' };
+      if (x.szene) return { x, titel: `${x.szene === 'parade' && x.wert < GLANZ_KMH ? '🧤 PARADE' : SZENE_TITEL[x.szene] || '⭐ HIGHLIGHT'} ${nr}` };
+      return { x, titel: `${hz ? '⭐ HALBZEIT-HIGHLIGHTS' : '⭐ HIGHLIGHTS'} ${nr}` };
+    });
+  }
   const titelSzene = (x) => SZENE_TITEL[x.szene] || '⭐ HIGHLIGHT';
   if (art === 'halbzeit') {
     const b = besteTore(liste, halb, 1);

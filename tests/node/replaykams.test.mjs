@@ -8,7 +8,7 @@ import { bildlage, bildGut, NEUE_KAMERAS } from '../../src/sim/replaykams.js';
 import { report } from './report.mjs';
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { rows.push({ name, value, lo, hi, unit, target, ok: value >= lo && value <= hi, note }); };
-const P = makeParams(''), P0 = makeParams('rkamera=0&rzweit=0');
+const P = makeParams('groundT=0.5'), P0 = makeParams('rkamera=0&rzweit=0'); // (groundT: Bot-Spiele wie bis 0.22.0, geprüft werden die Kameras)
 check('Regler: Standard an, ?rkamera=0&rzweit=0 aus', P.rkamera === 1 && P.rzweit === 1 && P0.rkamera === 0 && P0.rzweit === 0 ? 1 : 0, 1, 1, '', 1);
 { // Bildlage: Mitte und rechts/oben stimmen
   const cam = { pos: [0, 1, 5], look: [0, 1, 0], fov: 90 }, m = bildlage(cam, [0, 1, 0], 1), r = bildlage(cam, [5, 6, 0], 1);

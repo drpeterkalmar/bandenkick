@@ -102,7 +102,7 @@ class Session:
     def frames(self, n=3, timeout=60000):
         f0 = self.ev("window.__game.frames")
         self.pg.wait_for_function(f"window.__game.frames >= {f0 + n}", timeout=timeout)
-    def wait_sim(self, sec, timeout=60000):
+    def wait_sim(self, sec, timeout=180000):  # (Software-Grafik: 3 s Spiel ≈ 40 s, unter Last mehr)
         t0 = self.ev("window.__game.game.t")
         self.pg.wait_for_function(f"window.__game.game.t >= {t0 + sec}", timeout=timeout)
     def tap(self, sel):

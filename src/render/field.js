@@ -136,6 +136,7 @@ uniform vec3 uHitN;
 uniform float uFade[8];
 varying vec2 vUv;
 varying float vFade;
+varying vec3 vRuhe;
 #include <fog_pars_vertex>
 void main() {
   vec3 p = position;
@@ -150,6 +151,7 @@ void main() {
     }
   }
   vUv = uv;
+  vRuhe = position;
   // ausgeblendete Netze werden an der Beule sichtbar (Treffer im Dach-/Seitennetz)
   vFade = max(uFade[int(side + 0.5)], min(1.0, bulge * 5.0));
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
@@ -160,13 +162,28 @@ const NET_FS = `
 uniform sampler2D map;
 uniform vec3 color;
 uniform float opacity;
+uniform vec4 uLoch;
+uniform vec3 uLochN;
 varying vec2 vUv;
 varying float vFade;
+varying vec3 vRuhe;
 #include <fog_pars_fragment>
 void main() {
-  float a = texture2D(map, vUv).a * opacity * vFade;
+  // Peter 23.12.: Loch im Netz nach einem harten Tor (Mitte, Radius), Rand ausgefranst entlang der Maschen
+  float rand = 0.0, px = length(fwidth(vRuhe)); // Saum mindestens ≈ 2 Bildpunkte breit (Spielkamera)
+  if (uLoch.w > 0.0) {
+    vec3 d = vRuhe - uLoch.xyz;
+    if (abs(dot(d, uLochN)) < 0.06) {
+      vec3 e = abs(uLochN.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+      float w = atan(dot(d, e), dot(d, cross(uLochN, e))), l = length(d);
+      float R = uLoch.w * (0.86 + 0.13 * sin(w * 5.0 + 0.7) + 0.09 * sin(w * 11.0 + 2.0) + 0.05 * sin(w * 23.0));
+      if (l < R) discard;
+      rand = 1.0 - smoothstep(max(0.035, 1.6 * px), max(0.075, 2.8 * px), l - R); // heller Saum aus gerissenen Fäden
+    }
+  }
+  float a = max(texture2D(map, vUv).a * opacity, 0.85 * rand) * vFade;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(color, a);
+  gl_FragColor = vec4(mix(color, vec3(1.0), rand), a);
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
@@ -176,6 +193,7 @@ function netMaterial(tex, color, opacity) {
     map: { value: null }, color: { value: new THREE.Color(color) }, opacity: { value: opacity },
     uHit: { value: new THREE.Vector4() }, uHitN: { value: new THREE.Vector3(0, 1, 0) },
     uFade: { value: [1, 1, 1, 1, 1, 1, 1, 1] },
+    uLoch: { value: new THREE.Vector4() }, uLochN: { value: new THREE.Vector3(1, 0, 0) },
   }]);
   u.map.value = tex;
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: NET_VS, fragmentShader: NET_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
@@ -461,5 +479,12 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
       } else m.uniforms.uHit.value.w = 0;
     }
   }
-  return { group, update, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };
+  // Loch im Tornetz: E = Einschlag (src/sim/torwucht.js) oder null, alter in s; reißt in 0,09 s auf
+  function loch(E, alter) {
+    const u = goalNetMat.uniforms;
+    if (!E || alter < 0) { u.uLoch.value.w = 0; return; }
+    u.uLoch.value.set(E.x, E.y, E.z, (E.stufe >= 2 ? 0.55 : 0.42) * Math.min(1, 0.25 + alter / 0.12));
+    u.uLochN.value.set(E.n[0], E.n[1], E.n[2]);
+  }
+  return { group, update, loch, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };
 }

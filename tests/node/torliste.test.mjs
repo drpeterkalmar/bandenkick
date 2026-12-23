@@ -21,6 +21,8 @@ import { report } from './report.mjs';
 
 v8.setFlagsFromString('--expose_gc');
 const gc = vm.runInNewContext('gc');
+// Peter 23.12. (alle Tore und Paraden, Torwart steht schneller auf): hier die Werte vom 09.12.; die neuen prüft w2312.test.mjs
+const ALT_HL = 'hlSpeicher=12&hlHalb=4&hlEnde=6&hlReihe=0&hlParadeKmh=50';
 const rows = [];
 const check = (name, value, lo, hi, unit = '', target = null, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
 const ja = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', null, note);
@@ -57,7 +59,7 @@ const info = (name, value, unit = '', note = '') => rows.push({ name, value, lo:
   const fE = highlightFolge(L, 'ende', { halb: 4, ende: 6 });
   ja('Abpfiff: 6 Clips aufsteigend, bestes zuletzt = TOR DES SPIELS', fE.length === 6 && fE.map((f) => f.x.wert).join() === '50,60,70,80,85,95' && fE[5].titel === '🏆 TOR DES SPIELS' && fE[0].titel === '⭐ HIGHLIGHTS 1/6', fE.map((f) => f.x.wert + ' ' + f.titel).join(' | '));
   ja('0 = alle: Halbzeit alle 6 der 1. HZ (Eigentor zuletzt), Abpfiff alle 9', highlightFolge(L, 'halbzeit', { halb: 0 }).length === 6 && highlightFolge(L, 'halbzeit', { halb: 0 })[5].x.own && highlightFolge(L, 'ende', { ende: 0 }).length === 9);
-  const P = makeParams(''), ALT = makeParams('hlHalb=2&hlEnde=3&hlSpeicher=0&torliste=0');
+  const P = makeParams(ALT_HL), ALT = makeParams('hlHalb=2&hlEnde=3&hlSpeicher=0&torliste=0');
   ja('Werte: hlSpeicher 12, hlHalb 4, hlEnde 6, torliste 1', P.hlSpeicher === 12 && P.hlHalb === 4 && P.hlEnde === 6 && P.torliste === 1);
   const alt = (art) => highlightFolge(L, art, { halb: ALT.hlHalb, ende: ALT.hlEnde }).map((f) => f.titel + f.x.wert).join();
   ja('Alt-Schalter ?hlHalb=2&hlEnde=3: Ablauf bis 08.12. (2 bzw. 3, gleiche Titel)', alt('halbzeit') === highlightFolge(L, 'halbzeit').map((f) => f.titel + f.x.wert).join() && alt('ende') === highlightFolge(L, 'ende').map((f) => f.titel + f.x.wert).join() && ALT.hlSpeicher === 0 && ALT.torliste === 0, alt('ende'));
@@ -171,7 +173,7 @@ const seeds = [4, 6, 18]; // 4 gegen 4, Halbzeit 1 min: seed 4 = 5:2 (5 Tore in 
 const spitze = [], frei = [];
 for (let s = 0; s < seeds.length; s++) {
   // (zusammengeführt mit Teil K: K ändert das Bot-Spiel – die Seeds sind nach dem Spielverlauf ohne K gewählt, deshalb ?vorwaerts=0)
-  let S = spiel('dauer=1&spieler=4&vorwaerts=0&rabona=0', seeds[s], zust);
+  let S = spiel(`dauer=1&spieler=4&vorwaerts=0&rabona=0&groundT=0.5&${ALT_HL}`, seeds[s], zust);
   const name = `Spiel ${s + 1} (seed ${seeds[s]}, ${S.g.score.join(':')}, ${S.liste.length} Clips)`;
   const goals = S.g.rules.goals, T = torListe(goals, S.infos, S.liste);
   check(`${name}: Einträge der Tor-Liste = Tore`, T.length, goals.length, goals.length, 'Tore', goals.length);

@@ -67,6 +67,9 @@ export const DEFAULTS = {
   netMu: 0.8,             // Tangential-Haftung im Netz
   netMaxDepth: 0.9,       // m, dahinter hart (Sicherheitsnetz)
   goalNetK: 350,          // Tornetz etwas weicher
+  // Peter 23.12.: „Ab 100 KMH soll dabei ein Loch ins Netz reißen oder eine kleine Explosion im Tor hervorrufen“ – Tempo an der
+  // Torlinie (wie im Tor-Banner); reine Optik (src/sim/torwucht.js, src/render/torknall.js)                       [?torwucht=0]
+  torwucht: 1, torLochKmh: 100, torKnallKmh: 120,
   vRest: 0.25,            // m/s: darunter kein Abprall mehr (liegt/rollt an)
 
   // ---------------- Feld: DFB-Minispielfeld (Herstellerangaben) ----------------
@@ -642,13 +645,17 @@ export const DEFAULTS = {
   // Wunsch 09.12. (Peter: „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“): je Tor des Spiels (auch Gegen- und
   // Eigentore) bleibt ein Clip bis zum nächsten Spiel, höchstens hlSpeicher (≈ 1,2 MB je Clip bei 4 gegen 4; darüber fällt der
   // rangniedrigste heraus, beim neuen Spiel wird alles freigegeben). 0 = bis 08.12.: je Halbzeit die besten 3   [?hlSpeicher=0]
-  hlSpeicher: 12,
+  // Peter 23.12.: „alle Highlights abspielen, nicht nur die besten 6. am besten alle Paraden und Tore“ → 40 (bis 0.22.0: 12)
+  hlSpeicher: 40,
   // Highlight-Folge: zur Halbzeit bis zu hlHalb Tore der 1. Halbzeit, nach dem Abpfiff bis zu hlEnde Tore des Spiels (das beste
   // zuletzt als „Tor des Spiels“), 0 = alle gespeicherten. Tippen = nächster Clip, Knopf „Überspringen“ = ganze Folge vorbei. Die Art
   // folgt der Einstellung „Tor-Wiederholung“ (Normal = TV-Wiederholung, mit Fan-Cam = Fan-Edit, Aus = keine Folge von selbst);
   // ?hlart=edit = jeder Clip als Fan-Edit wie bis 08.12.                                                  [?hlHalb=2&hlEnde=3]
-  hlHalb: 4,
-  hlEnde: 6,
+  // Peter 23.12.: alle (bis 0.22.0: 4 und 6), dazu hlReihe = 1: Tore, Paraden und Pfostentreffer in der Reihenfolge des Spiels, nach dem
+  // Abpfiff das beste Tor als Letztes; 0 = nach Rang wie bis 0.22.0                       [?hlHalb=4&hlEnde=6&hlReihe=0]
+  hlHalb: 0,
+  hlEnde: 0,
+  hlReihe: 1,
   // Tor-Liste: Knopf „⚽ Tore“ nach dem Abpfiff, in der Halbzeitpause und im Pause-Menü; je Tor eine Zeile (Spielminute, Stand,
   // Schütze, Technik, km/h) mit ▶ = Wiederholung dieses Tors. Nutzt die Clips der Highlights (?highlights=0: keine Liste) [?torliste=0]
   torliste: 1,
@@ -657,7 +664,7 @@ export const DEFAULTS = {
   // Highlight-Folge nur auf, wenn es weniger Tore als Plätze gibt (Rang hinter allen Toren), laufen als TV-Wiederholung („🧤 GLANZPARADE“,
   // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
   hlszenen: 1,
-  hlParadeKmh: 50,        // km/h Balltempo vor der Parade
+  hlParadeKmh: 30,        // km/h Balltempo vor der Parade (bis 0.22.0: 50; Peter 23.12.: alle Paraden)
   hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte
   replayDelay: 1.0,       // s Live-Jubel vor der Wiederholung
   // n13 (Peter 07.11.: „replayzoom weiter entfernt“): Abstand der nahen Replay-Kameras (Fan-Edit-Makro, Kontakt-Zoom) × replayweit,
@@ -837,8 +844,10 @@ export const DEFAULTS = {
   diveSpeed: 5.2,         // m/s seitlich beim Hechten
   diveT: 0.38,            // s Flugphase des Hechtsprungs
   diveReach: 1.25,        // m Reichweite im Hechtsprung
-  groundT: 0.5,           // s danach am Boden (Landung und Aufstehen; Nacht 2c: 0,75 – bei viel mehr Hechtsprüngen lag er
-                          // sonst bei jedem Nachschuss noch am Boden)
+  groundT: 0.3,           // s danach am Boden (Landung und Aufstehen; Nacht 2c: 0,75 – bei viel mehr Hechtsprüngen lag er
+                          // sonst bei jedem Nachschuss noch am Boden; bis 0.22.0: 0,5 – Peter 23.12.: „liegt nach der Parade
+                          // etwas zu lange am Boden“)                                                    [?groundT=0.5]
+  aufstehRate: 7,         // 1/s: so schnell richtet sich die Figur danach auf (nur Bild; bis 0.22.0: 4)  [?aufstehRate=4]
   // Nacht 2d (Peter: „Torwart soll viel mehr hechten“): Hecht-Entscheidung der Tormänner (CPU und Auto-Torwart)
   hechten: 1,             // 0 = wie Nacht 2c (nur wenn Laufen nicht reicht, ≤ 0,5 s vor dem Ball)    [?hechten=0]
   hechtAb: 0.7,           // m: Ball so weit neben dem Körper aufs Tor → hechten, auch wenn Laufen reichen würde [?hechtAb=]

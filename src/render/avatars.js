@@ -680,7 +680,7 @@ export class Avatar {
     const plantK = Math.min(1, pl.plant || 0);
     this.lean += (plantK * 0.45 - this.lean) * Math.min(1, ds * 12);
     const diveMode = pl.hand && (pl.hand.mode === 'dive' || pl.hand.mode === 'ground');
-    this.dive += ((diveMode ? 1 : 0) - this.dive) * Math.min(1, ds * (diveMode ? 9 : 4));
+    this.dive += ((diveMode ? 1 : 0) - this.dive) * Math.min(1, ds * (diveMode ? 9 : (pl.P && pl.P.aufstehRate) || 4));
     const hold = st.holding ? 1 : 0;
     this.holdW = (this.holdW || 0) + (hold - (this.holdW || 0)) * Math.min(1, ds * 8);
     const kt = pl.kickT ?? 9;

@@ -519,6 +519,13 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Harte Tore, alle Highlights, Torwart schneller auf (Version 0.23.0)** – Peter 23.12.: „Ab 100 KMH soll dabei ein Loch ins
+  Netz reißen oder eine kleine Explosion im Tor hervorrufen“: Tempo an der Torlinie (Zahl im Tor-Banner), ab 100 km/h reißt das Netz am
+  Einschlag, ab 120 knallt es zusätzlich – live, in Wiederholung, Highlights und Tor-Liste. `?torwucht=0`, `?torLochKmh=`,
+  `?torKnallKmh=`. „alle Highlights abspielen … am besten alle Paraden und Tore“: Halbzeit und Abpfiff zeigen alle Tore, Paraden (ab
+  30 km/h) und Pfostentreffer in Spielreihenfolge, bestes Tor zuletzt; bis 40 Clips. `?hlSpeicher=12&hlHalb=4&hlEnde=6&hlReihe=0&hlParadeKmh=50`
+  = wie vorher. „liegt nach der Parade etwas zu lange am Boden“: 0,3 statt 0,5 s, die Figur richtet sich schneller auf.
+  `?groundT=0.5&aufstehRate=4`. Code: src/sim/torwucht.js, src/render/torknall.js, Test: tests/node/w2312.test.mjs.
 - **Ballführung und Mitnahme (Version 0.22.0)** – Peter 23.12.: „Das einzige was noch fehlt ist eine gute Mitnahme bzw
   Ballführung, momentan ist fast nur tiki taka möglich.“ Der gesteuerte Spieler stieß den Ball beim Führen oft viel zu schnell weg, die
   eigenen Mitspieler nahmen ihn ihm vom Fuß, und nach einer Wende blieb der Ball liegen. Jetzt bleibt der Führ-Kontakt nahe am Lauftempo,
