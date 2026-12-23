@@ -409,6 +409,7 @@ export class Player {
     const rel = Math.hypot(rvx, ball.v.y, rvz);
     let touched = false;
     if (held) return;
+    if (P.fuehrung && this.mateLed(game)) return; // Peter 23.12.: Mitspieler nimmt dem Gesteuerten den Ball nicht vom Fuß
     // Tormann im eigenen Torraum, der fangen will (Bot, Auto-Torwart): Ball in Reichweite der Hände → Hände statt Fuß
     // (Nacht 2c; vorher lenkte der Fuß flache Schüsse ab, bevor die Hände dran waren)
     const handsFirst = game.match && (inp.hand || inp.autoCatch) && game.rules.handsFirst(this, inp);
@@ -437,7 +438,7 @@ export class Player {
     const mitJetzt = mit && (bx * mdx + bz * mdz > -0.3 || (ball.v.x - this.vx) * mdx + (ball.v.z - this.vz) * mdz < 0.5);
     // (n15 E10: Grenzen als Regler annahme*, großzügiger; mit vorgemerktem Kick-Druck wird angenommen, wenn kein Luft-Kick ansteht)
     const annKick = !this.pending || (P.ballfuehrung && this.pending.immer && !luftWarten && !this.pending.api);
-    if (!handsFirst && !inReach && this.touchCd <= 0 && !this.air && ball.p.y > P.reachH && ball.p.y < ctrlTop && ball.v.y < P.annahmeVy &&  (!mit || mitJetzt) && bd < (hochEmpf || mit ? P.annahmeDPass : P.annahmeD) && rel < (hochEmpf || mit ? 13 * Math.max(1, P.passtempo) * P.annahmeRel / 11 : P.annahmeRel) && !(this.mitT > 0 && game.lastTouch === this.id) &&
+    if (!handsFirst && !inReach && !(P.fuehrung && this.menschFuehrt(game) && this.shieldBlocked(game)) && this.touchCd <= 0 && !this.air && ball.p.y > P.reachH && ball.p.y < ctrlTop && ball.v.y < P.annahmeVy &&  (!mit || mitJetzt) && bd < (hochEmpf || mit ? P.annahmeDPass : P.annahmeD) && rel < (hochEmpf || mit ? 13 * Math.max(1, P.passtempo) * P.annahmeRel / 11 : P.annahmeRel) && !(this.mitT > 0 && game.lastTouch === this.id) &&
         (hochEmpf || mit || (bx * Math.cos(this.face) + bz * Math.sin(this.face)) / (P.ballfuehrung ? Math.max(bd, 0.01) : 1) > P.annahmeBlick) && annKick) { // (Empfänger dreht sich zum Ball)
       const k = 0.7, part = ball.p.y > 1.55 ? 'kopf' : ball.p.y > 1.05 ? 'brust' : 'oberschenkel';
       if (mit) this.mitnahmeBall(game, mdx, mdz, -1.2, mWant);
@@ -685,11 +686,14 @@ export class Player {
     const P = this.P, b = game.ball;
     if ((game.match && game.lastTouch !== this.id) || game.t - this.lastTouchT > 2.5 || this.kickT < 0.4) return;
     if (this.mitT > 0) return; // n12: eben mitgenommener Laufpass – die Vorlage nicht gleich wieder an den Fuß ziehen
-    if (this.air || this.fall || this.hand.mode !== 'none' || b.p.y > 0.25 || Math.abs(b.v.y) > 1.5) return;
+    // Peter 23.12. (fuehrung, Mitnahme): beim Gesteuerten greift der Magnet auch am hüpfenden Ball nach der Annahme aus der Luft
+    const mf = P.fuehrung && game.match && game.human === this.id;
+    if (this.air || this.fall || this.hand.mode !== 'none' || b.p.y > (mf ? P.fuehrMagH : 0.25)) return;
+    if (Math.abs(b.v.y) > (mf ? 5 : 1.5)) return;
     const [fx, fz] = this.footPoint();
     if (Math.hypot(b.p.x - fx, b.p.z - fz) > 1.4) return;                     // weg ist weg
     const ux = this.vx - b.v.x, uz = this.vz - b.v.z;
-    if (Math.hypot(ux, uz) > 5) return;                                        // harter Ball (Pass, Schuss, Abpraller)
+    if (Math.hypot(ux, uz) > (mf ? P.fuehrMagRel : 5)) return;                                        // harter Ball (Pass, Schuss, Abpraller)
     const m = this.magnetStrength(game, want, sx, sz);
     if (m <= 0.01) return;
     const dx = want ? sx : Math.cos(this.face), dz = want ? sz : Math.sin(this.face);
@@ -716,7 +720,9 @@ export class Player {
     // Kein Tragen: längs zur Stick-Richtung zieht der Magnet nur zurück (Ball zu weit vorn bzw. schneller als der
     // Spieler) – nach vorn bringt ihn weiter der Fuß (echte Kontakte). Quer führt er ihn auf die Linie des Sticks.
     const eL = ex * dx + ez * dz, uL = ux * dx + uz * dz;
-    const eLc = Math.min(0, eL + P.magnetSlack), uLc = Math.min(0, uL + 1);
+    let eLc = Math.min(0, eL + P.magnetSlack), uLc = Math.min(0, uL + 1);
+    // Peter 23.12. (fuehrung): beim Gesteuerten zieht er den Ball auch nach vorn mit, wenn er zurückbleibt (Wende: der Läufer lief ihm davon)
+    if (mf && eL > P.fuehrZugAb) { eLc = (eL - P.fuehrZugAb) * P.fuehrZug; uLc = uL * Math.min(1, P.fuehrZug); }
     const eX = ex - eL * dx, eZ = ez - eL * dz, uX = ux - uL * dx, uZ = uz - uL * dz;
     let ax = P.magnetK * m * (eX + eLc * dx) + P.magnetC * m * (uX + uLc * dx);
     let az = P.magnetK * m * (eZ + eLc * dz) + P.magnetC * m * (uZ + uLc * dz);
@@ -735,6 +741,22 @@ export class Player {
     return clamp((R - d) / (R - 0.5), 0, 1);
   }
 
+  // Peter 23.12. (fuehrung): Führt der gesteuerte Spieler gerade den Ball? (zuletzt berührt ≤ fuehrT s, nicht eben abgespielt, Ball nah)
+  menschFuehrt(game) {
+    const P = this.P, h = game.human;
+    if (!game.match || !(h >= 0) || game.lastTouch !== h) return false;
+    const c = game.players[h], b = game.ball;
+    if (!c || c.slide || c.fall || c.stumbleT > 0 || c.hand.mode !== 'none' || game.t - c.lastTouchT > P.fuehrT || (c.kickT < 0.5 && !c.selfKick)) return false;
+    const [fx, fz] = c.footPoint();
+    return b.p.y < P.fuehrHoch && Math.hypot(b.p.x - fx, b.p.z - fz) < P.schirmNah;
+  }
+
+  // … und dieser Spieler ist sein Mitspieler: Finger weg (gemessen nahmen ihm die eigenen Leute den Ball ~13-mal je Spiel vom Fuß)
+  mateLed(game) {
+    const h = game.human;
+    return h >= 0 && h !== this.id && game.players[h].team === this.team && !(game.passPlan && game.passPlan.from === h) && this.menschFuehrt(game);
+  }
+
   // n7 Abschirmen: Führt ein Gegner den Ball eng am Fuß (zuletzt berührt ≤ schirmT s, Ball ≤ schirmNah m vor seinem Fuß, flach,
   // nicht weggeschossen), kommt dieser Spieler per bloßem Kontakt (Fuß, vorgemerkter Kick) nur an den Ball, wenn sein Fuß ihn
   // klar früher erreicht – nicht durch den Körper des Führenden hindurch. Grätsche (tackleContact) ist ausgenommen.
@@ -746,7 +768,7 @@ export class Player {
     // (n14 schirm: auch länger nach dem Kontakt – schirmT × 1 + 0,33·(schirm − 1) – und bei schnelleren Vorlagen – schirmRel × 1 + 0,5·(schirm − 1))
     const S0 = Math.max(0, P.schirm - 1);
     if (!c || c.team === this.team || c.slide || c.fall || c.stumbleT > 0 || c.hand.mode !== 'none' || game.t - c.lastTouchT > P.schirmT * (1 + 0.33 * S0) || (c.kickT < 0.5 && !c.selfKick)) return false;
-    if (b.p.y > 0.5 || Math.hypot(b.v.x - c.vx, b.v.z - c.vz) > (P.schirmRel ? P.schirmRel * (1 + 0.5 * S0) : P.ctrlRel)) return false;
+    if (b.p.y > (P.fuehrung && this.menschFuehrt(game) ? P.fuehrHoch : 0.5) || Math.hypot(b.v.x - c.vx, b.v.z - c.vz) > (P.schirmRel ? P.schirmRel * (1 + 0.5 * S0) : P.ctrlRel)) return false;
     // n14 (Peter 13.11.: „Ballmagnet zum ballabschirmen verstärken“, ?schirm=): Ball darf weiter vor dem Fuß sein (× 1 + 0,2·(schirm − 1)),
     // der Gegnerfuß muss noch klarer näher sein (× 1 + 0,4·(schirm − 1)), und der Körper schirmt breiter ab (0,3 m × 1 + 0,5·(schirm − 1))
     const S1 = Math.max(0, P.schirm - 1);
@@ -797,6 +819,8 @@ export class Player {
     const D = Math.max(0.15, run + (P.footAhead - ahead) + L);
     let u = vd < 0.5 ? 1.2 : solveRollSpeed(P, D, Tm);
     u = Math.min(u, 14);
+    // Peter 23.12. (fuehrung, params.js): Führ-Kontakt nie viel schneller als der Läufer (sonst springt der Ball weg und der Magnet lässt los)
+    if (P.fuehrung && game.human === this.id && !this.charging) u = Math.min(u, Math.max(P.fuehrMin, this.vx * sx + this.vz * sz) + P.fuehrPlus);
     // Nur berühren, wenn nötig: Ball zu nah am Fuß oder läuft falsch
     const ang = bv > 0.2 ? Math.acos(clamp((ball.v.x * sx + ball.v.z * sz) / bv, -1, 1)) : Math.PI;
     // (läuft der Ball richtig, holt der Spieler ihn ein; berührt wird erst am Fuß → echte Vorlagen)

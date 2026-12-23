@@ -519,6 +519,11 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Ballführung und Mitnahme (Version VERSION_BALLF)** – Peter 23.12.: „Das einzige was noch fehlt ist eine gute Mitnahme bzw
+  Ballführung, momentan ist fast nur tiki taka möglich.“ Der gesteuerte Spieler stieß den Ball beim Führen oft viel zu schnell weg, die
+  eigenen Mitspieler nahmen ihn ihm vom Fuß, und nach einer Wende blieb der Ball liegen. Jetzt bleibt der Führ-Kontakt nahe am Lauftempo,
+  Mitspieler lassen ihm den Ball, der Magnet zieht auch nach vorn und am hüpfenden Ball. Starke Bots grätschen dafür auch bei eng
+  geführtem Ball. Reine Bot-Spiele unverändert. `?fuehrung=0` = wie vorher; Messung `tests/node/ballhalten_probe.mjs`.
 - **Wiederholung: Ball von Anfang an im Bild (Version 0.20.1)** – nach jedem Schnitt stand die Kamera beim Ball von bis zu 0,8 s
   später (Ausgleich der Kamera-Feder), bei schnellen Bällen lag er am Anfang des Aufbaus kurz außerhalb. Jetzt beginnt sie beim Ball von jetzt
   und gleich im richtigen Tempo (ReplayKamera.bild). Dazu veraltete Tests an gewollte Regeln angepasst (Penalty-Schießen, kein Rückpass über

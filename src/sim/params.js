@@ -495,6 +495,20 @@ export const DEFAULTS = {
   // Annahme aus der Luft großzügiger (Abstand annahmeD/annahmeDPass m, Relativtempo annahmeRel m/s, auch leicht steigende Bälle bis
   // annahmeVy m/s, Blickwinkel annahmeBlick) und auch mit vorgemerktem Kick, wenn kein Luft-Kick ansteht. 0 = Stand vor Nachtrag 2 [?ballfuehrung=0]
   ballfuehrung: 1,
+  // Peter 23.12. („Das einzige was noch fehlt ist eine gute Mitnahme bzw Ballführung, momentan ist fast nur tiki taka möglich. Vielleicht mehr
+  // Magnet?“): Ursache war nicht zu wenig Magnet, sondern der Führ-Kontakt. Mit magnet 3 ist die Vorlagezeit so kurz, dass ein Ball neben
+  // oder hinter dem Fuß mit ~10 m/s weggestoßen wurde (Läufer ~3 m/s); ab 5 m/s Unterschied lässt der Magnet los, der Ball war weg.
+  // Jetzt höchstens fuehrPlus m/s schneller als der Läufer in Stick-Richtung (mindestens fuehrMin). 0 = Stand 0.21.0   [?fuehrung=0]
+  // Dazu: Mitspieler nehmen dem Gesteuerten den Ball nicht mehr vom Fuß (≤ fuehrT s nach seiner Berührung), und sein Abschirmen gilt auch
+  // für einen hüpfenden Ball bis fuehrHoch m (vorher 0,5 m: der Gegner pflückte ihn bei der Mitnahme herunter).
+  fuehrung: 1, fuehrPlus: 2.5, fuehrMin: 4, fuehrT: 1, fuehrHoch: 1.3,
+  // Mitnahme aus der Luft: Magnet bis fuehrMagH m Ballhöhe (vorher 0,25: nach dem Aufsetzen hüpfte er davon). Alles nur für den
+  // gesteuerten Spieler, reine Bot-Spiele bleiben bitgleich (ballhalten_probe.mjs)
+  // Und der Magnet lässt erst ab fuehrMagRel m/s Unterschied los (vorher 5) und zieht den Ball auch nach vorn mit, wenn er mehr als
+  // fuehrZugAb m zurückbleibt (Stärke fuehrZug; vorher bremste er nur: nach einer Wende lief der Spieler dem Ball davon)
+  fuehrMagH: 0.8, fuehrMagRel: 8, fuehrZug: 0.6, fuehrZugAb: 0.1,
+  // Ausgleich: Bots grätschen gegen den Gesteuerten × fuehrGraetsche so oft, auch bei eng geführtem Ball (sonst war Stufe 3 ohne Pass 4,8 : 0,8)
+  fuehrGraetsche: 1,
   // n15 E9 (Peter 16.11.: „wenn torwart ball hält soll ein mitspieler vor stürmen als anspielstation“): hält der eigene Tormann den Ball,
   // sprintet der Mitspieler mit dem freiesten Laufweg nach vorn in einen freien Raum (Mittellinie bis gegnerisches Drittel, Seite mit weniger
   // Gegnern), der zweite bietet sich kurz und sicher an; Abwurf/Abschlag (Automatik und Kick-Knopf) bevorzugt in den Lauf des Vorstürmers,

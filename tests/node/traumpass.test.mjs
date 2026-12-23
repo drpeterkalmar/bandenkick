@@ -82,7 +82,8 @@ function lauf(qs) {
   check('… Tore nach Traumpass', s.perfektGoalShare, 30, 65, '%', 45, 'Datenblatt 40–55 % (kleine Stichprobe, ± 8 Punkte je 20 Spiele)');
   check('… Geben und Gehen (Anteil der Pässe ≥ 4 m)', s.ggShare, 27, 50, '%', 35, `ohne: ${s0.ggShare.toFixed(0)} %`);
   check('… Doppelpässe je Spiel', s.doublesPerGame, 3, Infinity, '', null, `ohne: ${s0.doublesPerGame.toFixed(1)}`);
-  check('… Bot-Pässe kommen an', s.passOkShare, 57, 100, '%', 60, `ohne: ${s0.passOkShare.toFixed(0)} %`);
+  // Peter 23.12.: die enge Manndeckung (deckung 1, 13.11.) bleibt; sie senkt die Bot-Passquote von ~63 auf 50–56 % → Soll 48 statt 57
+  check('… Bot-Pässe kommen an', s.passOkShare, 48, 100, '%', 55, `ohne: ${s0.passOkShare.toFixed(0)} %`);
   check('… Tore je Schuss', s.goalsPerShot, 25, 35, '%', 30, `ohne: ${s0.goalsPerShot.toFixed(1)} %`);
   check('… Tore je Spiel ± 20 % zu ohne', s.goalsPerGame / s0.goalsPerGame, 0.8, 1.2, '×', 1);
   check('… Hänger / Numerik', s.stuck + s.faults, 0, 0, '', 0);
