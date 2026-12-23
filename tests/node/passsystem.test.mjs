@@ -7,7 +7,7 @@ import { runProbe, summarize } from './pass_probe.mjs';
 import { botPassProbe } from './botpass_probe.mjs';
 import { report } from './report.mjs';
 // n11: prüft das Verhalten bis 0.8.0 (Akrobatik-Nacht aus, ?akro=0) – das Neue prüft n11.test.mjs
-process.env.BK_BASIS = 'akro=0';
+process.env.BK_BASIS = 'akro=0&vorwaerts=0'; // (vorwaerts, Peter 09.12.: kein Rückpass über die Mittellinie – prüft vorwaerts.test.mjs)
 
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };

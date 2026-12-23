@@ -15,7 +15,7 @@ const H = (o = {}) => ({ ...EMPTY_INPUT, mx: 0, mz: 0, passDown: false, shotDown
 // Orange: Mensch (0) + Mitspieler (1); Blau: Gegner (2) mit Ball. Ohne Bots (alle stehen, außer dem Menschen).
 // (n15 Nachtrag 5: die Mechanik-Szenen laufen ohne die „kluge“ Grätsche – graetschklug=0; die neue Regel prüft Teil 0 unten)
 function scene(qs, { me, opp, ball, mate = [4, -4], oppFace = 0 }) {
-  if (!qs.includes('graetschklug')) qs = 'graetschklug=0' + (qs ? '&' + qs : '');
+  if (!qs.includes('graetschklug')) qs = 'vorwaerts=0&graetschklug=0' + (qs ? '&' + qs : ''); // (vorwaerts, Peter 09.12.: prüft vorwaerts.test.mjs)
   const g = new Game(makeParams(qs), 5, { match: true, perTeam: [2, 1], human: 0, bots: false });
   g.rules.phase = 'play';
   const [h, m, o] = g.players;

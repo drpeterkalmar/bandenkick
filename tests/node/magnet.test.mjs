@@ -59,7 +59,8 @@ check('… Challenge-Skript (Info)', p1.t, 0, Infinity, 's', null, `ohne ${p0.t.
 
 // 4) Regeln der Stärke: Sprint, Richtungswechsel, Gegner nah; alle Spieler
 {
-  const g = new Game(makeParams(''), 1, { match: true, perTeam: [1, 1], human: 0, bots: false });
+  // (?schirm=1: seit n14 lässt der Magnet unter Druck gewollt weniger nach, bei schirm 2,5 nur auf 81 %)
+  const g = new Game(makeParams('?schirm=1'), 1, { match: true, perTeam: [1, 1], human: 0, bots: false });
   const pl = g.players[0], op = g.players[1];
   pl.place(0, 0, 0); pl.vx = 5; pl.speed = 5; pl.hx = 1; pl.hz = 0; g.ball.place(0.6, 0.11, 0); op.place(6, 3, Math.PI);
   const base = pl.magnetStrength(g, true, 1, 0);
