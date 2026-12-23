@@ -519,6 +519,9 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Menüknopf bleibt im Bild (Version 0.23.1)** – In den Übungen war die Anzeige oben links auf schmalen Handys zu breit (z. B.
+  „Torwand · Schuss 10/10 · … Ziel: unten rechts“) und schob ☰ aus dem Bild; sie bricht jetzt um. Der Browser-Test wartet lange genug
+  auf Tor-Wiederholungen ohne Grafikkarte.
 - **Harte Tore, alle Highlights, Torwart schneller auf (Version 0.23.0)** – Peter 23.12.: „Ab 100 KMH soll dabei ein Loch ins
   Netz reißen oder eine kleine Explosion im Tor hervorrufen“: Tempo an der Torlinie (Zahl im Tor-Banner), ab 100 km/h reißt das Netz am
   Einschlag, ab 120 knallt es zusätzlich – live, in Wiederholung, Highlights und Tor-Liste. `?torwucht=0`, `?torLochKmh=`,

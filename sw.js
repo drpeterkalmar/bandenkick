@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'abaeaf8362';
+const VERSION = 'd7716e3729';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -152,7 +152,7 @@ const HASH = {
 "assets/tex/grass_normal.jpg": "90468e3ca6ef451c",
 "assets/tex/turf_color.jpg": "782f5047f3f58b05",
 "assets/tex/turf_normal.jpg": "5fa3171f979cfd71",
-"css/style.css": "b68f545feb4ed5dd",
+"css/style.css": "e6ee0be687538ef7",
 "icons/apple-touch-icon.png": "b392ce55d9af6db2",
 "icons/icon-192.png": "ff6cdf5b6d829cef",
 "icons/icon-512.png": "f7ddcd11eccfb36c",
@@ -167,7 +167,7 @@ const HASH = {
 "lib/three/three.module.min.js": "f6079427efb0eef1",
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c74c6f3af16ded56",
-"src/build.js": "4a8447e814dd41b0",
+"src/build.js": "d327fd4bd88f3553",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/main.js": "d858e27016656c72",

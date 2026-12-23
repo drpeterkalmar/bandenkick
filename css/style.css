@@ -172,6 +172,8 @@ body.sprintfrei.wechselknopf.quer #bSwitch { right: calc(env(safe-area-inset-rig
 }
 body[data-mode="menu"] .hud-top, body[data-mode="credits"] .hud-top, body[data-mode="load"] .hud-top, body[data-mode="train"] .hud-top, body[data-mode="hint"] .hud-top, body[data-mode="help"] .hud-top { display: none; }
 /* Schuss-Info unter der Anzeige statt daneben (Hochformat, lange Challenge-Zeile) */
+/* 23.12.: lange Übungszeile („Torwand · Schuss 10/10 · … Ziel: unten rechts“) bricht um, statt ☰ aus dem Bild zu schieben */
+body.hoch .score, body.challenge .score { flex: 0 1 auto; min-width: 0; }
 body.hoch .kickinfo, body.challenge .kickinfo { position: absolute; top: calc(100% + 6px); left: 0; max-width: min(80vw, 560px); }
 .hud-top { position: absolute; }
 body[data-mode="train"] #touch, body[data-mode="hint"] #touch, body[data-mode="result"] #touch, body[data-mode="help"] #touch { display: none; }

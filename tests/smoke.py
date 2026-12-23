@@ -43,7 +43,7 @@ with Server() as srv, sync_playwright() as pw:
         s.ev("__game.placePlayer(-5, 1, 0); __game.placeBall(-4.6, 0.11, 1)")
         s.ev("__game.game.players[0].lastKick = null")
         s.ev("__game.press([[0, 0.07, 'shot']])")
-        try: s.pg.wait_for_function("__game.state().lastKick && __game.state().lastKick.kind === 'shot'", timeout=15000)
+        try: s.pg.wait_for_function("__game.state().lastKick && __game.state().lastKick.kind === 'shot'", timeout=60000)
         except Exception: pass
         lk = s.state()['lastKick']
         if AKRO: ok(lk and lk['kind'] == 'shot' and lk['tech'] in ('vollspann', 'innenrist', 'aussenrist', 'ferse'), f"n11 Schuss 1 Tipp = Technik automatisch: {lk and lk['tech']}, {lk and round(lk['speed'], 1)} m/s, {lk and round(lk['sideRps'], 2)} U/s")
@@ -54,7 +54,7 @@ with Server() as srv, sync_playwright() as pw:
         if s.ev("__game.game.state") != 'play': s.wait_sim(2.8)  # n15: der Schuss davor ging ins Tor – Torpause abwarten
         s.ev("__game.placePlayer(-5, 1, 0); __game.placeBall(-4.6, 0.11, 1)"); s.ev("__game.game.players[0].lastKick = null")
         s.ev("__game.press([[0, 0.06, 'shot'], [0.14, 0.2, 'shot']])")
-        try: s.pg.wait_for_function("__game.state().lastKick && __game.state().lastKick.kind === 'shot'", timeout=15000)
+        try: s.pg.wait_for_function("__game.state().lastKick && __game.state().lastKick.kind === 'shot'", timeout=60000)
         except Exception: pass
         lk = s.state()['lastKick']
         if AKRO: ok(lk and lk['kind'] == 'shot', f"n11 zwei Tipps = ein Schuss, Technik automatisch: {lk and lk['tech']}, {lk and round(lk['sideRps'], 1)} U/s")
@@ -86,7 +86,7 @@ with Server() as srv, sync_playwright() as pw:
         ok(st['rules']['keeper'] == [0, 3], f"letzte Hand zum Anstoß: {st['rules']['keeper']}")
         s.ev("__game.human(-1)")
         b0 = st['ball']['p']
-        s.wait_sim(6.0, timeout=120000)
+        s.wait_sim(6.0, timeout=300000)
         st = s.state()
         moved = abs(st['ball']['p'][0] - b0[0]) + abs(st['ball']['p'][2] - b0[2])
         roles = sorted(set(p['role'] for p in st['players']))
@@ -113,22 +113,23 @@ with Server() as srv, sync_playwright() as pw:
             s.ev("__game.press([[0, 0.07, 'shot']], [1, -0.1], 0.3)")
         goal_shot()
         seen, t0 = [], time.time()
-        while time.time() - t0 < 25:
+        while time.time() - t0 < 300:  # Echtzeit: Software-Grafik braucht für eine Wiederholung weit über 25 s
             r = s.ev("__game.replay()")
             if r['active'] and (not seen or seen[-1] != r['phase']): seen.append(r['phase'])
             if seen and not r['active']: break
             time.sleep(0.05)
-        s.wait_sim(2.2, timeout=60000)
+        dauer = time.time() - t0
+        s.wait_sim(2.2)
         st = s.state()
         # n13: Standard ist die klassische Wiederholung (… fancam-Abschnitt mit TV-Kamera), ?fancam=1 der Fan-Edit (anlauf … jubel)
         ok('kontakt' in seen and ('fancam' in seen or 'jubel' in seen) and st['rules']['phase'] in ('kickoff', 'play') and st['score'] == [1, 0],
-           f"Tor-Wiederholung: Abschnitte {seen} ({r.get('label', '')}), danach Phase {st['rules']['phase']}, Stand {st['score']}")
+           f"Tor-Wiederholung: Abschnitte {seen} ({r.get('label', '')}, {dauer:.0f} s echt), danach Phase {st['rules']['phase']}, Stand {st['score']}")
         goal_shot()
-        s.pg.wait_for_function("__game.replay().active && __game.replay().real > 0.5", timeout=20000)
+        s.pg.wait_for_function("__game.replay().active && __game.replay().real > 0.5", timeout=90000)
         box = s.pg.locator('#c').bounding_box()
         s.pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
         t9 = time.time()  # (Software-Grafik braucht ~0,55 s: bis 2 s warten statt fest 0,4 s)
-        while time.time() - t9 < 2 and s.ev("__game.replay().active"): time.sleep(0.05)
+        while time.time() - t9 < 6 and s.ev("__game.replay().active"): time.sleep(0.05)
         ok(not s.ev("__game.replay().active"), 'Tor-Wiederholung: Tippen überspringt')
         # Mensch als letzte Hand mit Ball: Knöpfe werden Abwurf/Abschlag, Abwurf per Pass-Taste
         s.ev("__game.newGame(); __game.game.rules.phase = 'play'; __game.game.rules.giveKeeper(0)")
