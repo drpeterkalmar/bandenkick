@@ -17,5 +17,5 @@ for f in ['README.md'] + glob.glob('*_BERICHT.md'):
     if ph in s: open(f, 'w', encoding='utf-8', newline='\n').write(s.replace(ph, p['version']))
 subprocess.run([sys.executable, 'tools/update_sw.py'], check=True)
 subprocess.run(['git', 'add', '-A', 'package.json', 'README.md', 'sw.js', 'src/build.js'] + glob.glob('*_BERICHT.md'), check=True)
-subprocess.run(['git', 'commit', '-m', f"{msg}; Release {p['version']}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], check=True)
+subprocess.run(['git', 'commit', '-m', f"{msg}; Release {p['version']}\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>"], check=True)
 print('Version', p['version'])

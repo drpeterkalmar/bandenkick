@@ -511,6 +511,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Rabona für Flanken und Torschüsse (Version VERSION_W2112)** – Peter 21.12.: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“.
+  Das Schussbein schwingt hinter dem Standbein durch, Beine überkreuzt, Arme weit zur Balance (Mensch über den Kick-Knopf und Bots, von
+  selbst). Flanke: von der Seite mit dem „falschen“ Fuß oder mit dem Ball auf der abgewandten Seite, knapp jede vierte solche Flanke, mit
+  Effet zum Tor hin. Torschuss: aus halbspitzem Winkel bzw. von der Strafraumkante, rund jeder zehnte solche Schuss, 85 % der Wucht des
+  Vollspanns, etwas mehr Streuung. Nur mit dem eigenen Ball am Fuß und Platz zum Durchschwingen, nie zweimal hintereinander beim selben
+  Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
+  Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
+  Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
 - **Wiederholung: Ball von Anfang an im Bild (Version 0.20.1)** – nach jedem Schnitt stand die Kamera beim Ball von bis zu 0,8 s
   später (Ausgleich der Kamera-Feder), bei schnellen Bällen lag er am Anfang des Aufbaus kurz außerhalb. Jetzt beginnt sie beim Ball von jetzt
   und gleich im richtigen Tempo (ReplayKamera.bild). Dazu veraltete Tests an gewollte Regeln angepasst (Penalty-Schießen, kein Rückpass über
