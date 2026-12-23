@@ -12,8 +12,9 @@ const { teilPunkt, kontaktTeil } = await import('../../src/render/gelenke.js');
 const PUNKTE = ['Pelvis', 'Neck', 'Head', ...['R', 'L'].flatMap((s) => ['Thigh', 'Calf', 'Foot', 'Toe0', 'UpperArm', 'Forearm', 'Hand'].map((b) => `${s}_${b}`))].map((b) => 'Bip01_' + b);
 
 // Lage im Feld: Spieler 1 (rechtsfuß) links bzw. 2 (linksfuß) rechts, Ball am Fuß, Kick vorgemerkt
+const PC = {}; // Regler je Schalter-Satz einmal (die Pass-Tabellen hängen daran)
 export function lage(qs, { art = 'schuss', id = 1, seed = 5, x = 7, v = 2.5, versatz = 0.45 } = {}) {
-  const g = new Game(makeParams(qs), seed, { match: true, human: id, bots: false }), s = id === 1 ? -1 : 1, kind = art === 'schuss' ? 'shot' : 'pass';
+  const g = new Game(PC[qs] || (PC[qs] = makeParams(qs)), seed, { match: true, human: id, bots: false }), s = id === 1 ? -1 : 1, kind = art === 'schuss' ? 'shot' : 'pass';
   g.rules.phase = 'play';
   g.players.forEach((p, i) => p.place(...[[-11, 0], [8.5, 0.5], [8.5, -0.5], [11.5, 0, Math.PI], [-8, 6], [-9, -6]][i]));
   const p = g.players[id], z = s * (art === 'schuss' ? 2.8 : 5), f = art === 'schuss' ? -s * 0.35 : 0, c = Math.cos(f), q = Math.sin(f);
@@ -41,15 +42,15 @@ export function ablaufBoden(qs, o = {}, figur = 'Teddy') {
     if (k && g.t - k.t > 0.75) break;
   }
   if (!k) return null;
-  const sd = k.foot > 0 ? 'R' : 'L', an = sd === 'R' ? 'L' : 'R', re = [-Math.sin(k.face), Math.cos(k.face)];
+  const sd = k.foot > 0 ? 'R' : 'L', an = sd === 'R' ? 'L' : 'R';
   for (const f of frames) {
     f.t = f.at - k.t; f.u = f.t < 0 ? Math.max(0, 1 + f.t / 0.17) : 1;
     if (k.ball && f.t >= -0.02 && f.t <= 0.03) {
       const q = teilPunkt(f.pts[`Bip01_${sd}_Foot`], kontaktTeil(k.tech), f.ach, k.foot), l = Math.hypot(q[0] - k.ball[0], q[1] - k.ball[1], q[2] - k.ball[2]) - 0.11;
       if (l < luecke) { luecke = l; wo = f.t; }
     }
-    // überkreuzt: Schussfuß wie weit (m) jenseits des Standfußes auf der Standbeinseite
-    if (f.t >= 0 && f.t < 0.3) { const a = f.pts[`Bip01_${sd}_Foot`], b = f.pts[`Bip01_${an}_Foot`]; kreuz = Math.max(kreuz, -k.foot * ((a[0] - b[0]) * re[0] + (a[2] - b[2]) * re[1])); }
+    // überkreuzt: Schussfuß wie weit (m) jenseits des Standfußes auf der Standbeinseite (im Rahmen des Körpers)
+    if (f.t >= 0 && f.t < 0.3) { const re = [f.ach.right[0], f.ach.right[2]], a = f.pts[`Bip01_${sd}_Foot`], b = f.pts[`Bip01_${an}_Foot`]; kreuz = Math.max(kreuz, -k.foot * ((a[0] - b[0]) * re[0] + (a[2] - b[2]) * re[1])); }
   }
   const ab = { tech: k.tech, frames: frames.filter((f) => f.t > -0.172), fAng: k.face, foot: k.foot };
   return { frames, k, luecke, wo, boden: bod, kreuz, d: deskriptor(ab), g, p };

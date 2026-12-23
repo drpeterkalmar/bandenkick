@@ -379,7 +379,8 @@ export class Player {
       const ziel = ball.held === this.id ? tbBasis : aimGoal || aimPass ? fAng : bd > 0.3 ? Math.atan2(bz, bx) : this.face;
       fAng = tbBasis + clamp(wrap(ziel - tbBasis), -kegel, kegel);
     }
-    this.face += clamp(wrap(fAng - this.face), -P.turnCap * dt, P.turnCap * dt);
+    const dreh = P.turnCap * dt * (this.tech === 'rabona' && this.techT < 0.25 ? 0.15 : 1); // (W2112: im Durchschwung bleibt der Körper stehen)
+    this.face += clamp(wrap(fAng - this.face), -dreh, dreh);
     this.gait += s * dt / 1.1;
 
     // --- Ballmagnet (Nacht 2c, ?magnet=): weiche Feder zur Soll-Vorlage vor dem Fuß ---

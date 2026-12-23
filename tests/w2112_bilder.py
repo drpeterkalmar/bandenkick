@@ -1,7 +1,7 @@
 # W2112 (Peter 21.12.: „Rabona flanken und Torschüsse“): Bildfolge der Rabona aus der normalen Spielkamera (Handy quer/hoch, Pixel 7) – Ausholen,
 # Kontakt, +0,1 s, +0,2 s, +0,35 s –, daneben dieselbe Lage mit normaler Technik (?rabona=0) zum Vergleich (Blindtest), dazu Nahaufnahmen.
 # Ablage: tests/shots/w2112/<geraet>/<name>.jpg (Streifen) und <name>_<i>_aus.jpg
-# Aufruf: python3 tests/w2112_bilder.py <quer|hoch> [name …]   (ein Browser, seriell; name = flanke schuss flanke_l schuss_l normal_flanke normal_schuss vollspann ferse megaferse)
+# Aufruf: python3 tests/w2112_bilder.py <quer|hoch> [name …]   (ein Browser, seriell; name = flanke schuss flanke_l schuss_l normal_flanke normal_schuss vollspann megaferse)
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from util import Server, Session, sync_playwright, ARGS
@@ -16,12 +16,12 @@ LAGEN = {
   'flanke': dict(pl=1, x=6.5, z=-5.0, f=0.0, kind='pass', r=1), 'flanke_l': dict(pl=2, x=6.5, z=5.0, f=0.0, kind='pass', r=1),
   'schuss': dict(pl=1, x=7.0, z=-2.8, f=0.35, kind='shot', r=1), 'schuss_l': dict(pl=2, x=7.0, z=2.8, f=-0.35, kind='shot', r=1),
   'normal_flanke': dict(pl=1, x=6.5, z=-5.0, f=0.0, kind='pass', r=0), 'normal_schuss': dict(pl=1, x=7.0, z=-2.8, f=0.35, kind='shot', r=0),
-  'ferse': dict(pl=1, x=7.0, z=-2.8, f=3.3, kind='shot', r=0, q='&schusskegel=0'), 'vollspann': dict(pl=1, x=3.5, z=-2.0, f=0.25, kind='shot', r=0), 'megaferse': dict(pl=1, x=7.0, z=-2.8, f=3.3, kind='shot', r=0, q='&fallrueck=0'),
+  'vollspann': dict(pl=1, x=3.5, z=-2.0, f=0.25, kind='shot', r=0), 'megaferse': dict(pl=1, x=7.0, z=-2.8, f=3.3, kind='shot', r=0, q='&fallrueck=0'),
 }
 res = {}
 with Server() as srv, sync_playwright() as pw:
     s = Session(pw, srv.base, geraet)
-    for r, zus in ((1, ''), (0, ''), (0, '&schusskegel=0'), (0, '&fallrueck=0')):
+    for r, zus in ((1, ''), (0, ''), (0, '&fallrueck=0')):
         namen = [n for n in LAGEN if LAGEN[n]['r'] == r and LAGEN[n].get('q', '') == zus and (not nur or n in nur)]
         if not namen: continue
         s.open('?nosw&nohelp&play&startprobe=0&q=2&seed=3&action=0&replay=0' + ('&rabonaAnteil=9&rabonaSchuss=9' if r else '&rabona=0' + zus))
