@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '5256d5e16b';
+const VERSION = '79d2fc91bd';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -165,7 +165,7 @@ const HASH = {
 "lib/three/three.module.min.js": "f6079427efb0eef1",
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c74c6f3af16ded56",
-"src/build.js": "486237add86868b3",
+"src/build.js": "db16497f164f72e3",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/main.js": "be8def2d1491f7c3",
@@ -210,7 +210,7 @@ const HASH = {
 "src/sim/akro.js": "187621fe9dbda692",
 "src/sim/ball.js": "f808a6db12581b70",
 "src/sim/besetzung.js": "e2f30cf342f1b743",
-"src/sim/bots.js": "962c1809b75648a7",
+"src/sim/bots.js": "94106bec57dca134",
 "src/sim/challenges.js": "720489c82c3a3662",
 "src/sim/fanedit.js": "bff491bf291d6619",
 "src/sim/highlights.js": "df19b683d511fe0c",
@@ -218,11 +218,11 @@ const HASH = {
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "a94f94029a48fe45",
-"src/sim/params.js": "a2968acaac51b8bd",
+"src/sim/params.js": "b49c0ecd31147b0f",
 "src/sim/pass.js": "164378f3572600d9",
 "src/sim/penalty.js": "931ac1cb616a1c06",
 "src/sim/perfekt.js": "b0689023a35a0833",
-"src/sim/player.js": "5871e0ab9286fa98",
+"src/sim/player.js": "a2dcecb76a207cdf",
 "src/sim/rabona.js": "dd741c0a0c39a5e8",
 "src/sim/replay.js": "007099ac423353ea",
 "src/sim/replaykams.js": "a5a3329e8b878764",
