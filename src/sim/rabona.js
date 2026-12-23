@@ -6,7 +6,7 @@
 //  - Gewürfelt wird erst beim Kick (Anteil rabonaAnteil bzw. rabonaSchuss der passenden Lagen), derselbe Spieler nie zweimal hintereinander.
 //  - Ablauf: rabonaAushol s ausholen (Körper dreht sich halb ein, der Ball kommt neben das Standbein), dann der Kick mit der neu
 //    gerechneten Lage. Wird der Ball vorher weggespitzelt oder der Spieler gestört, fällt die Rabona aus.
-// ?rabona=0 = Stand 0.20.0 (kein Zufallszug, bitgleich).
+// ?rabona=0 = Stand 0.20.1 (kein Zufallszug, bitgleich).
 import { spiegelEffet } from './hochpass.js';
 import { attackGoalX } from './shot.js';
 import { torWinkel } from './akro.js';

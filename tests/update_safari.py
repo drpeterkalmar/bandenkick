@@ -18,6 +18,10 @@ class H(SimpleHTTPRequestHandler):
         try: super().do_GET()
         except Exception: pass
     def log_message(s,*a): pass
+# neuestes installiertes Test-WebKit (mit 2248 bleibt der Cache leer: jedes Oeffnen laedt dann alles neu, der Test waere zu Unrecht rot)
+import glob
+WK=sorted(glob.glob(os.path.expanduser('~/Library/Caches/ms-playwright/webkit-*/pw_run.sh')),key=lambda x:int(re.search(r'webkit-(\d+)',x).group(1)))
+EXE={'executable_path':WK[-1]} if WK else {}
 old,new=stand('alt',sys.argv[1] if len(sys.argv)>1 else 'd7998ee'),stand('neu',None)
 ZIEL=re.search(r'"version": "([^"]+)"',open(ROOT+'/package.json').read()).group(1); fehler=0
 srv=ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=srv.serve_forever,daemon=True).start(); U=f'http://localhost:{srv.server_port}/index.html'
@@ -28,7 +32,7 @@ with sync_playwright() as p:
     for name,delay,offen in (('schnelles Netz, bleibt offen',0,40),('langsames Netz, je nur 4 s offen',.6,4)):
         prof=tempfile.mkdtemp(dir=T); H.w=old; H.delay=0
         def auf():
-            c=p.webkit.launch_persistent_context(prof,headless=True); pg=c.new_page(); pg.goto(U,wait_until='commit'); return c,pg
+            c=p.webkit.launch_persistent_context(prof,headless=True,**EXE); pg=c.new_page(); pg.goto(U,wait_until='commit'); return c,pg
         for i in range(2):
             c,pg=auf(); time.sleep(12); print(name,'| alt',ver(pg),'ctl',pg.evaluate('!!navigator.serviceWorker.controller'),flush=True); c.close()
         H.w=new; H.delay=delay

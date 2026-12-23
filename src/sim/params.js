@@ -347,7 +347,7 @@ export const DEFAULTS = {
   // W2112 (Peter 21.12.2026: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“): Rabona (src/sim/rabona.js) – Schussbein hinter
   // dem Standbein durch. rabonaAnteil = Anteil der passenden Flanken (von der Seite, falscher Fuß bzw. Ball auf der abgewandten Seite),
   // rabonaSchuss = Anteil der passenden Torschüsse (halbspitzer Winkel/Strafraumkante; wächst mit rabonaAnteil mit), rabonaAushol = s
-  // Ausholen, rabonaWucht = Tempo relativ zum Vollspann, rabonaStreu = Streuung, rabonaFrei = m Platz. 0 = Stand 0.20.0   [?rabona=0]
+  // Ausholen, rabonaWucht = Tempo relativ zum Vollspann, rabonaStreu = Streuung, rabonaFrei = m Platz. 0 = Stand 0.20.1   [?rabona=0]
   rabona: 1, rabonaAnteil: 0.23, rabonaSchuss: 0.105, rabonaAushol: 0.17, rabonaWucht: 0.85, rabonaStreu: 1.25, rabonaFrei: 0.65,
   // Peter 19.12.2026 („dreht sich dieser meia lua de compasso in die falsche richtung?“): Fersen-Drehkicks (Meia Lua de Compasso, Spinning
   // Hook, Twio, Armada) drehen über die Schulter des Schussbeins (rechtes Bein → nach rechts, von oben im Uhrzeigersinn, Ferse führt);
