@@ -31,9 +31,9 @@ Bilder: [Vergleich](docs/w2112/vergleich.jpg) (Zeilen: Flanke, Schuss, normaler 
 Code: src/sim/rabona.js · Tests: tests/node/w2112.test.mjs, w2112_probe.mjs, w2112_posen.mjs, tests/w2112_bilder.py, tests/w2112_start.py
 
 ## Tests
-Der Mac war stark ausgelastet, die ganze Reihe (75 Testdateien) lief deshalb nicht durch. Einzeln gelaufen sind 31 Dateien, die übrigen
-44 (z. B. n10–n14, Tormann, Penalty) nicht.
-- Grün: 28 Dateien, darunter w2112, technique, shot, pass, player, rules, air, replay, replaykams, highlights, gelenke, ik, w1712, w2012,
+Der Mac war stark ausgelastet, die ganze Reihe (75 Testdateien) lief deshalb nicht durch. Einzeln gelaufen sind 32 Dateien, die übrigen
+43 (z. B. n10–n14, Tormann, Penalty) nicht.
+- Grün: 29 Dateien, darunter w2112, technique, shot, pass, player, rules, air, replay, replaykams, highlights, gelenke, ik, w1712, w2012,
   w2212, drehkick, spitz; dazu n15 nach der Änderung unten. Browser: Start-Test, update_pwa, update_safari grün.
 - n15 (Kick-Druck löst etwas aus) war mit 120 Drücken bei 70 % rot (Grenze 72), Live-Stand 79 %. Mit 400 Drücken: 75–76 % mit, 78 % ohne
   Rabona, in keinem der gezählten Drücke eine Rabona, also am ehesten Streuung. Der Test nimmt jetzt 400 Drücke, die Grenze ist unverändert.
