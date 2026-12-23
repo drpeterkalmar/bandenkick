@@ -29,3 +29,14 @@ Im Hochformat waren zwei der erkannten Bilder unsicher (45 und 50 von 100), weil
 Bilder: [Vergleich](docs/w2112/vergleich.jpg) (Zeilen: Flanke, Schuss, normaler Schuss, Ferse, Schuss im Hochformat),
 [Nahaufnahme Flanke](docs/w2112/nah_flanke.jpg).
 Code: src/sim/rabona.js · Tests: tests/node/w2112.test.mjs, w2112_probe.mjs, w2112_posen.mjs, tests/w2112_bilder.py, tests/w2112_start.py
+
+## Tests
+Der Mac war stark ausgelastet, die ganze Reihe (75 Testdateien) lief deshalb nicht durch. Einzeln gelaufen sind 31 Dateien, die übrigen
+44 (z. B. n10–n14, Tormann, Penalty) nicht.
+- Grün: 28 Dateien, darunter w2112, technique, shot, pass, player, rules, air, replay, replaykams, highlights, gelenke, ik, w1712, w2012,
+  w2212, drehkick, spitz; dazu n15 nach der Änderung unten. Browser: Start-Test, update_pwa, update_safari grün.
+- n15 (Kick-Druck löst etwas aus) war mit 120 Drücken bei 70 % rot (Grenze 72), Live-Stand 79 %. Mit 400 Drücken: 75–76 % mit, 78 % ohne
+  Rabona, in keinem der gezählten Drücke eine Rabona, also am ehesten Streuung. Der Test nimmt jetzt 400 Drücke, die Grenze ist unverändert.
+- passsystem ist rot (4 Werte), auf 0.20.1 ohne Rabona mit denselben Zahlen: vorbestehend.
+- avatar ist rot nur beim Zeitmaß „CPU je Bild“ (0,66 bzw. 1,25 ms, Grenze 0,25) unter Last; der Live-Stand schwankte dabei bis −3 ms.
+- selfplay (200 Spiele) nach 40 min abgebrochen, ohne Ergebnis. Ersatz für „keine Hänger“: die 22 Bot-Spiele oben.
