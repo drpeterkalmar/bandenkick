@@ -51,23 +51,34 @@ MIT-Lizenz, © 2026 Peter Kalmar.
 
 ## Ton (`assets/ton/`, seit 0.24.0)
 
+Seit 0.25.0 je Stilrichtung das meistgehörte passende Lied unter CC BY aus dem Katalog https://www.auboutdufil.com (Hörzahlen und Lizenz je Titelseite, gelesen 23.12.2026); auf eine Schleife gekürzt, Übergang überblendet, Lautstärke angeglichen:
+
+- `spark.mp3`: Vexento, „Spark“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=594
+- `poison.mp3`: Ona, „Poison“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=559
+- `fragments.mp3`: Nomyn, „Fragments“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=642
+- `uncatchable.mp3`: Alexandr Zhelanov, „Uncatchable“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=567
+- `followme.mp3`: Vendredi, „Follow me (feat Paps)“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=534
+- `cantstop.mp3`: Punch Deck, „I Can't Stop“, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, https://www.auboutdufil.com/index.php?id=603
+- `night.mp3`: Cloudkicker, „Night“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=547
+- `thunder.mp3`: Cjbeards, „Fire And Thunder“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=585
+- `cherry.mp3`: Erothyme, „Cherry Picking“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=576
+- `chilltrap.mp3`: Aries Beats, „Chill Trap“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=558
+- `search.mp3`: Jaunter, „The Search“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=574
+- `desire.mp3`: Markvard, „Desire“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=607
+- `laser.mp3`: Wontolla, „Laser Pointer“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=593
+- `kool.mp3`: Kuromaru, „K For Kool“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=621
+- `paris.mp3`: A Virtual Friend, „Paris La Nuit“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=595
+- `soryn.mp3`: From The Dust, „Soryntheria VIP“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=550
+- `robotic.mp3`: DEgITx, „Robotic Cycles“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=525
+- `stag.mp3`: Wontolla, „The White Stag“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=665
+- `flamego.mp3`: CyberSDF, „Flame And Go“, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://www.auboutdufil.com/index.php?id=583
+
 Musik von OpenGameArt, auf eine Schleife gekürzt, Übergang überblendet, Lautstärke angeglichen, als MP3 gespeichert. CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
-- `vivid.mp3`: Deva, CC0, https://opengameart.org/content/vivid-existence-glitch-hop
-- `acid.mp3`: Deva, CC0, https://opengameart.org/content/xenocity-digital-acid-glitch-hop
-- `sleight.mp3`: Deva, CC0, https://opengameart.org/content/xenocity-sleight-of-hand-glitch-hop
-- `funky.mp3`: Of Far Different Nature, CC0, https://opengameart.org/content/funky-house
-- `flame.mp3`: Of Far Different Nature, CC0, https://opengameart.org/content/liquid-flame
 - `victory.mp3`: Of Far Different Nature, CC BY 4.0, https://opengameart.org/content/victory-party
-- `starting, ascend, temple, bow.mp3`: Tricks & Traps (tricksntraps), CC0, https://opengameart.org/content/free-rhythm-game-music-pack-1
-- `chase.mp3`: Adiutorium, CC0, https://opengameart.org/content/chase-2
 - `diamond.mp3`: Joth, CC0, https://opengameart.org/content/black-diamond
 - `rager.mp3`: TheMightyRager, CC BY 4.0, https://opengameart.org/content/rager-dead-space-dubstep
-- `souvenir.mp3`: That Souvenir Kid (eingestellt von Umplix), CC BY 4.0, https://opengameart.org/content/trap-menu-theme
 - `midnight.mp3`: congusbongus, CC0, https://opengameart.org/content/midnight-drive
-- `synth.mp3`: Alex McCulloch (Pro Sensory), CC0, https://opengameart.org/content/synth-wave
-- `future.mp3`: Chance de la Soul / Amiga Deluxe, CC0, https://opengameart.org/content/the-bass-of-the-future
-- `cyber.mp3`: Alexandr Zhelanov, CC BY 4.0, https://opengameart.org/content/cybermatic-pulse
 
 NCS (ncs.io) ist bewusst nicht dabei: Die freie Nutzung gilt dort nur für Videos und Streams, Spiele laufen über eine Lizenzanfrage (ncs.io/usage-policy, gelesen 23.12.2026).
 

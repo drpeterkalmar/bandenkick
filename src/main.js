@@ -72,7 +72,12 @@ const FIGUREN = figurenSatz(qs.get('figuren'));
 // n13: Standard 2 = noch niedlicher, ?tierform=1 = wie 0.9.1
 // n14: Standard 3 = kürzerer Rumpf, ?tierform=2 = wie 0.10.0
 // Peter 09.12. („Und mach den torso der Spieler 50% kürzer“): Standard 4 = Rumpf halb so lang, ?tierform=3 = Figuren bis 0.16.x
-const TIERFORM = ['0', '1', '2', '3'].includes(qs.get('tierform')) ? +qs.get('tierform') : 4;
+// Peter 23.12. („mach die spielfiguren schöner“): Standard 5 = große Augen, Wangen, Fell; ?tierform=4 = Figuren von 0.17–0.24
+const TIERFORM = ['0', '1', '2', '3', '4'].includes(qs.get('tierform')) ? +qs.get('tierform') : 5;
+// Fell-Schichten nach Bildgröße der Figur (Abstand × Bildwinkel) und Grafikstufe; ?fell=0 = aus
+const FELL = qs.get('fell') !== '0' && TIERFORM === 5;
+const FELL_FEST = +qs.get('fell') || 0; // ?fell=6 = immer sechs Schichten (Prüfstand)
+const fellStufe = (d) => (FELL_FEST ? FELL_FEST : quality.level < 1 ? 0 : quality.level < 2 ? (d < 1.6 ? 5 : 0) : d < 2 ? 8 : d < 3 ? 5 : 0); // nur Nahaufnahmen (gemessen 24.12.: in der Spielansicht zu teuer und kaum zu sehen)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let deko = null;
 // Deko-Licht: Tag oder Abend mit Flutlicht. 'auto' = nach Uhrzeit (ab kurz vor Sonnenuntergang, Mitteleuropa, bis 6:30),
@@ -465,7 +470,7 @@ async function boot() {
     figTeam = [[], []];
     for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) {
       const name = R[team][i % R[team].length];
-      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, gelenke: qs.get('gelenke') !== '0' && !!P.akro, kopfTritt: qs.get('kopfTritt') === '1', akroPose: qs.get('akroPose') !== '0' /* W1712: ?akroPose=0 = Spezialkick-Posen von 0.17.7 */, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
+      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, fell: FELL, leben: qs.get('leben') !== '0', gelenke: qs.get('gelenke') !== '0' && !!P.akro, kopfTritt: qs.get('kopfTritt') === '1', akroPose: qs.get('akroPose') !== '0' /* W1712: ?akroPose=0 = Spezialkick-Posen von 0.17.7 */, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
       figTeam[team].push(av); scene.add(av.root);
       if (figNach) figNach[name] = av;
     }
@@ -1517,6 +1522,7 @@ function drawPlayers(dt, a, rf = null) {
     // n5: Wiederholung – nächster Ballkontakt dieses Spielers (≤ 0,12 s), damit der Fuß schon vorher zum Ball greift
     const kickBald = rf && GLATT && VORGRIFF && rp.rec ? rp.rec.naechsterKick(pl.id, rf.t, 0.12, KICKBALD[i] || (KICKBALD[i] = {})) : null;
     if (kickBald) kickBald.rate = rp.rate;
+    if (f.fell) f.setFell(fellStufe(Math.hypot(gcam.cam.position.x - x, gcam.cam.position.y - 0.7, gcam.cam.position.z - z) * Math.tan(gcam.cam.fov * Math.PI / 360)));
     f.update(dt, pl, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: BALLPOS });
   }
   landePunkt(rf);

@@ -19,9 +19,10 @@ export function torGroesse(goal, P) {
   const st = wuchtStufe(goal.speed, P);
   if (!P.torGross || goal.zeit === undefined) return st >= 2 ? 1 : 0;
   const kmh = (goal.speed || 0) * 3.6, gold = goal.golden || (goal.gruende || []).includes('gold');
-  let g = P.torGrossVon + (P.torGrossBis - P.torGrossVon) * goal.zeit + 0.25 * Math.min(1, Math.max(0, (kmh - 60) / 60));
-  if (goal.fuehrung) g = Math.max(g, P.torGrossFuehrung);
-  if (gold) g = Math.max(g, P.torGrossGold) + (goal.fuehrung ? 0.4 : 0);
+  let g = P.torGrossVon + (P.torGrossBis - P.torGrossVon) * goal.zeit ** 1.35 + // (steigt gegen Ende steiler)
+    0.25 * Math.min(1, Math.max(0, (kmh - 60) / 60));
+  if (goal.fuehrung) g = Math.max(g, P.torGrossFuehrung + 0.5 * goal.zeit);
+  if (gold) g = Math.max(g, P.torGrossGold + 0.5 * goal.zeit) + (goal.fuehrung ? 0.4 : 0);
   return g;
 }
 // Stufe (Loch) und Größe zusammen; sehr große Explosionen zerreißen das Netz immer

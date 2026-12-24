@@ -137,7 +137,11 @@ export const TIERFORM4_WOERTLICH = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.5 };
 // oder der Hecht den Stoff verziehen (tests/node/leibchen_durch_probe.mjs; Teddy+Pinguin Jubel Rumpf 116 → 44, Hecht 114 → 83 Kanten)
 export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAermel: 0.004, aermel: 0.25, loch: 0.02, tris: 2600,
   fein: true, trisFein: 1150, glatt: 0.02, tau: 0.008, glaetten: 2, randGlatt: 0.04, umschlag: true, einzug: 0.02, einzugRand: [0.01, 0.03] };
-export const TIERFORM = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
+export const TIERFORM24 = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG }; // 0.17–0.24 → assets/kuscheltiere_n24 (?tierform=4)
+// Peter 23.12. („und mach die spielfiguren schöner und ihre bewegungen besser“): Stufe 5 – große Augen mit Iris, Pupille und Glanzpunkten an
+// eigenen Knochen Auge_L/R (blinzeln, avatars.js), größere Nase, kräftiger gestickter Mund, Wangenrot, Kopf etwas größer. Körper wie Stufe 4.
+export const TIERFORM = { ...TIERFORM24, schoen: 1, auge: 1.8, kopf: 1.37 };
+const IRIS = { Teddy: 0xb8702e, Fuchs: 0xb8791c, Katze: 0x8fae4e, Hase: 0x4c8fcb, Panda: 0xb5763a, Elefant: 0x4f95cf, Loewe: 0xc08a1e, Pinguin: 0x3f8fc4 };
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
 // derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch, langes Leibchen) → assets/kuscheltiere_r055
 export const TIERFORM_R055 = { ...TIERFORM13, rumpf: 0.55, rumpfH: 1 - 0.8 * (1 - 0.55 / 0.77), rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
@@ -162,7 +166,7 @@ function grundkoerper(G, T) {
       : ell(add(Sp, [0, m(0.06 * ry), m(0.03)]), [m(0.172 * bauch), m(0.2 * ry), m(0.168 * bauch)]),
     ell(add(S2, [0, m(0.03 * ry), m(-0.005)]), [m(0.168), m(0.16 * ry), m(0.13)]),
     kugel(add(N, [0, m(-0.005), 0]), m(0.1)));
-  fam.push({ name: 'rumpf', sdf: rumpf, h: 0.009, tris: 1500, klasse: 'rumpf', farbe: T.rumpfFarbe });
+  fam.push({ name: 'rumpf', sdf: rumpf, h: 0.009, tris: S.schoen ? 1370 : 1500, klasse: 'rumpf', farbe: T.rumpfFarbe });
   // Arme: Stummelarme mit runder Pfote (Fingerknochen zählen zur Hand)
   for (const sd of ['L', 'R']) {
     const sg = sd === 'L' ? 1 : -1;
@@ -240,19 +244,37 @@ function kopfTeile(G, T, kopf, opt) {
   // Knopfaugen: auf die Kopf-Oberfläche gesetzt, zur Hälfte eingenäht
   const augen = [];
   for (const sg of [1, -1]) {
-    const dir = [sg * opt.augeX, opt.augeY - S.augeTief, 1]; // n13: Augen tiefer im Gesicht …
+    const dir = [sg * opt.augeX * (S.schoen ? 1.14 : 1), opt.augeY - S.augeTief, 1]; // n13: Augen tiefer im Gesicht …
     const p = strahl(kopf, kc, dir), n = grad(kopf.f, p);
     const r = m((opt.augeR || 0.021) * S.auge); // … und größer
-    augen.push(ell(sub(p, mul(n, r * 0.25)), [r, r, r * 0.62], rahmen(n)));
+    const tiefe = S.schoen ? 0.12 : 0.25, hoch = S.schoen ? 0.8 : 0.62; // Stufe 5: stärker gewölbt, sonst versinkt der Irisrand im Fell
+    augen.push(ell(sub(p, mul(n, r * tiefe)), [r, r, r * hoch], rahmen(n)));
     opt.augenPunkte = (opt.augenPunkte || []).concat([{ p, n }]);
+    if (S.schoen) {
+      const sd = sg > 0 ? 'L' : 'R', c = sub(p, mul(n, r * tiefe)), R = rahmen(n, [0, 1, 0]), iris = hex(IRIS[S.name]), dunkel = hex(0x120d0b);
+      const quer = (q) => { const d = sub(q, c), a = dot(d, n); return len(sub(d, mul(n, a))); };
+      const rand = S.name === 'Panda' ? hex(0xf4f1ea) : dunkel; // (Panda: heller Rand, sonst verschwindet das Auge im schwarzen Fleck)
+      // Iris-Rand je Bildpunkt statt je Eckpunkt
+      fam.push({ name: 'augen' + sd, sdf: augen[augen.length - 1], h: 0.0042, tris: 130, klasse: 'auge' + sd,
+        farbe: (q) => { const hell = 0.8 + 0.6 * clamp(0.5 - dot(sub(q, c), R[1]) / r, 0, 1); return { c: rand, fell: 0, flecken: [{ d: (x) => quer(x) - r * 0.86, c: iris.map((v) => Math.min(1, v * hell)), naht: false }] }; } });
+      // Pupille als eigene flache Kuppel: runder Rand unabhängig vom Dreiecksnetz des Auges
+      fam.push({ name: 'pupille' + sd, sdf: ell(add(c, mul(n, r * 0.68)), [r * 0.56, r * 0.56, r * 0.2], R), h: 0.003, tris: 70, klasse: 'auge' + sd, farbe: () => ({ c: dunkel, fell: 0 }) });
+      (S.augFrei = S.augFrei || []).push([c, r]);
+      const punkt = (a, b, k) => ell(add(add(c, mul(R[0], a * r)), add(mul(R[1], b * r), mul(n, r * 0.9 * Math.sqrt(Math.max(0, 1 - a * a - b * b))))), [r * k, r * k, r * k * 0.45], R);
+      const re = R[0][0] > 0 ? 1 : -1; // beide Glanzpunkte zur selben Seite (ein Licht)
+      fam.push({ name: 'augenglanz' + sd, sdf: vereint(0, punkt(0.3 * re, 0.36, 0.27), punkt(-0.3 * re, -0.34, 0.13)), h: 0.0024, tris: 56, klasse: 'auge' + sd, farbe: () => ({ c: [1, 1, 1], fell: 0 }) });
+      S.augKn['Auge_' + sd] = c;
+      (S.wangen = S.wangen || []).push(strahl(kopf, kc, [sg * opt.augeX * 1.75, opt.augeY - S.augeTief - 0.46, 1]));
+    }
   }
-  fam.push({ name: 'augen', sdf: vereint(0, ...augen), h: 0.0022, tris: 160, klasse: 'kopf', farbe: opt.augeFarbe || (() => ({ c: hex(0x0d0b0a), fell: 0 })) });
+  if (!S.schoen) fam.push({ name: 'augen', sdf: vereint(0, ...augen), h: 0.0022, tris: 160, klasse: 'kopf', farbe: opt.augeFarbe || (() => ({ c: hex(0x0d0b0a), fell: 0 })) });
   // Nase (gestickt: satiniert)
   if (opt.nase) {
     const p = strahl(kopf, opt.nase.von || kc, opt.nase.dir), n = grad(kopf.f, p);
     const R = rahmen(n, [0, 1, 0]);
-    const nr = opt.nase.r.map(m);
-    fam.push({ name: 'nase', sdf: ell(sub(p, mul(n, nr[2] * 0.3)), nr, R), h: 0.0022, tris: 140, klasse: 'kopf', farbe: () => ({ c: hex(opt.nase.farbe), fell: 0.4 }) });
+    const nr = opt.nase.r.map((x) => m(x) * (S.schoen ? 1.18 : 1));
+    fam.push({ name: 'nase', sdf: ell(sub(p, mul(n, nr[2] * (S.schoen ? 0.05 : 0.3))), nr, R), h: 0.0022, tris: S.schoen ? 120 : 140, klasse: 'kopf', farbe: () => ({ c: hex(opt.nase.farbe), fell: S.schoen ? 0 : 0.4 }) });
+    if (S.schoen) (S.kurz = S.kurz || []).push(fam[fam.length - 1].sdf);
     opt.nasenPunkt = { p, n, R, nr };
   }
   // Mund: dunkler Faden als feine Röhre auf der Schnauze („Y“ unter der Nase)
@@ -260,14 +282,15 @@ function kopfTeile(G, T, kopf, opt) {
     const { p, R, nr } = opt.nasenPunkt;
     const unten = sub(p, mul(R[1], nr[1] * 0.9));
     const bahn = (q) => aufFlaeche(kopf, q);
-    const tief = m(opt.mundTiefe || 0.03), breit = m(opt.mundBreite || 0.028);
+    const tief = m(opt.mundTiefe || 0.03), breit = m(opt.mundBreite || 0.028) * (S.schoen ? 1.25 : 1);
     const mitte = bahn(sub(unten, mul(R[1], tief)));
     const pts = [bahn(unten), mitte];
-    const bogen = (sg) => [0.35, 0.7, 1].map((t) => bahn(add(add(mitte, mul(R[0], sg * breit * t)), mul(R[1], tief * 0.45 * t * t))));
-    const r = m(0.0032);
-    const faden = (q) => q.map((x) => sub(x, mul(grad(kopf.f, x), r * 0.35)));
+    const bogen = (sg) => [0.35, 0.7, 1].map((t) => bahn(add(add(mitte, mul(R[0], sg * breit * t)), mul(R[1], tief * (S.schoen ? 0.8 : 0.45) * t * t))));
+    const r = m(S.schoen ? 0.0062 : 0.0032);
+    const faden = (q) => q.map((x) => sub(x, mul(grad(kopf.f, x), r * (S.schoen ? -0.45 : 0.35))));
     const teile = [kette(faden(pts), pts.map(() => r)), kette(faden([mitte, ...bogen(1)]), [r, r, r, r]), kette(faden([mitte, ...bogen(-1)]), [r, r, r, r])];
-    fam.push({ name: 'mund', sdf: vereint(0, ...teile), h: 0.0014, tris: 220, klasse: 'kopf', farbe: () => ({ c: hex(opt.mundFarbe || 0x2a1a12), fell: 0.4 }) });
+    fam.push({ name: 'mund', sdf: vereint(0, ...teile), h: 0.0014, tris: S.schoen ? 120 : 220, klasse: 'kopf', farbe: () => ({ c: hex(opt.mundFarbe || 0x2a1a12), fell: S.schoen ? 0 : 0.4 }) });
+    if (S.schoen) S.kurz.push(fam[fam.length - 1].sdf);
   }
   return fam;
 }
@@ -297,8 +320,19 @@ export function bauplan(name, G, form = null) {
   S.bein = form ? form.bein : 1;
   S.bauch = form?.bauch ?? 1; S.auge = form?.auge ?? 1; S.augeTief = form?.augeTief ?? 0; S.pfote = form?.pfote ?? 1; S.dick = form?.dick ?? 1;
   S.rumpfH = form?.rumpfH ?? 1; S.rumpfPo = form?.rumpfPo ?? S.rumpfH; S.bauchVoll = !!form?.bauchVoll; // 09.12.: Höhen der Rumpf-Ellipsoide (Stufe 4)
+  S.schoen = form?.schoen || 0; S.name = name; S.augKn = {}; S.wangen = null; S.augFrei = null; S.kurz = null;
   S.leibchenLang = form?.leibchenLang || null; // 09.12.: langes Leibchen (Saum am Beinansatz, kurze Ärmel)
   const plan = TIERE[name].bau(G);
+  if (S.schoen) {
+    Object.assign(plan.knochen, S.augKn);
+    const kf = plan.familien.find((f) => f.name === 'kopf'), W = S.wangen, rot = hex(0xff6f7d), r = m(0.034);
+    if (S.name === 'Panda') for (const w of W || []) w[1] -= m(0.02); // unter den schwarzen Fleck
+    if (kf && W) { const f0 = kf.farbe; kf.farbe = (p, n) => { const q = f0(p, n), a = 0.5 * Math.max(...W.map((w) => Math.exp(-((len(sub(p, w)) / r) ** 2)))); if (a < 0.01) return q;
+      const mi = (c) => c.map((v, i) => v + (rot[i] - v) * a); return { ...q, c: mi(q.c), flecken: (q.flecken || []).map((x) => ({ ...x, c: x.c[0] + x.c[1] + x.c[2] < 0.15 ? x.c : mi(x.c) })) }; };
+      // rund um die Augen kurzes Fell, sonst stehen Härchen vor dem Augenrand
+      const f1 = kf.farbe, A = S.augFrei, K = S.kurz || []; // dasselbe um Nase und Mund
+      kf.farbe = (p, n) => { const q = f1(p, n), k = Math.min(...A.map(([c, r]) => smooth(1.35, 2.3, len(sub(p, c)) / r)), ...K.map((s) => smooth(m(0.012), m(0.04), s.f(...p)))); return k < 1 ? { ...q, fell: q.fell * (0.15 + 0.85 * k) } : q; }; }
+  }
   // langes Leibchen: saubere Öffnung für den Schwanz (Stoff weicht loch · m um ihn zurück)
   const lb = plan.familien.leibchen, sw = plan.familien.find((f) => f.klasse === 'schwanz');
   if (S.leibchenLang && lb && sw) { const s0 = lb.schnitt, rand = m(S.leibchenLang.loch ?? 0.012); lb.schnitt = (p) => Math.max(s0(p), rand - sw.sdf.f(...p)); lb.schwanz = sw.sdf; lb.loch = rand; }
@@ -311,24 +345,25 @@ export function bauplan(name, G, form = null) {
 function schnauzeKuerzer(plan, z0, k) {
   const zur = (p) => (p[2] > z0 ? [p[0], p[1], z0 + (p[2] - z0) / k] : p);
   for (const fam of plan.familien) {
-    if (fam.klasse !== 'kopf') continue;
+    if (!/^(kopf|auge[LR])$/.test(fam.klasse)) continue;
     const f0 = fam.sdf.f, bb = fam.sdf.bb, inv0 = fam.inv;
     fam.sdf = { f: (x, y, z) => (z > z0 ? k * f0(x, y, z0 + (z - z0) / k) : f0(x, y, z)), bb: bb.map((q) => [q[0], q[1], q[2] > z0 ? z0 + (q[2] - z0) * k : q[2]]) };
     fam.inv = inv0 ? (p) => inv0(zur(p)) : zur;
   }
+  for (const n of Object.keys(plan.knochen)) if (/^Auge_/.test(n)) { const q = plan.knochen[n]; if (q[2] > z0) plan.knochen[n] = [q[0], q[1], z0 + (q[2] - z0) * k]; }
 }
 // Kopf-Teile (Kopf, Ohren, Augen, Nase, Mund) um den Punkt c mit k skalieren: Feld f'(p) = k·f(c + (p − c)/k); Farbe und
 // Flecken werden am zurückgerechneten Punkt gelesen (fam.inv), die Ohr-Knochen wandern mit
 function kopfGroesser(plan, c, k) {
   const zur = (p) => add(c, mul(sub(p, c), 1 / k)), hin = (p) => add(c, mul(sub(p, c), k));
   for (const fam of plan.familien) {
-    if (!/^(kopf|ohr[LR])$/.test(fam.klasse)) continue;
+    if (!/^(kopf|ohr[LR]|auge[LR])$/.test(fam.klasse)) continue;
     const f0 = fam.sdf.f, bb = fam.sdf.bb;
     fam.sdf = { f: (x, y, z) => k * f0(...zur([x, y, z])), bb: [hin(bb[0]), hin(bb[1])] };
     fam.inv = fam.inv ? ((inv0) => (p) => inv0(zur(p)))(fam.inv) : zur; // (n13: nach der kurzen Schnauze)
     fam.h *= k;
   }
-  for (const n of Object.keys(plan.knochen)) if (/^Ohr_/.test(n)) plan.knochen[n] = hin(plan.knochen[n]);
+  for (const n of Object.keys(plan.knochen)) if (/^(Ohr|Auge)_/.test(n)) plan.knochen[n] = hin(plan.knochen[n]);
 }
 
 // Kopf-Grundform: Mittelpunkt über dem Kopfgelenk
@@ -369,7 +404,7 @@ function teddy(G) {
     beinFarbe: (p) => ({ c: hex(FELL), fell: 1, flecken: [fleck(halbraum([0, -0.006, 0], [0, 1, 0]), HELL)] }),
   };
   const fam = grundkoerper(G, T);
-  const naseOpt = { dir: [0, 0.3, 1], von: add(kc, [0, m(-0.04), 0]), r: [0.036, 0.024, 0.022], farbe: 0x2b1a12 };
+  const naseOpt = { dir: [0, S.schoen ? 0.04 : 0.3, 1], von: add(kc, [0, m(-0.04), 0]), r: S.schoen ? [0.029, 0.02, 0.02] : [0.036, 0.024, 0.022], farbe: 0x2b1a12 };
   const kopfFarbe = () => ({ c: hex(FELL), fell: 1, flecken: [fleck(ell(add(kc, [0, m(-0.048), m(0.128)]), [m(0.082), m(0.064), m(0.072)]), HELL)], linien: [linie((p) => p[0] - kc[0], (p) => p[1] > kc[1] + m(0.02) && p[2] > kc[2] - m(0.12))] });
   fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: 1700, klasse: 'kopf', farbe: kopfFarbe });
   const knochen = {};
@@ -414,7 +449,7 @@ function fuchs(G) {
     fam.push({ name: 'ohr' + sd, sdf: o.sdf, h: 0.0035, tris: 260, klasse: 'ohr' + sd, farbe: () => ({ c: hex(FELL), fell: 1, flecken: [fleck(vorn(innen, o.basis, o.n), WEISS), fleck(tip, DUNKEL)] }) });
     knochen['Ohr_' + sd] = o.basis;
   }
-  fam.push(...kopfTeile(G, T, kopf, { kc, augeX: 0.4, augeY: 0.22, augeR: 0.02, nase: { dir: [0, 0.05, 1], von: add(kc, [0, m(-0.05), m(0.05)]), r: [0.026, 0.02, 0.02], farbe: 0x1b1412 }, mundTiefe: 0.02, mundBreite: 0.022 }));
+  fam.push(...kopfTeile(G, T, kopf, { kc, augeX: 0.4, augeY: 0.22, augeR: 0.02, nase: { dir: [0, 0.05, 1], von: add(kc, [0, m(-0.05), m(0.05)]), r: [0.026, 0.02, 0.02], farbe: 0x1b1412 }, mundTiefe: S.schoen ? 0.042 : 0.02, mundBreite: S.schoen ? 0.03 : 0.022 }));
   // buschiger Schwanz mit weißer Spitze
   const b = add(G.Pelvis, [0, m(-0.03), m(-0.15)]);
   const pts = [b, add(b, [0, m(-0.08), m(-0.13)]), add(b, [0, m(-0.2), m(-0.24)]), add(b, [0, m(-0.27), m(-0.3)])];
@@ -502,19 +537,19 @@ function panda(G) {
   const fam = grundkoerper(G, T);
   const augen = [];
   const knochen = {};
-  const aopt = { kc, augeX: 0.38, augeY: 0.2, augeR: 0.019, nase: { dir: [0, 0.3, 1], von: add(kc, [0, m(-0.045), 0]), r: [0.03, 0.02, 0.02], farbe: 0x18181b } };
+  const aopt = { kc, augeX: 0.38, augeY: 0.2, augeR: 0.019, nase: { dir: [0, S.schoen ? 0.08 : 0.3, 1], von: add(kc, [0, m(-0.045), 0]), r: [0.03, 0.02, 0.02], farbe: 0x18181b } };
   const teile = kopfTeile(G, T, kopf, aopt);
   // Augenflecken: schräge schwarze Tropfen um die Augen
   const kopfAuge = (sg) => { const p = strahl(kopf, kc, [sg * 0.38, 0.2, 1]); return p; };
-  for (const sg of [1, -1]) { const p = kopfAuge(sg); augen.push(ell(add(p, [sg * m(0.008), m(-0.012), 0]), [m(0.042), m(0.054), m(0.06)], rahmen([0, 0, 1], [sg * 0.55, 1, 0]))); }
-  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: 1700, klasse: 'kopf', farbe: () => ({ c: hex(WEISS), fell: 1, flecken: augen.map((a) => fleck(a, SCHWARZ)) }) });
+  for (const sg of [1, -1]) { const p = kopfAuge(sg); augen.push(ell(add(p, [sg * m(0.008), m(-0.012), 0]), (S.schoen ? [0.044, 0.056, 0.06] : [0.042, 0.054, 0.06]).map(m), rahmen([0, 0, 1], [sg * 0.55, 1, 0]))); }
+  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: S.schoen ? 1800 : 1700, klasse: 'kopf', farbe: () => ({ c: hex(WEISS), fell: 1, flecken: augen.map((a) => fleck(a, SCHWARZ)) }) });
   for (const [sd, sg] of [['L', 1], ['R', -1]]) {
     const o = rundOhr(kopf, kc, sg, { x: 0.66, y: 0.72, r: 0.055, dick: 0.028 });
     fam.push({ name: 'ohr' + sd, sdf: o.sdf, h: 0.004, tris: 240, klasse: 'ohr' + sd, farbe: () => ({ c: hex(SCHWARZ), fell: 1 }) });
     knochen['Ohr_' + sd] = o.basis;
   }
   // Knopfaugen mit weißem Ring, damit sie auf dem schwarzen Fleck leuchten
-  const au = teile.find((f) => f.name === 'augen');
+  const au = S.schoen ? {} : teile.find((f) => f.name === 'augen');
   const pupillen = aopt.augenPunkte.map(({ p, n }) => fleck(kugel(add(p, mul(n, m(0.006))), m(0.0135)), 0x120d0b, false));
   au.farbe = () => ({ c: hex(0xf4f1ea), fell: 0, flecken: pupillen });
   fam.push(...teile);

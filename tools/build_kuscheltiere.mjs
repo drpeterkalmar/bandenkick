@@ -18,7 +18,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, TIERFORM4_KURZ, bauplan, male, grad, add, mul, sub, dot } from './kuscheltiere_formen.mjs';
+import { TIERE, TIERFORM, TIERFORM10, TIERFORM13, TIERFORM16, TIERFORM_R055, TIERFORM4_WOERTLICH, TIERFORM4_KURZ, TIERFORM24, bauplan, male, grad, add, mul, sub, dot } from './kuscheltiere_formen.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // n10: --n9 baut die Proportionen von 0.7.0 nach assets/kuscheltiere_n9 (Standard: Kindchenschema TIERFORM → assets/kuscheltiere)
@@ -31,11 +31,11 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 // (Stand bis zur Nacharbeit, nur Vergleichsfotos, nicht im Repo).
 // KT_OUT=<Ordner> schreibt woandershin (Nachbau-Probe).
 const N9 = process.argv.includes('--n9'), N10 = process.argv.includes('--n10'), N13 = process.argv.includes('--n13');
-const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055'), WORT = process.argv.includes('--wort'), S4K = process.argv.includes('--s4kurz');
-const FORM0 = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : WORT ? TIERFORM4_WOERTLICH : S4K ? TIERFORM4_KURZ : TIERFORM;
+const N16 = process.argv.includes('--n16'), R055 = process.argv.includes('--r055'), WORT = process.argv.includes('--wort'), S4K = process.argv.includes('--s4kurz'), N24 = process.argv.includes('--n24'); // 23.12.: --n24 = Figuren 0.17–0.24 (?tierform=4)
+const FORM0 = N9 ? null : N10 ? TIERFORM10 : N13 ? TIERFORM13 : N16 ? TIERFORM16 : R055 ? TIERFORM_R055 : WORT ? TIERFORM4_WOERTLICH : S4K ? TIERFORM4_KURZ : N24 ? TIERFORM24 : TIERFORM;
 // KT_LEIBCHEN='{"aermel":0.3}' ändert das lange Leibchen nur für diesen Bau (Abstimmen mit tests/node/leibchen_probe.mjs, KT_OUT)
 const FORM = process.env.KT_LEIBCHEN && FORM0?.leibchenLang ? { ...FORM0, leibchenLang: { ...FORM0.leibchenLang, ...JSON.parse(process.env.KT_LEIBCHEN) } } : FORM0;
-const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : WORT ? 'kuscheltiere_wort' : S4K ? 'kuscheltiere_s4' : 'kuscheltiere');
+const OUT = process.env.KT_OUT || path.join(ROOT, 'assets', N9 ? 'kuscheltiere_n9' : N10 ? 'kuscheltiere_n10' : N13 ? 'kuscheltiere_n13' : N16 ? 'kuscheltiere_n16' : R055 ? 'kuscheltiere_r055' : WORT ? 'kuscheltiere_wort' : S4K ? 'kuscheltiere_s4' : N24 ? 'kuscheltiere_n24' : 'kuscheltiere');
 await import('../tests/node/three_hook.mjs');
 const THREE = await import('three');
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
@@ -97,9 +97,19 @@ function netz(sdf, h) {
   return { pos, idx };
 }
 
-function vereinfache(m, tris) {
+const S5 = !!(FORM0 && FORM0.schoen);
+function merkmale(fam, m) {
+  const n = m.pos.length / 3, A = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const p = [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], q = fam.inv ? fam.inv(p) : p, mal = male(fam.farbe(q, grad(fam.sdf.f, p)), q);
+    A[i * 2] = Math.max(-1, Math.min(1, mal.d / 0.012)); A[i * 2 + 1] = mal.fell;
+  }
+  return A;
+}
+// merk (Stufe 5, Kopf): je Punkt Abstand zur Fleckkante und Felllänge → Dreiecke sammeln sich an den Rändern, die Flecken werden rund
+function vereinfache(m, tris, fehler = 0.02, merk = null) {
   if (m.idx.length / 3 <= tris) return m;
-  const [idx] = MeshoptSimplifier.simplify(m.idx, m.pos, 3, tris * 3, 0.02, []);
+  const [idx] = merk ? MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pos, 3, merk, 2, [0.035, 0.02], null, tris * 3, 0.2, []) : MeshoptSimplifier.simplify(m.idx, m.pos, 3, tris * 3, fehler, []);
   const map = new Map(), P = [];
   const out = new Uint32Array(idx.length);
   for (let i = 0; i < idx.length; i++) { let k = map.get(idx[i]); if (k === undefined) { k = P.length / 3; map.set(idx[i], k); P.push(m.pos[idx[i] * 3], m.pos[idx[i] * 3 + 1], m.pos[idx[i] * 3 + 2]); } out[i] = k; }
@@ -369,6 +379,7 @@ async function baue(name) {
       const k = fam.klasse;
       if (fam.gewichte) for (const [j, x] of fam.gewichte(p)) w[i].set(j, x); // (09.12., langes Leibchen: wie der Körper darunter)
       else if (k === 'kopf') w[i].set(kopfJ, 1);
+      else if (k === 'augeL' || k === 'augeR') w[i].set(ji['Auge_' + k.slice(4)], 1); // 23.12.: blinzeln
       else if (k === 'ohrL' || k === 'ohrR' || k === 'schwanz') {
         const bn = k === 'schwanz' ? 'Schwanz' : 'Ohr_' + k.slice(3), b = plan.knochen[bn];
         const dist = Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]);
@@ -411,7 +422,7 @@ async function baue(name) {
   for (const fam of plan.familien) {
     let m = netz(fam.sdf, fam.h);
     const roh = m.idx.length / 3;
-    m = vereinfache(m, fam.tris);
+    m = vereinfache(m, fam.tris, /^(pupille|augenglanz)/.test(fam.name) ? 0.08 : 0.02, S5 && fam.name === 'kopf' ? merkmale(fam, m) : null);
     stat.push(`${fam.name} ${roh}→${m.idx.length / 3}`);
     const b0 = Z.P.length / 3;
     teil(fam, m, Z, true);
@@ -488,6 +499,7 @@ async function baue(name) {
     const pw = new THREE.Matrix4().fromArray(parent.getWorldMatrix());
     const lp = new THREE.Vector3(...plan.knochen[bn]).applyMatrix4(pw.clone().invert());
     const node = doc.createNode(bn).setTranslation([lp.x, lp.y, lp.z]);
+    if (/^Auge_/.test(bn)) node.setRotation(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(pw)).invert().toArray()); // 23.12.: Achsen wie die Welt in der Ruhepose (Blinzeln = scale.y)
     parent.addChild(node); skin.addJoint(node); nodeByName[bn] = node;
   }
   const order = skin.listJoints().map((n) => kurz(n.getName()));

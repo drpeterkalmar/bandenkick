@@ -6,7 +6,9 @@ import { mulberry32 } from './stimmung.js';
 const DAUER = 1.5;
 // Art: 0 Blitz, 1 Feuer, 2 Rauch, 3 Funken, 4 Netzfetzen; Peter 23.12. abends („rocket league mäßig“): 5 Farbqualm und 6 Leuchtstreifen in
 // der Farbe der Torschützen-Mannschaft, 7 Druckwelle (Ring). Größe E.gross (src/sim/torwucht.js): 1 = Stand 0.23, darunter kleiner
-const TEILE = [[2, 14], [5, 22], [1, 26], [3, 34], [6, 48], [4, 18], [7, 2], [0, 1]];
+// Peter 23.12., 21:39 („mach die explosionen gegen ende noch bombastischer“): 8/9 Nachzünder (bis zu fünf Feuerwerks-Blumen über dem Tor,
+// nacheinander, ab Größe 1,9) und 10 Feuersäule (ab 2,4)
+const TEILE = [[10, 26], [9, 20], [8, 130], [2, 14], [5, 22], [1, 26], [3, 34], [6, 48], [4, 18], [7, 2], [0, 1]];
 export class TorKnall {
   constructor(scene) {
     const rnd = mulberry32(2312), base = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
@@ -16,7 +18,7 @@ export class TorKnall {
     for (const [art, zahl] of TEILE) for (let j = 0; j < zahl; j++, i++) {
       const w = rnd() * Math.PI * 2, h = rnd() * 2 - 1, r = Math.sqrt(1 - h * h);
       d.set([Math.cos(w) * r, h, Math.sin(w) * r], i * 3);
-      k.set([art, rnd(), rnd(), rnd()], i * 4);
+      k.set([art, art === 8 || art === 9 ? ((j % 5) + 0.5) / 5 : rnd(), rnd(), rnd()], i * 4);
     }
     g.setAttribute('aD', new THREE.InstancedBufferAttribute(d, 3)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 4));
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
@@ -25,9 +27,12 @@ export class TorKnall {
       vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG; uniform vec3 uO, uN, uF;
         varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt; varying float vH;
         void main() {
-          float art = aK.x, a = uA, life, size, weg, fall = 0.0; vec3 c; float al, deck = 0.0;
+          float roh = aK.x, art = roh > 8.5 ? 1.0 : roh > 7.5 ? 6.0 : roh, a = uA, life, size, weg, fall = 0.0; vec3 c; float al, deck = 0.0;
           vP = position.xy * 2.0; vArt = art;
           vec3 dir = normalize(aD + uN * 0.55); float gS = pow(uG, 0.7), gW = pow(uG, 1.15), gL = pow(uG, 0.45), lang = 1.0; // Größe, Weite, Dauer
+          vec3 off = vec3(0.0); bool blume = roh > 7.5 && roh < 9.5, saeule = roh > 9.5; float weg2 = 1.0;
+          if (blume) { float b = floor(aK.y * 5.0); a -= 0.3 + 0.26 * b; off = vec3(uN.x * (0.3 + 0.5 * fract(b * 0.37)), 1.3 + 1.5 * fract(b * 0.618 + 0.35), (fract(b * 0.618 + 0.1) - 0.5) * 6.0); dir = aD; if (b > (uG - 1.7) * 2.6) a = -1.0; }
+          if (saeule) { a -= 0.25 * aK.z; dir = normalize(vec3(aD.x * 0.2, 1.0, aD.z * 0.2)); weg2 = 2.6; if (uG < 2.4) a = -1.0; }
           if (art < 0.5) { life = 0.13; size = 2.6; weg = 0.0; c = mix(vec3(1.0, 0.86, 0.55), uF, uG > 1.2 ? 0.5 : 0.2); al = 0.5 * (1.0 - uSanft); }
           else if (art < 1.5) { life = 0.28 + 0.3 * aK.y; size = (0.32 + 0.34 * aK.z) * (0.45 + 1.1 * smoothstep(0.0, 0.25, a)); weg = (0.35 + 0.65 * aK.w) * (1.0 - exp(-9.0 * a));
             c = mix(vec3(1.0, 0.78, 0.28), vec3(0.95, 0.2, 0.03), smoothstep(0.0, life, a + 0.12 * aK.w)); c = mix(c, uF * 1.1 + 0.12 * (1.0 - a / life), 0.6); al = 0.62; deck = 0.45; }
@@ -38,11 +43,14 @@ export class TorKnall {
           else if (art > 5.5) { life = 0.5 + 0.6 * aK.y; size = 0.11; lang = 8.0 + 8.0 * aK.z; deck = 0.35; weg = (1.3 + 3.4 * aK.w) * (1.0 - exp(-3.6 * a / gL)); fall = 1.5 * a * a; c = mix(uF * 1.15, vec3(1.0), 0.25 * aK.z); al = uG > 0.7 ? 0.95 : 0.6; }
           else if (art > 4.5) { life = 0.7 + 0.6 * aK.y; size = (0.5 + 0.45 * aK.z) * (0.4 + 1.5 * smoothstep(0.0, 0.9, a)); weg = (0.5 + 1.0 * aK.w) * (1.0 - exp(-5.0 * a)); fall = -0.35 * a; c = uF * (0.75 + 0.4 * aK.z); al = 0.55 * smoothstep(0.02, 0.12, a); deck = 0.8; }
           else { life = 0.7 + 0.7 * aK.y; size = 0.11; weg = (0.35 + 1.0 * aK.w) * (1.0 - exp(-3.5 * a)); fall = 2.4 * a * a; c = vec3(0.92, 0.92, 0.88); al = 1.0; deck = 1.0; }
+          if (blume) { float b = floor(aK.y * 5.0); c = mix(c, b < 1.0 || b > 3.5 ? vec3(1.0, 0.82, 0.3) : b > 1.5 && b < 2.5 ? vec3(1.0) : uF * 1.15, 0.65); if (roh < 8.5) { life = 0.75 + 0.45 * aK.z; fall = 0.9 * a * a; } else { life = 0.4; } }
+          if (saeule) { life = 0.55 + 0.4 * aK.y; size *= 1.25; }
+          vArt = art; weg *= weg2;
           float an = (art > 3.5 && art < 4.5) ? 1.0 : uKnall;
-          if (art < 3.5 || art > 4.5) { life *= gL; weg *= gW; size *= art > 5.5 && art < 6.5 ? 1.0 : gS; }
+          if (art < 3.5 || art > 4.5) { life *= gL; weg *= blume ? 1.0 : saeule ? gS : gW; size *= art > 5.5 && art < 6.5 ? 1.0 : blume ? 1.0 : gS; }
           if (a < 0.0 || a > life || an < 0.5 || al <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vH = 0.0; vC = vec4(0.0); vDeck = 0.0; return; }
           float u = a / life; al *= 1.0 - u * u;
-          vec3 p = uO + dir * weg; p.y = max(0.04, p.y - fall);
+          vec3 p = uO + off + dir * weg; p.y = max(0.04, p.y - fall);
           vec4 mv = viewMatrix * vec4(p, 1.0);
           bool fetzen = art > 3.5 && art < 4.5, streif = art > 5.5 && art < 6.5;
           float r = aK.y * 6.28 + (fetzen ? a * (5.0 + 8.0 * aK.z) : 0.0);

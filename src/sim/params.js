@@ -73,7 +73,7 @@ export const DEFAULTS = {
   // Peter 23.12. abends: „mach die Torexplosionen im laufe der Spielzeit immer größer und am größten wenn der Lead changed und wenn beim
   // goldenen ball tore fallen, gerne rocket league mäßig“ – jedes Tor im Spiel knallt; Größe von torGrossVon (Anpfiff) bis torGrossBis
   // (Abpfiff), Führungswechsel torGrossFuehrung, Goldener Ball/Golden Goal torGrossGold            [?torGross=0 = nur ab 120 km/h]
-  torGross: 1, torGrossVon: 0.55, torGrossBis: 1.6, torGrossFuehrung: 2.6, torGrossGold: 2.8,
+  torGross: 1, torGrossVon: 0.55, torGrossBis: 2.7, torGrossFuehrung: 3.3, torGrossGold: 3.6, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
   vRest: 0.25,            // m/s: darunter kein Abprall mehr (liegt/rollt an)
 
   // ---------------- Feld: DFB-Minispielfeld (Herstellerangaben) ----------------

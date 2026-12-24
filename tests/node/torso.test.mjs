@@ -15,8 +15,8 @@ import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar, ORDNER_TIERFORM3, figurOrdner, nummerFeld } = await import('../../src/render/avatars.js');
 const NAMEN = [...new Set(SAETZE.kuscheltiere.roster4.flat())];
-const NEU_ORDNER = process.env.KT_NEU || 'assets/kuscheltiere';
-const ZIEL = NEU_ORDNER === 'assets/kuscheltiere' ? 0.5 : 0.55 / 0.77; // Wirbelkette neu ÷ 0.16.x
+const NEU_ORDNER = process.env.KT_NEU || 'assets/kuscheltiere_n24'; // Körper-Umbau 0.17 gegen 0.16.x; Stufe 5 (23.12.) hat absichtlich einen größeren Kopf → figur5.test.mjs
+const ZIEL = /kuscheltiere(_n24)?$/.test(NEU_ORDNER) ? 0.5 : 0.55 / 0.77; // Wirbelkette neu ÷ 0.16.x
 const ALT = (await ladeAvatare(NAMEN, { tierform: 3 })).A, { A: NEU, THREE } = await ladeAvatare(NAMEN, { ordner: NEU_ORDNER });
 const JS = (o) => JSON.parse(readFileSync(new URL(`../../${o}/kuscheltiere.json`, import.meta.url), 'utf8'));
 const jAlt = JS(ORDNER_TIERFORM3), jNeu = JS(NEU_ORDNER);
@@ -27,8 +27,8 @@ const yes = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', note)
 const f = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
-yes('Schalter: ?tierform=3 lädt alle acht Tiere aus assets/kuscheltiere_n16, Standard (4) aus assets/kuscheltiere, Löwe/Pinguin bei 0/1/2 aus _n16',
-  ORDNER_TIERFORM3 === 'assets/kuscheltiere_n16' && NAMEN.every((n) => figurOrdner('kuscheltiere', 3, n) === ORDNER_TIERFORM3 && figurOrdner('kuscheltiere', 4, n) === 'assets/kuscheltiere'
+yes('Schalter: ?tierform=3 lädt alle acht Tiere aus assets/kuscheltiere_n16, 4 aus _n24, Standard (5) aus assets/kuscheltiere, Löwe/Pinguin bei 0/1/2 aus _n16',
+  ORDNER_TIERFORM3 === 'assets/kuscheltiere_n16' && NAMEN.every((n) => figurOrdner('kuscheltiere', 3, n) === ORDNER_TIERFORM3 && figurOrdner('kuscheltiere', 4, n) === 'assets/kuscheltiere_n24' && figurOrdner('kuscheltiere', 5, n) === 'assets/kuscheltiere'
     && figurOrdner('kuscheltiere', undefined, n) === 'assets/kuscheltiere') && ['Loewe', 'Pinguin'].every((n) => [0, 1, 2].every((t) => figurOrdner('kuscheltiere', t, n) === ORDNER_TIERFORM3))
     && figurOrdner('kuscheltiere', 0, 'Teddy') === 'assets/kuscheltiere_n9' && figurOrdner('menschen', 3, 'Sports_Male_02') === 'assets/avatars');
 yes('kuscheltiere.json: _n16 mit rumpf 0,77 (wie bis 0.16.x), neu mit dem Faktor der Stufe', NAMEN.every((n) => jAlt[n].form.rumpf === 0.77 && !jAlt[n].form.rumpfH

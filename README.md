@@ -272,6 +272,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?hlHalb=2&hlEnde=3` | Wunsch 09.12.: Zahl der Highlights wie bis 0.16.x (Standard 4 und 6); `?hlSpeicher=0`, `?hlszenen=0`, `?torliste=0`, `?hlart=edit` |
 | `?bandeDeck=1`, `?zuschauerZahl=20` | Wunsch 09.12.: deckende Bande und 20 Zuschauer wie bis 0.16.x (Standard 0,25 und 72) |
 | `?farben=rot,blau`, `?farben=zufall`, `?farbwahl=0` | Wunsch 09.12.: Teamfarben aus dem Link (orange, blau, rot, gelb, violett, pink, weiss, schwarz), Zufall, oder Orange gegen Blau ohne Wahl |
+| `?tierform=4` | Wunsch 23.12.: Figuren wie 0.17–0.24 (Standard 5: große Augen, Mund, Wangen, Fell in Nahaufnahmen) |
 | `?tierform=3` | Wunsch 09.12.: Figuren mit langem Rumpf wie bis 0.16.x (Standard 4: Rumpf gekürzt, langes Leibchen) |
 | `?passhoch=1&passtempo=1` | n14: hohe Pässe wie 0.10.0. Standard: Scheitel × 1,5 (`?passhoch=`), Tempo-Stufe 1,25 (`?passtempo=`: Topspin-Lupfer mit (passtempo − 1) × 100 U/s Vorwärtsdrall, Tempo-Grenzen × passtempo, Annahme bis 13 × passtempo m/s) |
 | `?passraum=0` | n14: Pass-Knopf wählt wie 0.10.0. Standard: Steilpass in den freien Raum vor einen Mitspieler Richtung Tor (Stick wählt nur den Mitspieler), in Randlage (≤ 3 m an der Längsbande) bevorzugt über die Bande; Feinregler `?raumRand=`, `?raumFrei=`, `?raumSpaet=` |
@@ -519,6 +520,13 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Schönere Figuren, lebendigere Bewegungen, neue Lieder (Version 0.25.0)** – Alle acht Tiere mit großen Augen (Iris, Glanz), Nase, Mund
+  und rosa Wangen; in Nahaufnahmen (Wiederholung) Plüschfell. Sie blinzeln, schauen dem Ball nach, lehnen sich beim Antritt vor und beim
+  Bremsen zurück, federn bei Sprung und Landung. Reine Optik, Spielablauf gleich (20/20 Bot-Spiele). `?tierform=4` = Figuren von 0.17–0.24,
+  `?leben=0` = ohne die neuen Bewegungen, `?fell=0` = ohne Fell. Test: tests/node/figur5.test.mjs, Porträts: tests/figuren_portraet.py.
+  Musik: 23 Lieder aus 22 Stilrichtungen, 19 davon neu: je Stil das meistgehörte passende freie Lied eines Katalogs (CC BY, `LICENSES.md`); Publikum neu gemischt (ohne die
+  sich wiederholende Sprecherin). Torexplosionen wachsen gegen Ende steiler, spät mit Feuerwerk und Feuersäule; 0.24.0:
+  `?torGrossBis=1.6&torGrossFuehrung=2.6&torGrossGold=2.8`.
 - **Musik, Geräusche, größere Torexplosionen (Version 0.24.0)** – 18 Lieder aus 10 Stilrichtungen und 56 kurze Geräusche, dazu Publikum, das
   lauter wird, wenn der Ball vors Tor kommt. Quellen und Lizenzen: `LICENSES.md`. Jedes Tor im Spiel knallt jetzt in der Farbe der
   Mannschaft, von Anpfiff bis Abpfiff immer größer, am größten bei Führungswechsel und bei Goldenem Ball oder Golden Goal (Druckwelle,
