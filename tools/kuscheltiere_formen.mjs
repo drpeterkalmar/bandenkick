@@ -140,8 +140,7 @@ export const LEIBCHEN_LANG = { saum: 0.14, weit: 0.016, weitSaum: 0.014, weitAer
 export const TIERFORM24 = { ...TIERFORM13, rumpf: 0.385, rumpfH: 0.6, rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG }; // 0.17–0.24 → assets/kuscheltiere_n24 (?tierform=4)
 // Peter 23.12. („und mach die spielfiguren schöner und ihre bewegungen besser“): Stufe 5 – große Augen mit Iris, Pupille und Glanzpunkten an
 // eigenen Knochen Auge_L/R (blinzeln, avatars.js), größere Nase, kräftiger gestickter Mund, Wangenrot, Kopf etwas größer. Körper wie Stufe 4.
-export const TIERFORM = { ...TIERFORM24, schoen: 1, auge: 1.8, kopf: 1.37 };
-const IRIS = { Teddy: 0xb8702e, Fuchs: 0xb8791c, Katze: 0x8fae4e, Hase: 0x4c8fcb, Panda: 0xb5763a, Elefant: 0x4f95cf, Loewe: 0xc08a1e, Pinguin: 0x3f8fc4 };
+export const TIERFORM = { ...TIERFORM24, schoen: 1, auge: 1.2, kopf: 1.37 }; // (0.25.0: auge 1,8 mit Iris – Peter: „gruselig“)
 // Vorrat für Peter, falls ihm die Hälfte zu viel ist (nicht eingehängt, kein Schalter): rumpf 0,55 (Wirbel × 0,71 statt × 0,5) mit
 // derselben Nachbesserung (Brust 1 − 0,8 · Kürzung, Po bleibt, runder Bauch, langes Leibchen) → assets/kuscheltiere_r055
 export const TIERFORM_R055 = { ...TIERFORM13, rumpf: 0.55, rumpfH: 1 - 0.8 * (1 - 0.55 / 0.77), rumpfPo: 1, bauchVoll: true, leibchenLang: LEIBCHEN_LANG };
@@ -251,18 +250,13 @@ function kopfTeile(G, T, kopf, opt) {
     augen.push(ell(sub(p, mul(n, r * tiefe)), [r, r, r * hoch], rahmen(n)));
     opt.augenPunkte = (opt.augenPunkte || []).concat([{ p, n }]);
     if (S.schoen) {
-      const sd = sg > 0 ? 'L' : 'R', c = sub(p, mul(n, r * tiefe)), R = rahmen(n, [0, 1, 0]), iris = hex(IRIS[S.name]), dunkel = hex(0x120d0b);
-      const quer = (q) => { const d = sub(q, c), a = dot(d, n); return len(sub(d, mul(n, a))); };
-      const rand = S.name === 'Panda' ? hex(0xf4f1ea) : dunkel; // (Panda: heller Rand, sonst verschwindet das Auge im schwarzen Fleck)
-      // Iris-Rand je Bildpunkt statt je Eckpunkt
-      fam.push({ name: 'augen' + sd, sdf: augen[augen.length - 1], h: 0.0042, tris: 130, klasse: 'auge' + sd,
-        farbe: (q) => { const hell = 0.8 + 0.6 * clamp(0.5 - dot(sub(q, c), R[1]) / r, 0, 1); return { c: rand, fell: 0, flecken: [{ d: (x) => quer(x) - r * 0.86, c: iris.map((v) => Math.min(1, v * hell)), naht: false }] }; } });
-      // Pupille als eigene flache Kuppel: runder Rand unabhängig vom Dreiecksnetz des Auges
-      fam.push({ name: 'pupille' + sd, sdf: ell(add(c, mul(n, r * 0.68)), [r * 0.56, r * 0.56, r * 0.2], R), h: 0.003, tris: 70, klasse: 'auge' + sd, farbe: () => ({ c: dunkel, fell: 0 }) });
+      const sd = sg > 0 ? 'L' : 'R', c = sub(p, mul(n, r * tiefe)), R = rahmen(n, [0, 1, 0]), dunkel = hex(0x120d0b);
+      // 24.12. (Peter: „die neuen Kulleraugen der Figuren sind sehr gruselig“): Knopfaugen wie am Stofftier – einfarbig dunkel, ohne Iris,
+      // Pupille und Rand, ein kleiner Glanzpunkt oben. (Panda: der Augenfleck ist dafür grau statt schwarz, siehe panda())
+      fam.push({ name: 'augen' + sd, sdf: augen[augen.length - 1], h: 0.0036, tris: 170, klasse: 'auge' + sd, farbe: () => ({ c: dunkel, fell: 0 }) });
       (S.augFrei = S.augFrei || []).push([c, r]);
-      const punkt = (a, b, k) => ell(add(add(c, mul(R[0], a * r)), add(mul(R[1], b * r), mul(n, r * 0.9 * Math.sqrt(Math.max(0, 1 - a * a - b * b))))), [r * k, r * k, r * k * 0.45], R);
-      const re = R[0][0] > 0 ? 1 : -1; // beide Glanzpunkte zur selben Seite (ein Licht)
-      fam.push({ name: 'augenglanz' + sd, sdf: vereint(0, punkt(0.3 * re, 0.36, 0.27), punkt(-0.3 * re, -0.34, 0.13)), h: 0.0024, tris: 56, klasse: 'auge' + sd, farbe: () => ({ c: [1, 1, 1], fell: 0 }) });
+      const re = R[0][0] > 0 ? 1 : -1, a = 0.3 * re * r, b = 0.38 * r; // Glanzpunkt beider Augen zur selben Seite (ein Licht)
+      fam.push({ name: 'augenglanz' + sd, sdf: ell(add(add(c, mul(R[0], a)), add(mul(R[1], b), mul(n, r * 0.74))), [r * 0.23, r * 0.23, r * 0.11], R), h: 0.0016, tris: 40, klasse: 'auge' + sd, farbe: () => ({ c: [1, 1, 1], fell: 0 }) });
       S.augKn['Auge_' + sd] = c;
       (S.wangen = S.wangen || []).push(strahl(kopf, kc, [sg * opt.augeX * 1.75, opt.augeY - S.augeTief - 0.46, 1]));
     }
@@ -405,7 +399,7 @@ function teddy(G) {
   };
   const fam = grundkoerper(G, T);
   const naseOpt = { dir: [0, S.schoen ? 0.04 : 0.3, 1], von: add(kc, [0, m(-0.04), 0]), r: S.schoen ? [0.029, 0.02, 0.02] : [0.036, 0.024, 0.022], farbe: 0x2b1a12 };
-  const kopfFarbe = () => ({ c: hex(FELL), fell: 1, flecken: [fleck(ell(add(kc, [0, m(-0.048), m(0.128)]), [m(0.082), m(0.064), m(0.072)]), HELL)], linien: [linie((p) => p[0] - kc[0], (p) => p[1] > kc[1] + m(0.02) && p[2] > kc[2] - m(0.12))] });
+  const kopfFarbe = () => ({ c: hex(FELL), fell: 1, flecken: [fleck(ell(add(kc, [0, m(-0.048), m(0.128)]), [m(0.082), m(0.064), m(0.072)]), HELL)], linien: S.schoen ? [] : [linie((p) => p[0] - kc[0], (p) => p[1] > kc[1] + m(0.02) && p[2] > kc[2] - m(0.12))] });
   fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: 1700, klasse: 'kopf', farbe: kopfFarbe });
   const knochen = {};
   for (const [sd, sg] of [['L', 1], ['R', -1]]) {
@@ -542,7 +536,7 @@ function panda(G) {
   // Augenflecken: schräge schwarze Tropfen um die Augen
   const kopfAuge = (sg) => { const p = strahl(kopf, kc, [sg * 0.38, 0.2, 1]); return p; };
   for (const sg of [1, -1]) { const p = kopfAuge(sg); augen.push(ell(add(p, [sg * m(0.008), m(-0.012), 0]), (S.schoen ? [0.044, 0.056, 0.06] : [0.042, 0.054, 0.06]).map(m), rahmen([0, 0, 1], [sg * 0.55, 1, 0]))); }
-  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: S.schoen ? 1800 : 1700, klasse: 'kopf', farbe: () => ({ c: hex(WEISS), fell: 1, flecken: augen.map((a) => fleck(a, SCHWARZ)) }) });
+  fam.push({ name: 'kopf', sdf: kopf, h: 0.0055, tris: S.schoen ? 1800 : 1700, klasse: 'kopf', farbe: () => ({ c: hex(WEISS), fell: 1, flecken: augen.map((a) => fleck(a, S.schoen ? 0x5d5a60 : SCHWARZ)) }) });
   for (const [sd, sg] of [['L', 1], ['R', -1]]) {
     const o = rundOhr(kopf, kc, sg, { x: 0.66, y: 0.72, r: 0.055, dick: 0.028 });
     fam.push({ name: 'ohr' + sd, sdf: o.sdf, h: 0.004, tris: 240, klasse: 'ohr' + sd, farbe: () => ({ c: hex(SCHWARZ), fell: 1 }) });

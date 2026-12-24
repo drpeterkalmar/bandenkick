@@ -520,6 +520,12 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Knopfaugen, flauschigeres Fell, fließendere Bewegungen (Version 0.26.0)** – Peter 24.12.: „die neuen Kulleraugen der Figuren sind
+  sehr gruselig“, „Figuren fluffiger … Bewegungen fließender“. Kleine dunkle Knopfaugen mit einem Glanzpunkt statt Iris, Panda mit grauen
+  Augenflecken. Fell länger und büschelig, jetzt auch in der Spielansicht (3–4 grobe Schichten; wird das Gerät langsam, schaltet der
+  Autopilot es mit der Deko ab), unter Trikot und Tormann-Handschuhen gekürzt. Der Ausfallschritt zum Ball läuft über eine Feder statt als
+  Sprung von bis zu 20 cm in einem Bild, Arme schwingen nach. Reine Optik, Spielablauf gleich (20/20 Bot-Spiele).
+  `?fellweit=0` = Fell nur in Nahaufnahmen, `?fell=0` = ohne Fell, `?fliess=0` = Bewegungen wie 0.25.0.
 - **Schönere Figuren, lebendigere Bewegungen, neue Lieder (Version 0.25.0)** – Alle acht Tiere mit großen Augen (Iris, Glanz), Nase, Mund
   und rosa Wangen; in Nahaufnahmen (Wiederholung) Plüschfell. Sie blinzeln, schauen dem Ball nach, lehnen sich beim Antritt vor und beim
   Bremsen zurück, federn bei Sprung und Landung. Reine Optik, Spielablauf gleich (20/20 Bot-Spiele). `?tierform=4` = Figuren von 0.17–0.24,

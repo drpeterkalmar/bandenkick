@@ -87,6 +87,8 @@ const BALL_R = 0.11;
 const W_LAUF = 30;
 const W_DREH = 30;   // Blickrichtung: Feder 1/s (halber Weg ~0,06 s) – Bots kehren die Drehung teils von Takt zu Takt um
 const W_TECH = 25;   // Technik-Pose: Werte folgen dem Ziel über eine Feder 1/s (Wechsel Luftball → Schuss → am Boden ohne Sprung)
+const W_AUS_HOCH = 50; // hohe Bälle (Kopfball, Flugkopfball): schneller, sonst bleibt der Kopf zu weit vom Ball weg (w1712)
+const W_AUS = 22;    // Ausfallschritt zum Ball (Körper folgt dem Treffpunkt, ~0,1 s)
 const W_IK = 30;     // Fuß-IK beim Ballkontakt: Versatz zum Ball über eine Feder (Dribbel-Kontakte folgen im 0,3-s-Takt) …
 const IK_MAX = 0.35; // … und höchstens 0,35 m weit: weiter in 2–3 Bildern zum Ball zu greifen ist selbst ein Sprung
 const IK_MAX_SPEZIAL = 1.0; // W1712
@@ -241,7 +243,7 @@ export function plueschMaterial(scene, opts = {}) {
 
 // Peter 23.12.: echtes Fell – dieselbe Haut n-mal leicht nach außen versetzt (ein Draw-Call je Figur, gl_InstanceID = Schicht), jede Schicht
 // zeigt nur die Härchen, die so lang sind. Nur nahe Figuren (main.js fellStufe); ?fell=0 = aus
-export const FELL_LAENGE = 0.017;
+export const FELL_LAENGE = 0.03; // (0.25: 0,017)
 let _haarTex = null; const _fellMat = new Map();
 function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelpunkt nach außen
   if (_haarTex) return _haarTex;
@@ -259,27 +261,36 @@ function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelp
 }
 function fellMaterial(S) { // S = Meter je Einheit der (quantisierten) Punkte
   const key = S.toFixed(4); if (_fellMat.has(key)) return _fellMat.get(key);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'plush_fell' }), uN = { value: 6 }, uH = { value: 1.9 }; // uH: Härchen so hell wie die Haut darunter (gemessen 24.12.: ohne Ausgleich ein Drittel dunkler)
-  mat.userData.uN = uN; mat.userData.uH = uH;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'plush_fell' }), uN = { value: 6 }, uH = { value: 1.9 }, uW = { value: 0 }, uHand = { value: new THREE.Vector3(-1, -1, 0) }; // uH: Härchen so hell wie die Haut darunter (gemessen 24.12.: ohne Ausgleich ein Drittel dunkler)
+  mat.userData.uN = uN; mat.userData.uH = uH; mat.userData.uW = uW; mat.userData.uHand = uHand;
+  mat.alphaToCoverage = true; // Härchen mit weicher Kante statt ausgefranster Pixel (Kino-Look und Canvas glätten mehrfach)
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uHaar: { value: haarTextur() }, uL: { value: FELL_LAENGE / S }, uS: { value: S }, uN, uH });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa; uniform float uL; uniform float uN;')
+    Object.assign(sh.uniforms, { uHaar: { value: haarTextur() }, uL: { value: FELL_LAENGE / S }, uS: { value: S }, uN, uH, uW, uHand });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa; uniform float uL; uniform float uN; uniform float uW; uniform vec3 uHand;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vInnen = _innen; vRest = position; vRestN = normal; vT = (float(gl_InstanceID) + 1.0) / uN;
-        { float fa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0); fa = clamp((fa - 0.17) / 0.83, 0.0, 1.0); vFa = fa; transformed += normal * uL * vT * fa; }`)
+        { float fa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0); fa = clamp((fa - 0.17) / 0.83, 0.0, 1.0); 
+          vec4 ha = vec4(lessThan(abs(skinIndex - uHand.x), vec4(0.5))) + vec4(lessThan(abs(skinIndex - uHand.y), vec4(0.5)));
+          fa *= 1.0 - uHand.z * smoothstep(0.05, 0.5, dot(skinWeight, ha)); // unter den Tormann-Handschuhen kein Fell
+          vFa = fa; transformed += normal * uL * (1.0 + 0.4 * uW) * vT * fa; }`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-        mvPosition.xyz += (viewMatrix * vec4(0.0, -${(FELL_LAENGE * 0.4).toFixed(4)}, 0.0, 0.0)).xyz * vT * vT; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHaar; uniform float uS; uniform float uH; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa;')
+        mvPosition.xyz += (viewMatrix * vec4(0.0, -${(FELL_LAENGE * 0.4).toFixed(4)}, 0.0, 0.0)).xyz * vT * vT * vFa; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHaar; uniform float uS; uniform float uH; uniform float uW; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa;')
       .replace('#include <color_fragment>', `
         float plFell = vFa; // je Eckpunkt entschlüsselt: zwischen Naht- und Nicht-Naht-Punkten ergäbe vColor.a falsche Längen
         if (plFell < 0.01) discard;
         vec3 plB = abs(vRestN), plP = vRest * uS * 6.6;
         vec2 plU = plB.x > plB.y && plB.x > plB.z ? plP.zy : plB.y > plB.z ? plP.xz : plP.xy;
-        vec4 plHa = texture2D(uHaar, plU);
-        if (plHa.r < vT + 0.55 * (1.0 - smoothstep(0.0, 0.55, plFell))) discard; // läuft um Augen und Mund weich aus: kürzer und schütterer
+        plU += 0.011 * vT * sin(plP.yz * 9.0 + plP.zx * 5.0);                    // Spitzen leicht gewellt
+        vec4 plHa = texture2D(uHaar, plU); float plBu = texture2D(uHaar, plU * 0.21 + 0.37).r; // Büschel: grobe Kuppen
+        // von Weitem grobe Büschel statt feiner Härchen (die wären dort kleiner als ein Pixel und flimmerten)
+        float plHo = uW > 0.99 ? 0.0 : plHa.r * (0.62 + 0.62 * plBu);
+        if (uW > 0.01) plHo = mix(plHo, 0.25 + 0.95 * texture2D(uHaar, plU * 0.42 + 0.11).r, uW);
+        plHo -= vT + 0.55 * (1.0 - smoothstep(0.0, 0.55, plFell));
+        float plAl = clamp(plHo / max(fwidth(plHo), 0.02) + 0.5, 0.0, 1.0); if (plAl < 0.25) discard; diffuseColor.a = plAl; // läuft um Augen und Mund weich aus: kürzer und schütterer
         float plD = (vInnen.a - 0.5) * 0.1; float plW = fwidth(plD) + 1e-5;
         vec3 plCol = mix(vColor.rgb, vInnen.rgb * vInnen.rgb, 1.0 - smoothstep(-plW, plW, plD));
-        diffuseColor.rgb *= plCol * uH * mix(1.0, mix(0.74, 1.14, vT), smoothstep(0.1, 0.7, plFell)) * (0.93 + 0.14 * plHa.g);`)
+        diffuseColor.rgb *= plCol * uH * mix(1.0, mix(0.7, 1.16, vT) * (0.86 + 0.2 * plBu), smoothstep(0.1, 0.7, plFell)) * (0.93 + 0.14 * plHa.g);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float plV = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
           vec3 plIrr = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.03));
@@ -533,7 +544,12 @@ export class Avatar {
     this.bib = makeBib(body, TEAM_COLORS[team], opts.deko && opts.deko.num, leib);
     if (!leib) body.parent.add(this.bib);
     this.meshes.push(this.bib);
-    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body) : null; if (this.fell) body.parent.add(this.fell);
+    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body) : null; this.fellN = 6; this.fellW = 0;
+    if (this.fell) { // Material je Figurengröße geteilt → Werte dieser Figur unmittelbar vor dem Zeichnen setzen
+      const F = this.fell, U = F.material.userData, ix = (n) => F.skeleton.bones.findIndex((b) => b.name === n), hL = ix('Bip01_L_Hand'), hR = ix('Bip01_R_Hand');
+      body.parent.add(F);
+      F.onBeforeRender = () => { U.uN.value = this.fellN; U.uW.value = this.fellW; U.uHand.value.set(hL, hR, this.gloves[0].visible ? 1 : 0); F.material.uniformsNeedUpdate = true; };
+    }
     // Tormann: leuchtende Handschuhe + Bodenring
     const gm = new THREE.MeshStandardMaterial({ color: 0xe8ff6a, emissive: 0xa8f000, emissiveIntensity: 1.25, roughness: 0.6 });
     this.gloveMat = gm;
@@ -566,7 +582,7 @@ export class Avatar {
     }
     this.wT = Math.random() * 10;
     this.augen = this.leben ? ['Auge_L', 'Auge_R'].map((n) => this.bones[n]).filter(Boolean) : [];
-    this.L = { s: 0, sv: 0, vor: 0, vorV: 0, quer: 0, querV: 0, gier: 0, gierV: 0, nick: 0, nickV: 0, ohr: 0, ohrV: 0, y: 0, vy: 0, v: 0, a: 0, frei: 1, blinz: 1 + Math.random() * 3, auf: 1 };
+    this.L = { arm: 0, armV: 0, ab: 0, abV: 0, s: 0, sv: 0, vor: 0, vorV: 0, quer: 0, querV: 0, gier: 0, gierV: 0, nick: 0, nickV: 0, ohr: 0, ohrV: 0, y: 0, vy: 0, v: 0, a: 0, frei: 1, blinz: 1 + Math.random() * 3, auf: 1 };
     if (this.leben) { this.root.updateMatrixWorld(true); const qk = this.bones.Bip01_Head.getWorldQuaternion(new THREE.Quaternion()).invert(); this.kopfA = [[0, 1, 0], [1, 0, 0]].map((v) => new THREE.Vector3(...v).applyQuaternion(qk).normalize()); }
     const rm = new THREE.MeshBasicMaterial({ color: 0xd9ff3a, transparent: true, opacity: 0.75, depthWrite: false });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40).rotateX(-Math.PI / 2), rm);
@@ -594,6 +610,7 @@ export class Avatar {
     this.glatt = opts.glatt !== false;
     this.vGl = null; this.vGlV = 0; this.sonderW = {}; this.leanP = 0; this.leanR = 0; this.sofort = false;
     this.yawGl = null; this.yawV = 0; this.tpGl = null;
+    this.fliess = opts.fliess !== false; this.ausO = [0, 0, 0]; this.ausV = [0, 0, 0]; this.ausZ = [0, 0, 0];
     this.ikOff = { L: [0, 0, 0], R: [0, 0, 0] }; this.ikVel = { L: [0, 0, 0], R: [0, 0, 0] };
     this.tr = null; this.trNeu = true; this.trN = 0; this.trAn = 0; this.diveSeite = null; this.kickVor = null; this.vorKick = false; this.traeg = opts.traeg !== false;
     this.sonderNamen = Object.keys(this.act).filter((n) => !KERN.has(n));
@@ -653,7 +670,7 @@ export class Avatar {
   // n5: Schnitt (Wiederholung beginnt/endet) – Glättungen springen im nächsten Bild direkt auf den neuen Zustand, statt
   // aus der alten Szene herüberzublenden (z. B. Jubel-Pose in den Anlauf der Wiederholung)
   schnitt() { this.vorKick = false; this.kickVor = null; this.sofort = true; this.vGl = null; this.yawGl = null; this.tpGl = null; this.ikNull(); this.trNeu = true; this.diveSeite = null; this.diveW = null; this.vGlV = 0; this.sonderW = {}; this.prevFace = null; this.turnRate = 0; this.kickPunkt = null; this.ktPrev = 9; this.tbS = 0; this.ssU = SS_RUHE; }
-  ikNull() { for (const s of ['L', 'R']) { this.ikOff[s].fill(0); this.ikVel[s].fill(0); } }
+  ikNull() { this.ausO.fill(0); this.ausV.fill(0); for (const s of ['L', 'R']) { this.ikOff[s].fill(0); this.ikVel[s].fill(0); } }
   update(dt, pl, st) {
     let face = st.face ?? pl.face; // n5: zwischen den Spieltakten interpoliert (main.js), sonst Stand des letzten Takts
     if (this.glatt) {
@@ -933,7 +950,7 @@ export class Avatar {
     const ah = st.armeHoch || 0;
     if (ah > 0.01) for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; this.rotBoneWorld(BN[s].UpperArm, 'side', -2.55 * ah); this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * 0.5 * ah); this.rotBoneWorld(BN[s].Forearm, 'side', -0.25 * ah); }
     if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
-    if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt);
+    if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt, dt);
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
   }
@@ -1055,7 +1072,21 @@ export class Avatar {
 
   // n11 Ausfallschritt: liegt der Treffpunkt beim Kontakt weiter weg, als das kurze Kuscheltier-Bein reicht, rückt die ganze Figur
   // bis 0,2 m zum Ball (nur Grafik, so lange der Kontakt dauert) – die Sim-Reichweite ist für die alten, längeren Beine gebaut
-  ausfall(kt) {
+  ausfall(kt, dt = 1 / 60) {
+    // 0.26: live erfährt die Figur den Treffpunkt erst im Kontaktbild – der volle Versatz sprang dort in einem Bild bis 20 cm.
+    // Jetzt folgt er einer Feder; die Wiederholung kennt den Treffpunkt vorher und blendet weiter selbst ein (kickVor/vorKick).
+    const o = this.ausO, ov = this.ausV, Z = this.ausZ; Z[0] = Z[1] = Z[2] = 0;
+    this.ausfallZiel(kt, Z);
+    if (this.kickVor !== null || this.vorKick || !this.fliess) { o[0] = Z[0]; o[1] = Z[1]; o[2] = Z[2]; ov.fill(0); }
+    else if (Z[0] || Z[1] || Z[2] || o[0] || o[1] || o[2]) {
+      federKritVek(o, ov, Z, dt, this.kickPunkt && this.kickPunkt[1] > 0.9 ? W_AUS_HOCH : W_AUS);
+      if (!(Z[0] || Z[1] || Z[2]) && Math.hypot(o[0], o[1], o[2]) < 0.001 && Math.hypot(ov[0], ov[1], ov[2]) < 0.03) { o.fill(0); ov.fill(0); }
+    }
+    if (!(o[0] || o[1] || o[2])) return;
+    this.root.position.x += o[0]; this.root.position.y += Math.max(0, o[1]); this.root.position.z += o[2];
+    this.root.updateMatrixWorld(true);
+  }
+  ausfallZiel(kt, Z) {
     if (!this.kickPunkt) return;
     const kv = this.kickVor, w = kv !== null ? 1 - kv / 0.12 : this.vorKick ? Math.max(0, 1 - this.seitKontakt / 0.15) : kt < 0.15 ? 1 - kt / 0.15 : 0;
     if (w <= 0) return;
@@ -1066,8 +1097,7 @@ export class Avatar {
     const need = Math.min(0.2, Math.max(0, d - (this.beinL + BALL_R + 0.04)));
     if (need < 0.005) return;
     const k = need * w / (d || 1);
-    this.root.position.x += dx * k; this.root.position.y += Math.max(0, dy) * k; this.root.position.z += dz * k;
-    this.root.updateMatrixWorld(true);
+    Z[0] = dx * k; Z[1] = Math.max(0, dy) * k; Z[2] = dz * k;
   }
 
   // W1 (Peter 02.12.: „torwart soll im torraum auch seitlich und rückwärts gehen können und immer weg vom tor sehen“): Gangart der
@@ -1239,7 +1269,7 @@ export class Avatar {
     const vy = Math.max(-6, Math.min(6, (y - L.y) / h)), a = Math.max(-14, Math.min(14, (v - L.v) / h));
     if (L.y > 0.04 && y <= 0.04 && !sofort) L.sv -= Math.min(2.6, 0.9 + 0.5 * Math.abs(L.vy)); // Landung
     // Ballkontakt: Körper ruhig, sonst verschiebt das Federn den Fuß gegen den Ball (gelenke.test.mjs)
-    const schuss = (pl.kickT ?? 9) < 0.22 || this.vorKick || this.kickVor !== null || !!pl.air; L.frei = schuss ? (sofort || (pl.kickT ?? 9) < 0.08 ? 0 : Math.max(0, L.frei - h * 24)) : Math.min(1, L.frei + h * 6);
+    const schuss = (pl.kickT ?? 9) < 0.22 || this.vorKick || this.kickVor !== null || !!pl.air; L.frei = schuss ? (sofort || (!this.fliess && (pl.kickT ?? 9) < 0.08) ? 0 : Math.max(0, L.frei - h * (this.fliess ? 14 : 24))) : Math.min(1, L.frei + h * 6);
     L.y = y; L.v = v; L.vy += (vy - L.vy) * Math.min(1, h * 20); L.a += (a - L.a) * Math.min(1, h * 7);
     const jubel = this.specialName === 'cheer' || this.specialName === 'cheer2' ? this.specialW : 0;
     const fern = st.ball ? Math.max(0, Math.min(1, (Math.hypot(st.ball[0] - st.x, st.ball[2] - st.z) - 0.8) / 0.6)) : 1; // Ball am Fuß: nicht atmen
@@ -1260,6 +1290,16 @@ export class Avatar {
     f('gier', zg, 11); f('nick', zn - 0.6 * L.vor * L.frei, 11);
     const b = this.bones.Bip01_Head; if (!this.touched.has(b)) this.touched.set(b, b.quaternion.clone());
     b.quaternion.multiply(_qs.setFromAxisAngle(this.kopfA[0], L.gier)).multiply(_qs.setFromAxisAngle(this.kopfA[1], L.nick));
+    if (this.fliess) {
+      const fr = ruhig * (1 - Math.min(1, this.holdW + this.ready));
+      const zA = Math.max(-0.4, Math.min(0.4, 0.028 * L.a)) * fr, zB = Math.max(0, Math.min(0.45, 0.06 * Math.abs(L.vy) + 0.012 * Math.abs(this.turnRate * v))) * fr;
+      for (let i = 0; i < 2; i++) { L.armV += ((zA - L.arm) * 90 - L.armV * 9) * h / 2; L.arm += L.armV * h / 2; L.abV += ((zB - L.ab) * 90 - L.abV * 9) * h / 2; L.ab += L.abV * h / 2; }
+      if (sofort) L.arm = L.armV = L.ab = L.abV = 0;
+      if (Math.abs(L.arm) + Math.abs(L.ab) > 0.004) for (const s of ['L', 'R']) {
+        const sg = s === 'L' ? 1 : -1;
+        this.rotBoneWorld(BN[s].UpperArm, 'side', L.arm); this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * L.ab); this.rotBoneWorld(BN[s].Forearm, 'side', 0.6 * L.arm);
+      }
+    }
     // Augen: blinzeln, bei Jubel groß, im Hechtsprung zusammengekniffen
     L.blinz -= dt; if (L.blinz < -0.15) L.blinz = 1.6 + Math.random() * 4;
     const lid = L.blinz < 0 ? 1 - 0.92 * Math.sin(Math.PI * Math.min(1, -L.blinz / 0.15)) : 1;
@@ -1267,7 +1307,11 @@ export class Avatar {
     for (const e of this.augen) e.scale.set(1, L.auf * lid, 1);
   }
   // Fell-Schichten dieser Figur (0 = aus), je Bild von main.js nach Abstand und Grafikstufe
-  setFell(n) { if (!this.fell) return; this.fell.visible = n > 0; if (n > 0 && n !== this.fell.geometry.instanceCount) this.fell.geometry.instanceCount = n; if (n > 0) this.fell.onBeforeRender = () => { const u = this.fell.material.userData.uN; if (u.value !== n) { u.value = n; this.fell.material.uniformsNeedUpdate = true; } }; }
+  // n Schichten (0 = aus), weit 0…1: 1 = Spielansicht (längere, grobe Büschel), 0 = Nahaufnahme (feine Härchen)
+  setFell(n, weit = 0) {
+    const F = this.fell; if (!F) return;
+    F.visible = n > 0; this.fellN = n; this.fellW = weit; if (n > 0) F.geometry.instanceCount = n;
+  }
   wackeln(dt, v) {
     this.wT += dt;
     const k = Math.min(1, v / 4), ph = this.phase * Math.PI * 4;

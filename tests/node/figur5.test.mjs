@@ -53,4 +53,10 @@ for (const [seite, z] of [['links', -3], ['rechts', 3]]) { // Kopf dreht zum Bal
   }
   check('Fell rund um Augen, Nase, Mund ausgespart (Anteil zu langer Punkte, schlechtestes Tier)', Math.max(...lang.map((x) => x[1])) * 100, 0, 5, '%', lang.map(([n, x]) => `${n} ${(x * 100).toFixed(0)}`).join(', '));
 }
+{ // 0.26: Ball beim Schuss außer Reichweite – der Ausfallschritt darf den Körper nicht in einem Bild versetzen (0.25.0: bis 20 cm)
+  const sprung = (fliess) => { const av = neu('Teddy', { fliess }); let alt = null, max = 0;
+    lauf(av, 110, (t, i) => { const y = av.root.position.clone(); if (alt && i > 65) max = Math.max(max, y.distanceTo(alt)); alt = y; const kt = i < 70 ? 9 : (i - 70) / 60; return [sp({ kickT: kt, techT: kt, tech: i < 70 ? '' : 'vollspann' }), { ball: [1.3, 0.11, 0] }]; });
+    return max * 100; };
+  check('Schuss: Körperversatz je Bild', sprung(true), 0.5, 7, ' cm'); check('Gegenprobe ?fliess=0 springt', sprung(false), 10, 25, ' cm');
+}
 process.exit(report('Figuren Stufe 5', rows, 'figur5') ? 0 : 1);

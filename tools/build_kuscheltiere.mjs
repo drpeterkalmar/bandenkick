@@ -478,7 +478,12 @@ async function baue(name) {
         const p = [Z.P[i * 3], Z.P[i * 3 + 1], Z.P[i * 3 + 2]];
         if (lb.sdf.f(...p) > 0 || lb.schnitt(p) > 0) continue;
         let dr = 9; for (const q of rand) { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (d < dr) dr = d; }
-        dr = Math.sqrt(dr); if (dr <= r0) continue;
+        dr = Math.sqrt(dr);
+        if (S5) { // 24.12.: unter dem Stoff kein langes Fell (sonst sticht die Fell-Hülle durchs Trikot); am Rand auf 2 cm weich
+          const c = i * 4 + 3, a = Z.C0[c], naht = a >= 0.475 ? 0.5 : 0, u = Math.min(1, dr / 0.02), k = 1 - u * u * (3 - 2 * u);
+          Z.C0[c] = naht + (a - naht) * (0.16 + 0.84 * k);
+        }
+        if (dr <= r0) continue;
         const t = Math.min(1, (dr - r0) / (r1 - r0)), e = LL.einzug * t * t * (3 - 2 * t);
         for (let k = 0; k < 3; k++) Z.P[i * 3 + k] -= Z.N[i * 3 + k] * e;
         nE++; sE += e;
