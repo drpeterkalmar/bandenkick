@@ -58,7 +58,7 @@ export function bewerte(e, game) {
     const bullet = BULLET_TECH.has(e.tech) || (kreuzeck && (e.tech === 'volley' || kmh >= 105));
     // Fokus zwischen Schütze und Ball, Kamera quer zur Schussrichtung (Schütze von der Seite)
     const pl = P[e.player], fx = pl ? e.x * 0.6 + pl.x * 0.4 : e.x, fz = pl ? e.z * 0.6 + pl.z * 0.4 : e.z, dl = Math.hypot(e.dx || 0, e.dz || 0) || 1;
-    return { w: clamp(w, 0, 1), art: bullet ? 'bullet' : 'ramp', kontakt: { x: e.x, y: e.y || 0.11, z: e.z, dx: e.dx || 1, dz: e.dz || 0, t: game.t }, fokus: [fx, Math.max(0.6, (e.y || 0) * 0.5 + 0.5), fz], ...(pl ? { dir: [-Math.sin(pl.face), Math.cos(pl.face)], vor: [Math.cos(pl.face), Math.sin(pl.face)] } : { dir: [-(e.dz || 0) / dl, (e.dx || 1) / dl], vor: [(e.dx || 1) / dl, (e.dz || 0) / dl] }), spieler: e.player, grund: kreuzeck ? 'kreuzeck' : e.perfekt ? 'traumpass' : e.tech || 'schuss' };
+    return { w: clamp(w, 0, 1), art: bullet ? 'bullet' : 'ramp', kontakt: { x: e.x, y: e.y || 0.11, z: e.z, dx: e.dx || 1, dz: e.dz || 0, t: game.t }, flugT: z ? z.t : null, fokus: [fx, Math.max(0.6, (e.y || 0) * 0.5 + 0.5), fz], ...(pl ? { dir: [-Math.sin(pl.face), Math.cos(pl.face)], vor: [Math.cos(pl.face), Math.sin(pl.face)] } : { dir: [-(e.dz || 0) / dl, (e.dx || 1) / dl], vor: [(e.dx || 1) / dl, (e.dz || 0) / dl] }), spieler: e.player, grund: kreuzeck ? 'kreuzeck' : e.perfekt ? 'traumpass' : e.tech || 'schuss' };
   }
   if (e.type === 'post' && (e.speed || 0) > 10) return { w: 0.72, art: 'ramp', fokus: [game.ball.p.x, game.ball.p.y, game.ball.p.z], spieler: -1, grund: 'pfosten' };
   if (e.type === 'parry' && (e.speed || 0) > 14) {
@@ -126,6 +126,32 @@ export function verlauf(art, t, reduce = false, langsam = AKTION.langsam) {
   return o;
 }
 
+// Peter 26.12. (actionSchuss): Ablauf eines Torschusses. Eine Uhr tau = Spielzeit seit dem Ballkontakt: kurzer Anlauf (vor) → Kontakt fast im
+// Stand → Flug mit 0,4 × bis tau = flug → weich zurück. Was beim Auslösen schon geschehen ist (tau < seit), kommt aus der Aufzeichnung (rueck,
+// Simulation steht), danach läuft das Spiel im selben Tempo weiter. Bullet-Time: erst der Halbkreis im Kontakt, dann derselbe Flug.
+export const SCHUSS = { vor: 0.18, anlauf: 0.4, kontakt: 0.15, rampe: 0.1, flug: 0.4, aus: 0.32, flugMin: 0.3, flugMax: 0.65, flugOhne: 0.45, kreis: 1.25 };
+const RAMPE_WEG = SCHUSS.rampe * (SCHUSS.kontakt + SCHUSS.flug) / 2;
+// Echtzeit, zu der das Zurückfahren beginnt
+export const schussAus = (m) => (m.kreis ? SCHUSS.kreis : SCHUSS.anlauf) + SCHUSS.rampe + Math.max(0, m.flug - RAMPE_WEG) / SCHUSS.flug;
+export function verlaufSchuss(m, t, reduce = false) {
+  const S = SCHUSS, tk = m.kreis ? S.kreis : S.anlauf, ta = m.aus ?? schussAus(m);
+  if (m.kreis && t < tk) { const v = verlauf('bullet', t, reduce); v.flug = 0; return v; }
+  const o = { rate: 1, punch: 1, flash: 0, lines: 0, ca: 0, sat: 1, orbit: -1, shake: 0, drift: 0, whip: 0, rueck: -1, flug: 0, ende: false };
+  if (t >= ta + S.aus) { o.ende = true; return o; }
+  let tau;
+  if (t < tk) { const v0 = 2 * S.vor / S.anlauf - S.kontakt; o.rate = v0 + (S.kontakt - v0) * t / tk; tau = -S.vor + (v0 + o.rate) / 2 * t; }
+  else if (t < tk + S.rampe) { const u = (t - tk) / S.rampe; o.rate = S.kontakt + (S.flug - S.kontakt) * u; tau = (S.kontakt + o.rate) / 2 * (t - tk); }
+  else { o.rate = S.flug; tau = RAMPE_WEG + (t - tk - S.rampe) * S.flug; }
+  o.tau = tau;
+  o.flug = clamp(tau / 0.3, 0, 1);
+  o.drift = clamp(t / tk, 0, 1);
+  if (!m.kreis && tau < m.seit && t < ta) o.rueck = clamp((tau + S.vor) / (m.seit + S.vor), 0, 1);
+  if (!m.kreis) { o.punch = ss(t / 0.1); o.flash = reduce ? 0.18 * Math.sin(Math.PI * clamp(t / 0.25, 0, 1)) : t < 0.08 ? 0.38 * (1 - t / 0.08) : 0; o.sat = ss(t / 0.15); }
+  const n = t - tk; if (n >= 0 && n < 0.35) o.lines = 1 - n / 0.35; // Speed-Linien mit dem Schuss
+  if (t >= ta) { const u = ss((t - ta) / S.aus); o.rate = S.flug + (1 - S.flug) * u; o.punch = 1 - u; o.sat = 1 - u; o.lines = 0; }
+  return o;
+}
+
 // Regie: Ereignisse eines Spieltakts prüfen, Moment starten, je Bild fortschreiben
 export class ActionRegie {
   constructor(stufe = 'selten', rnd = Math.random) {
@@ -133,6 +159,9 @@ export class ActionRegie {
   }
   // nach jedem Spieltakt: evs = Ereignisse, game = Spiel; gibt den neuen Moment zurück (oder null)
   pruefe(evs, game) {
+    // actionSchuss: Ball ist im Tor, am Pfosten oder beim Tormann → ab hier zurück ins Spiel
+    const L = this.moment;
+    if (L && L.art === 'schuss' && L.aus == null) for (const e of evs) if (e.type === 'goal' || e.type === 'parry' || e.type === 'catch' || e.type === 'post' || e.type === 'penalty_ergebnis') { L.aus = Math.max(L.real + (e.type === 'goal' ? 0 : 0.2), (L.kreis ? SCHUSS.kreis : SCHUSS.anlauf) + SCHUSS.rampe); break; }
     // n15 E3: letzten Schuss merken (auch unter der Schwelle) – eine Parade/ein Hechtsprung danach zeigt zuerst den Schuss
     for (const e of evs) if (e.type === 'kick' && e.kind === 'shot') { const b = bewerte(e, game); if (b) this.letzterSchuss = { b, t: game.t }; }
     if (this.stufe === 'aus' || this.moment || !game.match) return null;
@@ -158,6 +187,12 @@ export class ActionRegie {
     // Simulation steht so lange; der Hechtsprung beginnt erst – da braucht es keinen
     const rueck = rueckSchuss || (best.art === 'ramp' && best.grund !== 'hechtsprung' ? (best.grund === 'parade' || best.grund === 'fang' || best.grund === 'hechtfang' ? 0.16 : 0.25) : 0); // Schuss: Ausholen + Kontakt
     this.moment = { ...best, t: 0, tSpiel: game.t, real: 0, rueck };
+    if (P && P.actionSchuss && best.kontakt) {
+      const seit = Math.max(0, game.t - best.kontakt.t), z = best.flugT;
+      const kreis = best.art === 'bullet' && !rueckSchuss;
+      const flug = Math.max(z != null ? clamp(z, SCHUSS.flugMin, SCHUSS.flugMax) : SCHUSS.flugOhne, seit + 0.15);
+      this.moment = { ...this.moment, art: 'schuss', kreis, seit, flug, rueck: kreis ? 0 : seit + SCHUSS.vor };
+    }
     this.letzt = game.t; this.zahl++;
     this.log.push({ t: game.t, grund: best.grund, art: best.art, w: +best.w.toFixed(2) });
     return this.moment;
@@ -167,7 +202,7 @@ export class ActionRegie {
     const m = this.moment;
     if (!m) return null;
     m.real += dt;
-    const v = verlauf(m.art, m.real, reduce, m.langsam || AKTION.langsam);
+    const v = m.art === 'schuss' ? verlaufSchuss(m, m.real, reduce) : verlauf(m.art, m.real, reduce, m.langsam || AKTION.langsam);
     if (v.ende) { this.moment = null; return null; }
     return v;
   }

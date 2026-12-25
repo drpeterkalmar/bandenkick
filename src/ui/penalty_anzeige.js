@@ -59,6 +59,27 @@ body.hoch #penalty { top: calc(env(safe-area-inset-top, 0px) + 66px); }
   body.quer #penalty .schuetze.ergebnis { font-size: 16px; }
   body.quer #penalty .balken { grid-column: 1 / -1; justify-self: stretch; height: 4px; margin-top: 3px; }
 }
+/* Peter 26.12.2026: „Beim Penalty Schießen verdeckt die Anzeige das Spielfeld“ – eine Zeile ganz oben links am Platz des Spielstands:
+   ▶ Mannschaft, Punkte, Tore, rechts die Restzeit, darunter der Balken. Ergebnis und Name stehen im kleinen Banner unten. [?penSchmal=0] */
+body #penalty.schmal { left: calc(env(safe-area-inset-left, 0px) + 10px); top: calc(env(safe-area-inset-top, 0px) + 6px); transform: none; min-width: 0; padding: 3px 8px 5px; border-radius: 10px; background: rgba(8, 20, 14, .6); }
+body #penalty.schmal.on, body #penalty.schmal.on.breit { display: flex; align-items: center; gap: 8px; }
+body #penalty.schmal .titel, body #penalty.schmal .titel.sieg { display: none; }
+body #penalty.schmal .reihe { height: 20px; gap: 4px; padding: 0 2px; border-radius: 6px; }
+body #penalty.schmal .pfeil { width: 9px; font-size: 10px; }
+body #penalty.schmal .fahne { width: 8px; height: 15px; border-radius: 3px; }
+body #penalty.schmal .punkte { gap: 3px; }
+body #penalty.schmal .p { width: 14px; height: 14px; border-width: 2px; font-size: 9px; }
+body #penalty.schmal.breit .p { width: 12px; height: 12px; font-size: 8px; } body #penalty.schmal.breit .punkte { gap: 2px; }
+body #penalty.schmal .mehr { font-size: 10px; }
+body #penalty.schmal .zahl { font-size: 16px; min-width: 10px; }
+body #penalty.schmal .schuetze { margin: 0; min-width: 14px; font-size: 16px; }
+body #penalty.schmal .schuetze .fahne, body #penalty.schmal .schuetze .name, body #penalty.schmal .schuetze.ergebnis { display: none; }
+body #penalty.schmal .schuetze .zeit { font-size: 16px; min-width: 12px; }
+body #penalty.schmal .balken { position: absolute; left: 8px; right: 8px; bottom: 2px; height: 2px; margin: 0; }
+body.penschmal .score { display: none; }
+body.penschmal.quer .banner, body.penschmal.quer.deko .banner { top: 88%; font-size: 26px; letter-spacing: 1px; }
+body.penschmal.hoch .banner, body.penschmal.hoch.deko .banner { top: 76%; font-size: 30px; letter-spacing: 1px; }
+body.penschmal .banner small { font-size: 14px; margin-top: 0; }
 @keyframes penpuls { from { opacity: .35; } to { opacity: 1; } }
 body.penalty .kickinfo { visibility: hidden; }
 body.penalty.quer .banner { top: 52%; }
@@ -92,7 +113,7 @@ export class PenaltyAnzeige {
   update(game, sichtbar = true) {
     const R = game && game.match && !game.challenge ? game.rules : null, pen = R ? R.pen : null;
     const an = !!(pen && sichtbar && (R.phase === 'penalty' || R.phase === 'end'));
-    if (an !== this.an) { this.an = an; this.el.classList.toggle('on', an); document.body.classList.toggle('penalty', an); this.key = ''; }
+    if (an !== this.an) { this.an = an; this.el.classList.toggle('on', an); document.body.classList.toggle('penalty', an); const sch = !!game.P.penSchmal; this.el.classList.toggle('schmal', sch); document.body.classList.toggle('penschmal', an && sch); this.key = ''; }
     if (!an) return;
     const s = pen.snapshot(), V = s.versuch, ende = R.phase === 'end', P = game.P;
     const laeuft = V && !V.ende && !ende && s.phase !== 'start';

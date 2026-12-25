@@ -512,6 +512,12 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Action-Momente zeigen den Torschuss, Penalty-Schießen mit freiem Blick und Explosionen (Version 0.32.0)** – Peter 26.12.:
+  „Während der action monente sieht man den torschuss nicht sondern nur eine zeitlupe kurz vor der ballberührung des schützen“: kurzer
+  Anlauf, Berührung, dann Ballflug in Zeitlupe bis Tor oder Parade; die Kamera schwenkt hinter den Ball zum Tor (`?actionSchuss=0`).
+  „Beim Penalty Schießen verdeckt die Anzeige das Spielfeld“: eine schmale Zeile ganz oben links, Banner klein unten (`?penSchmal=0`).
+  „ein Treffer auch golden Ball Explosionen“: jeder Penalty-Treffer knallt wie ein Tor mit Goldenem Ball, danach 3,6 s Pause
+  (`?penGold=0`). Tests: `action_schuss`, `action_kamera`, `penalty_gold`; Bilder `tests/penalty_bilder.py`, `tests/n15_schusscam.py`.
 - **Krater je Tor, Knall ohne Verzögerung, höhere Flüge, Bäume und Vereinsheim fallen, stärkerer Aufholboost (Version 0.31.0)** –
   Peter 25.12.: jeder Einschlag bleibt liegen, der nächste kommt dazu (`?kraterEinzeln=0`), größer und einen halben Meter hinter der Torlinie;
   rundum reißt der Rasen großflächig auf (`?feldSchaden=0`). Es knallt in dem Schritt, in dem das Tor zählt (`?knallSofort=0`). Spieler und

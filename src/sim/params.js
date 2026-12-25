@@ -358,6 +358,10 @@ export const DEFAULTS = {
   // ein Hechtsprung oder Fang ≤ schusscamT s nach einem Schuss die Zeitlupe aus, beginnt sie mit dem Rückblick auf den Schuss (Schütze, Kontakt,
   // Ballflug), der Tormann kommt danach (0 = Tormann-Blick wie vorher)                       [?megafersecut=1, ?schusscam=0]
   megafersecut: 0, schusscam: 1, schusscamT: 0.9,
+  // Peter 26.12.2026: „Während der action monente sieht man den torschuss nicht sondern nur eine zeitlupe kurz vor der ballberührung des schützen.
+  // Verschiebe das action replay vielleicht um eine halbe sekunde oder mach es etwas länger?“ – kurzer Anlauf, Kontakt, dann fliegt der Ball in
+  // Zeitlupe bis zum Tor (bzw. zur Parade), die Kamera geht mit; danach weich zurück (action.js SCHUSS)              [?actionSchuss=0 = 0.31]
+  actionSchuss: 1,
   // n15 E6 (Peter 14.11.: „easy mode, der automatisch ohne kickbutton zum besser postierten mitspieler passt, der dann gleich spektakulär
   // abschließt oder selbst schießt“): Pause-Menü „Einfach“, Standard aus. Am Ball prüft das Spiel alle easyTakt s, ob ein Mitspieler deutlich
   // besser steht (≥ easyVorteil m näher am Tor, frei, sicherer Passweg) → Pass ohne Knopf; der Empfänger nimmt direkt ab (Luft-Technik bzw.
@@ -765,6 +769,10 @@ export const DEFAULTS = {
   penMax: 12,             // höchstens so viele Runden, dann entscheidet der Zufallsgenerator des Spiels
   penZeit: 8,             // s je Versuch ab der Freigabe
   penAnsage: 1.4,         // s Pause mit Ansage vor jedem Versuch (wer schießt, welcher Versuch)
+  // Peter 26.12.2026: „Beim Penalty Schießen verdeckt die Anzeige das Spielfeld, zusätzlich sollte ein Treffer auch golden Ball Explosionen verursachen“
+  penSchmal: 1,           // eine schmale Zeile ganz oben statt der Tafel, Spielstand so lange aus, Banner klein unten       [?penSchmal=0 = 0.31]
+  penGold: 1,             // jeder Treffer im Penalty-Schießen knallt wie ein Tor mit Goldenem Ball (Optik)                  [?penGold=0 = 0.31]
+  penPauseTor: 3.6,       // s Pause nach einem Treffer mit penGold, damit man Explosion und Flug sieht
   penPause: 1.6,          // s nach jedem Versuch (Ergebnis zeigen), dann der nächste
   penStart: 2.2,          // s Banner „Penalty-Schießen“ vor dem ersten Versuch
   penAbstand: 0.7,        // m Schütze hinter dem Ball (eigene Hälfte), der Ball liegt auf dem Mittelpunkt

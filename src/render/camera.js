@@ -140,21 +140,36 @@ export class GameCamera {
       let dx = c.position.x - p[0], dz = c.position.z - p[2]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
       // Richtung der Szene (quer zum Schuss / vor dem Torwart), auf der Seite der Spielkamera
       // (Torwart: immer vom Feld her, nie von hinter dem Tor)
+      let ziel = null;
       if (F.dir) {
         let ex = F.dir[0], ez = F.dir[1]; if (!F.nah && ex * dx + ez * dz < 0) { ex = -ex; ez = -ez; }
-        if (F.vor) { ex += 0.4 * F.vor[0]; ez += 0.4 * F.vor[1]; } // Schuss: seitlich leicht von vorn (Gesicht, Fuß und Ball; der Ball fliegt nicht sofort auf die Kamera zu)
+        if (F.schuss) { // actionSchuss: quer zum Schuss, im Flug weiter hinter den Ball (das Tor kommt ins Bild); die Seite bleibt den ganzen Moment gleich
+          const K = F.schuss.kontakt, kl = Math.hypot(K.dx, K.dz) || 1, ux = K.dx / kl, uz = K.dz / kl;
+          if (F.schuss.seite == null) { // Seite der Spielkamera; geht der Schuss am Tor vorbei, die Seite, von der aus er beim Schwenk nicht im Bild kippt
+            const zx = Math.sign(ux || 1) * this.cage.hx - K.x, zz = -K.z, q = (zx * uz - zz * ux) / (Math.hypot(zx, zz) || 1);
+            F.schuss.seite = Math.abs(q) > 0.2 ? Math.sign(q) : -uz * dx + ux * dz < 0 ? -1 : 1;
+          }
+          // Ziel = Mitte des Tors, auf das geschossen wird; die Achse dreht im Flug vom Schuss zur Linie Ball → Tor
+          const f = F.flug, X = Math.sign(ux || 1) * this.cage.hx, gx = X - p[0], gz = -p[2], gl = Math.hypot(gx, gz) || 1;
+          let vx = ux + (gx / gl - ux) * f, vz = uz + (gz / gl - uz) * f; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl;
+          const w = 0.4 - 1.4 * f, q = (1 - (this.mode === 'hoch' ? 0.75 : 0.5) * f) * F.schuss.seite;
+          ex = -vz * q + vx * w; ez = vx * q + vz * w; ziel = [X, 0.8, 0];
+        } else if (F.vor) { ex += 0.4 * F.vor[0]; ez += 0.4 * F.vor[1]; } // Schuss: seitlich leicht von vorn (Gesicht, Fuß und Ball; der Ball fliegt nicht sofort auf die Kamera zu)
         const el = Math.hypot(ex, ez) || 1; dx = ex / el; dz = ez / el;
       }
       // langsame Fahrt heran und leichtes Kreisen während der Zeitlupe
-      const dr = F.drift || 0, a = 0.3 * dr, ca = Math.cos(a), sa = Math.sin(a), rx = dx * ca - dz * sa, rz = dx * sa + dz * ca;
-      const D = (F.nah ? 3.8 - 0.6 * dr : 4.5 - 1.0 * dr) * (this.mode === 'hoch' ? 1 : 0.85), cage = this.cage;
-      const zx = Math.max(-cage.hx - 1, Math.min(cage.hx + 1, p[0] + rx * D)), zy = Math.max(1.1, p[1] + (F.nah ? 0.6 : 0.9)), zz = Math.max(-cage.hz + 0.3, Math.min(cage.hz - 0.3, p[2] + rz * D));
+      const dr = F.drift || 0, a = 0.3 * dr * (ziel ? 1 - F.flug : 1), ca = Math.cos(a), sa = Math.sin(a), rx = dx * ca - dz * sa, rz = dx * sa + dz * ca;
+      const D = (F.nah ? 3.8 - 0.6 * dr : 4.5 - 1.0 * dr) * (this.mode === 'hoch' ? (ziel ? 1.25 : 1) : 0.85) * (1 + 0.6 * (F.flug || 0)), cage = this.cage;
+      let zy = Math.max(1.1, p[1] + (F.nah ? 0.6 : 0.9)); const zx = Math.max(-cage.hx - 1, Math.min(cage.hx + 1, p[0] + rx * D)), zz = Math.max(-cage.hz + 0.3, Math.min(cage.hz - 0.3, p[2] + rz * D));
+      if (ziel) zy += 0.7 * Math.max(0, D - Math.hypot(zx - p[0], zz - p[2])); // Bande im Weg: dafür höher
       c.position.x += (zx - c.position.x) * k; c.position.y += (zy - c.position.y) * k; c.position.z += (zz - c.position.z) * k;
       // Hochformat: Szene etwas nach oben links (unten rechts liegen die Knöpfe)
       // Blick zwischen Szene und Ball (der Ball bleibt im Bild); Torwart: ganze Figur (Kopf nicht anschneiden)
-      const hy = this.mode === 'hoch' && !F.nah ? -0.35 : 0, hs = this.mode === 'hoch' ? 0.4 : 0, bw = F.ball && !F.nah && !F.mitte ? 0.55 : 0;
-      const px = p[0] + (F.ball ? (F.ball[0] - p[0]) * bw : 0), pz = p[2] + (F.ball ? (F.ball[2] - p[2]) * bw : 0);
-      l[0] += (px - rz * hs - l[0]) * k; l[1] += (p[1] + hy - l[1]) * k; l[2] += (pz + rx * hs - l[2]) * k;
+      const hy = this.mode === 'hoch' && !F.nah ? -0.35 : 0, hs = this.mode === 'hoch' ? 0.4 * (ziel ? 1 - F.flug : 1) : 0, bw = F.ball && !F.nah && !F.mitte ? 0.55 : 0;
+      let px = p[0] + (F.ball ? (F.ball[0] - p[0]) * bw : 0), pz = p[2] + (F.ball ? (F.ball[2] - p[2]) * bw : 0);
+      if (ziel) { const m = (this.mode === 'hoch' ? 0.25 : 0.4) * F.flug * Math.max(0, Math.min(1, (Math.hypot(zx - F.ball[0], zz - F.ball[2]) - 1.8) / 1.6)); // Abpraller zur Kamera hin: beim Ball bleiben
+        px += (ziel[0] - px) * m; pz += (ziel[2] - pz) * m; }
+      l[0] += (px - rz * hs - l[0]) * k; l[1] += (p[1] + hy + (ziel ? 0.5 * F.flug * Math.max(0, F.ball[1] - p[1]) : 0) - l[1]) * k; l[2] += (pz + rx * hs - l[2]) * k;
     }
     this.knallK = damp(this.knallK, this.knall ? this.knall.k : 0, this.knall ? 7 : 3, dt);
     if (this.knall) this.knallX = this.knall.x;

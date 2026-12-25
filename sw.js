@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '243794e17b';
+const VERSION = '5cab25a48c';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -177,15 +177,15 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "891463555e280eda",
 "src/audio/tonliste.js": "a197c21d67a59c37",
-"src/build.js": "ac5d2c5d0435d976",
+"src/build.js": "30d04b6a84a3f527",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
-"src/main.js": "0eaf992e34735a76",
+"src/main.js": "3d4ed7dea2ea13c3",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/avatar_ktx2.js": "fab109c8b5315ede",
 "src/render/avatars.js": "597fa02df14b5af7",
-"src/render/camera.js": "808ee8c89d21a120",
+"src/render/camera.js": "db986e7314d6af1e",
 "src/render/deko.js": "5c78c19998d54c02",
 "src/render/druckring.js": "ed95af42c33562c5",
 "src/render/effekte.js": "ea0bb083fe6f8fe8",
@@ -220,7 +220,7 @@ const HASH = {
 "src/render3/kulisse.js": "8a00647a8e53e638",
 "src/render3/platz.js": "b150dbbeeedc3632",
 "src/render3/stil.js": "75e1d09cd2dc7f3d",
-"src/sim/action.js": "d8b34b60fd8d49d8",
+"src/sim/action.js": "0461da9e3c1a258c",
 "src/sim/aero.js": "9d5eb9ab04d2a378",
 "src/sim/air.js": "c31ebe4366b8fd26",
 "src/sim/akro.js": "187621fe9dbda692",
@@ -236,9 +236,9 @@ const HASH = {
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "a94f94029a48fe45",
-"src/sim/params.js": "a0ee34c23ff38f81",
+"src/sim/params.js": "cdcf1cf4a3b3dd60",
 "src/sim/pass.js": "164378f3572600d9",
-"src/sim/penalty.js": "931ac1cb616a1c06",
+"src/sim/penalty.js": "43a2588db0a77c6a",
 "src/sim/perfekt.js": "b0689023a35a0833",
 "src/sim/player.js": "a2dcecb76a207cdf",
 "src/sim/rabona.js": "dd741c0a0c39a5e8",
@@ -259,7 +259,7 @@ const HASH = {
 "src/sim/world.js": "de5da05d92976528",
 "src/ui/farbwahl.js": "687919b0fe43f941",
 "src/ui/hud.js": "8edb41608e708a14",
-"src/ui/penalty_anzeige.js": "9bdb94b0f8782c2b",
+"src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
 "src/ui/torliste.js": "7eda15640778bd03",
 "./": "5e52f628ce34c931"
 };

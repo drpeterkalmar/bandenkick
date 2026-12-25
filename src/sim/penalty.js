@@ -365,7 +365,7 @@ export class PenaltySchiessen {
     }
     if (this.phase === 'pause') {
       V.takt(V.eingaben());
-      if (this.phaseT >= P.penPause - 1e-9) {
+      if (this.phaseT >= (P.penGold && V.ende && V.ende.tor ? Math.max(P.penPause, P.penPauseTor) : P.penPause) - 1e-9) {
         const st = this.stand();
         if (st.status === 'laeuft') { this.naechster(); this.phase = 'versuch'; this.phaseT = 0; this.v.ansagen(); }
         else {
