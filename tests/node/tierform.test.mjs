@@ -10,6 +10,8 @@ const { SAETZE, Avatar, ORDNER_TIERFORM0 } = await import('../../src/render/avat
 const NAMEN = [...new Set(SAETZE.kuscheltiere.roster.flat())];
 const NEU = (await ladeAvatare(NAMEN)).A, { A: ALT, THREE } = await ladeAvatare(NAMEN, { tierform: 0 });
 
+let zz = 920; // fester Zufall: die Figuren würfeln Atem, Blinzeln und Wackeln – gleicher Stand, gleiche Messung
+Math.random = () => { zz = (zz * 1103515245 + 12345) % 2147483648; return zz / 2147483648; };
 const rows = [];
 const check = (name, value, lo, hi, unit = '', note = '') => { rows.push({ name, value, lo, hi, unit, target: null, ok: value >= lo && value <= hi, note }); };
 const yes = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', note);
@@ -91,8 +93,9 @@ function gleiten(A, n, v) {
   return med(sp);
 }
 for (const v of [2, 4.5, 7]) {
-  const g = NAMEN.map((n) => [gleiten(ALT, n, v), gleiten(NEU, n, v)]);
-  const a = med(g.map((x) => x[0])), b = med(g.map((x) => x[1]));
+  // Mittel über 8 Läufe: der einzelne streut (zufällige Atem-/Wackelphase) bei 7 m/s zwischen 0,23 und 0,32 um die Grenze
+  const g = Array.from({ length: 8 }, () => NAMEN.map((n) => [gleiten(ALT, n, v), gleiten(NEU, n, v)]));
+  const mw = (k) => g.reduce((q, lauf) => q + med(lauf.map((x) => x[k])), 0) / g.length, a = mw(0), b = mw(1);
   check(`Laufen ${f(v, 1)} m/s: Tatze am Boden gleitet (Median der Tiere) höchstens wie 0.7.0 + 0,3 m/s`, b - a, -99, 0.3, 'm/s', `0.7.0 ${f(a)} m/s, neu ${f(b)} m/s (Läufer ${f(v, 1)} m/s)`);
 }
 

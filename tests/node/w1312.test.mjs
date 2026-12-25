@@ -46,8 +46,11 @@ yes('1: Standard tormannSperre 1, ?tormannSperre=0 = aus', P.tormannSperre === 1
 }
 {
   // Selbstspiel (Seed 1300, die Fuß-Klärungen mit Gegner-Schuss nach 0,41 und 0,62 s lagen in diesem Spiel)
-  const alt = luecke('tormannSperre=0', 1), neu = luecke('', 1);
+  // rabona=0, groundT=0.5: Rabona (0.21.0) und schnelleres Aufstehen des Tormanns (0.23.0) verändern den Spielverlauf – dieses Spiel hätte
+  // sonst auch ohne Sperre keinen solchen Schuss mehr und prüfte nichts
+  const alt = luecke('rabona=0&groundT=0.5&tormannSperre=0', 1), neu = luecke('rabona=0&groundT=0.5', 1);
   check('1: Selbstspiel: Gegner-Schüsse ≤ 2 s nach einem Abspiel des Tormanns', neu.bis2s, 0, 0, '', 0, `0.17.4 ${alt.bis2s} (${JSON.stringify(alt.nachAbspiel)}), jetzt ${neu.bis2s}; Schüsse gesamt ${alt.schuesse} → ${neu.schuesse}`);
+  check('… ebenso im Standard (mit Rabona)', luecke('', 1).bis2s, 0, 0, '', 0);
   check('… 0.17.4 hatte solche Schüsse (Probe misst)', alt.bis2s, 1, Infinity, '', null);
 }
 

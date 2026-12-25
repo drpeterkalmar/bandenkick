@@ -529,6 +529,9 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   (`torknall.js`), die Kamera fährt kurz zurück; beim Golden Goal kommt „Abpfiff“ erst nach der Explosion. „Bewegung reduzieren“ am Gerät
   schaltet Flug und Kamerafahrt ab. Fell 5,6 statt 3 cm mit mehr Schichten, Zuschauer 190 statt 110 (drei Reihen hinter der fernen
   Bande). Zurück: `?torDruck=0`, `?zuschauerZahl=110`. Test: `tests/node/druckwelle.test.mjs`.
+- **Pass-Test mit Vorwärts-Regel (Version VERSION_P920)** – nur Tests, das Spiel ist unverändert. passsystem.test war seit der Regel vom
+  09.12. (aus der gegnerischen Hälfte kein Pass in die eigene) rot, weil er auch auf nicht mehr anspielbare Mitspieler zielte; er misst
+  jetzt ohne die Regel, `tests/node/passregel.test.mjs` mit ihr (erlaubte Mitspieler: gleiche Grenzen). tierform und w1312 streuen nicht mehr.
 - **Knopfaugen, flauschigeres Fell, fließendere Bewegungen (Version 0.26.0)** – Peter 24.12.: „die neuen Kulleraugen der Figuren sind
   sehr gruselig“, „Figuren fluffiger … Bewegungen fließender“. Kleine dunkle Knopfaugen mit einem Glanzpunkt statt Iris, Panda mit grauen
   Augenflecken. Fell länger und büschelig, jetzt auch in der Spielansicht (3–4 grobe Schichten; wird das Gerät langsam, schaltet der
