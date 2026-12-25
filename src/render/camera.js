@@ -17,6 +17,7 @@ export class GameCamera {
     this.menuT = 0;
     this.override = null;       // Test/Debug: feste Kamera
     this.shake = 0;
+    this.knall = null; this.knallK = 0; // Peter 25.12.: {x, k} – bei der großen Torexplosion fährt die Kamera kurz zurück (Pilzwolke, Trümmer und Flug im Bild)
     this.zoom = 0;              // 0…1 Kurz-Zoom (Zeitlupe bei spektakulären Luftbällen)
     this.fokus = null;          // n6 Action-Moment: { p: [x, y, z], k: 0…1 } – Zoom-Punch: Kamera fährt auf die Szene zu
     this.baseFov = 44;
@@ -153,6 +154,14 @@ export class GameCamera {
       const hy = this.mode === 'hoch' && !F.nah ? -0.35 : 0, hs = this.mode === 'hoch' ? 0.4 : 0, bw = F.ball && !F.nah && !F.mitte ? 0.55 : 0;
       const px = p[0] + (F.ball ? (F.ball[0] - p[0]) * bw : 0), pz = p[2] + (F.ball ? (F.ball[2] - p[2]) * bw : 0);
       l[0] += (px - rz * hs - l[0]) * k; l[1] += (p[1] + hy - l[1]) * k; l[2] += (pz + rx * hs - l[2]) * k;
+    }
+    this.knallK = damp(this.knallK, this.knall ? this.knall.k : 0, this.knall ? 7 : 3, dt);
+    if (this.knall) this.knallX = this.knall.x;
+    if (this.knallK > 0.004) {
+      const q = this.knallK, sx = (this.knallX * 0.75 - l[0]) * 0.55 * q, w = 0.32 * q;
+      if (this.mode === 'quer') { l[0] += sx; c.position.x += sx; }
+      c.position.x += (c.position.x - l[0]) * w; c.position.y += (c.position.y - l[1]) * w; c.position.z += (c.position.z - l[2]) * w;
+      l[1] += 1.7 * q;
     }
     c.lookAt(l[0], l[1], l[2]);
     const fov = this.baseFov * (1 - 0.16 * this.zoom);

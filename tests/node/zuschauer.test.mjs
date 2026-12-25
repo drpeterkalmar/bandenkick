@@ -28,7 +28,7 @@ const cage = new Game(P, 1, { match: true, human: 0 }).cage;
 
 // 1) Schalter
 {
-  check('zuschauerZahl Standard', P.zuschauerZahl, 110, 110, '', 110, 'Peter 13.12.: „Bitte auch mehr jubelnde Zuschauertiere“ (0.17.5: 72, vor 09.12.: 20)');
+  check('zuschauerZahl Standard', P.zuschauerZahl, 190, 190, '', 190, 'Peter 25.12.: „mehr Zuschauer“ (0.26: 110, 0.17.5: 72, vor 09.12.: 20)');
   check('?zuschauerZahl=72 → wie 0.17.5', makeParams('zuschauerZahl=72').zuschauerZahl, 72, 72, '', 72);
   check('zuschauerJubel Standard (Anteil Jubler beim Tor)', P.zuschauerJubel, 0.85, 0.85, '', 0.85, 'Peter 13.12.; 0.17.5: 0.55');
   check('?zuschauerJubel=0.55 → wie 0.17.5', makeParams('zuschauerJubel=0.55').zuschauerJubel, 0.55, 0.55, '', 0.55);

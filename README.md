@@ -520,6 +520,15 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   Spieler; 0,17 s Ausholen, wird der Ball dabei weggespitzelt, fällt sie aus. Einblendung „✦ Rabona“, Name in Wiederholung und Tor-Liste.
   Häufiger/seltener: `?rabonaAnteil=` (Standard 0.23, Torschüsse wachsen mit, `?rabonaSchuss=` 0.105). Zurück auf 0.20.1: `?rabona=0`.
   Code: src/sim/rabona.js, Test: tests/node/w2112.test.mjs, Bericht: W2112_RABONA_BERICHT.md.
+- **Druckwelle und gesprengtes Tor, längeres Fell, mehr Zuschauer (Version 0.27.0)** – Peter 25.12.: „Mach bandenkick
+  torexplosionen noch zunehmend größer gegen ende. In der 2. hz und vor allem in der goldenen ball phase sollen die Mitspieler
+  zunehmend von der druckwelle wegfliegen und das tor fast nuklear gesprengt werden - vgl rocketleague“, „Und mach die Figuren noch
+  plüschiger / fransiger und mehr Zuschauer“. Explosionsgröße bis 3,4 (Führungswechsel 3,7, Goldener Ball ab 4,8). Druckwelle
+  (`src/sim/druckwelle.js`, nur Bild, Simulation unverändert, Wiederholung zeigt denselben Flug): erste Halbzeit keine, zweite 0,3 → 0,8,
+  Goldener Ball/Golden Goal 1; ab 0,55 fliegt das Tor in Stangen davon (`src/render/torbruch.js`), dazu Pilzwolke und Staubring
+  (`torknall.js`), die Kamera fährt kurz zurück; beim Golden Goal kommt „Abpfiff“ erst nach der Explosion. „Bewegung reduzieren“ am Gerät
+  schaltet Flug und Kamerafahrt ab. Fell 5,6 statt 3 cm mit mehr Schichten, Zuschauer 190 statt 110 (drei Reihen hinter der fernen
+  Bande). Zurück: `?torDruck=0`, `?zuschauerZahl=110`. Test: `tests/node/druckwelle.test.mjs`.
 - **Knopfaugen, flauschigeres Fell, fließendere Bewegungen (Version 0.26.0)** – Peter 24.12.: „die neuen Kulleraugen der Figuren sind
   sehr gruselig“, „Figuren fluffiger … Bewegungen fließender“. Kleine dunkle Knopfaugen mit einem Glanzpunkt statt Iris, Panda mit grauen
   Augenflecken. Fell länger und büschelig, jetzt auch in der Spielansicht (3–4 grobe Schichten; wird das Gerät langsam, schaltet der

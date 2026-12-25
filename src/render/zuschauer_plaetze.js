@@ -59,13 +59,13 @@ export function zonen(cage) {
   const { hx, hz, gD } = cage, xe = hx + gD;
   return [
     // dicht an Bande und Netz: der obere Bildrand der Querkamera liegt nur 1,5–4,5 m hinter der fernen Bande (Kopf sonst angeschnitten)
-    { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.55), -(hz + 1.25)], zitter: 0.12 },
+    { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.55), -(hz + 1.3), -(hz + 2.05)], zitter: 0.1 },
     { name: 'fernHinten', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [-(hz + 5.8), -(hz + 4.2)] },
     { name: 'nah', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [hz + 4.2, hz + 5.8] },
     // hinter den Toren dicht hinter dem Standplatz der Fan-Cam (deren Blickkegel zeigt aufs Tor, nicht hierher): im Hochformat
     // bleiben die Köpfe so unter Spielstand und Menüknopf (Foto 09.12.: weiter hinten fielen sie fast alle der HUD-Regel zum Opfer)
-    { name: 'torRechts', n: 14, x: [xe + 3.0, xe + 5.4], z: [-4.2, 5.8] },
-    { name: 'torLinks', n: 14, x: [-(xe + 5.4), -(xe + 3.0)], z: [-5.8, 4.2] },
+    { name: 'torRechts', n: 14, x: [xe + 3.0, xe + 6.3], z: [-6.6, 6.6] },
+    { name: 'torLinks', n: 14, x: [-(xe + 6.3), -(xe + 3.0)], z: [-6.6, 6.6] },
   ];
 }
 
@@ -119,7 +119,7 @@ export function zuschauerPlaetze(n, cage, seed = 912) {
     let best = 0, bw = Infinity;
     for (let a = 0; a < 6; a++) {
       let w = zahl[a] + R() * 0.5;
-      for (let j = 0; j < i; j++) if (out[j].art === a && Math.hypot(out[j].x - p.x, out[j].z - p.z) < 2.0) w += 10;
+      for (let j = 0; j < i; j++) if (out[j].art === a && Math.hypot(out[j].x - p.x, out[j].z - p.z) < 2.0) w += Math.hypot(out[j].x - p.x, out[j].z - p.z) < 1.25 ? 100 : 10; // direkt daneben zählt mehr (Peter 25.12.: dichtere Reihen)
       if (w < bw) { bw = w; best = a; }
     }
     p.art = best; zahl[best]++;

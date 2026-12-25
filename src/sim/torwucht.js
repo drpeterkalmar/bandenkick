@@ -1,3 +1,4 @@
+import { druckStaerke, plaetzeMerken } from './druckwelle.js';
 // Harte Tore (Peter 23.12.: „Ab 100 KMH soll dabei ein Loch ins Netz reißen oder eine kleine Explosion im Tor hervorrufen“).
 // Es zählt das Tempo an der Torlinie (goal.speed) – dieselbe Zahl wie im Banner „TOR! … km/h“. Ab torLochKmh reißt das Netz am Einschlag,
 // ab torKnallKmh knallt es zusätzlich. Reine Optik: Ball und Spielzustand bleiben unberührt. Ohne DOM/Three – tests/node/torwucht.test.mjs
@@ -28,19 +29,21 @@ export function torGroesse(goal, P) {
 // Stufe (Loch) und Größe zusammen; sehr große Explosionen zerreißen das Netz immer
 export function wuchtVon(goal, P) {
   const gross = torGroesse(goal, P), stufe = goal && !goal.szene ? wuchtStufe(goal.speed, P) : 0;
-  return { gross, stufe: gross >= 2 ? Math.max(1, stufe) : stufe };
+  return { gross, stufe: gross >= 2 ? Math.max(1, stufe) : stufe, druck: gross ? druckStaerke(goal, P) : 0 };
 }
 
 // Einschlag aus einer Aufzeichnung (Wiederholung, Highlights, Tor-Liste): erster Netzkontakt nach dem Tor, sonst am Ball
+// Druckwelle an den Einschlag hängen: Stärke und Plätze der Spieler in diesem Moment (src/sim/druckwelle.js)
+export function mitDruck(E, druck, players) { if (E) { E.druck = druck || 0; E.plaetze = E.druck > 0 ? plaetzeMerken(players) : null; } return E; }
 export function wuchtAusRec(rec, goal, P, cage) {
-  const { stufe, gross } = wuchtVon(goal, P);
+  const { stufe, gross, druck } = wuchtVon(goal, P);
   if ((!stufe && !gross) || !rec) return null;
   const f = {}, ende = goal.zeit === undefined ? 0.8 : OHNE_NETZ;
   for (let t = goal.t - 0.02; t <= Math.min(rec.tLast, goal.t + ende); t += 1 / 120) {
     const r = rec.frameAt(t, f, P);
-    if (r && imTornetz(r.ball, cage)) return wuchtAus(r.ball, t, stufe, gross, goal.team);
+    if (r && imTornetz(r.ball, cage)) return mitDruck(wuchtAus(r.ball, t, stufe, gross, goal.team), druck, r.players);
   }
   if (!gross || goal.zeit === undefined || rec.tLast < goal.t + ende) return null;
   const r = rec.frameAt(goal.t + ende, f, P);
-  return r ? wuchtAmBall(r.ball, goal.t + ende, 0, gross, goal.team) : null;
+  return r ? mitDruck(wuchtAmBall(r.ball, goal.t + ende, 0, gross, goal.team), druck, r.players) : null;
 }

@@ -243,7 +243,7 @@ export function plueschMaterial(scene, opts = {}) {
 
 // Peter 23.12.: echtes Fell – dieselbe Haut n-mal leicht nach außen versetzt (ein Draw-Call je Figur, gl_InstanceID = Schicht), jede Schicht
 // zeigt nur die Härchen, die so lang sind. Nur nahe Figuren (main.js fellStufe); ?fell=0 = aus
-export const FELL_LAENGE = 0.03; // (0.25: 0,017)
+export const FELL_LAENGE = 0.056; // Peter 25.12. („noch plüschiger / fransiger“); 0.26: 0,03, 0.25: 0,017
 let _haarTex = null; const _fellMat = new Map();
 function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelpunkt nach außen
   if (_haarTex) return _haarTex;
@@ -272,19 +272,19 @@ function fellMaterial(S) { // S = Meter je Einheit der (quantisierten) Punkte
         { float fa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0); fa = clamp((fa - 0.17) / 0.83, 0.0, 1.0); 
           vec4 ha = vec4(lessThan(abs(skinIndex - uHand.x), vec4(0.5))) + vec4(lessThan(abs(skinIndex - uHand.y), vec4(0.5)));
           fa *= 1.0 - uHand.z * smoothstep(0.05, 0.5, dot(skinWeight, ha)); // unter den Tormann-Handschuhen kein Fell
-          vFa = fa; transformed += normal * uL * (1.0 + 0.4 * uW) * vT * fa; }`)
+          vFa = fa; transformed += normal * uL * mix(0.65, 1.0, smoothstep(0.45, 0.95, fa)) * (1.0 + 0.4 * uW) * vT * fa; } // Gesicht und Trikotrand so kurz wie bisher`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-        mvPosition.xyz += (viewMatrix * vec4(0.0, -${(FELL_LAENGE * 0.4).toFixed(4)}, 0.0, 0.0)).xyz * vT * vT * vFa; gl_Position = projectionMatrix * mvPosition;`);
+        mvPosition.xyz += (viewMatrix * vec4(0.0, -${(FELL_LAENGE * 0.45).toFixed(4)}, 0.0, 0.0)).xyz * vT * vT * vFa; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHaar; uniform float uS; uniform float uH; uniform float uW; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa;')
       .replace('#include <color_fragment>', `
         float plFell = vFa; // je Eckpunkt entschlüsselt: zwischen Naht- und Nicht-Naht-Punkten ergäbe vColor.a falsche Längen
         if (plFell < 0.01) discard;
         vec3 plB = abs(vRestN), plP = vRest * uS * 6.6;
         vec2 plU = plB.x > plB.y && plB.x > plB.z ? plP.zy : plB.y > plB.z ? plP.xz : plP.xy;
-        plU += 0.011 * vT * sin(plP.yz * 9.0 + plP.zx * 5.0);                    // Spitzen leicht gewellt
+        plU += 0.022 * vT * vT * sin(plP.yz * 9.0 + plP.zx * 5.0);                    // Spitzen leicht gewellt
         vec4 plHa = texture2D(uHaar, plU); float plBu = texture2D(uHaar, plU * 0.21 + 0.37).r; // Büschel: grobe Kuppen
         // von Weitem grobe Büschel statt feiner Härchen (die wären dort kleiner als ein Pixel und flimmerten)
-        float plHo = uW > 0.99 ? 0.0 : plHa.r * (0.62 + 0.62 * plBu);
+        float plHo = uW > 0.99 ? 0.0 : plHa.r * (0.42 + 0.95 * plBu);
         if (uW > 0.01) plHo = mix(plHo, 0.25 + 0.95 * texture2D(uHaar, plU * 0.42 + 0.11).r, uW);
         plHo -= vT + 0.55 * (1.0 - smoothstep(0.0, 0.55, plFell));
         float plAl = clamp(plHo / max(fwidth(plHo), 0.02) + 0.5, 0.0, 1.0); if (plAl < 0.25) discard; diffuseColor.a = plAl; // läuft um Augen und Mund weich aus: kürzer und schütterer

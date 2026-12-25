@@ -73,7 +73,9 @@ export const DEFAULTS = {
   // Peter 23.12. abends: „mach die Torexplosionen im laufe der Spielzeit immer größer und am größten wenn der Lead changed und wenn beim
   // goldenen ball tore fallen, gerne rocket league mäßig“ – jedes Tor im Spiel knallt; Größe von torGrossVon (Anpfiff) bis torGrossBis
   // (Abpfiff), Führungswechsel torGrossFuehrung, Goldener Ball/Golden Goal torGrossGold            [?torGross=0 = nur ab 120 km/h]
-  torGross: 1, torGrossVon: 0.55, torGrossBis: 2.7, torGrossFuehrung: 3.3, torGrossGold: 3.6, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
+  torGross: 1, torGrossVon: 0.55, torGrossBis: 3.4, torGrossFuehrung: 3.7, torGrossGold: 4.8, // (0.26: 2.7/3.3/3.6)
+  // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
+  torDruck: 1, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
   vRest: 0.25,            // m/s: darunter kein Abprall mehr (liegt/rollt an)
 
   // ---------------- Feld: DFB-Minispielfeld (Herstellerangaben) ----------------
@@ -697,9 +699,9 @@ export const DEFAULTS = {
   // (render/zuschauer_plaetze.js). Bis 20 = die alten festen Plätze
   // Peter 13.12. („Bitte auch mehr jubelnde Zuschauertiere“): 110 statt 72 Zuschauer und mehr Jubler beim Tor (85 % hüpfen mit
   // erhobenen Armen statt 55 %, der Rest klatscht). Alt: ?zuschauerZahl=72&zuschauerJubel=0.55
-  zuschauerZahl: 110,     // 72 = 0.17.5, 20 = wie vor dem 09.12.                                       [?zuschauerZahl=72]
+  zuschauerZahl: 190,     // Peter 25.12. („mehr Zuschauer“); 110 = 0.26, 72 = 0.17.5, 20 = wie vor dem 09.12.                                       [?zuschauerZahl=72]
   zuschauerJubel: 0.85,   // Anteil der Jubler beim Tor (0.55 = 0.17.5)                                 [?zuschauerJubel=0.55]
-  zuschauerSpar: 40,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
+  zuschauerSpar: 60,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
   // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform
   // für perTeam; Standard bleibt perTeam: 3 unten) oder Pause-Menü „Spieler: 3 gegen 3 / 4 gegen 4“ (localStorage bk_spieler, gilt ab
   // dem nächsten Spiel). Anstoß-Aufstellung mit drei Feldspielern: ANSTOSS4 in step.js. Die Werte hier wirken nur mit vier je Mannschaft:

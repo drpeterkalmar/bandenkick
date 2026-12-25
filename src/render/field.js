@@ -164,6 +164,7 @@ uniform vec3 color;
 uniform float opacity;
 uniform vec4 uLoch;
 uniform vec3 uLochN;
+uniform float uWeg;
 varying vec2 vUv;
 varying float vFade;
 varying vec3 vRuhe;
@@ -171,6 +172,7 @@ varying vec3 vRuhe;
 void main() {
   // Peter 23.12.: Loch im Netz nach einem harten Tor (Mitte, Radius), Rand ausgefranst entlang der Maschen
   float rand = 0.0, px = length(fwidth(vRuhe)); // Saum mindestens ≈ 2 Bildpunkte breit (Spielkamera)
+  if (uWeg * vRuhe.x > 0.5) discard; // Peter 25.12.: gesprengtes Tor
   if (uLoch.w > 0.0) {
     vec3 d = vRuhe - uLoch.xyz;
     if (abs(dot(d, uLochN)) < 0.06) {
@@ -193,7 +195,7 @@ function netMaterial(tex, color, opacity) {
     map: { value: null }, color: { value: new THREE.Color(color) }, opacity: { value: opacity },
     uHit: { value: new THREE.Vector4() }, uHitN: { value: new THREE.Vector3(0, 1, 0) },
     uFade: { value: [1, 1, 1, 1, 1, 1, 1, 1] },
-    uLoch: { value: new THREE.Vector4() }, uLochN: { value: new THREE.Vector3(1, 0, 0) },
+    uLoch: { value: new THREE.Vector4() }, uLochN: { value: new THREE.Vector3(1, 0, 0) }, uWeg: { value: 0 },
   }]);
   u.map.value = tex;
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: NET_VS, fragmentShader: NET_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
@@ -410,13 +412,13 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
 
   // --- Tore: Pfosten + Latte weiß, Torraum-Rahmen ---
   const goalMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.35, metalness: 0.1 });
-  const goalGeos = [];
+  const goalGeos = { 1: [], '-1': [] }, stangen = []; // Peter 25.12.: je Tor ein Mesh (das getroffene fliegt in Stücken davon, torbruch.js)
   const bar = (a, b, r) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
     const g = new THREE.CylinderGeometry(r, r, va.distanceTo(vb), 12, 1);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
     g.applyMatrix4(new THREE.Matrix4().compose(va.clone().add(vb).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
-    goalGeos.push(g);
+    goalGeos[a[0] > 0 ? 1 : -1].push(g); stangen.push([a, b, r]);
   };
   for (const B of cage.bars) bar(B.a, B.b, B.r);
   for (const s of [1, -1]) {
@@ -429,10 +431,13 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     bar([xb, cage.gH, -cage.gw], [xb, cage.gH, cage.gw], 0.022);
     bar([xb, 0.01, -cage.gw], [xb, 0.01, cage.gw], 0.018);
   }
-  const goals = new THREE.Mesh(mergeGeometries(goalGeos), goalMat);
-  goals.castShadow = true;
-  goals.name = 'goals';
-  group.add(goals);
+  const torMesh = {};
+  for (const s of [1, -1]) {
+    const m = torMesh[s] = new THREE.Mesh(mergeGeometries(goalGeos[s]), goalMat);
+    m.castShadow = true; m.name = 'goals'; group.add(m);
+  }
+  // Tor der Seite s (+1/−1) samt Netz ausblenden, 0 = beide da
+  const torWeg = (s) => { torMesh[1].visible = s !== 1; torMesh[-1].visible = s !== -1; goalNetMat.uniforms.uWeg.value = s; };
 
   // --- Netze ---
   const nt = netTexture(64, 3); nt.anisotropy = aniso;
@@ -486,5 +491,5 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     u.uLoch.value.set(E.x, E.y, E.z, (E.gross >= 2 ? 0.8 : E.stufe >= 2 ? 0.55 : 0.42) * Math.min(1, 0.25 + alter / 0.12));
     u.uLochN.value.set(E.n[0], E.n[1], E.n[2]);
   }
-  return { group, update, loch, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };
+  return { group, update, loch, torWeg, stangen, goalMat, turf, boards, boardsNah, nets, goalNets, frames, outer, lines };
 }

@@ -97,6 +97,7 @@ export class Sound {
     if (gross >= 1) this.spiel('splitter2', 0.3 * vol, { pan, abstand: 0.3 });
     if (gross >= 1.2) this.spiel('knall2', v * 0.8, { rate: klemm(1.2 - 0.15 * gross, 0.7, 1), pan, abstand: 0.3 });
     if (gross >= 2) for (let i = 0; i < 4; i++) this.spiel('knall', 0.5 * vol, { warte: 0.35 + i * 0.28 + Math.random() * 0.12, pan: Math.random() * 2 - 1, abstand: 0, streu: 0.2 });
+    if (gross >= 4) { this.spiel('knall2', 1.2 * vol, { rate: 0.5, pan, warte: 0.12, abstand: 0 }); this.spiel('splitter2', 0.5 * vol, { rate: 0.7, pan, warte: 0.5, abstand: 0 }); } // Peter 25.12.: Goldener Ball grollt nach
     this.leiser(gross >= 2 ? 0.12 : 0.35, gross >= 2 ? 2.4 : 1);
   }
 

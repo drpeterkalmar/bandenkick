@@ -11,8 +11,8 @@ const check = (name, value, lo, hi, unit, target, note = '') => { rows.push({ na
 const yes = (name, c, note = '') => check(name, c ? 1 : 0, 1, 1, '', 1, note);
 const P = makeParams('');
 
-yes('1: Standard 110 Zuschauer, 85 % Jubler; ?zuschauerZahl=72&zuschauerJubel=0.55 = 0.17.5',
-  P.zuschauerZahl === 110 && P.zuschauerJubel === 0.85 && makeParams('zuschauerZahl=72&zuschauerJubel=0.55').zuschauerZahl === 72
+yes('1: Standard 190 Zuschauer, 85 % Jubler; ?zuschauerZahl=72&zuschauerJubel=0.55 = 0.17.5',
+  P.zuschauerZahl === 190 && P.zuschauerJubel === 0.85 && makeParams('zuschauerZahl=72&zuschauerJubel=0.55').zuschauerZahl === 72
   && makeParams('zuschauerZahl=72&zuschauerJubel=0.55').zuschauerJubel === 0.55);
 
 const v = { gold: 23.4, bande: 0, bonus: [0, 0] };
