@@ -2,14 +2,19 @@
 // n13: wieder im Standard-Käfig (ohne Dach, mit Gummiwänden über dem Netz – der Ball bleibt drin wie früher mit Dach).
 // Direktabnahme-Bonus (Qualität, Tempo), Lauf des Passgebers, Bot-Spiel mit Messgrößen aus dem Datenblatt.
 // Aufruf: node tests/node/traumpass.test.mjs
-import { makeParams } from '../../src/sim/params.js';
+import { makeParams, N14_AUS, N15_AUS } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { perfektWertung, perfektPass } from '../../src/sim/perfekt.js';
 import { planShot } from '../../src/sim/shot.js';
 import { runProbe, summary } from './n7_probe.mjs';
+import { ALT_QS } from './richtung_probe.mjs';
 import { report } from './report.mjs';
 // n11: prüft das Verhalten bis 0.8.0 (Akrobatik-Nacht aus, ?akro=0) – das Neue prüft n11.test.mjs
-process.env.BK_BASIS = 'akro=0';
+// 25.12.: ?akro=0 allein ist nicht mehr der Stand 0.8.0 – die späteren Wünsche verändern das Bot-Spiel, bei dem die Datenblatt-Werte gelten
+// (enge Manndeckung, Magnet 3, luft 1,1, Torraum 3 m, kein Torschuss aus der Grätsche vom 13./16.11., n14, n15, ALT_QS). Gemessen je 32 Spiele: nur akro=0
+// 7,2 Traumpässe je Spiel, 52 % Pässe kommen an, 39 % Tore je Schuss; mit allen Aus-Schaltern 3,9, 61 %, 34 %. Grenzen unverändert,
+// „Pässe kommen an“ wieder 57 (am 23.12. wegen der Manndeckung auf 48 gesenkt, die hier jetzt aus ist).
+process.env.BK_BASIS = ['akro=0', N14_AUS, N15_AUS, 'deckung=0&magnet=2.4&luft=1&torraum=4&tackleShotD=11', ALT_QS].join('&');
 
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
@@ -82,8 +87,7 @@ function lauf(qs) {
   check('… Tore nach Traumpass', s.perfektGoalShare, 30, 65, '%', 45, 'Datenblatt 40–55 % (kleine Stichprobe, ± 8 Punkte je 20 Spiele)');
   check('… Geben und Gehen (Anteil der Pässe ≥ 4 m)', s.ggShare, 27, 50, '%', 35, `ohne: ${s0.ggShare.toFixed(0)} %`);
   check('… Doppelpässe je Spiel', s.doublesPerGame, 3, Infinity, '', null, `ohne: ${s0.doublesPerGame.toFixed(1)}`);
-  // Peter 23.12.: die enge Manndeckung (deckung 1, 13.11.) bleibt; sie senkt die Bot-Passquote von ~63 auf 50–56 % → Soll 48 statt 57
-  check('… Bot-Pässe kommen an', s.passOkShare, 48, 100, '%', 55, `ohne: ${s0.passOkShare.toFixed(0)} %`);
+  check('… Bot-Pässe kommen an', s.passOkShare, 57, 100, '%', 60, `ohne: ${s0.passOkShare.toFixed(0)} %`);
   check('… Tore je Schuss', s.goalsPerShot, 25, 35, '%', 30, `ohne: ${s0.goalsPerShot.toFixed(1)} %`);
   check('… Tore je Spiel ± 20 % zu ohne', s.goalsPerGame / s0.goalsPerGame, 0.8, 1.2, '×', 1);
   check('… Hänger / Numerik', s.stuck + s.faults, 0, 0, '', 0);

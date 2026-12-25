@@ -93,9 +93,11 @@ check('Bots: Ball außerhalb / NaN', S.aus + S.nan, 0, 0, '');
 // Probe zielt dort auch auf Mitspieler quer und hinten, das wird nun ein Schuss (hält der Tormann, zählt die Probe ihn als „abgefangen“:
 // gemessen 35 % statt 9 %). Die Geste wird deshalb ohne die Regel gemessen (Alt-Schalter); die Regel prüft tests/node/vorwaerts.test.mjs.
 {
-  const all = summarize(passProbe('vorwaerts=0', 30).flatMap((o) => o.rs));
+  // 25.12.: 200 statt 30 Pässe je Variante (2000 statt 300) – mit 300 streute „abgefangen“ um ±2 Punkte über die Grenze (9,4 % am 09.12.,
+  // 11,7 % am 25.12. am Mac); 2000 Pässe: 8,2 % abgefangen, 67 % beim Gemeinten (Stand 02.12.: 6,5 / 68,5 %). Grenzen unverändert.
+  const all = summarize(passProbe('vorwaerts=0', 200).flatMap((o) => o.rs));
   check('Mensch-Pässe: abgefangen (0.8.0: 16 %)', all.abgefangen, 0, 9, '%', `kein Pass ${f(all.noKick)} %, anderer Mitspieler ${f(all.falsch)} %`);
-  check('Mensch-Pässe: kommen beim Gemeinten an', all.ok, 66, 100, '%', '(Ziel 75 % nicht ganz: bei zugestelltem Weg geht der Pass zum freien Mitspieler, siehe Bericht; Streuung ±3 Punkte)');
+  check('Mensch-Pässe: kommen beim Gemeinten an', all.ok, 66, 100, '%', '(Ziel 75 % nicht ganz: bei zugestelltem Weg geht der Pass zum freien Mitspieler, siehe Bericht; Streuung ±1 Punkt)');
 }
 
 process.exit(report('n11 Akrobatik: Ball, Sprünge, Effet, hohe Pässe, automatische Technik', rows) ? 0 : 1);

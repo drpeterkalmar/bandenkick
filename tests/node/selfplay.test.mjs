@@ -1,11 +1,16 @@
 // Selbstspiel-Gate: ≥ 200 Bot-Spiele (2 × 4 min) headless im Zeitraffer, alle 9 Stärke-Paarungen reihum.
 // Keine Hänger (Ball liegt fest / in der Ecke eingeklemmt, Bots laufen im Kreis), keine Numerik-Fehler,
 // Ball nie länger als P.holdMax (Nacht 2e: 3 s) in der Hand, Tore fallen, beide Mannschaften treffen. SELFPLAY_N=20 für kurze Läufe.
+// SELFPLAY_SPEICHER=tests/out/selfplay.jsonl: schreibt jedes fertige Spiel weg und macht nach einem Abbruch dort weiter (200 Spiele dauern
+// am Mac gut eine Stunde). Nach Code-Änderungen eine neue Datei nehmen, sonst zählen alte Spiele mit.
+import { existsSync, readFileSync, appendFileSync } from 'node:fs';
 import { playGame } from './selfplay.mjs';
 import { report } from './report.mjs';
 import { makeParams } from '../../src/sim/params.js';
 
 const N = +(process.env.SELFPLAY_N || 200);
+const SP = process.env.SELFPLAY_SPEICHER, fertig = new Map();
+if (SP && existsSync(SP)) for (const z of readFileSync(SP, 'utf8').split('\n')) { try { const [s, r] = JSON.parse(z); fertig.set(s, r); } catch { /* leere oder abgerissene Zeile */ } }
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
 const t0 = performance.now();
@@ -14,7 +19,8 @@ const vs = {}; // Stärke-Paarung → Siege
 const goalsBy = {}; // Stärke-Paarung → Tore gesamt
 for (let s = 1; s <= N; s++) {
   const levels = [((s - 1) % 3) + 1, (Math.floor((s - 1) / 3) % 3) + 1];
-  const r = playGame(s, { levels });
+  const r = fertig.get(s) || playGame(s, { levels });
+  if (SP && !fertig.has(s)) appendFileSync(SP, '\n' + JSON.stringify([s, r]));
   agg.t += r.t; agg.goals[0] += r.goals[0]; agg.goals[1] += r.goals[1];
   agg.stuck.push(...r.stuck.map((x) => ({ ...x, seed: s })));
   agg.faults += r.faults; agg.holdMax = Math.max(agg.holdMax, r.holdMax);
