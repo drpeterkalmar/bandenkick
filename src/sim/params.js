@@ -88,6 +88,10 @@ export const DEFAULTS = {
   // „Cool wäre auch wenn das Publikum dahinter wegfliegt“ [?zuschauerFlug=0]
   zuschauerFlug: 1,
   torDruck: 1, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
+  // Peter 25.12.2026: „Bei den späteren Explosionen fliegen die Figuren zunehmend comichaft weiter weg mit sichtbarer bunter Druckwelle“ –
+  // ab der 2. Halbzeit steigend, voll beim Goldenen Ball: weiter, höher, mehr Überschläge, Abprallen an Netz und Bande, Strecken im Flug;
+  // dazu ein Regenbogenring am Boden mit Kuppel, der die Figuren beim Eintreffen mitreißt (src/render/druckring.js) [?torComic=0 = 0.29]
+  torComic: 1,
   vRest: 0.25,            // m/s: darunter kein Abprall mehr (liegt/rollt an)
 
   // ---------------- Feld: DFB-Minispielfeld (Herstellerangaben) ----------------

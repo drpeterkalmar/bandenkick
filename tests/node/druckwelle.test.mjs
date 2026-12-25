@@ -4,7 +4,7 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';
 import { wuchtVon, wuchtAusRec, imTornetz, wuchtAus, wuchtAmBall, mitDruck, OHNE_NETZ } from '../../src/sim/torwucht.js';
-import { druckStaerke, wurf, flugLage, torBricht } from '../../src/sim/druckwelle.js';
+import { druckStaerke, wurf, flugLage, torBricht, comicVon, wellenTempo } from '../../src/sim/druckwelle.js';
 let bad = 0, n = 0; const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
 const P = makeParams('torMehr=0'), k = (o) => druckStaerke({ speed: 15, zeit: 0.5, gruende: [], ...o }, P), R = [0.1, 0.4, 0.5, 0.7, 0.9, 1].map((zeit) => k({ zeit }));
 ok('Erste Halbzeit ohne Druckwelle, zweite steigend', R[0] === 0 && R[1] === 0 && R.slice(2).every((x, i, a) => x > (i ? a[i - 1] : 0)), R.map((x) => x.toFixed(2)).join(' '));
@@ -23,6 +23,20 @@ for (const druck of [0.3, 0.5, 0.8, 1, 1.4, 1.8]) { let w = 0, h = 0, z = 0;
 const f = (o) => Object.values(o).map((x) => x.toFixed(1)).join(' < ');
 ok('Je stärker, desto weiter und höher', f(weit) && weit[1.8] > weit[1.4] && weit[1.4] > weit[1] && weit[1] > weit[0.8] && weit[0.8] > weit[0.5] && weit[0.5] > weit[0.3] && hoch[1] > 2.5, `Weite ${f(weit)} m, Höhe ${f(hoch)} m`);
 ok('Niemand durch Bande oder Boden, keine Sprünge im Bild', !raus && !tief && !sprung, `${raus}/${tief}/${sprung}`);
+{ // Peter 25.12.: „zunehmend comichaft weiter weg mit sichtbarer bunter Druckwelle“
+  const N = makeParams(''), D = [{ zeit: 0.2 }, { zeit: 0.5 }, { zeit: 1 }, { zeit: 1, golden: true }].map((o) => druckStaerke({ speed: 15, gruende: [], ...o }, N));
+  let aus = 0, sp = 0, ab = 0, prall = 0, welle = 0; const m = D.map((druck) => { let w = 0, w0 = 0, h = 0, z = 0;
+    for (const s of [1, -1]) for (let x = -11.6; x <= 11.6; x += 1.6) for (let q = -7; q <= 7; q += 1.4) {
+      const E = { x: s * 12.6, y: 0.8, z: 0.4, t: 3, druck, plaetze: [{ x, z: q }] }, W = wurf(E, 0, cage, 1), V = wurf(E, 0, cage, 0); z++; if (!W) continue; w += W.weit; w0 += V.weit; h = Math.max(h, W.hoch); let v = null;
+      if (Math.abs(W.ab * wellenTempo(druck) - Math.hypot(x - E.x, q - E.z)) > 1e-9) welle++;
+      if (W.c && (Math.abs(W.x + W.dx * W.weit) > W.X || Math.abs(W.z + W.dz * W.weit) > W.Z)) prall++;
+      for (let a = 0; a < 5; a += 1 / 60) { const p = flugLage(W, a, x, q, true) || { x, z: q, y: 0 }; if (Math.abs(p.x) > Math.max(cage.hx - 0.4, Math.abs(x)) + 1e-9 || Math.abs(p.z) > Math.max(cage.hz - 0.4, Math.abs(q)) + 1e-9 || p.y < 0) aus++; if (v && Math.hypot(p.x - v.x, p.y - v.y, p.z - v.z) > 0.6) sp++; v = p; }
+      const L = flugLage(W, 9, x, q, true); if (!L.steht || Math.abs(L.streck - 1) > 1e-6) ab++;
+    } return { w: w / z, w0: w0 / z, h }; });
+  ok('Comic-Flug: 1. Halbzeit wie bisher, danach zunehmend weiter und höher', comicVon(D[0]) === 0 && m[0].w === m[0].w0 && m.every((x, i) => !i || (x.w > m[i - 1].w + 1 && x.h > m[i - 1].h && x.w > x.w0 * 1.1)), m.map((x) => `${x.w0.toFixed(1)}→${x.w.toFixed(1)} m, ${x.h.toFixed(1)} m hoch`).join(' · '));
+  ok('Abprallen an Netz und Bande, niemand hinaus, kein Sprung, am Ende normal auf den Beinen', prall > 50 && !aus && !sp && !ab, `${prall} Abpraller, ${aus}/${sp}/${ab}`);
+  ok('Figuren heben ab, wenn der bunte Ring sie erreicht', !welle);
+}
 let tore = 0, gleich = 0, bricht = 0, frueh = 0; const PN = makeParams('');
 for (let s = 1; s <= 10; s++) {
   const g = new Game(makeParams('penalty=0'), s, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length); let goal = null, L = null;

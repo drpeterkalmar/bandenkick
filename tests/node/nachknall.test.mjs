@@ -25,7 +25,7 @@ for (let s = 1; s <= 12; s++) {
       const D = o({ druck: w.druck, bis: w.druck ? L - 0.15 : 1.5 }), A = o(null), e = D.segs.at(-1); kurz = Math.min(kurz, e.t1 - goal.t); kurzAlt = Math.min(kurzAlt, A.segs.at(-1).t1 - goal.t);
       let t = D.t, i = 0; while (!D.done && i++ < 3000) { const seg = D.seg, q = D.update(1 / 60); if (q < t - 1e-6 && !D.segs[Math.min(D.seg, D.segs.length - 1)].sprung) sprung++; t = q; if (D.seg < seg) sprung++; } if (i >= 3000) sprung++;
       if (E && E.druck) {
-        druckT++; const W = alleWuerfe(E, g.cage), ende = W.map((x, j) => flugLage(x, 9, 0, 0, true) || E.plaetze[j]);
+        druckT++; const W = alleWuerfe(E, g.cage, P.torComic), ende = W.map((x, j) => flugLage(x, 9, 0, 0, true) || E.plaetze[j]);
         W.forEach((x, j) => { if (!x) return; const p = flugLage(x, L - 0.1, 5, 5, true), q = flugLage(x, 9, -5, -5, true); if (p && (p.x !== q.x || p.z !== q.z)) gleiten++; if (Math.hypot(q.x - x.x, q.z - x.z) > 1) weg++; });
         for (let a1 = 0; a1 < ende.length; a1++) for (let b = a1 + 1; b < ende.length; b++) if (W[a1] || W[b]) { const v = Math.hypot(ende[a1].x - ende[b].x, ende[a1].z - ende[b].z); const v0 = Math.hypot(E.plaetze[a1].x - E.plaetze[b].x, E.plaetze[a1].z - E.plaetze[b].z); if (v0 > 0.9) eng = Math.min(eng, v); }
       }

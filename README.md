@@ -512,6 +512,10 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Comichaft weite Flüge und bunte Druckwelle (Version 0.30.0)** – Peter 25.12.: „Bei den späteren Explosionen fliegen die Figuren
+  zunehmend comichaft weiter weg mit sichtbarer bunter Druckwelle“. Ab der 2. Halbzeit steigend, voll beim Goldenen Ball: weiter, höher, mehr
+  Überschläge, Abprallen an Netz und Bande, Strecken im Flug. Ein Regenbogenring mit Kuppel läuft vom Tor weg und reißt jede Figur mit, wenn er
+  sie erreicht. Reine Optik, 1. Halbzeit unverändert. Zurück: `?torComic=0`. Test: `tests/node/druckwelle.test.mjs`.
 - **Größere Explosionen, Bodenschaden bis zum Krater, Aufholboost ab der 2. Halbzeit, Parade-Clips nur beim Abklatschen (Version 0.29.0)**
   – Peter 25.12.: „Fang schon in der 1. hz mit Explosionen an so wie sie jetzt in hz2 sind. In der 2. hz und goldenen ball zeit entsprechend
   noch noch größere Explosionen“, „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“, „der Aufholboost soll

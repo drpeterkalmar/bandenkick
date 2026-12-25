@@ -3,7 +3,7 @@ import sys, os
 from PIL import Image
 from util import Session, Server, sync_playwright, ROOT
 O = sys.argv[1]; Z = sys.argv[2] if len(sys.argv) > 2 else ''; G = sys.argv[3] if len(sys.argv) > 3 else 'klein'
-os.makedirs(O, exist_ok=True); ALTER = (0.25, 0.8, 1.7, 2.7)
+os.makedirs(O, exist_ok=True); ALTER = tuple(float(x) for x in os.environ.get('ALTER', '0.25,0.8,1.7,2.7').split(','))
 with sync_playwright() as pw, Server(ROOT) as srv:
     s = Session(pw, srv.base, G); s.open('?nosw&nohelp&play&startprobe=0&q=0&zuschauerSpar=190&seed=11&licht=tag&autopilot=0' + Z)
     s.pg.wait_for_timeout(3000); reihen = []

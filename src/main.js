@@ -22,6 +22,8 @@ import { setSchwere as setSchwereSpur } from './render/effekte.js';
 import { TorKnall } from './render/torknall.js';
 import { TorBruch } from './render/torbruch.js';
 import { Krater } from './render/krater.js';
+import { DruckRing } from './render/druckring.js';
+import { comicVon } from './sim/druckwelle.js';
 import { einschlag, schadenBei } from './sim/bodenschaden.js';
 import { alleWuerfe, flugLage, torBricht, nachKnallDauer } from './sim/druckwelle.js';
 import { wuchtStufe, wuchtVon, imTornetz, wuchtAus, wuchtAmBall, wuchtAusRec, mitDruck, OHNE_NETZ } from './sim/torwucht.js';
@@ -1019,9 +1021,10 @@ function frame() {
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && (game.rules.phase === 'goal' || game.rules.phase === 'end') ? nachKnallDauer((E && E.druck) || 1, P) + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
-    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x, k: Math.min(1.5, E.druck) } : null;
+    const cf = E ? comicVon(E.druck, P.torComic) : 0; // Comic-Flug: weiter zurück und Richtung Feldmitte, damit die Figuren im Bild bleiben
+    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x * (1 - 0.45 * cf), k: Math.min(1.5, E.druck) + 0.8 * cf } : null; gcam.haltX = E ? E.x * (1 - 0.35 * cf) : 0;
     gcam.halt = E && E.gross && al < halt ? E : null; } // Kamera hält aufs Tor, auch wenn der Ball wieder ins Feld springt
-  if (gcam.halt) gcam.update(dt, { x: gcam.halt.x, z: gcam.halt.z, vx: 0, vz: 0 }, { x: gcam.halt.x * 0.8, z: gcam.halt.z * 0.5 }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
+  if (gcam.halt) gcam.update(dt, { x: gcam.haltX, z: gcam.halt.z, vx: 0, vz: 0 }, { x: gcam.haltX * 0.8, z: gcam.halt.z * 0.5 }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
   else gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
   wuchtBild(rf);
   field.update(rf ? rf.ball.net : b.net, gcam.cam, !!(rf && rp.dir && (rp.dir.cur.cam === 'fan' || rp.dir.cur.cam === 'torkamera' || (rp.dir.edit && ED_NAHFADE.has(rp.dir.cur.cam)))));
@@ -1101,7 +1104,7 @@ const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false
 // Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
 const wucht = { game: null, stufe: 0, t: 0, eff: null, von: null, rec: null, effRec: null };
-let knall = null, bruch = null, fanKnall = null, krater = null;
+let meLage = null, knall = null, bruch = null, fanKnall = null, krater = null, druckRing = null;
 const boden = { game: null, liste: [] }; // Peter 25.12.: Schaden am Boden, gilt für ein Spiel
 function wuchtTakt(evs) {
   if (!P.torwucht) return;
@@ -1129,14 +1132,14 @@ function druckLage(id, x, z, rf) {
   if (!rf && game.rules.phase !== 'goal' && game.rules.phase !== 'end') return null;
   if (rf && rp.dir.edit && id === rp.dir.schuetze && (rp.dir.cur.cam === 'jubel' || rp.dir.cur.cam === 'jubel2')) return null;
   const alter = (rf ? rf.t : game.t) - E.t; if (alter < 0) return null;
-  const W = E.wuerfe || (E.wuerfe = alleWuerfe(E, game.cage));
+  const W = E.wuerfe || (E.wuerfe = alleWuerfe(E, game.cage, P.torComic));
   return flugLage(W[id], alter, x, z, !!P.nachKnall);
 }
 const _fa = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fv = new THREE.Vector3();
 function flugPose(f, L) { // Körper um die Hüfte kippen, liegend auf Bauchdicke absenken
-  const h = f.hh || 0.6, s = Math.abs(Math.sin(L.kipp));
+  const h = f.hh || 0.6, s = Math.abs(Math.sin(L.kipp)), y = L.streck || 1, q = 1 / Math.sqrt(y); f.root.scale.set(q, y, q);
   _fq.setFromAxisAngle(_fa.set(L.dz, 0, -L.dx), L.kipp); f.root.quaternion.premultiply(_fq);
-  _fv.set(0, h, 0).applyQuaternion(_fq); f.root.position.set(L.x - _fv.x, L.y + h + (Math.min(h, 0.36) - h) * s - _fv.y, L.z - _fv.z);
+  _fv.set(0, h * y, 0).applyQuaternion(_fq); f.root.position.set(L.x - _fv.x, L.y + h + (Math.min(h, 0.36) - h) * s - _fv.y, L.z - _fv.z);
   f.geflogen = true;
 }
 function wuchtBild(rf) {
@@ -1148,6 +1151,8 @@ function wuchtBild(rf) {
   const weg = torBricht(E) && alter >= 0; if (weg && !bruch) bruch = new TorBruch(scene, field.stangen, field.goalMat);
   field.torWeg(weg ? (E.x > 0 ? 1 : -1) : 0); if (bruch) bruch.zeig(weg ? E : null, alter);
   field.loch(E, alter); knall.zeig(E, alter, blitzeSanft, E && E.team >= 0 ? TEAM_COLORS[E.team] : null);
+  if (P.torComic && E && E.druck && !druckRing) druckRing = new DruckRing(scene);
+  if (druckRing) druckRing.zeig(E, alter, blitzeSanft || reduceMotion, P.torComic);
   if (rp.dir && E && E.gross && alter >= 0 && !(wucht.repAlter >= 0) && alter < 0.3) sound.knall(E.gross, E.x / game.cage.hx, 0.75); // Wiederholung: Knall passend zum Bild
   wucht.repAlter = rp.dir ? alter : -1;
   // Publikum: fliegt bei jedem Tor im Spiel, mit der Größe der Explosion immer weiter; bis zum Schnitt zum Anstoß
@@ -1565,7 +1570,7 @@ function drawPlayers(dt, a, rf = null) {
     // n6 Fan-Edit: im Jubel dreht sich der Schütze zur Kamera
     if (rf && rp.dir && rp.dir.edit && (rp.dir.cur.cam === 'jubel' || rp.dir.cur.cam === 'jubel2') && pl.id === rp.dir.schuetze && gcam.override) face = Math.atan2(gcam.override.pos[2] - z, gcam.override.pos[0] - x);
     if (f.capsule) { posePlayer(f.capsule, pl, x, z); continue; }
-    if (f.geflogen) { f.root.rotation.set(0, 0, 0); f.geflogen = false; }
+    if (f.geflogen) { f.root.rotation.set(0, 0, 0); f.root.scale.set(1, 1, 1); f.geflogen = false; }
     const lage = P.torDruck ? druckLage(pl.id, x, z, rf) : null; // Peter 25.12.: Druckwelle
     const keeper = rf ? pl.keeper : R ? R.keeper[pl.team] === pl.id && R.phase !== 'end' && R.handsOffTeam !== pl.team : false;
     let special = null, specialZeit = null, armeHoch = 0;
@@ -1594,18 +1599,19 @@ function drawPlayers(dt, a, rf = null) {
     if (lage && lage.ruhe) { fp = f.ruhePl && Object.getPrototypeOf(f.ruhePl) === pl ? f.ruhePl : (f.ruhePl = Object.create(pl, { speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); }
     f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: BALLPOS });
     if (lage) flugPose(f, lage);
+    if (pl.id === game.human) meLage = lage;
   }
   landePunkt(rf);
   if (rf) { marker.visible = false; return; }
   void n;
   const pl = me();
   const mx = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, mz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
-  marker.position.set(mx, 0, mz);
+  marker.position.set(meLage ? meLage.x : mx, 0, meLage ? meLage.z : mz); // (geht mit der weggeschleuderten Figur mit)
   marker.rotation.y = -pl.face;
   // n15 E1: Kick-Druck vorgemerkt → Ring pulst kurz auf (danach leicht größer, solange der Druck wartet)
   kickPuls = Math.max(0, kickPuls - dt * 4);
   marker.scale.setScalar(1 + 0.6 * kickPuls * kickPuls + (pl.pending && pl.pending.immer ? 0.12 : 0));
-  marker.visible = (!!P.marker || !!P.spielerring) && mode === 'play' && game.human >= 0; // Peter 21.11.: Marker aus [?marker=1 = an]; Spieler-Ring bleibt [?spielerring=0 = aus]
+  marker.visible = !(meLage && !meLage.ruhe) && (!!P.marker || !!P.spielerring) && mode === 'play' && game.human >= 0; // Peter 21.11.: Marker aus [?marker=1 = an]; Spieler-Ring bleibt [?spielerring=0 = aus]
   if (marker.children[1]) marker.children[1].visible = !!P.marker; // Richtungspfeil nur mit ?marker=1
   // n7 E3: Traumpass läuft → goldener Ring (pulsierend) unter dem Empfänger
   const pf = traumpass();
