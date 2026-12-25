@@ -11,7 +11,7 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { mitteZone, einKnopfArt } from '../../src/sim/akro.js';
 import { knopf, wahl, botSpiele } from './mitteschuss_probe.mjs';
-import { pruefsumme, ALT_QS } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS, istBasis } from './richtung_probe.mjs';
 import { report } from './report.mjs';
 
 const rows = [];
@@ -74,7 +74,7 @@ yes('Standard mitteschuss 1 (mitteX 8 m, mitteRand 1,5 m); ?mitteschuss=0 schalt
 // 6) ?mitteschuss=0 mit den übrigen Alt-Schaltern = Basis-Stand
 {
   const a = pruefsumme('a1', 'dauer=1&' + ALT_QS);
-  yes('alle Alt-Schalter: Prüfsumme a1 = c303cb28dc66ed00', a.summe === 'c303cb28dc66ed00', a.summe);
+  yes('alle Alt-Schalter: Prüfsumme a1 = Basis-Stand', istBasis('a1', a), a.summe);
 }
 
 process.exit(report('Mittig vor dem Tor: Schuss statt Abspiel', rows, 'mitteschuss') ? 0 : 1);

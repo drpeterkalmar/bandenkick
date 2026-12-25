@@ -8,7 +8,7 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';
-import { pruefsumme, ALT_QS, W1112_AUS } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS, W1112_AUS, istBasis } from './richtung_probe.mjs';
 import { vergleich } from './dreh_probe.mjs';
 import { playGame } from './selfplay.mjs';
 import { report } from './report.mjs';
@@ -185,8 +185,8 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 {
   // (zusammengeführt mit W1/W3 und den Wünschen vom Abend: alle Alt-Schalter zusammen, ALT_QS)
   const a = pruefsumme('a1', 'dauer=1&' + ALT_QS), b = pruefsumme('b2', 'dauer=1&' + ALT_QS);
-  yes('alle Alt-Schalter (' + ALT_QS + '): Prüfsumme a1 = c303cb28dc66ed00 (Basis 0.15.1 + vor)', a.summe === 'c303cb28dc66ed00', a.summe);
-  yes('alle Alt-Schalter: Prüfsumme b2 = b888d3c93ee5121f', b.summe === 'b888d3c93ee5121f', b.summe);
+  yes('alle Alt-Schalter (' + ALT_QS + '): Prüfsumme a1 = Basis 0.15.1 + vor', istBasis('a1', a), a.summe);
+  yes('alle Alt-Schalter: Prüfsumme b2 = Basis-Stand', istBasis('b2', b), b.summe);
 }
 
 // 10) Dreh-Probe: Spiel mit getauschten Seiten (seite = −1 ab Anpfiff) trifft dieselben Entscheidungen wie das normale (um 180° gedreht)

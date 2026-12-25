@@ -10,6 +10,11 @@ import { createHash } from 'node:crypto';
 // (a1 c303cb28dc66ed00, b2 b888d3c93ee5121f). Neue Schalter, die das Spiel der Bots ändern, hier ergänzen.
 // (Peter 11.12.: Schusssperre nach Abstoß, Eckzone = letztes Viertel, Dribbeltricks zu Ende – alle drei ändern das Bot-Spiel)
 export const W1112_AUS = 'abstossSchuss=0&eckX=5&eckWinkel=20&eckSchuss=0.45&eckBot=0.2&eckPassBonus=1.3&dribbelAbbruch=1.6&eckVorMitte=0&mitteTorraum=0&spezialMix=0&drehfix=0';
+// Prüfsummen des Basis-Stands je Rechner (25.12.): Math.sin/cos/exp/pow runden in der letzten Stelle je nach Prozessor und Node-Version
+// verschieden, ein ganzes Bot-Spiel läuft dadurch minimal auseinander. Gemessen mit demselben Code: Server (Linux x64, Node 18) c303…/b888…,
+// Mac (arm64, Node 22 und 24) 2881…/c43c… – am Mac schon beim Commit 5f13536 (02.12.), also kein geändertes Spiel. Beide gelten.
+export const BASIS_SUMMEN = { a1: ['c303cb28dc66ed00', '2881da4370928a30'], b2: ['b888d3c93ee5121f', 'c43c6e93034fa6f5'] };
+export const istBasis = (seed, r) => BASIS_SUMMEN[seed].includes(r.summe);
 export const ALT_QS = 'seitenwechsel=0&torwartblick=0&mitteschuss=0&vorwaerts=0&rabona=0&groundT=0.5&' + W1112_AUS;
 
 export function pruefsumme(seed = 'probe1', qs = 'dauer=1', dreh = false, opts = {}) {

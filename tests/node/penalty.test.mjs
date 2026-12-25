@@ -244,8 +244,17 @@ function versuchAuf(seed = 'r1', human = 1, qs = '') {
   let golden = false; for (let k = 0; k < 240 && !golden; k++) golden = gg.step([]).some((e) => e.type === 'golden');
   check('?golden=1 hat Vorrang (Golden Goal, kein Penalty-Schießen)', golden && gg.rules.golden && gg.rules.phase !== 'penalty' && !gg.rules.pen ? 1 : 0, 1, 1, '', 1, `Phase ${gg.rules.phase}`);
   // (zusammengeführt mit Teil K: K ändert das Bot-Spiel, der Basis-Vergleich gilt deshalb mit dessen Aus-Schalter vorwaerts=0)
-  const soll = { a1: ['0:5', '48af8ae235ddc63d'], b2: ['1:2', 'ecaf4268419fdf48'] }, ist = [];
-  for (const seed of ['a1', 'b2']) for (const qs of ['dauer=1&vorwaerts=0&rabona=0&groundT=0.5&' + W1112_AUS, 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&penalty=0&' + W1112_AUS]) /* (11.12.: plus Aus-Schalter der Wünsche vom 11.12.) */ { const r = pruefsumme(seed, qs); ist.push(`${seed}${qs.includes('penalty') ? '+penalty=0' : ''} ${r.stand} ${r.summe}`); if (r.stand !== soll[seed][0] || r.summe !== soll[seed][1]) ist.push('ABWEICHUNG'); }
+  // (25.12.: je Rechner eigene Summe, siehe BASIS_SUMMEN in richtung_probe.mjs. b2 bei Stand acc9cec, vor dem Penalty-Schießen: Mac 1:1 398a…,
+  // Server 1:2 9f55…; ecaf… stammt vom 09.12. Endet das Spiel unentschieden, folgt ohne ?penalty=0 das Penalty-Schießen: dann muss das Spiel
+  // bis zum Abpfiff Zeile für Zeile gleich sein.)
+  const soll = { a1: ['0:5 48af8ae235ddc63d'], b2: ['1:1 398abd1c21094e43', '1:2 9f55033c62db5672', '1:2 ecaf4268419fdf48'] }, ist = [];
+  for (const seed of ['a1', 'b2']) {
+    const lauf = (zusatz) => { const spur = [], r = pruefsumme(seed, 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&' + zusatz + W1112_AUS, false, { spur }); return { ...r, spur }; }; // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.)
+    const mit = lauf(''), aus = lauf('penalty=0&'), [t0, t1] = aus.stand.split(':');
+    ist.push(`${seed} ${mit.stand} ${mit.summe}`, `${seed}+penalty=0 ${aus.stand} ${aus.summe}`);
+    if (!soll[seed].includes(`${aus.stand} ${aus.summe}`)) ist.push('ABWEICHUNG');
+    if (t0 !== t1 ? mit.summe !== aus.summe : !(mit.spur.length > aus.spur.length && aus.spur.every((z, i) => z === mit.spur[i]))) ist.push('ABWEICHUNG');
+  }
   const ohne = ['a1', 'b2'].map((seed) => { const r = pruefsumme(seed, 'dauer=1'); return `${seed} ${r.stand} ${r.summe}`; }).join(' · ');
   check('Prüfsummen der Bot-Spiele unverändert (mit ?vorwaerts=0, ohne und mit ?penalty=0)', ist.filter((x) => x === 'ABWEICHUNG').length, 0, 0, '', 0, `${ist.join(' · ')} · ohne Schalter (mit Teil K): ${ohne}`);
 }

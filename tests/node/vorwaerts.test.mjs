@@ -21,7 +21,7 @@ import { planPass } from '../../src/sim/pass.js';
 import { schussWahl } from '../../src/sim/spektakel.js';
 import { vorStufe, nachVorne, gegnerHaelfte } from '../../src/sim/vorwaerts.js';
 import { botSpiele, skriptDruecke } from './vorwaerts_probe.mjs';
-import { pruefsumme, ALT_QS, W1112_AUS } from './richtung_probe.mjs';
+import { pruefsumme, ALT_QS, W1112_AUS, istBasis } from './richtung_probe.mjs';
 import { report } from './report.mjs';
 
 const rows = [];
@@ -176,10 +176,10 @@ for (const sp of [3, 4]) {
 
 // 6) ?vorwaerts=0 = Basis-Stand
 {
-  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0&' + W1112_AUS); // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.)
+  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&' + W1112_AUS); // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.; 25.12.: plus Rabona und Torwart-Aufstehzeit)
   yes('?vorwaerts=0: Prüfsumme a1 = 48af8ae235ddc63d (Stand acc9cec)', a.summe === '48af8ae235ddc63d', `${a.summe}, Stand ${a.stand}`);
   const b = pruefsumme('a1', 'dauer=1&' + ALT_QS);
-  yes('alle Alt-Schalter (ALT_QS mit vorwaerts=0): Prüfsumme a1 = c303cb28dc66ed00', b.summe === 'c303cb28dc66ed00', b.summe);
+  yes('alle Alt-Schalter (ALT_QS mit vorwaerts=0): Prüfsumme a1 = Basis-Stand', istBasis('a1', b), b.summe);
 }
 
 process.exit(report('In der gegnerischen Hälfte nur nach vorne', rows, 'vorwaerts') ? 0 : 1);
