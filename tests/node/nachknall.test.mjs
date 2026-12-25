@@ -3,17 +3,18 @@ import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector } from '../../src/sim/replay.js';
 import { wuchtVon, wuchtAusRec } from '../../src/sim/torwucht.js';
-import { alleWuerfe, flugLage } from '../../src/sim/druckwelle.js';
+import { alleWuerfe, flugLage, nachKnallDauer } from '../../src/sim/druckwelle.js';
 import { zuschauerPlaetze, sichtbarkeit } from '../../src/render/zuschauer_plaetze.js';
 let bad = 0, n = 0; const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
-const P = makeParams('penalty=0');
+let P = makeParams('penalty=0');
 let tore = 0, druckT = 0, lauf = 0, frueh = 0, spaet = 0, gleiten = 0, weg = 0, eng = 9, kurz = 9, kurzAlt = 9, sprung = 0, folge = 0;
-for (let s = 1; s <= 8; s++) {
+for (let s = 1; s <= 12; s++) {
+  P = makeParams(s <= 8 ? 'penalty=0' : 'penalty=0&torMehr=0'); // (0.28: 1. Halbzeit ohne Druckwelle)
   const g = new Game(P, s, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length); let goal = null, w = null, L = 0, platz = null;
   while (g.rules.phase !== 'end' && g.t < 400) {
     const ev = g.step([]); rec.record(g, ev);
     for (const e of ev) {
-      if (e.type === 'goal' && g.rules.phase === 'goal') { goal = { ...e, t: g.t - DT }; w = wuchtVon(goal, P); L = w.druck ? P.nachKnallT : P.nachKnallKurz; g.jubelSteht = true; g.jubelT = L; platz = null; tore++; }
+      if (e.type === 'goal' && g.rules.phase === 'goal') { goal = { ...e, t: g.t - DT }; w = wuchtVon(goal, P); L = nachKnallDauer(w.druck, P); g.jubelSteht = true; g.jubelT = L; platz = null; tore++; }
       else if (e.type === 'restart' && goal) { const d = g.t - goal.t; if (d < L - 0.03) frueh++; if (d > Math.max(L, P.celebrateT) + 0.1) spaet++; if (g.jubelSteht || g.jubelT) folge++; goal = null; }
     }
     if (!goal) continue; const a = g.t - goal.t;
@@ -25,7 +26,7 @@ for (let s = 1; s <= 8; s++) {
       let t = D.t, i = 0; while (!D.done && i++ < 3000) { const seg = D.seg, q = D.update(1 / 60); if (q < t - 1e-6 && !D.segs[Math.min(D.seg, D.segs.length - 1)].sprung) sprung++; t = q; if (D.seg < seg) sprung++; } if (i >= 3000) sprung++;
       if (E && E.druck) {
         druckT++; const W = alleWuerfe(E, g.cage), ende = W.map((x, j) => flugLage(x, 9, 0, 0, true) || E.plaetze[j]);
-        W.forEach((x, j) => { if (!x) return; const p = flugLage(x, 2.2, 5, 5, true), q = flugLage(x, 9, -5, -5, true); if (p && (p.x !== q.x || p.z !== q.z)) gleiten++; if (Math.hypot(q.x - x.x, q.z - x.z) > 1) weg++; });
+        W.forEach((x, j) => { if (!x) return; const p = flugLage(x, L - 0.1, 5, 5, true), q = flugLage(x, 9, -5, -5, true); if (p && (p.x !== q.x || p.z !== q.z)) gleiten++; if (Math.hypot(q.x - x.x, q.z - x.z) > 1) weg++; });
         for (let a1 = 0; a1 < ende.length; a1++) for (let b = a1 + 1; b < ende.length; b++) if (W[a1] || W[b]) { const v = Math.hypot(ende[a1].x - ende[b].x, ende[a1].z - ende[b].z); const v0 = Math.hypot(E.plaetze[a1].x - E.plaetze[b].x, E.plaetze[a1].z - E.plaetze[b].z); if (v0 > 0.9) eng = Math.min(eng, v); }
       }
       g.jubelT = Math.min(g.jubelT, L); platz = null; w.fertig = true; while (g.rules.phase === 'goal') { const ev2 = g.step([]); rec.record(g, ev2); if (ev2.some((x) => x.type === 'restart')) { const d = g.t - goal.t; if (d < L - 0.03) frueh++; if (d > Math.max(L, P.celebrateT) + 0.1) spaet++; if (g.jubelSteht || g.jubelT) folge++; } } goal = null;

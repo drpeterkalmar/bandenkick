@@ -289,7 +289,7 @@ export function buildField(P, cage, tex, renderer, opts = {}) {
     new THREE.MeshStandardMaterial({ map: lt, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   lines.position.y = 0.002;
   lines.receiveShadow = true;
-  lines.renderOrder = 1;
+  lines.renderOrder = 0.8; // (unter dem Krater 0.9 und den Schatten 1)
   lines.name = 'lines';
   group.add(lines);
 

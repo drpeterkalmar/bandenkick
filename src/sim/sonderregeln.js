@@ -16,7 +16,7 @@
 //    Orange wieder heran, kehrt die Stufe zurück.
 //  • W2012 geheimer Gold-Boost (Peter 20.12., ?goldBoost=0): im Goldenen Ball spielt die Mannschaft mit weniger Toren unsichtbar stärker
 //    (Tempo, Ballmagnet, Schuss, Tormann des Gegners) – goldBoost()/gbFaktor() unten, Regler in params.js. Ändert als einzige Regel hier
-//    das Spiel selbst (nur in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
+//    das Spiel selbst (ab der 2. Halbzeit steigend, voll in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
 // Höchstens 2 Punkte je Tor (Gründe werden nur aufgezählt). Zufall: eigener Strom (nicht game.rng → Bots/Physik unberührt).
 import { Rng } from './rng.js';
 import { LEVELS, keeperLevel } from './bots.js';
@@ -58,10 +58,17 @@ export class Sonderregeln {
   // W2012 (Peter 20.12., params.js goldBoost): geheimer Aufhol-Boost im Goldenen Ball. Ziel = Mannschaft mit weniger Toren (angezeigter
   // Stand, Doppeltore doppelt), Gleichstand/kein Goldener Ball/Golden Goal → niemand. Nach jedem Tor sofort neu bestimmt; die Stärke folgt
   // mit goldBoostGlatt s Zeitkonstante (kein Ruck), bei Gleichstand blendet sie im Torjubel aus. Kein game.rng → Bots/Physik sonst gleich.
+  // Peter 25.12.: davor schon ab Beginn der 2. Halbzeit, gleichmäßig steigend von 0 bis goldBoostHz2
+  gbSoll() {
+    const P = this.P, R = this.g.rules, L = this.halfLen; if (this.gold) return 1;
+    if (!(P.goldBoostHz2 > 0) || R.half !== 2 || R.clock >= 2 * L) return 0;
+    const dauer = P.goldEnde > 0 ? Math.max(1, L - P.goldEnde) : L;
+    return P.goldBoostHz2 * Math.min(1, Math.max(0, (R.clock - L) / dauer));
+  }
   goldBoost() {
-    const g = this.g, P = this.P, R = g.rules;
+    const g = this.g, P = this.P, R = g.rules, soll = P.goldBoost ? this.gbSoll() : 0;
     let ziel = -1;
-    if (P.goldBoost && this.gold && !R.golden && !R.pen && R.phase !== 'end') {
+    if (soll > 0 && !R.golden && !R.pen && R.phase !== 'end') {
       const d = g.score[0] - g.score[1];
       if (d) ziel = d < 0 ? 0 : 1;
     }
@@ -69,7 +76,7 @@ export class Sonderregeln {
     this.gbZiel = ziel;
     const k = 1 - Math.exp(-(1 / 120) / Math.max(1e-3, P.goldBoostGlatt)); // (Takt DT = 1/120 s)
     for (let t = 0; t < 2; t++) {
-      const w = this.gb[t] + ((t === ziel ? 1 : 0) - this.gb[t]) * k;
+      const w = this.gb[t] + ((t === ziel ? soll : 0) - this.gb[t]) * k;
       this.gb[t] = w < 1e-3 && t !== ziel ? 0 : w;
     }
   }

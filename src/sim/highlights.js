@@ -113,17 +113,18 @@ export function torAngaben(e, kontakt, players) {
 }
 
 // ---------- H4: Szenen ohne Tor ----------
-// Szene aus einem Ereignis: starke Parade (parry/catch; der Ball wäre laut seiner Bahn vor der Parade ins Tor gegangen, ab paradeKmh)
+// Peter 25.12.: gefangene Bälle (catch) sind keine Parade-Szene mehr, nur abgeklatschte (parry); fang = 1 wie bis 0.28
+// Szene aus einem Ereignis: starke Parade (parry, mit fang auch catch; der Ball wäre laut seiner Bahn vor der Parade ins Tor gegangen, ab paradeKmh)
 // oder Treffer an Pfosten/Latte (post mit tag post/bar, Ball vorher ab pfostenKmh). vor = Ball einen Takt vor dem Ereignis ({p, v}
 // aus der Aufzeichnung), cage = Käfig (hx, gw, gH). Rückgabe {szene: 'parade'|'pfosten', kmh, x, latte} oder null.
-export function szeneAus(e, vor, cage, { paradeKmh = 50, pfostenKmh = 40 } = {}) {
+export function szeneAus(e, vor, cage, { paradeKmh = 50, pfostenKmh = 40, fang = 0 } = {}) {
   if (!e || !vor || !cage) return null;
   const v = vor.v, p = vor.p, kmh = Math.round(Math.hypot(v.x, v.y, v.z) * 3.6);
   if (e.type === 'post') {
     if (e.tag !== 'post' && e.tag !== 'bar') return null;
     return kmh >= pfostenKmh ? { szene: 'pfosten', kmh, x: e.x, latte: e.tag === 'bar' } : null;
   }
-  if ((e.type !== 'parry' && e.type !== 'catch') || kmh < paradeKmh) return null;
+  if ((e.type !== 'parry' && !(fang && e.type === 'catch')) || kmh < paradeKmh) return null;
   const side = Math.sign(p.x) || 1, X = side * cage.hx;
   if (v.x * side < 1) return null; // fliegt nicht aufs Tor
   const tt = (X - p.x) / v.x;

@@ -19,7 +19,7 @@ yes('Regler-Namen kollidieren nicht mit Kurzformen (ALIASES)', ['goldBoost', 'go
 check('Tempo-Boost im Richtwert „nicht sichtbar unnatürlich“ (≤ +30 %)', P0.goldBoostLauf, 0, 0.3, '', '≤ 0,3');
 
 { // vor dem Goldenen Ball (2 s Vorlauf): kein Boost, obwohl Orange 0:2 hinten liegt
-  const g = goldStart('', 5, [0, 2], 'bot'); lauf(g, VOR * 0.5);
+  const g = goldStart('goldBoostHz2=0', 5, [0, 2], 'bot'); lauf(g, VOR * 0.5); // (Stand 0.28: nur Gold-Zeit; Anstieg davor: bodenschaden.test.mjs)
   yes('vor dem Goldenen Ball kein Boost (0:2)', !g.sonder.gold && g.sonder.gbW(0) === 0 && g.sonder.gbW(1) === 0);
   let n = 0; while (!g.sonder.gold && n++ < 120 * 20) { g.score[0] = 0; g.score[1] = 2; g.step([]); }
   const w0 = g.sonder.gbW(0); lauf(g, 1 / 120, [0, 2]); const w1 = g.sonder.gbW(0);

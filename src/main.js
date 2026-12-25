@@ -21,7 +21,9 @@ import { makeBall, makeBlob, poseBlob, makePlayer, posePlayer, Granulate, setSch
 import { setSchwere as setSchwereSpur } from './render/effekte.js';
 import { TorKnall } from './render/torknall.js';
 import { TorBruch } from './render/torbruch.js';
-import { alleWuerfe, flugLage, torBricht } from './sim/druckwelle.js';
+import { Krater } from './render/krater.js';
+import { einschlag, schadenBei } from './sim/bodenschaden.js';
+import { alleWuerfe, flugLage, torBricht, nachKnallDauer } from './sim/druckwelle.js';
 import { wuchtStufe, wuchtVon, imTornetz, wuchtAus, wuchtAmBall, wuchtAusRec, mitDruck, OHNE_NETZ } from './sim/torwucht.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
@@ -661,7 +663,7 @@ function handleEvents(ev) {
     } else if (e.type === 'restart') {
       if (P.nachKnall && game.match && !game.challenge) { resetPrev(); if (GLATT) for (const f of figs) if (f.schnitt) f.schnitt(); gcam.sofort = true; } // Peter 25.12.: harter Schnitt zum Anstoß
     } else if (e.type === 'goal') {
-      const wv = R && P.nachKnall ? wuchtVon(e, P) : null, nach = wv && wv.gross ? (wv.druck ? P.nachKnallT : P.nachKnallKurz) : 0; // s draufbleiben
+      const wv = R && P.nachKnall ? wuchtVon(e, P) : null, nach = wv && wv.gross ? nachKnallDauer(wv.druck, P) : 0; // s draufbleiben
       if (R && replayOn && rp.rec && rp.recGame === game && game.players.length === rp.rec.n) {
         rp.goal = { ...e, t: game.t - DT }; rp.wait = replayArt === 'edit' ? Math.max(P.replayDelay, EDIT_DELAY) : P.replayDelay; rp.bisT = nach ? game.t + nach : -1;
         // n6: Endbild-Varianten der Wiederholung jetzt übersetzen (im Live-Jubel), nicht mitten im Clip
@@ -689,7 +691,7 @@ function handleEvents(ev) {
     } else if (e.type === 'end') {
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
-      if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: R.golden && P.torDruck ? 3.2 : 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
+      if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: R.golden && P.torDruck ? 3.6 : 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       const abpfiff = (dauer) => hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, dauer);
       // Peter 25.12.: Golden Goal – erst die Explosion zeigen, dann das Ergebnis
@@ -1016,8 +1018,8 @@ function frame() {
   const pl = me();
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
-  { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && (game.rules.phase === 'goal' || game.rules.phase === 'end') ? P.nachKnallT + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
-    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x, k: E.druck } : null;
+  { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && (game.rules.phase === 'goal' || game.rules.phase === 'end') ? nachKnallDauer((E && E.druck) || 1, P) + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
+    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x, k: Math.min(1.5, E.druck) } : null;
     gcam.halt = E && E.gross && al < halt ? E : null; } // Kamera hält aufs Tor, auch wenn der Ball wieder ins Feld springt
   if (gcam.halt) gcam.update(dt, { x: gcam.halt.x, z: gcam.halt.z, vx: 0, vz: 0 }, { x: gcam.halt.x * 0.8, z: gcam.halt.z * 0.5 }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
   else gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
@@ -1099,7 +1101,8 @@ const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false
 // Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
 const wucht = { game: null, stufe: 0, t: 0, eff: null, von: null, rec: null, effRec: null };
-let knall = null, bruch = null, fanKnall = null;
+let knall = null, bruch = null, fanKnall = null, krater = null;
+const boden = { game: null, liste: [] }; // Peter 25.12.: Schaden am Boden, gilt für ein Spiel
 function wuchtTakt(evs) {
   if (!P.torwucht) return;
   for (const e of evs) {
@@ -1114,7 +1117,8 @@ function wuchtTakt(evs) {
     else if (!wucht.netz && wucht.gross && game.t - wucht.t >= OHNE_NETZ) wucht.eff = wuchtAmBall(game.ball, game.t, wucht.stufe = 0, wucht.gross, wucht.team);
     else if (game.t - wucht.t > 0.8) wucht.stufe = wucht.gross = 0;
     mitDruck(wucht.eff, wucht.druck, game.players);
-    if (wucht.eff && wucht.gross) { if (!reduceMotion) gcam.shake = Math.min(1.7, 0.3 + 0.7 * wucht.gross) + 2 * wucht.druck; sound.knall(wucht.gross, wucht.eff.x / game.cage.hx); }
+    if (wucht.eff && wucht.gross && !wucht.netz && P.bodenSchaden && game.match && !game.challenge) { if (boden.game !== game) { boden.game = game; boden.liste = []; } boden.liste.push(einschlag(wucht.eff)); }
+    if (wucht.eff && wucht.gross) { if (!reduceMotion) gcam.shake = Math.min(1.7, 0.3 + 0.7 * wucht.gross) + 2 * Math.min(1.4, wucht.druck); sound.knall(wucht.gross, wucht.eff.x / game.cage.hx); }
   } else if (game.t - wucht.eff.t > 1.5 && !((wucht.eff.druck || P.nachKnall) && game.rules && (game.rules.phase === 'goal' || game.rules.phase === 'end')) && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = wucht.gross = 0; wucht.eff = null; }
 }
 // Peter 25.12.: Lage der Figur in der Druckwelle (null = wie in der Simulation). Live nur im Jubel – der Anstoß stellt alle neu auf.
@@ -1148,7 +1152,11 @@ function wuchtBild(rf) {
   wucht.repAlter = rp.dir ? alter : -1;
   // Publikum: fliegt bei jedem Tor im Spiel, mit der Größe der Explosion immer weiter; bis zum Schnitt zum Anstoß
   fanKnall = P.zuschauerFlug && !reduceMotion && E && E.gross > 0 && alter >= 0 && game.match && !game.challenge && (rp.dir || game.rules.phase === 'goal' || game.rules.phase === 'end')
-    ? { x: E.x, z: E.z, k: E.druck ? 0.55 + 0.45 * E.druck : Math.min(0.55, 0.25 + 0.15 * E.gross), alter } : null;
+    ? { x: E.x, z: E.z, k: E.druck ? Math.min(1.25, 0.55 + 0.45 * E.druck) : Math.min(0.55, 0.25 + 0.15 * E.gross), alter } : null;
+  const spur = P.bodenSchaden && boden.game === game && boden.liste.length > 0, tb = rf ? rf.t : game.t;
+  if (spur && !krater) krater = new Krater(scene);
+  if (krater) for (const s of [1, -1]) krater.zeig(s, spur ? schadenBei(boden.liste, s, tb, game.cage) : null);
+  G.boden = boden;
   G.wucht = { stufe: E ? E.stufe : 0, gross: E ? E.gross : 0, druck: E ? E.druck || 0 : 0, alter, live: !rp.dir };
 }
 function recordReplay(evs) {
@@ -1161,7 +1169,7 @@ function recordReplay(evs) {
   if (rp.szFang && game.t >= rp.szFang.t) { if (rp.szFang.game === game) hlSzeneMerken(); rp.szFang = null; }
 }
 // Peter 25.12.: so lange zeigt die Wiederholung die Explosion (s nach dem Tor); null = wie 0.27
-function nachBild(goal) { const w = P.nachKnall ? wuchtVon(goal, P) : null; return w && w.gross ? { druck: reduceMotion ? 0 : w.druck, bis: w.druck ? P.nachKnallT - 0.15 : 1.5 } : null; }
+function nachBild(goal) { const w = P.nachKnall ? wuchtVon(goal, P) : null; return w && w.gross ? { druck: reduceMotion ? 0 : w.druck, bis: w.druck ? nachKnallDauer(w.druck, P) - 0.15 : 1.5 } : null; }
 // nach der Wiederholung sofort zum Anstoß – niemand wird zurückgezogen (nur Tore mit Explosion)
 function anstossGleich() {
   if (rp.liveTor !== game) return; rp.liveTor = null;
@@ -1309,7 +1317,7 @@ function hlSzenen(evs) {
   for (const e of evs) {
     if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
     const vor = rp.rec.frameAt(game.t - DT, rp.szFrame); // Ball vor diesem Takt
-    const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh });
+    const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh, fang: P.hlFang });
     if (s && rp.szFang && game.t - rp.szFang.tEv < SZENE_MIN) return; // Doppelparade: ein Clip
     if (s) { fertig(); rp.szFang = { s, e: { ...e }, tEv: game.t - DT, t: game.t + EDIT_DELAY, halbzeit: R.half, game }; return; }
   }

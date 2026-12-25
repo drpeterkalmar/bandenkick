@@ -15,7 +15,7 @@ export class TorBruch {
   }
   zeig(E, alter) {
     this.mesh.visible = !!E; if (!E) return;
-    const S = this.stuecke[E.x > 0 ? 1 : -1], k = E.druck; this.mesh.count = S.length;
+    const S = this.stuecke[E.x > 0 ? 1 : -1], k = E.druck > 1 ? 1 + 0.4 * (E.druck - 1) : E.druck; this.mesh.count = S.length;
     S.forEach((o, i) => {
       const [a, b, c, e] = o.z, dx = o.p.x - E.x, dy = o.p.y - E.y + 0.7, dz = o.p.z - E.z, l = Math.hypot(dx, dy, dz) || 1, v = (5 + 11 * a) * k;
       const vx = dx / l * v + (b - 0.5) * 6 * k, vy = (3.5 + 9 * c) * k + Math.max(0, dy / l) * v * 0.5, vz = dz / l * v + (e - 0.5) * 7 * k;

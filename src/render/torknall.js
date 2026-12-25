@@ -24,13 +24,13 @@ export class TorKnall {
     g.setAttribute('aD', new THREE.InstancedBufferAttribute(d, 3)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 4));
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 }, uG: { value: 1 }, uNuk: { value: 0 }, uF: { value: new THREE.Color(1, 0.6, 0.2) } },
-      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG, uNuk; uniform vec3 uO, uN, uF;
+      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 }, uG: { value: 1 }, uNuk: { value: 0 }, uPilz: { value: 1 }, uF: { value: new THREE.Color(1, 0.6, 0.2) } },
+      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG, uNuk, uPilz; uniform vec3 uO, uN, uF;
         varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt; varying float vH; varying float vS;
         void main() {
           vS = aK.w; bool nuk = aK.x > 10.5; float roh = nuk ? 2.0 : aK.x, art = roh > 8.5 ? 1.0 : roh > 7.5 ? 6.0 : roh, a = uA, life, size, weg, fall = 0.0; vec3 c; float al, deck = 0.0;
           vP = position.xy * 2.0; vArt = art;
-          vec3 dir = normalize(aD + uN * 0.55); float gS = pow(uG, 0.7), gW = pow(uG, 1.15), gL = pow(uG, 0.45), lang = 1.0; // Größe, Weite, Dauer
+          vec3 dir = normalize(aD + uN * 0.55); float gS = pow(min(uG, 5.0), 0.7) * pow(max(uG / 5.0, 1.0), 0.4), gW = pow(min(uG, 5.0), 1.15) * pow(max(uG / 5.0, 1.0), 0.7), gL = pow(uG, 0.45), lang = 1.0; // Größe, Weite, Dauer
           vec3 off = vec3(0.0); bool blume = roh > 7.5 && roh < 9.5, saeule = roh > 9.5; float weg2 = 1.0;
           if (blume) { float b = floor(aK.y * 5.0); a -= 0.3 + 0.26 * b; off = vec3(uN.x * (0.3 + 0.5 * fract(b * 0.37)), 1.3 + 1.5 * fract(b * 0.618 + 0.35), (fract(b * 0.618 + 0.1) - 0.5) * 6.0); dir = aD; if (b > (uG - 1.7) * 2.6) a = -1.0; }
           if (saeule) { a -= 0.25 * aK.z; dir = normalize(vec3(aD.x * 0.2, 1.0, aD.z * 0.2)); weg2 = 2.6; if (uG < 2.4) a = -1.0; }
@@ -40,7 +40,7 @@ export class TorKnall {
           else if (art < 2.5) { life = 0.8 + 0.65 * aK.y; size = (0.5 + 0.35 * aK.z) * (0.4 + 1.5 * smoothstep(0.0, 1.1, a)); weg = (0.35 + 0.55 * aK.w) * (1.0 - exp(-5.0 * a));
             fall = -0.55 * a; c = vec3(0.17, 0.165, 0.16) * (0.8 + 0.6 * aK.z); al = 0.42 * smoothstep(0.03, 0.2, a); deck = 1.0; }
           else if (art < 3.5) { life = 0.35 + 0.5 * aK.y; size = 0.075; weg = (1.0 + 2.6 * aK.w) * (1.0 - exp(-3.2 * a)); fall = 3.2 * a * a; c = vec3(1.0, 0.62, 0.2); al = 1.0; }
-          else if (art > 6.5) { life = 0.5; size = 0.6 + 3.4 * (1.0 - exp(-6.0 * a / gL)); weg = 0.0; c = mix(uF, vec3(1.0), 0.08); deck = 0.6; al = uG > 1.2 ? 0.85 * (1.0 - 0.6 * uSanft) : 0.0; if (aK.y > 0.5 && uG < 2.0) al = 0.0; al *= 1.0 - 0.65 * uNuk; size *= 0.65 + 0.5 * aK.z; }
+          else if (art > 6.5) { life = 0.5; size = 0.6 + 3.4 * (1.0 - exp(-6.0 * a / gL)); weg = 0.0; c = mix(uF, vec3(1.0), 0.08); deck = 0.6; al = uG > 1.2 ? 0.85 * (1.0 - 0.6 * uSanft) : 0.0; if (aK.y > 0.5 && uG < 2.0) al = 0.0; al *= 1.0 - 0.65 * min(uNuk, 1.0); size *= 0.65 + 0.5 * aK.z; }
           else if (art > 5.5) { life = 0.5 + 0.6 * aK.y; size = 0.11; lang = 8.0 + 8.0 * aK.z; deck = 0.35; weg = (1.3 + 3.4 * aK.w) * (1.0 - exp(-3.6 * a / gL)); fall = 1.5 * a * a; c = mix(uF * 1.15, vec3(1.0), 0.25 * aK.z); al = uG > 0.7 ? 0.95 : 0.6; }
           else if (art > 4.5) { life = 0.7 + 0.6 * aK.y; size = (0.5 + 0.45 * aK.z) * (0.4 + 1.5 * smoothstep(0.0, 0.9, a)); weg = (0.5 + 1.0 * aK.w) * (1.0 - exp(-5.0 * a)); fall = -0.35 * a; c = uF * (0.75 + 0.4 * aK.z); al = 0.55 * smoothstep(0.02, 0.12, a); deck = 0.8; }
           else { life = 0.7 + 0.7 * aK.y; size = 0.11; weg = (0.35 + 1.0 * aK.w) * (1.0 - exp(-3.5 * a)); fall = 2.4 * a * a; c = vec3(0.92, 0.92, 0.88); al = 1.0; deck = 1.0; }
@@ -51,14 +51,15 @@ export class TorKnall {
             if (aK.x < 11.5) { float ro = 0.45 + 0.55 * aK.w, wulst = aD.y * 0.8 - a * 1.6; off = vec3(cos(w) * (2.8 * ro + 0.6 * cos(wulst)) * auf, 0.5 + 3.4 * auf + 0.75 * sin(wulst) * auf, sin(w) * (2.8 * ro + 0.6 * cos(wulst)) * auf); size = (0.8 + 0.6 * aK.z) * (0.35 + 0.9 * auf); }
             else if (aK.x < 12.5) { off = vec3(aD.x * (0.4 + 0.5 * (1.0 - aK.z)), 3.6 * auf * aK.z, aD.z * (0.4 + 0.5 * (1.0 - aK.z))); size = 0.65 + 0.45 * aK.w; }
             else { float R = 13.0 * uNuk * (1.0 - exp(-2.4 * a)) * (0.9 + 0.12 * aK.w); off = vec3(cos(w) * R, 0.25 + 0.5 * aK.z * auf - uO.y, sin(w) * R); size = 0.8 + 1.5 * auf; glut *= 0.25; deck = 0.6; }
+            if (aK.x < 12.5) { off *= uPilz; size *= uPilz; } // Peter 25.12. abends: ab der 2. Halbzeit wächst die Pilzwolke
             life = (aK.x > 12.5 ? 0.9 : 2.0) + 0.6 * aK.z; al = (aK.x > 12.5 ? 0.3 : 0.95) * smoothstep(0.0, 0.1, a) * step(0.5, uNuk);
             c = mix(vec3(0.2, 0.185, 0.18) * (0.75 + 0.6 * aK.w), mix(vec3(1.0, 0.62, 0.16), uF, 0.35) * (0.8 + 0.5 * aK.w), glut); if (aK.x > 12.5) c = vec3(0.6, 0.55, 0.47) * (0.85 + 0.3 * aK.w);
           }
-          if (!nuk && (art > 4.5 && art < 5.5 || art > 0.5 && art < 1.5 && !blume && !saeule)) al *= 1.0 - 0.6 * uNuk; // Farbqualm: keine Schlieren über dem Rasen
-          if (art < 0.5 && uNuk > 0.5) { life = 0.2; size *= 1.0 + 0.8 * uNuk; }
+          if (!nuk && (art > 4.5 && art < 5.5 || art > 0.5 && art < 1.5 && !blume && !saeule)) al *= 1.0 - 0.6 * min(uNuk, 1.0); // Farbqualm: keine Schlieren über dem Rasen
+          if (art < 0.5 && uNuk > 0.5) { life = 0.2; size *= 1.0 + 0.8 * min(uNuk, 1.0); }
           vArt = nuk && aK.x < 12.5 ? 2.3 : art; weg *= weg2;
           float an = (art > 3.5 && art < 4.5) ? 1.0 : uKnall;
-          if (art > 3.5 && art < 4.5) weg *= 1.0 + 2.5 * uNuk; else if (!nuk) { life *= gL; weg *= blume ? 1.0 : saeule ? gS : gW; size *= art > 5.5 && art < 6.5 ? 1.0 : blume ? 1.0 : gS; }
+          if (art > 3.5 && art < 4.5) weg *= 1.0 + 2.5 * uNuk; else if (!nuk) { life *= gL; weg *= blume ? uPilz : saeule ? gS : gW; size *= art > 5.5 && art < 6.5 ? 1.0 : blume ? 1.0 : gS; }
           if (a < 0.0 || a > life || an < 0.5 || al <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vH = 0.0; vC = vec4(0.0); vDeck = 0.0; return; }
           float u = a / life; al *= 1.0 - u * u;
           vec3 p = uO + off + dir * weg; p.y = max(0.04, p.y - fall);
@@ -95,6 +96,6 @@ export class TorKnall {
     this.mesh.visible = an;
     if (!an) return;
     const u = this.mat.uniforms;
-    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.gross > 0 ? 1 : 0; u.uG.value = E.gross || 1; u.uNuk.value = E.druck || 0; if (farbe !== null) u.uF.value.setHex(farbe); else u.uF.value.setRGB(1, 0.6, 0.2); u.uSanft.value = sanft ? 1 : 0;
+    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.gross > 0 ? 1 : 0; u.uG.value = E.gross || 1; u.uNuk.value = E.druck || 0; u.uPilz.value = E.druck > 1 ? 1.35 + 0.9 * (E.druck - 1) : 1; if (farbe !== null) u.uF.value.setHex(farbe); else u.uF.value.setRGB(1, 0.6, 0.2); u.uSanft.value = sanft ? 1 : 0;
   }
 }

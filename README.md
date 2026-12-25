@@ -512,6 +512,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Größere Explosionen, Bodenschaden bis zum Krater, Aufholboost ab der 2. Halbzeit, Parade-Clips nur beim Abklatschen (Version 0.29.0)**
+  – Peter 25.12.: „Fang schon in der 1. hz mit Explosionen an so wie sie jetzt in hz2 sind. In der 2. hz und goldenen ball zeit entsprechend
+  noch noch größere Explosionen“, „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“, „der Aufholboost soll
+  allmählich steigernd schon ab Hz2 beginnen“, „Parade-Replays nur wenn Goaltender den Ball abklatscht, nicht wenn er ihn halten kann“.
+  1. Halbzeit = Größe und Druckwelle der 2. aus 0.28, danach größer, Goldener Ball am größten. Vor jedem Tor bleibt der Schaden bis zum
+  Spielende und wächst mit jedem Tor (Brandfleck, aufgerissener Rasen, Krater); reine Optik, der Ball rollt wie bisher. Der Aufholboost steigt
+  ab Beginn der 2. Halbzeit von 0 auf 70 %, im Goldenen Ball voll. Zurück: `?torMehr=0`, `?bodenSchaden=0`, `?goldBoostHz2=0`, `?hlFang=1`.
+  Tests: `tests/node/bodenschaden.test.mjs`, `torgross`, `druckwelle`, `w2312`; Bilder: `tests/explosion_stufen.py`, `tests/krater_bilder.py`.
 - **Länger auf der Explosion, kein Zurückgleiten, Publikum fliegt mit (Version 0.28.0)** – Peter 25.12.: „bitte etwas länger nach der
   Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren wieder wie auf Schienen zurück zum
   Startposition gezogen werden. Cool wäre auch wenn das Publikum dahinter wegfliegt“, „Zuschauer können auch von Anfang an nähe hinter dem

@@ -22,7 +22,7 @@ import { report } from './report.mjs';
 v8.setFlagsFromString('--expose_gc');
 const gc = vm.runInNewContext('gc');
 // Peter 23.12. (alle Tore und Paraden, Torwart steht schneller auf): hier die Werte vom 09.12.; die neuen prüft w2312.test.mjs
-const ALT_HL = 'hlSpeicher=12&hlHalb=4&hlEnde=6&hlReihe=0&hlParadeKmh=50';
+const ALT_HL = 'hlSpeicher=12&hlHalb=4&hlEnde=6&hlReihe=0&hlParadeKmh=50&hlFang=1';
 const rows = [];
 const check = (name, value, lo, hi, unit = '', target = null, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
 const ja = (name, cond, note = '') => check(name, cond ? 1 : 0, 1, 1, '', null, note);
@@ -97,7 +97,7 @@ const info = (name, value, unit = '', note = '') => rows.push({ name, value, lo:
   ja('Szene Pfosten/Latte ab 40 km/h, Bande nicht, langsam nicht', pf && pf.szene === 'pfosten' && pf.kmh === 72 && la && la.latte && !szeneAus({ type: 'post', tag: 'board' }, ball(9, 1, 1, 20, 0, 0), cage) && !szeneAus({ type: 'post', tag: 'post', x: 10 }, ball(9, 1, 1.4, 8, 0, 1), cage), `Pfosten ${pf && pf.kmh} km/h`);
   const pa = szeneAus({ type: 'parry', player: 3 }, ball(8.5, 0.8, 0.2, 22, 1, 0.5), cage);
   ja('Szene Parade: Ball wäre ins Tor (ab 50 km/h); daneben, zu langsam, vom Tor weg: keine', pa && pa.szene === 'parade' && !szeneAus({ type: 'parry' }, ball(8.5, 0.8, 0.2, 22, 1, 25), cage)
-    && !szeneAus({ type: 'catch' }, ball(8.5, 0.8, 0.2, 12, 0, 0), cage) && !szeneAus({ type: 'parry' }, ball(8.5, 0.8, 0.2, -22, 0, 0), cage) && !!szeneAus({ type: 'catch' }, ball(-8, 1, -0.5, -25, 2, 0), cage));
+    && !szeneAus({ type: 'catch' }, ball(8.5, 0.8, 0.2, 12, 0, 0), cage) && !szeneAus({ type: 'parry' }, ball(8.5, 0.8, 0.2, -22, 0, 0), cage) && !!szeneAus({ type: 'catch' }, ball(-8, 1, -0.5, -25, 2, 0), cage, { fang: 1 }) && !szeneAus({ type: 'catch' }, ball(-8, 1, -0.5, -25, 2, 0), cage));
   const rec = { events: [{ type: 'kick', player: 5, t: 9.2 }, { type: 'kick', player: 2, t: 9.6 }, { type: 'post', t: 10 }] }, players = [0, 1, 2, 3, 4, 5].map((i) => ({ id: i, team: i < 3 ? 0 : 1 }));
   const zP = szeneZiel(pf, { type: 'post' }, 10, rec, players), zA = szeneZiel(pa, { type: 'parry', player: 4 }, 10, rec, players);
   ja('Szenen-Clip: Pfosten → letzter Schütze, Parade → Tormann, Seite des Tors', zP.scorer === 2 && zP.team === 0 && zP.side === 1 && zA.scorer === 4 && zA.team === 1 && zA.szene === 'parade');
@@ -121,7 +121,7 @@ function spiel(q, seed, zust) {
       else if (!sz && g.rules.phase === 'play' && !(g.rules.clock >= 2 * g.rules.halfLen && !g.rules.golden)) for (const e of ev) {
         if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
         const vor = rec.frameAt(g.t - DT, {});
-        const s = szeneAus(e, vor && vor.ball, g.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh });
+        const s = szeneAus(e, vor && vor.ball, g.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh, fang: P.hlFang });
         if (s) { sz = { s, e: { ...e }, tEv: g.t - DT, t: g.t + EDIT_DELAY, halbzeit: g.rules.half }; break; }
       }
     }

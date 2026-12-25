@@ -74,6 +74,11 @@ export const DEFAULTS = {
   // goldenen ball tore fallen, gerne rocket league mäßig“ – jedes Tor im Spiel knallt; Größe von torGrossVon (Anpfiff) bis torGrossBis
   // (Abpfiff), Führungswechsel torGrossFuehrung, Goldener Ball/Golden Goal torGrossGold            [?torGross=0 = nur ab 120 km/h]
   torGross: 1, torGrossVon: 0.55, torGrossBis: 3.4, torGrossFuehrung: 3.7, torGrossGold: 4.8, // (0.26: 2.7/3.3/3.6)
+  // Peter 25.12. abends: „Fang schon in der 1. hz mit Explosionen an so wie sie jetzt in hz2 sind. In der 2. hz und goldenen ball zeit entsprechend
+  // noch noch größere Explosionen“ – 1. Halbzeit = Kurve der 2. Halbzeit aus 0.28 (Größe und Druckwelle), 2. Halbzeit von torGrossH2Von bis
+  // torGrossH2Bis, Führungswechsel torGrossFuehrung2, Goldener Ball/Golden Goal torGrossGold2; Druckwelle torDruckH2Von…Bis, torDruckGold
+  // (1 = Goldener Ball aus 0.28)                                                                             [?torMehr=0 = 0.28]
+  torMehr: 1, torGrossH2Von: 5, torGrossH2Bis: 6.8, torGrossFuehrung2: 7.2, torGrossGold2: 9, torDruckH2Von: 1.05, torDruckH2Bis: 1.4, torDruckGold: 1.8,
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
   // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren
   // wieder wie auf Schienen zurück zum Startposition gezogen werden“ – die Kamera hält aufs Tor, bis alles gelandet ist (nachKnallT s mit
@@ -442,6 +447,9 @@ export const DEFAULTS = {
   // hinten liegend nur auf 7,4 m/s gegen 7,0 des Menschen (kaum merkbar), jetzt 9,1 gegen 7,0. [?goldBoostLauf=0.2 = 0.18.0]
   goldBoost: 1, goldBoostLauf: 0.3, goldBoostMagnet: 0.35, goldBoostSchirm: 0.5, goldBoostSchuss: 0.4, goldBoostZiel: 1,
   goldBoostGegner: 0.3, goldBoostTorwart: 0.6, goldBoostMut: 1, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
+  // Peter 25.12.2026: „der Aufholboost soll allmählich steigernd schon ab Hz2 beginnen“ – ab Beginn der 2. Halbzeit steigt die Stärke für das
+  // Team, das hinten liegt, gleichmäßig von 0 auf goldBoostHz2, im Goldenen Ball dann voll (1). 0 = nur im Goldenen Ball (0.28) [?goldBoostHz2=0]
+  goldBoostHz2: 0.7,
   goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
@@ -678,6 +686,12 @@ export const DEFAULTS = {
   // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
   hlszenen: 1,
   hlParadeKmh: 30,        // km/h Balltempo vor der Parade (bis 0.22.0: 50; Peter 23.12.: alle Paraden)
+  // Peter 25.12.2026: „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“ – jedes Tor hinterlässt vor dem Tor Spuren,
+  // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
+  // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]
+  bodenSchaden: 1,
+  // Peter 25.12.: „Parade-Replays nur wenn Goaltender den Ball abklatscht, nicht wenn er ihn halten kann“      [?hlFang=1 = auch gefangene]
+  hlFang: 0,
   hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte
   replayDelay: 1.0,       // s Live-Jubel vor der Wiederholung
   // n13 (Peter 07.11.: „replayzoom weiter entfernt“): Abstand der nahen Replay-Kameras (Fan-Edit-Makro, Kontakt-Zoom) × replayweit,

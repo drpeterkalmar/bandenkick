@@ -3,7 +3,7 @@
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector } from '../../src/sim/replay.js';
-import { highlightFolge } from '../../src/sim/highlights.js';
+import { highlightFolge, szeneAus } from '../../src/sim/highlights.js';
 import { wuchtStufe, imTornetz, wuchtAus, wuchtAusRec } from '../../src/sim/torwucht.js';
 let bad = 0, n = 0;
 const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
@@ -37,6 +37,10 @@ ok('Harte Tore treffen das Netz und haben einen Einschlag', harte >= 8 && treffe
 ok('Wiederholung: gleicher Einschlag (Ort < 12 cm, Zeit < 0,04 s) wie live', gleich === treffer, `${gleich}/${treffer}`);
 // 3) Highlights
 ok('Werte: alle Clips, Spielreihenfolge, Speicher 40, Paraden ab 30 km/h', P.hlHalb === 0 && P.hlEnde === 0 && P.hlReihe === 1 && P.hlSpeicher === 40 && P.hlParadeKmh === 30);
+{ // Peter 25.12.: „Parade-Replays nur wenn Goaltender den Ball abklatscht, nicht wenn er ihn halten kann“
+  const cg = { hx: 12, gw: 1.5, gH: 2 }, vor = { p: { x: 10.5, y: 0.8, z: 0.2 }, v: { x: 22, y: 1, z: 0.5 } }, Q = makeParams(''), sz = (type, p) => szeneAus({ type, player: 3 }, vor, cg, { paradeKmh: p.hlParadeKmh, pfostenKmh: p.hlPfostenKmh, fang: p.hlFang });
+  ok('Parade-Clip nur beim Abklatschen, nicht beim Fangen (hlFang=1 wie bisher)', !!sz('parry', Q) && sz('catch', Q) === null && !!sz('catch', makeParams('hlFang=1')));
+}
 const c = (t, wert, halbzeit, szene) => ({ wert, halbzeit, szene, goal: { t } });
 const L = [c(5, 60, 1, 'parade'), c(9, 95, 1), c(20, 35, 1, 'parade'), c(31, 70, 1), c(60, 45, 2, 'pfosten'), c(70, 80, 2), c(75, 88, 2, 'parade'), c(80, 50, 2)];
 const fo = (a) => highlightFolge(L, a, { halb: 0, ende: 0, reihe: 1 }), fE = fo('ende'), fH = fo('halbzeit');
