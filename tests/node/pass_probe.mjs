@@ -15,6 +15,7 @@ import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';
 import { Rng } from '../../src/sim/rng.js';
 import { planPass } from '../../src/sim/pass.js';
+import { vorOk } from '../../src/sim/vorwaerts.js';
 import { pathToFileURL } from 'node:url';
 import { kamera, folgen, stickImBild, stickWelt } from './stickbild.mjs';
 
@@ -76,6 +77,11 @@ export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', 
   const cam = bild ? kamera(bild, g.cage) : null;
   if (cam) folgen(cam, { x: g.ball.p.x, z: g.ball.p.z, vx: 0, vz: 0 }, me, 2);
   const press = gest === 'tipp' ? 0.07 : 0.4;
+  let tabu = false; // gemeinter Empfänger beim Tipp oder Abspiel laut Vorwärts-Regel (09.12.) nicht erlaubt; ohne die Regel immer false
+  const istTabu = (im, x = g.ball.p.x, z = g.ball.p.z) => { // Treffpunkt grob wie in pass.js: wo er in D/9 s ist, höchstens 1,2 s
+    const tl = Math.min(1.2, Math.hypot(im.x - x, im.z - z) / 9);
+    return !vorOk(g, me, [x, z], [im.x + im.vx * tl, im.z + im.vz * tl]);
+  };
   let pre = null, bdPress = -1, rueck = false, tPress = -1, stickA = null, kick = null, res = null, preview = null, intended = null, freeLane = null, minD = 99, steps = 0;
   let okT = -1, annLost = false, annKick = false, annTyp = null; // n10: Annahme – 0,8 s nach der Ankunft: Ball noch beim Empfänger, kein Gegner dran?
   const T = tRun + 5;
@@ -96,6 +102,7 @@ export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', 
           const w = stickWelt(cam, me, sb, !!P.stickBild); stickA = Math.atan2(w[1], w[0]);
         }
         const im = g.players[intended];
+        tabu = istTabu(im);
         rueck = g.rules.isBackPassTarget(im); // gemeint ist der eigene Tormann im Torraum (Rückpass – seit Nacht 2e tabu)
         let lane = 9, open = 9;
         for (const o of opps) { lane = Math.min(lane, segDist(o.x, o.z, g.ball.p.x, g.ball.p.z, im.x, im.z)); open = Math.min(open, Math.hypot(o.x - im.x, o.z - im.z)); }
@@ -119,7 +126,7 @@ export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', 
       if (!kick && !pre && tPress >= 0 && e.player != null && e.player !== me.id && ['touch', 'kick', 'control', 'catch', 'parry', 'tackle'].includes(e.type)) pre = { who: g.players[e.player].team === me.team ? 'mit' : 'geg', type: e.type, dt: g.t - tPress, bd: Math.hypot(g.ball.p.x - me.x, g.ball.p.z - me.z) };
       if (!kick && e.type === 'kick' && e.player === me.id && intended != null) {
         const lk = me.lastKick;
-        let laneK = 9, openK = 9; const im = g.players[intended];
+        let laneK = 9, openK = 9; const im = g.players[intended]; tabu ||= istTabu(im, e.x, e.z);
         for (const o of opps) { laneK = Math.min(laneK, segDist(o.x, o.z, e.x, e.z, im.x, im.z)); openK = Math.min(openK, Math.hypot(o.x - im.x, o.z - im.z)); }
         kick = { freeKick: laneK >= 1.5 && openK >= 1.5, t: g.t, dx: e.dx, dz: e.dz, to: lk.to, bank: lk.bank, chip: lk.chip, planDir: lk.planDir, prev: preview, tech: lk.tech, bx: e.x, bz: e.z, mx: lk.meet ? lk.meet[0] : e.x, mz: lk.meet ? lk.meet[1] : e.z, T: lk.T, speed: lk.speed,
           rand: Math.abs(e.z) >= g.cage.hz - 3 || Math.abs(im.z) >= g.cage.hz - 3, raum: !!lk.raum }; // n14: Randlage (≤ 3 m an der Längsbande)
@@ -139,12 +146,12 @@ export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', 
   }
   const annOk = res === 'ok' ? !annLost && (annKick || Math.hypot(g.ball.p.x - g.players[intended].x, g.ball.p.z - g.players[intended].z) < 1.5) : null;
   if (rueck) return { move, gest, thumb, kicked: false, rueck: true, res: 'Rückpass gemeint', freeLane };
-  if (!kick) return { move, gest, thumb, kicked: false, res: 'kein Pass', freeLane, pre, bdPress, pend: me.pending ? me.pending.kind : null };
+  if (!kick) return { move, gest, thumb, kicked: false, res: 'kein Pass', tabu, freeLane, pre, bdPress, pend: me.pending ? me.pending.kind : null };
   const la = Math.atan2(kick.dz, kick.dx);
   const prevA = kick.prev ? Math.atan2(kick.prev.dir[1], kick.prev.dir[0]) : la;
   const planA = kick.planDir ? Math.atan2(kick.planDir[1], kick.planDir[0]) : la;
   return {
-    move, gest, thumb, kicked: true, res: res || 'niemand', freeLane, freeKick: kick.freeKick, cands: kick.cands, intended, to: kick.to, bank: !!kick.bank, free: kick.to < 0,
+    move, gest, thumb, tabu, kicked: true, res: res || 'niemand', freeLane, freeKick: kick.freeKick, cands: kick.cands, intended, to: kick.to, bank: !!kick.bank, free: kick.to < 0,
     selOk: kick.to === intended, prevOk: kick.prev ? kick.prev.to === kick.to : true,
     interFrac: kick.interFrac, interT: kick.interT, interRecvD: kick.interRecvD, passT: kick.T, speed: kick.speed,
     tArr: res === 'ok' ? okT - kick.t : null, annOk, annTyp,
