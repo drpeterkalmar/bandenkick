@@ -529,7 +529,7 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   (`torknall.js`), die Kamera fährt kurz zurück; beim Golden Goal kommt „Abpfiff“ erst nach der Explosion. „Bewegung reduzieren“ am Gerät
   schaltet Flug und Kamerafahrt ab. Fell 5,6 statt 3 cm mit mehr Schichten, Zuschauer 190 statt 110 (drei Reihen hinter der fernen
   Bande). Zurück: `?torDruck=0`, `?zuschauerZahl=110`. Test: `tests/node/druckwelle.test.mjs`.
-- **Ganze Test-Reihe am Mac grün (Version VERSION_LANGTESTS)** – nur Tests, das Spiel ist unverändert. Alle 81 Dateien liefen am 25.12.
+- **Ganze Test-Reihe am Mac grün (Version 0.27.2)** – nur Tests, das Spiel ist unverändert. Alle 81 Dateien liefen am 25.12.
   am Mac auf dem Stand 0.27.1, die 21 langen zusammen gut 6 h. Vier waren zuerst rot, keine wegen eines Spielfehlers: (1) mitteschuss und penalty:
   Prüfsummen fester Bot-Spiele fallen am Mac anders aus als am Server, weil beide in der letzten Stelle verschieden runden (belegt mit
   demselben Code und mit alten Ständen); jetzt gelten beide Werte (`BASIS_SUMMEN` in `richtung_probe.mjs`). (2) traumpass verglich mit
