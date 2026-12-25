@@ -3,8 +3,8 @@
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';
-import { wuchtVon, wuchtAusRec, imTornetz, wuchtAus, wuchtAmBall, mitDruck, OHNE_NETZ } from '../../src/sim/torwucht.js';
-import { druckStaerke, wurf, flugLage, torBricht, comicVon, wellenTempo } from '../../src/sim/druckwelle.js';
+import { wuchtVon, wuchtAusRec, imTornetz, wuchtAus, wuchtAmBall, mitDruck, einschlagJetzt } from '../../src/sim/torwucht.js';
+import { druckStaerke, wurf, flugLage, torBricht, comicVon, wellenTempo, nachKnallDauer } from '../../src/sim/druckwelle.js';
 let bad = 0, n = 0; const ok = (name, v, info = '') => { n++; if (!v) bad++; console.log(`${v ? '✅' : '❌'} ${name}${info ? ' – ' + info : ''}`); };
 const P = makeParams('torMehr=0'), k = (o) => druckStaerke({ speed: 15, zeit: 0.5, gruende: [], ...o }, P), R = [0.1, 0.4, 0.5, 0.7, 0.9, 1].map((zeit) => k({ zeit }));
 ok('Erste Halbzeit ohne Druckwelle, zweite steigend', R[0] === 0 && R[1] === 0 && R.slice(2).every((x, i, a) => x > (i ? a[i - 1] : 0)), R.map((x) => x.toFixed(2)).join(' '));
@@ -36,6 +36,10 @@ ok('Niemand durch Bande oder Boden, keine Sprünge im Bild', !raus && !tief && !
   ok('Comic-Flug: 1. Halbzeit wie bisher, danach zunehmend weiter und höher', comicVon(D[0]) === 0 && m[0].w === m[0].w0 && m.every((x, i) => !i || (x.w > m[i - 1].w + 1 && x.h > m[i - 1].h && x.w > x.w0 * 1.1)), m.map((x) => `${x.w0.toFixed(1)}→${x.w.toFixed(1)} m, ${x.h.toFixed(1)} m hoch`).join(' · '));
   ok('Abprallen an Netz und Bande, niemand hinaus, kein Sprung, am Ende normal auf den Beinen', prall > 50 && !aus && !sp && !ab, `${prall} Abpraller, ${aus}/${sp}/${ab}`);
   ok('Figuren heben ab, wenn der bunte Ring sie erreicht', !welle);
+  { // Peter 25.12.: „Lass alle Figuren bei der Explosion eher höher abfliegen“
+    const H = D.map((druck) => { let h0 = 0, h1 = 0, w0 = 0, w1 = 0, lang = 0, schlecht = 0; for (let x = -11; x <= 11; x += 2) for (let q = -6; q <= 6; q += 1.5) { const E = { x: 12.6, y: 0.8, z: 0.4, t: 3, druck, plaetze: [{ x, z: q }] }, A = wurf(E, 0, cage, 1, 0), B = wurf(E, 0, cage, 1, 1); if (!A || !A.flug) continue; if (B.hoch <= A.hoch || B.weit > A.weit + 1e-9) schlecht++; h0 = Math.max(h0, A.hoch); h1 = Math.max(h1, B.hoch); w0 += A.weit; w1 += B.weit; lang = Math.max(lang, B.ab + B.T); } return { h0, h1, w0, w1, lang, schlecht, dauer: nachKnallDauer(druck, N) }; });
+    ok('Alle fliegen höher und nicht weiter, gelandet bevor die Kamera wegschneidet', H.every((x) => !x.schlecht && x.h1 > x.h0 * 1.25 && x.lang < x.dauer - 0.3), H.map((x) => `${x.h0.toFixed(1)}→${x.h1.toFixed(1)} m (${x.lang.toFixed(1)} von ${x.dauer.toFixed(1)} s)`).join(' · '));
+  }
 }
 let tore = 0, gleich = 0, bricht = 0, frueh = 0; const PN = makeParams('');
 for (let s = 1; s <= 10; s++) {
@@ -43,7 +47,7 @@ for (let s = 1; s <= 10; s++) {
   while (g.rules.phase !== 'end' && g.t < 400) {
     const ev = g.step([]); rec.record(g, ev); for (const e of ev) if (e.type === 'goal') { goal = { ...e, t: g.t - DT }; L = null; }
     if (!goal) continue; const w = wuchtVon(goal, PN);
-    if (!L) { if (imTornetz(g.ball, g.cage)) L = mitDruck(wuchtAus(g.ball, g.t, w.stufe, w.gross, goal.team), w.druck, g.players); else if (g.t - goal.t >= OHNE_NETZ) L = mitDruck(wuchtAmBall(g.ball, g.t, 0, w.gross, goal.team), w.druck, g.players); }
+    if (!L) L = mitDruck(einschlagJetzt({ ...w, team: goal.team, t: goal.t }, g.ball, g.t, g.cage, PN), w.druck, g.players);
     if (g.t - goal.t > 0.9) { if (L && L.druck) { tore++; if (torBricht(L)) bricht++; const r = wuchtAusRec(rec, goal, PN, g.cage); if (r && r.druck === L.druck && r.plaetze.every((p, i) => Math.hypot(p.x - L.plaetze[i].x, p.z - L.plaetze[i].z) < 0.35)) gleich++; } else frueh++; goal = null; }
   }
 }

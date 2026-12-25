@@ -27,7 +27,7 @@ for (let s = 1; s <= 14; s++) {
     if (k && !live && imTornetz(g.ball, g.cage)) live = wuchtAus(g.ball, g.t, k);
     if (g.t - goal.t > 0.9) {
       st[k]++;
-      const r = wuchtAusRec(rec, goal, P, g.cage);
+      const r0 = wuchtAusRec(rec, goal, P, g.cage), r = r0 && r0.sofort && k ? r0.loch : r0; // Knall sofort (Peter 25.12.), das Loch weiter am Netz
       if (k) { harte++; if (live) treffer++; if (live && r && Math.hypot(live.x - r.x, live.y - r.y, live.z - r.z) < 0.12 && Math.abs(live.t - r.t) < 0.04) gleich++; } else if (r) bad++;
       goal = null;
     }

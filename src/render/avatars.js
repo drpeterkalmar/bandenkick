@@ -938,11 +938,12 @@ export class Avatar {
     }
     // Arme: Ball halten (vor der Brust), Hechtsprung (gestreckt über dem Kopf), bereit (leicht geöffnet)
     if (this.holdW > 0.01 || this.dive > 0.01 || this.ready > 0.05) {
+      const seitl = pl.P && pl.P.torwartArme, bw = seitl ? this.ready * (1 - this.dive) * (1 - this.holdW) : 0; // Peter 25.12.: Hände seitlicher
       for (const s of ['L', 'R']) {
         const sg = s === 'L' ? 1 : -1;
-        const up = this.dive * 2.4 + this.holdW * 0.72 + this.ready * 0.45 * (1 - this.dive);
+        const up = this.dive * 2.4 + this.holdW * 0.72 + this.ready * (seitl ? 0.3 : 0.45) * (1 - this.dive);
         this.rotBoneWorld(BN[s].UpperArm, 'side', -up);
-        this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * (this.holdW * 0.12 + this.ready * 0.35));
+        this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * (this.holdW * 0.12 + (seitl ? 0.95 * bw : this.ready * 0.35)));
         if (this.holdW > 0.01) { this.rotBoneWorld(BN[s].Forearm, 'side', -0.55 * this.holdW); this.rotBoneWorld(BN[s].Forearm, 'up', sg * -0.38 * this.holdW); }
       }
     }

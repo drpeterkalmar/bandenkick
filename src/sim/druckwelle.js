@@ -15,7 +15,7 @@ export function druckStaerke(goal, P) {
   return P.torDruck * Math.min(0.9, 0.3 + 0.5 * (z - 0.5) * 2 + (goal.fuehrung ? 0.1 : 0));
 }
 // s, die Kamera nach dem Tor draufbleibt (über Stärke 1 etwas länger: Pilzwolke und Flug dauern länger)
-export const nachKnallDauer = (druck, P) => (druck ? P.nachKnallT + 0.5 * Math.max(0, druck - 1) + 0.4 * comicVon(druck, P.torComic) : P.nachKnallKurz);
+export const nachKnallDauer = (druck, P) => (druck ? P.nachKnallT + 0.5 * Math.max(0, druck - 1) + 0.4 * comicVon(druck, P.torComic) + 0.35 * (P.flugHoch || 0) * Math.min(1, druck) : P.nachKnallKurz);
 // Comic-Anteil 0…1 (Peter 25.12.: „zunehmend comichaft weiter weg“): 1. Halbzeit 0, 2. Halbzeit 0,25 → 0,6, Goldener Ball 1
 export const comicVon = (druck, an = 1) => (an ? an * klemm((druck || 0) - 0.8, 0, 1) : 0);
 // Tempo der Druckwelle in m/s: sichtbarer Ring und Abheben der Figuren gehören zusammen
@@ -28,20 +28,21 @@ export const torBricht = (E) => !!E && (E.druck || 0) >= BRUCH_AB;
 // Plätze aller Spieler beim Einschlag merken
 export const plaetzeMerken = (players) => players.map((p) => ({ x: p.x, z: p.z }));
 // Wurf eines Spielers: k Stärke am Ort, d Richtung, weit m, hoch m, T Flugzeit, ab Ankunft der Welle, drehungen
-export function wurf(E, id, cage, comic = 0) {
+// steil (Peter 25.12.: „Lass alle Figuren bei der Explosion eher höher abfliegen“): höher und länger in der Luft, dafür etwas kürzer
+export function wurf(E, id, cage, comic = 0, steil = 0) {
   const p = E.plaetze && E.plaetze[id]; if (!p || !(E.druck > 0)) return null;
   const s = E.x > 0 ? -1 : 1; let dx = p.x - E.x, dz = p.z - E.z; const d = Math.hypot(dx, dz);
   const k = E.druck * klemm(1.15 - d / (7 + 19 * E.druck), 0, 1); if (k < 0.04) return null;
   dx = dx / (d || 1) + 0.35 * s; dz = dz / (d || 1) + 0.25 * Math.sin(id * 2.4 + E.t); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; // immer ins Feld
   const flug = k >= 0.2, k1 = Math.min(1, k), X = cage.hx - 0.7, Z = cage.hz - 0.7; let weit = flug ? 1 + 9 * k : 2.2 * k;
-  const c = flug ? comicVon(E.druck, comic) : 0; if (c) weit *= 1 + 0.5 * c;
+  const c = flug ? comicVon(E.druck, comic) : 0; if (c) weit *= 1 + 0.5 * c; if (flug) weit *= 1 - 0.12 * steil;
   if (!c && dx) weit = Math.min(weit, Math.max(0, ((dx > 0 ? X : -X) - p.x) / dx)); if (!c && dz) weit = Math.min(weit, Math.max(0, ((dz > 0 ? Z : -Z) - p.z) / dz)); // nicht durch die Bande
-  return { k, flug, c, X: c ? Math.max(X, Math.abs(p.x)) : 0, Z: c ? Math.max(Z, Math.abs(p.z)) : 0, x: p.x, z: p.z, dx, dz, weit, hoch: flug ? 0.3 + 3.1 * k1 + 2 * (k - k1) + 1.6 * c * k1 : 0, T: flug ? 0.45 + 0.75 * k1 + 0.35 * (k - k1) + 0.35 * c * k1 : 0.55,
+  return { k, flug, c, X: c ? Math.max(X, Math.abs(p.x)) : 0, Z: c ? Math.max(Z, Math.abs(p.z)) : 0, x: p.x, z: p.z, dx, dz, weit, hoch: flug ? (0.3 + 3.1 * k1 + 2 * (k - k1) + 1.6 * c * k1) * (1 + 0.3 * steil) + 1.2 * steil * Math.min(1, 1.6 * k1) : 0, T: flug ? (0.45 + 0.75 * k1 + 0.35 * (k - k1) + 0.35 * c * k1) * (1 + 0.2 * steil) : 0.55,
     ab: d / wellenTempo(E.druck, comic), drehungen: (k > 1.2 ? 3 : k > 0.72 ? 2 : k > 0.38 ? 1 : 0) + Math.round(1.5 * c * k1) };
 }
 // Alle Würfe eines Einschlags; niemand landet auf einem anderen (Peter 25.12. abends: jeder bleibt liegen bzw. stehen, wo er gelandet ist)
-export function alleWuerfe(E, cage, comic = 0) {
-  const W = E.plaetze.map((_, i) => wurf(E, i, cage, comic)), ziel = (i, w = W[i] ? W[i].weit : 0) => (W[i] ? flugOrt(W[i], w) : [E.plaetze[i].x, E.plaetze[i].z]);
+export function alleWuerfe(E, cage, comic = 0, steil = 0) {
+  const W = E.plaetze.map((_, i) => wurf(E, i, cage, comic, steil)), ziel = (i, w = W[i] ? W[i].weit : 0) => (W[i] ? flugOrt(W[i], w) : [E.plaetze[i].x, E.plaetze[i].z]);
   W.forEach((w, i) => {
     if (!w) return;
     // erst kürzer fliegen, dann auch seitlich ausweichen (starke Wellen treiben sonst alle an dieselbe Bande); sonst der freieste Platz

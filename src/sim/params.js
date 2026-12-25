@@ -453,7 +453,9 @@ export const DEFAULTS = {
   goldBoostGegner: 0.3, goldBoostTorwart: 0.6, goldBoostMut: 1, goldBoostGlatt: 0.4, goldBoostZeigen: 0,
   // Peter 25.12.2026: „der Aufholboost soll allmählich steigernd schon ab Hz2 beginnen“ – ab Beginn der 2. Halbzeit steigt die Stärke für das
   // Team, das hinten liegt, gleichmäßig von 0 auf goldBoostHz2, im Goldenen Ball dann voll (1). 0 = nur im Goldenen Ball (0.28) [?goldBoostHz2=0]
-  goldBoostHz2: 0.7,
+  // Peter 25.12.2026 (später): „Mach den Aufholboost stärker ab 2. hz“ – beginnt gleich mit goldBoostHz2Von und steigt bis zur vollen Stärke.
+  // [?goldBoostHz2Von=0&goldBoostHz2=0.7 = 0.30]
+  goldBoostHz2Von: 0.5, goldBoostHz2: 1,
   goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
@@ -694,6 +696,21 @@ export const DEFAULTS = {
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
   // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]
   bodenSchaden: 1,
+  // Peter 25.12.2026: „Der Einschlag nach dem 1. Tor wandert beim nächsten Tor seitlich dorthin wo das 2. Tor reinkam. Ich würde den folgenden
+  // Einschlag vielleicht zusätzlich zeichnen und die vorigen liegen lassen?“ – jedes Tor bekommt seinen eigenen Krater, wo der Ball
+  // hineinging; frühere bleiben unverändert.                                                               [?kraterEinzeln=0 = 0.30]
+  kraterEinzeln: 1,
+  // Peter 25.12.2026: „Die Verzögerung zwischen Tor und Druckwelle bitte … auf 0“ – es knallt in dem Moment, in dem das Tor zählt, am Ball
+  // auf der Torlinie; bisher erst beim Netzkontakt (langsame Bälle 0,45 s). Das Loch reißt weiter am Netz.  [?knallSofort=0 = 0.30]
+  knallSofort: 1,
+  // Peter 25.12.2026: „Der Torwart sollte seine Hände seitlicher halten wenn er bereit steht“ (avatars.js)  [?torwartArme=0 = 0.30]
+  torwartArme: 1,
+  // Peter 25.12.2026: „Lass alle Figuren bei der Explosion eher höher abfliegen“ (Spieler und Publikum)  [?flugHoch=0 = 0.30]
+  flugHoch: 1,
+  // Peter 25.12.2026: „Die größeren Explosionen gegen Ende sollten … die umgebenden Bäume und Häuser zerstören“ (umgebungsschaden.js) [?umgebungKaputt=0]
+  umgebungKaputt: 1,
+  // Peter 25.12.2026: „Und beschädige eine größere Fläche des Spielfeldes“ – aufgerissener, verbrannter Rasen rund um die Krater [?feldSchaden=0]
+  feldSchaden: 1,
   // Peter 25.12.: „Parade-Replays nur wenn Goaltender den Ball abklatscht, nicht wenn er ihn halten kann“      [?hlFang=1 = auch gefangene]
   hlFang: 0,
   hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte

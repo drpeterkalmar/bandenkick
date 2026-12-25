@@ -21,12 +21,12 @@ import { makeBall, makeBlob, poseBlob, makePlayer, posePlayer, Granulate, setSch
 import { setSchwere as setSchwereSpur } from './render/effekte.js';
 import { TorKnall } from './render/torknall.js';
 import { TorBruch } from './render/torbruch.js';
-import { Krater } from './render/krater.js';
+import { Krater, FeldSchaden } from './render/krater.js';
 import { DruckRing } from './render/druckring.js';
 import { comicVon } from './sim/druckwelle.js';
-import { einschlag, schadenBei } from './sim/bodenschaden.js';
+import { einschlag, schadenBei, schaeden, feldschaden } from './sim/bodenschaden.js';
 import { alleWuerfe, flugLage, torBricht, nachKnallDauer } from './sim/druckwelle.js';
-import { wuchtStufe, wuchtVon, imTornetz, wuchtAus, wuchtAmBall, wuchtAusRec, mitDruck, OHNE_NETZ } from './sim/torwucht.js';
+import { wuchtVon, wuchtAusRec, mitDruck, einschlagJetzt, lochNach } from './sim/torwucht.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
 import { Input } from './input/input.js';
@@ -1022,7 +1022,7 @@ function frame() {
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && (game.rules.phase === 'goal' || game.rules.phase === 'end') ? nachKnallDauer((E && E.druck) || 1, P) + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
     const cf = E ? comicVon(E.druck, P.torComic) : 0; // Comic-Flug: weiter zurück und Richtung Feldmitte, damit die Figuren im Bild bleiben
-    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x * (1 - 0.45 * cf), k: Math.min(1.5, E.druck) + 0.8 * cf } : null; gcam.haltX = E ? E.x * (1 - 0.35 * cf) : 0;
+    gcam.knall = E && E.druck && al < Math.max(2.1, halt) ? { x: E.x * (1 - 0.45 * cf), k: Math.min(1.5, E.druck) + (0.8 + 0.5 * P.flugHoch) * cf } : null; gcam.haltX = E ? E.x * (1 - 0.35 * cf) : 0;
     gcam.halt = E && E.gross && al < halt ? E : null; } // Kamera hält aufs Tor, auch wenn der Ball wieder ins Feld springt
   if (gcam.halt) gcam.update(dt, { x: gcam.haltX, z: gcam.halt.z, vx: 0, vz: 0 }, { x: gcam.haltX * 0.8, z: gcam.halt.z * 0.5 }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
   else gcam.update(dt, { x: bx, z: bz, vx: b.v.x, vz: b.v.z }, { x: px, z: pz }, mode === 'play' || mode === 'pause' ? 'play' : 'menu');
@@ -1104,7 +1104,7 @@ const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false
 // Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
 const wucht = { game: null, stufe: 0, t: 0, eff: null, von: null, rec: null, effRec: null };
-let meLage = null, knall = null, bruch = null, fanKnall = null, krater = null, druckRing = null;
+let meLage = null, knall = null, bruch = null, fanKnall = null, krater = null, feldSch = null, druckRing = null;
 const boden = { game: null, liste: [] }; // Peter 25.12.: Schaden am Boden, gilt für ein Spiel
 function wuchtTakt(evs) {
   if (!P.torwucht) return;
@@ -1116,13 +1116,12 @@ function wuchtTakt(evs) {
   if (!wucht.stufe && !wucht.gross) return;
   if (wucht.game !== game) { wucht.stufe = wucht.gross = 0; wucht.eff = null; return; }
   if (!wucht.eff) {
-    if (imTornetz(game.ball, game.cage)) wucht.eff = wuchtAus(game.ball, game.t, wucht.stufe, wucht.gross, wucht.team);
-    else if (!wucht.netz && wucht.gross && game.t - wucht.t >= OHNE_NETZ) wucht.eff = wuchtAmBall(game.ball, game.t, wucht.stufe = 0, wucht.gross, wucht.team);
-    else if (game.t - wucht.t > 0.8) wucht.stufe = wucht.gross = 0;
+    wucht.eff = einschlagJetzt(wucht, game.ball, game.t, game.cage, P);
+    if (!wucht.eff && game.t - wucht.t > 0.8) wucht.stufe = wucht.gross = 0;
     mitDruck(wucht.eff, wucht.druck, game.players);
     if (wucht.eff && wucht.gross && !wucht.netz && P.bodenSchaden && game.match && !game.challenge) { if (boden.game !== game) { boden.game = game; boden.liste = []; } boden.liste.push(einschlag(wucht.eff)); }
     if (wucht.eff && wucht.gross) { if (!reduceMotion) gcam.shake = Math.min(1.7, 0.3 + 0.7 * wucht.gross) + 2 * Math.min(1.4, wucht.druck); sound.knall(wucht.gross, wucht.eff.x / game.cage.hx); }
-  } else if (game.t - wucht.eff.t > 1.5 && !((wucht.eff.druck || P.nachKnall) && game.rules && (game.rules.phase === 'goal' || game.rules.phase === 'end')) && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = wucht.gross = 0; wucht.eff = null; }
+  } else if (lochNach(wucht.eff, game.ball, game.t, game.cage), game.t - wucht.eff.t > 1.5 && !((wucht.eff.druck || P.nachKnall) && game.rules && (game.rules.phase === 'goal' || game.rules.phase === 'end')) && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = wucht.gross = 0; wucht.eff = null; }
 }
 // Peter 25.12.: Lage der Figur in der Druckwelle (null = wie in der Simulation). Live nur im Jubel – der Anstoß stellt alle neu auf.
 // Fan-Edit: der Schütze bleibt für die Jubel-Einstellungen stehen
@@ -1132,7 +1131,7 @@ function druckLage(id, x, z, rf) {
   if (!rf && game.rules.phase !== 'goal' && game.rules.phase !== 'end') return null;
   if (rf && rp.dir.edit && id === rp.dir.schuetze && (rp.dir.cur.cam === 'jubel' || rp.dir.cur.cam === 'jubel2')) return null;
   const alter = (rf ? rf.t : game.t) - E.t; if (alter < 0) return null;
-  const W = E.wuerfe || (E.wuerfe = alleWuerfe(E, game.cage, P.torComic));
+  const W = E.wuerfe || (E.wuerfe = alleWuerfe(E, game.cage, P.torComic, P.flugHoch));
   return flugLage(W[id], alter, x, z, !!P.nachKnall);
 }
 const _fa = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fv = new THREE.Vector3();
@@ -1150,17 +1149,20 @@ function wuchtBild(rf) {
   const E = rp.dir ? wucht.effRec : wucht.game === game ? wucht.eff : null, alter = E ? (rf ? rf.t : game.t) - E.t : -1;
   const weg = torBricht(E) && alter >= 0; if (weg && !bruch) bruch = new TorBruch(scene, field.stangen, field.goalMat);
   field.torWeg(weg ? (E.x > 0 ? 1 : -1) : 0); if (bruch) bruch.zeig(weg ? E : null, alter);
-  field.loch(E, alter); knall.zeig(E, alter, blitzeSanft, E && E.team >= 0 ? TEAM_COLORS[E.team] : null);
+  const lo = E && E.sofort ? E.loch : E; field.loch(lo, lo ? (rf ? rf.t : game.t) - lo.t : -1); knall.zeig(E, alter, blitzeSanft, E && E.team >= 0 ? TEAM_COLORS[E.team] : null);
   if (P.torComic && E && E.druck && !druckRing) druckRing = new DruckRing(scene);
   if (druckRing) druckRing.zeig(E, alter, blitzeSanft || reduceMotion, P.torComic);
   if (rp.dir && E && E.gross && alter >= 0 && !(wucht.repAlter >= 0) && alter < 0.3) sound.knall(E.gross, E.x / game.cage.hx, 0.75); // Wiederholung: Knall passend zum Bild
   wucht.repAlter = rp.dir ? alter : -1;
   // Publikum: fliegt bei jedem Tor im Spiel, mit der Größe der Explosion immer weiter; bis zum Schnitt zum Anstoß
   fanKnall = P.zuschauerFlug && !reduceMotion && E && E.gross > 0 && alter >= 0 && game.match && !game.challenge && (rp.dir || game.rules.phase === 'goal' || game.rules.phase === 'end')
-    ? { x: E.x, z: E.z, k: E.druck ? Math.min(1.25, 0.55 + 0.45 * E.druck) : Math.min(0.55, 0.25 + 0.15 * E.gross), alter } : null;
+    ? { x: E.x, z: E.z, k: E.druck ? Math.min(1.25, 0.55 + 0.45 * E.druck) : Math.min(0.55, 0.25 + 0.15 * E.gross), alter, steil: P.flugHoch } : null;
   const spur = P.bodenSchaden && boden.game === game && boden.liste.length > 0, tb = rf ? rf.t : game.t;
   if (spur && !krater) krater = new Krater(scene);
-  if (krater) for (const s of [1, -1]) krater.zeig(s, spur ? schadenBei(boden.liste, s, tb, game.cage) : null);
+  if (krater) for (const s of [1, -1]) krater.zeig(s, !spur ? [] : P.kraterEinzeln ? schaeden(boden.liste, s, tb, game.cage) : [schadenBei(boden.liste, s, tb, game.cage)].filter(Boolean));
+  if (spur && P.feldSchaden && !feldSch) feldSch = new FeldSchaden(scene, game.cage);
+  if (feldSch) feldSch.zeig(spur ? feldschaden(boden.liste, tb, game.cage) : []);
+  if (deko && deko.env && deko.env.zerstoere) deko.env.zerstoere(spur && P.umgebungKaputt && !reduceMotion ? boden.liste : null, tb, game.cage);
   G.boden = boden;
   G.wucht = { stufe: E ? E.stufe : 0, gross: E ? E.gross : 0, druck: E ? E.druck || 0 : 0, alter, live: !rp.dir };
 }

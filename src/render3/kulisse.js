@@ -110,7 +110,7 @@ export function bauen(ctx) {
         baeume.push({ x: Math.cos(a) * r * 1.18, z: Math.sin(a) * r, w: h * 0.5, h, cell: bz[Math.floor(R() * bz.length)], phase: R() * 6.28, mirror: R() < 0.5 ? 1 : -1, tint: 0.8 + R() * 0.25, sway: 0.08 });
       }
       const ring = plakate(T, vorlage, mat, baeume); ring.name = 'o3_baumring';
-      ctx.scene.add(ring); st.ring = ring;
+      ctx.scene.add(ring); st.ring = ring; if (env.plakate) env.plakate.push(ring);
     }
     // --- Hecke an den Längsseiten (hinter dem Sockel, vor den Zuschauern), Lücke am Ausgangsweg ---
     const hz4 = zellen(env.bushes, 4), hecke = [];
@@ -122,7 +122,7 @@ export function bauen(ctx) {
         hecke.push({ x, y: -0.05, z: s * (zH + (R() - 0.5) * 0.5), w: h * 2, h, cell: hz4[art], phase: R() * 6.28, mirror: R() < 0.5 ? 1 : -1, tint: 0.82 + R() * 0.22, sway: 0.03 });
       }
       const m = plakate(T, vorlage, mat, hecke); m.name = 'o3_hecke'; m.visible = false;
-      ctx.scene.add(m); st.hecke = m;
+      ctx.scene.add(m); st.hecke = m; if (env.plakate) env.plakate.push(m);
     }
   }
   // --- Blumeninseln ---

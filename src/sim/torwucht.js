@@ -13,6 +13,15 @@ export const wuchtAus = (ball, t, stufe, gross = stufe >= 2 ? 1 : 0, team = -1) 
 // Tor ohne Netzkontakt (Kullerball): nach OHNE_NETZ s knallt es am Ball, Richtung ins Feld
 export const OHNE_NETZ = 0.45;
 export const wuchtAmBall = (ball, t, stufe, gross, team = -1) => ({ t, stufe, gross, team, x: ball.p.x, y: ball.p.y, z: ball.p.z, n: [ball.p.x > 0 ? -1 : 1, 0, 0] });
+// Live, jeden Schritt nach einem Tor: Einschlag oder null. w = {stufe, gross, team, netz, t (Zeit des Tors)}
+export function einschlagJetzt(w, ball, t, cage, P) {
+  if (P.knallSofort && w.gross) return { ...wuchtAmBall(ball, t, w.stufe, w.gross, w.team), sofort: true };
+  if (imTornetz(ball, cage)) return wuchtAus(ball, t, w.stufe, w.gross, w.team);
+  return !w.netz && w.gross && t - w.t >= OHNE_NETZ ? wuchtAmBall(ball, t, 0, w.gross, w.team) : null;
+}
+// Knall ohne Verzögerung: das Loch reißt erst, wenn der Ball das Netz erreicht
+export const LOCH_BIS = 0.8;
+export function lochNach(E, ball, t, cage) { if (E.sofort && E.stufe && !E.loch && t - E.t <= LOCH_BIS && imTornetz(ball, cage)) E.loch = wuchtAus(ball, t, E.stufe, E.gross, E.team); }
 // Größe der Torexplosion: wächst mit der Spielzeit, hartes Tor etwas größer, am größten bei Führungswechsel und Goldenem Ball.
 // 1 = die Explosion bis 0.23. Übungen und Penalty-Schießen (ohne goal.zeit): wie bisher erst ab torKnallKmh.
 export function torGroesse(goal, P) {
@@ -39,6 +48,12 @@ export function mitDruck(E, druck, players) { if (E) { E.druck = druck || 0; E.p
 export function wuchtAusRec(rec, goal, P, cage) {
   const { stufe, gross, druck } = wuchtVon(goal, P);
   if ((!stufe && !gross) || !rec) return null;
+  if (P.knallSofort && gross) { // derselbe Schritt wie live (goal.t liegt einen Schritt davor)
+    const f = {}, t0 = Math.min(rec.tLast, goal.t + 1 / 120), r = rec.frameAt(t0, f, P); if (!r) return null;
+    const E = mitDruck({ ...wuchtAmBall(r.ball, t0, stufe, gross, goal.team), sofort: true }, druck, r.players);
+    if (stufe) for (let t = t0; t <= Math.min(rec.tLast, t0 + LOCH_BIS) && !E.loch; t += 1 / 120) { const q = rec.frameAt(t, f, P); if (q) lochNach(E, q.ball, t, cage); }
+    return E;
+  }
   const f = {}, ende = goal.zeit === undefined ? 0.8 : OHNE_NETZ;
   for (let t = goal.t - 0.02; t <= Math.min(rec.tLast, goal.t + ende); t += 1 / 120) {
     const r = rec.frameAt(t, f, P);

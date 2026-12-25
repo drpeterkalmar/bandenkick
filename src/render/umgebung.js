@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { OPTIK, INSEL_NEU, inselGLSL, inselBox } from './optik.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from './stimmung.js';
+import { trifft, brocken } from '../sim/umgebungsschaden.js';
 
 const C = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
 const COL = {
@@ -211,31 +212,45 @@ function cellRect(col, row) {
 // Billboards (Achse senkrecht, drehen sich zur Kamera): Instanz = Position, Größe, Atlas-Zelle, Phase/Spiegel/Helligkeit/Wind.
 // Alpha-to-Coverage bei Kantenglättung (weiche Ränder), sonst harter Schnitt. Nebel wie die Szene.
 export function billboardMaterial(map, aa) {
-  const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uDesat: { value: 0 } }]);
+  const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uDesat: { value: 0 }, uZeit: { value: -1 } }]);
   u.uMap.value = map;
   return new THREE.ShaderMaterial({
     uniforms: u, fog: true, alphaToCoverage: !!aa, transparent: false,
     defines: aa ? { A2C: 1 } : {},
-    vertexShader: `attribute vec3 iPos; attribute vec2 iSize; attribute vec4 iCell; attribute vec4 iMisc;
-      uniform float uTime, uHideX, uHideS; varying vec2 vUv; varying float vTint;
+    vertexShader: `attribute vec3 iPos; attribute vec2 iSize; attribute vec4 iCell; attribute vec4 iMisc; attribute vec4 iTot; // iTot: Richtung x/z, Wucht (0 = steht), Zeit des Treffers
+      uniform float uTime, uHideX, uHideS, uZeit; varying vec2 vUv; varying float vTint; varying vec2 vRuss, vLok;
       #include <fog_pars_vertex>
       void main() {
         if (iPos.x * uHideS < uHideX) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor)
         vec3 tc = cameraPosition - iPos; tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
         vec3 right = vec3(tc.z, 0.0, -tc.x);
         float sway = sin(uTime * 1.1 + iMisc.x) * iMisc.w * position.y * position.y;
-        vec3 p = iPos + right * (position.x * iSize.x + sway) + vec3(0.0, position.y * iSize.y, 0.0);
+        vec2 q = vec2(position.x * iSize.x + sway, position.y * iSize.y); vec3 flug = vec3(0.0); vRuss = vec2(0.0); vLok = position.xy;
+        float a = uZeit - iTot.w;
+        if (iTot.z > 0.0 && uZeit >= 0.0 && a > 0.0 && iSize.y < 3.0) { // Büsche und Hecken: plattgedrückt und verkohlt
+          float u = smoothstep(0.0, 0.35, a); q *= vec2(1.0 + 0.12 * u, 1.0 - 0.68 * u); vLok.y += 2.0; flug = vec3(iTot.x, 0.0, iTot.y) * 0.7 * u * iTot.z; vRuss = vec2(u, exp(-a / 2.5));
+        } else if (iTot.z > 0.0 && uZeit >= 0.0 && a > 0.0) { // Peter 25.12.: entwurzelt, fliegt weg vom Tor, überschlägt sich, bleibt verkohlt liegen
+          float r1 = fract(iMisc.x * 7.13), r2 = fract(iMisc.x * 3.71), vy = (3.0 + 6.0 * r2) * iTot.z, tl = vy / 4.905, f = min(a, tl), vh = (2.0 + 5.0 * r1) * iTot.z;
+          flug = vec3(iTot.x * vh * f, vy * f - 4.905 * f * f, iTot.y * vh * f);
+          float s0 = dot(vec2(right.x, right.z), iTot.xy) < 0.0 ? 1.0 : -1.0, w = s0 * (1.45 + 0.2 * r1 + (iTot.z > 0.75 && r2 > 0.5 ? 6.2832 : 0.0)) * smoothstep(0.0, 1.0, a / tl);
+          float c = cos(w), s = sin(w), mh = 0.4 * iSize.y; q.y -= mh; q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.y += mix(mh, 0.3 * iSize.x, smoothstep(0.0, 1.0, a / tl));
+          vRuss = vec2(min(1.0, a * 2.5), exp(-a / 2.5));
+        }
+        vec3 p = iPos + flug + right * q.x + vec3(0.0, q.y, 0.0);
         vUv = vec2(iCell.x + (iMisc.y > 0.0 ? uv.x : 1.0 - uv.x) * iCell.z, iCell.y + uv.y * iCell.w);
         vTint = iMisc.z;
         vec4 mvPosition = viewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uDesat; varying vec2 vUv; varying float vTint;
+    fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uDesat; varying vec2 vUv; varying float vTint; varying vec2 vRuss, vLok;
       #include <fog_pars_fragment>
       void main() {
         vec4 c = texture2D(uMap, vUv);
+        // umgestürzt: unterste Äste abgerissen, ausgefranst (sonst steht die gerade Unterkante der Tanne senkrecht im Bild)
+        if (vRuss.x > 0.3) { float x = abs(vLok.x); if (x > 0.035 && vLok.y < 0.12 + 0.55 * x + 0.05 * sin(vLok.x * 47.0) + 0.03 * sin(vLok.x * 131.0)) c.a = 0.0; }
         c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.55, 0.15))), uDesat);
+        c.rgb = mix(c.rgb, vec3(0.035, 0.028, 0.022) + 0.22 * c.rgb, vRuss.x) + vec3(1.6, 0.42, 0.05) * vRuss.x * vRuss.y * smoothstep(0.62, 0.8, fract(sin(dot(floor(vUv * vec2(160.0, 100.0)), vec2(12.9, 78.2))) * 43758.5));
         #ifdef A2C
           float a = (c.a - 0.5) / max(fwidth(c.a), 1e-4) + 0.5;
           if (a < 0.02) discard;
@@ -358,7 +373,7 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   bag(BL, -17.0, 6.9, -0.4, COL.blue); ballNet(BL, -16.4, 7.2); bottle(BL, -16.3, 4.5, COL.white);
   bag(B, -6.4, 12.9, 1.2, COL.red); bottle(B, -3.8, 12.3, COL.orange); bag(B, 7.3, -13.1, 0.2, COL.orange);
   bin(BR, 17.0, -4.2); bin(BL, -17.0, 4.2); bin(B, -7.2, 12.8);
-  const windows = clubhouse(F, ...L.clubhouse);
+  const H = new Builder(), windows = clubhouse(H, ...L.clubhouse); // eigenes Mesh: es kann in die Luft fliegen
   railing(F, ...L.rail, [[8, 26, 1.6]]);
   const smat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
   // Optik 2, Abend: feste Teile fallen wie der Boden mit dem Abstand vom Käfig ins Dunkel (uInselK = 0 am Tag)
@@ -377,17 +392,19 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   const endR = BR.mesh(smat); endR.name = 'umgebung_rechts';
   const farStatics = F.mesh(smat); farStatics.name = 'umgebung_bauten';
   group.add(statics, endL, endR); far.add(farStatics);
+  const haus = H.mesh(smat); haus.name = 'umgebung_haus'; group.add(haus);
   // Menü und Wiederholung zeigen alles: dort ein gemeinsames Mesh statt vier (weniger Draw-Calls)
   const allStatics = new THREE.Mesh(mergeGeometries([statics.geometry, endL.geometry, endR.geometry, farStatics.geometry]), smat);
   allStatics.name = 'umgebung_alles'; allStatics.visible = false; group.add(allStatics);
   // Gläser der Strahler (8) und Fenster des Vereinsheims: getrennt, damit sie am Abend leuchten können
   const G = new Builder();
   for (const l of lamps) G.box(0.58, 0.4, 0.02, l.x, l.y, l.z, COL.white, l.yaw, -0.5);
-  for (const w of windows) G.box(w.w, w.h, 0.02, w.x, w.y, w.z, COL.white, w.yaw);
+  const GF = new Builder(); for (const w of windows) GF.box(w.w, w.h, 0.02, w.x, w.y, w.z, COL.white, w.yaw);
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.2, metalness: 0.3, emissive: 0xfff1d6, emissiveIntensity: 0 });
   const glass = G.mesh(glassMat); glass.name = 'umgebung_glas';
   glass.visible = false;
   far.add(glass);
+  const fenster = GF.mesh(glassMat); fenster.name = 'umgebung_fenster'; fenster.visible = false; far.add(fenster);
   // Bäume (fern) und Büsche (nah an den Käfigenden auch im Spielbild)
   const A = treeAtlas(), rnd = mulberry32(99), items = [], near = [];
   for (const [x, z, h, kind] of L.trees) items.push({ x, z, w: h * 0.5, h, cell: cellRect(...A.cells[kind]), phase: rnd() * 6.28, mirror: rnd() < 0.5 ? 1 : -1, tint: 0.88 + rnd() * 0.2, sway: kind === 'fichte' ? 0.05 : 0.12 });
@@ -398,7 +415,40 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
   const allBill = billboardMesh(items.concat(near), treeMat); allBill.name = 'umgebung_alle_baeume'; allBill.visible = false;
   far.add(trees); group.add(bushes, allBill);
   const detail = paintGroundDetail(L, sunDir, spots);
+  // Peter 25.12.: Zerstörung – plakate = alle Bäume/Büsche/Hecken mit treeMat (kulisse.js hängt Baumring und Hecke dazu)
+  const plakate = [trees, bushes, allBill], [hx, hz, hy] = L.clubhouse, M4 = new THREE.Matrix4(), QU = new THREE.Quaternion(), AX = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+  let truemmer = null, teile = null, hausT = null, stand = '', kaputt = false, nacht = 0;
+  const trueBauen = () => { // Wände, Dach und Innenleben als Brocken
+    const r = mulberry32(7), T = []; const add = (x, y, z, sx, sy, sz, c) => { const w = hy; T.push({ s: { x: hx + Math.cos(w) * x + Math.sin(w) * z, y, z: hz - Math.sin(w) * x + Math.cos(w) * z, halb: Math.min(sx, sy, sz) / 2 }, g: [sx, sy, sz], c, r: [r(), r(), r(), r()], ax: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize() }); };
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) for (const z of [-1.4, 1.4]) add(-3 + i, 0.45 + 0.9 * j, z, 0.7 + 0.35 * r(), 0.6 + 0.35 * r(), 0.22, z > 0 && j === 1 && i > 2 ? COL.window : COL.house);
+    for (const x of [-3.4, 3.4]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) add(x, 0.45 + 0.9 * j, -1 + i, 0.22, 0.75, 0.8, COL.house);
+    for (let i = 0; i < 8; i++) for (const z of [-0.9, 0.9]) add(-3.2 + i * 0.92, 2.8, z, 0.85, 0.12, 1.5, COL.roof);
+    add(-1.8, 1.03, 1.5, 0.95, 2.05, 0.08, COL.door); add(1.3, 2.35, 1.5, 2.2, 0.38, 0.05, COL.sign);
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), T.length); m.name = 'umgebung_truemmer'; m.frustumCulled = false;
+    const f = new THREE.Color(); T.forEach((q, i) => m.setColorAt(i, f.copy(q.c).multiplyScalar(0.35 + 0.5 * q.r[2]))); group.add(m); teile = T; return m;
+  };
   return {
+    plakate,
+    // liste = Einschläge des laufenden Spiels, t = gezeigte Spielzeit; null = alles heil
+    zerstoere(liste, t, cage) {
+      const key = liste ? liste.length + '|' + (liste.length ? liste[0].t + '|' + liste[liste.length - 1].t : '') + '|' + plakate.length : '';
+      if (key !== stand) {
+        stand = key; kaputt = !!liste && liste.length > 0; hausT = kaputt ? trifft(liste, hx, hz, false, cage) : null;
+        for (const m of plakate) {
+          const g = m.geometry, n = g.instanceCount, pos = g.attributes.iPos.array, size = g.attributes.iSize.array; let A = g.attributes.iTot, etwas = false;
+          const neu = new Float32Array(n * 4); if (kaputt) for (let i = 0; i < n; i++) { const w = trifft(liste, pos[i * 3], pos[i * 3 + 2], size[i * 2 + 1] < 3, cage); if (w) { neu.set([w.dx, w.dz, w.k, w.t], i * 4); etwas = true; } }
+          if (!A) { if (!etwas) continue; A = new THREE.InstancedBufferAttribute(neu, 4); g.setAttribute('iTot', A); } else { A.array.set(neu); A.needsUpdate = true; }
+          if (m.userData.cull === undefined) m.userData.cull = m.frustumCulled; m.frustumCulled = m.userData.cull && !etwas;
+        }
+      }
+      treeMat.uniforms.uZeit.value = kaputt ? t : -1;
+      const a = hausT ? t - hausT.t : -1, ex = a > 0; haus.userData.weg = ex;
+      if (ex) {
+        if (!truemmer) truemmer = trueBauen(); truemmer.userData.an = true;
+        teile.forEach((q, i) => { const p = brocken(q.s, q.r, hausT, a); QU.setFromAxisAngle(AX.copy(q.ax), p.dreh); truemmer.setMatrixAt(i, M4.compose(V1.set(p.x, p.y, p.z), QU, V2.set(...q.g))); });
+        truemmer.instanceMatrix.needsUpdate = true; truemmer.material.color.setScalar(1 - 0.75 * nacht);
+      } else if (truemmer) truemmer.userData.an = false;
+    },
     group, far, statics, endL, endR, glass, trees, bushes, lamps, detail, treeCanvas: A.canvas,
     // inGame: Spielkamera (Fernes ist dort nie im Bild) → ausblenden; hoch: hinter dem Tor, hinter dem die Kamera steht, nichts zeigen
     // (W2: seite = Blickrichtung der Hochformat-Kamera, +1 hinter dem linken Tor wie bisher, −1 nach dem Seitenwechsel hinter dem rechten)
@@ -408,10 +458,11 @@ export function buildUmgebung({ aa, sunDir, spots = [] }) {
       // im Spiel: nahe Teile einzeln (Fernes aus, hochkant auch hinter dem eigenen Tor); sonst je ein Sammel-Mesh
       statics.visible = bushes.visible = inGame; endL.visible = inGame && !(hoch && seite >= 0); endR.visible = inGame && !(hoch && seite < 0);
       farStatics.visible = trees.visible = false; allStatics.visible = allBill.visible = !inGame;
+      haus.visible = !inGame && !haus.userData.weg; fenster.visible = nacht > 0.01 && haus.visible; if (truemmer) truemmer.visible = !inGame && !!truemmer.userData.an;
     },
     // Abend (Etappe 4): 0 = Tag … 1 = Flutlicht
     setNight(k) {
-      glass.visible = k > 0.01;
+      nacht = k; glass.visible = k > 0.01;
       glassMat.emissiveIntensity = 2.2 * k;
       glassMat.color.setRGB(0.16 + 0.6 * k, 0.19 + 0.55 * k, 0.22 + 0.4 * k);
       treeMat.uniforms.uLight.value.setRGB(1 - 0.8 * k, 1 - 0.78 * k, 1 - 0.7 * k); treeMat.uniforms.uDesat.value = 0.5 * k;

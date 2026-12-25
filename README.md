@@ -512,6 +512,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Krater je Tor, Knall ohne Verzögerung, höhere Flüge, Bäume und Vereinsheim fallen, stärkerer Aufholboost (Version 0.31.0)** –
+  Peter 25.12.: jeder Einschlag bleibt liegen, der nächste kommt dazu (`?kraterEinzeln=0`), größer und einen halben Meter hinter der Torlinie;
+  rundum reißt der Rasen großflächig auf (`?feldSchaden=0`). Es knallt in dem Schritt, in dem das Tor zählt (`?knallSofort=0`). Spieler und
+  Publikum fliegen steiler (`?flugHoch=0`). Ab der 2. Halbzeit werfen die Explosionen Hecken, Bäume und das Vereinsheim um
+  (`?umgebungKaputt=0`, `src/sim/umgebungsschaden.js`). Aufholboost beginnt in der 2. Halbzeit mit 0,5 und steigt auf 1
+  (`?goldBoostHz2Von=0&goldBoostHz2=0.7`). Torwart hält die Hände in Bereitschaft seitlicher (`?torwartArme=0`). Tests: `bodenschaden`,
+  `umgebungsschaden`, `druckwelle`, `torgross`; Bilder `tests/zerstoerung_bilder.py`, `tests/torwart_arme.py`.
 - **Comichaft weite Flüge und bunte Druckwelle (Version 0.30.0)** – Peter 25.12.: „Bei den späteren Explosionen fliegen die Figuren
   zunehmend comichaft weiter weg mit sichtbarer bunter Druckwelle“. Ab der 2. Halbzeit steigend, voll beim Goldenen Ball: weiter, höher, mehr
   Überschläge, Abprallen an Netz und Bande, Strecken im Flug. Ein Regenbogenring mit Kuppel läuft vom Tor weg und reißt jede Figur mit, wenn er

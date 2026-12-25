@@ -63,7 +63,8 @@ export class Sonderregeln {
     const P = this.P, R = this.g.rules, L = this.halfLen; if (this.gold) return 1;
     if (!(P.goldBoostHz2 > 0) || R.half !== 2 || R.clock >= 2 * L) return 0;
     const dauer = P.goldEnde > 0 ? Math.max(1, L - P.goldEnde) : L;
-    return P.goldBoostHz2 * Math.min(1, Math.max(0, (R.clock - L) / dauer));
+    const u = Math.min(1, Math.max(0, (R.clock - L) / dauer)), von = Math.min(P.goldBoostHz2Von, P.goldBoostHz2);
+    return von + (P.goldBoostHz2 - von) * u;
   }
   goldBoost() {
     const g = this.g, P = this.P, R = g.rules, soll = P.goldBoost ? this.gbSoll() : 0;

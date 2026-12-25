@@ -143,14 +143,14 @@ export class Zuschauer {
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
       uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
-      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) },
+      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) }, uKnH: { value: 0 },
     }]);
     u.uMap.value = atlas.tex;
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
       vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute float iVis;
-        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS; uniform vec4 uKn; uniform vec2 uGrid, uSize;
+        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform vec2 uGrid, uSize;
         varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_vertex>
         void main() {
@@ -177,7 +177,7 @@ export class Zuschauer {
             if (k > 0.06 && t > 0.0) {
               float r1 = fract(ph * 7.13), r2 = fract(ph * 3.71), r3 = fract(ph * 5.37);
               vec2 dir = normalize(weg / max(d, 0.1) + vec2(sign(iPos.x) * 0.3, (r1 - 0.5) * 0.9));
-              float vy = (2.6 + 7.4 * r2) * k, vh = (2.5 + 6.0 * r3) * k, tl = vy / 4.905, f = min(t, tl), rest = max(0.0, t - tl), rutsch = 0.22 * (1.0 - exp(-4.0 * rest));
+              float vy = (2.6 + 7.4 * r2) * k * (1.0 + 0.35 * uKnH) + 1.2 * uKnH * k, vh = (2.5 + 6.0 * r3) * k * (1.0 - 0.25 * uKnH), tl = vy / 4.905, f = min(t, tl), rest = max(0.0, t - tl), rutsch = 0.22 * (1.0 - exp(-4.0 * rest));
               flug = vec3(dir.x * vh * (f + rutsch), vy * f - 4.905 * f * f, dir.y * vh * (f + rutsch));
               dreh = (r1 < 0.5 ? -1.0 : 1.0) * (1.5708 + 6.2832 * floor(r3 * 2.4 * k + 0.4)) * f / tl;
               pose = t < tl ? (front ? 3.0 + step(0.5, fract(uTime * 3.0 + ph)) : 6.0) : (front ? 0.0 : 5.0); jump = 0.0;
@@ -233,7 +233,7 @@ export class Zuschauer {
   // quer und hochkant, Spielstand, Menüknopf); hideX gilt dann nicht
   // knall: {x, z, k, alter} der Torexplosion oder null
   update(dt, hideX = -1e4, hideS = 1, sicht = null, knall = null) {
-    if (knall) this.mat.uniforms.uKn.value.set(knall.x, knall.z, knall.k, knall.alter); else this.mat.uniforms.uKn.value.w = -1;
+    if (knall) { this.mat.uniforms.uKn.value.set(knall.x, knall.z, knall.k, knall.alter); this.mat.uniforms.uKnH.value = knall.steil || 0; } else this.mat.uniforms.uKn.value.w = -1;
     this.mat.uniforms.uHideX.value = this.plaetze ? -1e4 : hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
     if (this.plaetze) {
       sichtbarkeit(this._v, this.plaetze, this.zelle, sicht, this.vis);

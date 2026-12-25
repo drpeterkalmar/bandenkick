@@ -21,10 +21,9 @@ yes('Schalter: botTempo 1, ?botTempo=0 und ?goldBoostLauf=0.2 stellen 0.18.0 her
   yes('Aufholen-Regel bremst das Tempo nicht mehr (Blau 3 vorn)', (() => { g.score[0] = 0; g.score[1] = 3; g.step([]); return g.sonder.aufholStufe === 1 && g.bots.tempo(g.bots.L[1]) === 1; })());
 }
 for (const [st, hinten, vorn] of [[[0, 2], 'mit', 'gegner'], [[2, 0], 'gegner', 'mensch']]) {
-  const g = goldStart('', 3, st, 'mensch'), end = 2 * g.rules.halfLen;
-  tempo(g, end - 28, st);
-  const r = tempo(g, end - 0.1, st);
-  check(`Goldener Ball bei ${st.join(':')}: hinten liegende Mannschaft um … schneller`, r[hinten] / r[vorn], 1.2, 1.32, '×', 1.3, `${r[hinten]} gegen ${r[vorn]} m/s`);
+  const l = []; // Mittel aus 4 Spielen: ein einzelnes streut um ±0,08 (Peter 25.12.: Boost beginnt früher, dadurch anderer Spielverlauf)
+  for (let seed = 1; seed <= 4; seed++) { const g = goldStart('', seed, st, 'mensch'), end = 2 * g.rules.halfLen; tempo(g, end - 28, st); const r = tempo(g, end - 0.1, st); l.push(r[hinten] / r[vorn]); }
+  check(`Goldener Ball bei ${st.join(':')}: hinten liegende Mannschaft um … schneller`, l.reduce((x, y) => x + y) / l.length, 1.2, 1.32, '×', 1.3, l.map((x) => x.toFixed(2)).join(' '));
 }
 {
   const g = new Game(makeParams(''), 1, { match: true, human: -1 });
