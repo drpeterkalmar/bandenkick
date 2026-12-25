@@ -105,9 +105,9 @@ export const SPOTS = [
 
 // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Plätze für n Zuschauer – bis ALT_ZAHL (20) die alten festen Plätze wie bisher,
 // darüber die neue Aufstellung in lockeren Reihen rundum (zuschauer_plaetze.js). cage: Käfig der Simulation (hx, hz, gD, gw).
-export function zuschauerAufstellung(n, cage) {
+export function zuschauerAufstellung(n, cage, nah = 1) {
   n = Math.max(0, Math.round(+n || 0));
-  return n > ALT_ZAHL ? zuschauerPlaetze(n, cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 }) : SPOTS.slice(0, n);
+  return n > ALT_ZAHL ? zuschauerPlaetze(n, cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 }, 912, nah) : SPOTS.slice(0, n);
 }
 
 export class Zuschauer {
@@ -139,18 +139,18 @@ export class Zuschauer {
     g.setAttribute('iVis', this.visAttr);
     g.instanceCount = n;
     this.n = n; this.plaetze = neu ? spots : null; this.zelle = atlas.zelle || ZELLE.menschen;
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 24);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 45);
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
       uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
-      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 },
+      uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) },
     }]);
     u.uMap.value = atlas.tex;
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
       vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute float iVis;
-        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS; uniform vec2 uGrid, uSize;
+        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS; uniform vec4 uKn; uniform vec2 uGrid, uSize;
         varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_vertex>
         void main() {
@@ -169,12 +169,28 @@ export class Zuschauer {
           if (front && clap) pose = fract(uTime * 2.6 + ph) < 0.5 ? 1.0 : 2.0;
           if (cheer) pose = front ? (fract(uTime * 1.6 + ph) < 0.5 ? 3.0 : 4.0) : 6.0;
           float jump = cheer ? abs(sin(uTime * 6.5 + ph * 3.0)) * 0.24 * ex * (1.0 - 0.75 * uCalm) : 0.0;
+          // Peter 25.12.2026 („Cool wäre auch wenn das Publikum dahinter wegfliegt“): uKn = Einschlag x, z, Kraft, Alter. Wurf weg vom Tor mit
+          // Überschlag, Landung, kurzes Rutschen, liegen bleiben – allein aus dem Alter (Zeitlupe und Wiederholung stimmen)
+          float dreh = 0.0; vec3 flug = vec3(0.0);
+          if (uKn.w >= 0.0) {
+            vec2 weg = iPos.xz - uKn.xy; float d = length(weg), k = uKn.z * clamp(1.3 - d / (4.0 + 10.0 * uKn.z), 0.0, 1.0), t = uKn.w - d / 32.0;
+            if (k > 0.06 && t > 0.0) {
+              float r1 = fract(ph * 7.13), r2 = fract(ph * 3.71), r3 = fract(ph * 5.37);
+              vec2 dir = normalize(weg / max(d, 0.1) + vec2(sign(iPos.x) * 0.3, (r1 - 0.5) * 0.9));
+              float vy = (2.6 + 7.4 * r2) * k, vh = (2.5 + 6.0 * r3) * k, tl = vy / 4.905, f = min(t, tl), rest = max(0.0, t - tl), rutsch = 0.22 * (1.0 - exp(-4.0 * rest));
+              flug = vec3(dir.x * vh * (f + rutsch), vy * f - 4.905 * f * f, dir.y * vh * (f + rutsch));
+              dreh = (r1 < 0.5 ? -1.0 : 1.0) * (1.5708 + 6.2832 * floor(r3 * 2.4 * k + 0.4)) * f / tl;
+              pose = t < tl ? (front ? 3.0 + step(0.5, fract(uTime * 3.0 + ph)) : 6.0) : (front ? 0.0 : 5.0); jump = 0.0;
+            }
+          }
           float sway = sin(uTime * 0.9 + ph * 5.0) * 0.012;
           float cell = iA.y * uGrid.x + pose;
           float col = mod(cell, uGrid.x), row = floor(cell / uGrid.x + 0.001);
           vec2 sz = uSize * iB.x;
           vec3 right = vec3(tc.z, 0.0, -tc.x);
-          vec3 p = iPos + right * ((position.x + sway) * sz.x) + vec3(0.0, position.y * sz.y + jump, 0.0);
+          vec2 q = vec2((position.x + sway) * sz.x, position.y * sz.y);
+          if (dreh != 0.0) { float mh = 0.42 * sz.y, s = sin(dreh), c = cos(dreh); q.y -= mh; q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.y += mix(mh, 0.3 * sz.x, abs(s)); } // um die Körpermitte, liegend flach am Boden
+          vec3 p = iPos + flug + right * q.x + vec3(0.0, q.y + jump, 0.0);
           float ux = iB.y > 0.0 ? uv.x : 1.0 - uv.x;
           vUv = vec2((col + ux) / uGrid.x, (uGrid.y - 1.0 - row + uv.y) / uGrid.y);
           vTint = iB.z;
@@ -215,7 +231,9 @@ export class Zuschauer {
   // hideX: Zuschauer mit x · hideS < hideX ausblenden (Hochformat: hinter dem Tor unter der Kamera; W2: hideS = −1 nach dem Seitenwechsel)
   // Wunsch 09.12.: neue Aufstellung – stattdessen Sichtbarkeit je Zuschauer aus sicht (zuschauer_plaetze.js sichtbarkeit: Kameraseite
   // quer und hochkant, Spielstand, Menüknopf); hideX gilt dann nicht
-  update(dt, hideX = -1e4, hideS = 1, sicht = null) {
+  // knall: {x, z, k, alter} der Torexplosion oder null
+  update(dt, hideX = -1e4, hideS = 1, sicht = null, knall = null) {
+    if (knall) this.mat.uniforms.uKn.value.set(knall.x, knall.z, knall.k, knall.alter); else this.mat.uniforms.uKn.value.w = -1;
     this.mat.uniforms.uHideX.value = this.plaetze ? -1e4 : hideX; this.mat.uniforms.uHideS.value = hideS < 0 ? -1 : 1;
     if (this.plaetze) {
       sichtbarkeit(this._v, this.plaetze, this.zelle, sicht, this.vis);

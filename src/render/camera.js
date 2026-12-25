@@ -74,6 +74,7 @@ export class GameCamera {
       c.position.set(...this.override.pos); c.lookAt(...this.override.look); c.updateMatrixWorld();
       return;
     }
+    if (this.sofort) { this.sofort = false; dt = 9; this.knall = null; this.shake = 0; } // Peter 25.12.: harter Schnitt zum Anstoß, kein Schwenk
     if (state === 'menu') {
       this.menuT += dt;
       const a = -0.6 + this.menuT * 0.06;

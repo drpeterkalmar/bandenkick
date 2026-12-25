@@ -512,6 +512,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Länger auf der Explosion, kein Zurückgleiten, Publikum fliegt mit (Version 0.28.0)** – Peter 25.12.: „bitte etwas länger nach der
+  Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren wieder wie auf Schienen zurück zum
+  Startposition gezogen werden. Cool wäre auch wenn das Publikum dahinter wegfliegt“, „Zuschauer können auch von Anfang an nähe hinter dem
+  Tor stehen“, „Näher“. Kamera hält 2,9 s aufs Tor (ohne Druckwelle 2,1 s; vorher 1 s), die Wiederholung zeigt die Explosion bis zum Schluss
+  aus einer festen Kamera (vorher Ende nach 0,35–0,5 s). Wer weggeschleudert wird, steht dort auf, wo er gelandet ist; dann harter Schnitt zum
+  Anstoß. 18 Zuschauer mehr direkt hinter den Tornetzen (Gesamtzahl gleich), sie fliegen bei jedem Tor im Spiel, je größer die Explosion, desto
+  weiter („Bewegung reduzieren“ schaltet es ab). Zurück: `?nachKnall=0`, `?zuschauerFlug=0`, `?zuschauerNah=0`. Test:
+  `tests/node/nachknall.test.mjs`, Bilder: `tests/nachknall_bilder.py`, `tests/nachknall_start.py`.
 - **Rabona für Flanken und Torschüsse (Version 0.21.0)** – Peter 21.12.: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“.
   Das Schussbein schwingt hinter dem Standbein durch, Beine überkreuzt, Arme weit zur Balance (Mensch über den Kick-Knopf und Bots, von
   selbst). Flanke: von der Seite mit dem „falschen“ Fuß oder mit dem Ball auf der abgewandten Seite, knapp jede vierte solche Flanke, mit

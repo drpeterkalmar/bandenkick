@@ -222,8 +222,8 @@ export const REPLAY_SHOTS = { kontaktRate: 0.2, kontaktVor: 0.15, kontaktNach: 0
 // (kürzer → direkt in die Fan-Cam statt zwei Schnitten in 0,2 s), Glättungsfenster des Balls (±s Spielzeit; Zoom ohne: am
 // Kontakt muss der Ball noch am Fuß im Bild sein, nicht schon dort, wo er gleich hinfliegt) und Feder (1/s)
 // je Kamera
-export const REGIE = { rampeLangsam: 0.15, rampeSchnell: 0.12, flugMin: 0.45, ballFenster: { tv: 0.7, zoom: 0, fan: 0.4, seite: 0.3, schulter: 0.2, gegen: 0.05, hintertor: 0.3, torkamera: 0.15, ecke: 0.3, drohne: 0.4 },
-  feder: { tv: 2.5, zoom: 7, fan: 4, seite: 4, schulter: 5, gegen: 7, hintertor: 4, torkamera: 6, ecke: 4, drohne: 3.5 } };
+export const REGIE = { rampeLangsam: 0.15, rampeSchnell: 0.12, flugMin: 0.45, ballFenster: { tv: 0.7, zoom: 0, fan: 0.4, seite: 0.3, schulter: 0.2, gegen: 0.05, hintertor: 0.3, torkamera: 0.15, ecke: 0.3, drohne: 0.4, knall: 0 },
+  feder: { tv: 2.5, zoom: 7, fan: 4, seite: 4, schulter: 5, gegen: 7, hintertor: 4, torkamera: 6, ecke: 4, drohne: 3.5, knall: 6 } };
 const ss = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export class ReplayDirector {
   constructor(rec, goal, opts = {}) {
@@ -266,9 +266,15 @@ export class ReplayDirector {
       const K = opts.kameras;
       if (K.zweit !== false) {
         const n0 = Math.max(this.segs[0].t0, tg - S.nochmalVor), n1 = Math.min(rec.tLast, tg + S.nochmalNach);
-        if (n1 - n0 > 0.4) this.segs.push({ name: 'nochmal', t0: n0, t1: n1, rate: S.nochmalRate, cam: 'tv', sprung: true });
+        const N = K.nach; // Peter 25.12.: {druck, bis} – Explosion mit Druckwelle: statt des kurzen zweiten Blicks die ganze Explosion aus einer festen Kamera
+        if (N && N.druck > 0 && rec.tLast > tg + 1) this.segs.push({ name: 'knall', t0: Math.max(this.segs[0].t0, tg - 0.3), t1: Math.min(rec.tLast, tg + N.bis), rate: 0.7, cam: 'knall', sprung: true });
+        else if (n1 - n0 > 0.4) this.segs.push({ name: 'nochmal', t0: n0, t1: n1, rate: S.nochmalRate, cam: 'tv', sprung: true });
       }
       waehleKameras(rec, this.segs, { ...K.ctx, contact: c }, replayCamera, K.merk || {}, K.P || null);
+      if (K.nach) { // sonst hält die letzte Einstellung weiter drauf (aus dem Tor heraus sähe man nur Rauch → feste Kamera)
+        const l = this.segs[this.segs.length - 1], n1 = Math.min(rec.tLast, tg + K.nach.bis);
+        if (l.name !== 'knall' && n1 - l.t1 > 0.2) this.segs.push({ name: 'nachhall', t0: l.t1, t1: n1, rate: 0.8, cam: l.cam === 'torkamera' || K.nach.druck > 0 ? 'knall' : l.cam });
+      }
       this.realTotal = this.dauer();
     }
     this.seg = 0; this.t = this.segs.length ? this.segs[0].t0 : tg; this.real = 0; this.done = !this.segs.length; this.skipped = false;
@@ -281,7 +287,7 @@ export class ReplayDirector {
     const S = this.segs; if (!S.length) return 1;
     if (i == null) {
       i = 0;
-      if (S[this.seg] && S[this.seg].sprung) i = this.seg;
+      if (S.some((s, k) => s.sprung && k <= this.seg)) i = Math.min(this.seg, S.length - 1);
       else while (i < S.length - 1 && t >= S[i].t1 && !S[i + 1].sprung) i++;
     }
     const s = S[i]; let r = s.rate;

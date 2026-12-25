@@ -537,7 +537,7 @@ export class Rules {
 
   kickoff(team) {
     const g = this.g;
-    g.setupKickoff(team);
+    g.setupKickoff(team); g.jubelSteht = false; g.jubelT = 0;
     this.kickoffTeam = team; this.clearBackPass();
     this.phase = 'kickoff'; this.phaseT = 0;
     this.updateKeepers(0, true);
@@ -568,7 +568,7 @@ export class Rules {
         else if (P.penalty && g.score[0] === g.score[1]) this.startPenalty(); // Wunsch 09.12. (?penalty=0 = Unentschieden wie bisher)
         else this.finish();
       }
-    } else if (this.phase === 'goal' && this.phaseT >= P.celebrateT) {
+    } else if (this.phase === 'goal' && this.phaseT >= Math.max(P.celebrateT, g.jubelT || 0)) {
       if (this.golden) return;
       const conceding = 1 - this.scoredTeam;
       if (P.anstoss) this.kickoff(conceding); else this.giveKeeper(conceding);

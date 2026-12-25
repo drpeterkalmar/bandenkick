@@ -75,6 +75,13 @@ export const DEFAULTS = {
   // (Abpfiff), Führungswechsel torGrossFuehrung, Goldener Ball/Golden Goal torGrossGold            [?torGross=0 = nur ab 120 km/h]
   torGross: 1, torGrossVon: 0.55, torGrossBis: 3.4, torGrossFuehrung: 3.7, torGrossGold: 4.8, // (0.26: 2.7/3.3/3.6)
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
+  // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren
+  // wieder wie auf Schienen zurück zum Startposition gezogen werden“ – die Kamera hält aufs Tor, bis alles gelandet ist (nachKnallT s mit
+  // Druckwelle, nachKnallKurz s ohne), die Wiederholung zeigt die Explosion bis zum Schluss, jeder bleibt, wo er gelandet ist, dann harter
+  // Schnitt zum Anstoß.                                                                                        [?nachKnall=0 = 0.27]
+  nachKnall: 1, nachKnallT: 2.9, nachKnallKurz: 2.1,
+  // „Cool wäre auch wenn das Publikum dahinter wegfliegt“ [?zuschauerFlug=0]
+  zuschauerFlug: 1,
   torDruck: 1, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
   vRest: 0.25,            // m/s: darunter kein Abprall mehr (liegt/rollt an)
 
@@ -700,6 +707,8 @@ export const DEFAULTS = {
   // Peter 13.12. („Bitte auch mehr jubelnde Zuschauertiere“): 110 statt 72 Zuschauer und mehr Jubler beim Tor (85 % hüpfen mit
   // erhobenen Armen statt 55 %, der Rest klatscht). Alt: ?zuschauerZahl=72&zuschauerJubel=0.55
   zuschauerZahl: 190,     // Peter 25.12. („mehr Zuschauer“); 110 = 0.26, 72 = 0.17.5, 20 = wie vor dem 09.12.                                       [?zuschauerZahl=72]
+  // Peter 25.12. abends: „Zuschauer können auch von Anfang an nähe hinter dem Tor stehen“, „Näher“ – dichte Reihen direkt hinter dem Tornetz [?zuschauerNah=0]
+  zuschauerNah: 1,
   zuschauerJubel: 0.85,   // Anteil der Jubler beim Tor (0.55 = 0.17.5)                                 [?zuschauerJubel=0.55]
   zuschauerSpar: 60,      // höchstens so viele auf der niedrigsten Grafikstufe (q=0)
   // Peter 02.12. („optional drei Feldspieler“): wählbar 4 gegen 4 = Tormann + drei Feldspieler je Mannschaft – ?spieler=4 (Kurzform

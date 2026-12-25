@@ -5,7 +5,7 @@
 //    innerhalb einer Wiederholung nie zweimal dieselbe
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-export const NEUE_KAMERAS = ['seite', 'schulter', 'gegen', 'hintertor', 'torkamera', 'ecke', 'drohne'];
+export const NEUE_KAMERAS = ['seite', 'schulter', 'gegen', 'hintertor', 'torkamera', 'ecke', 'drohne', 'knall'];
 // Auswahl je Abschnitt; die erste ist der Rückfall (Ablauf bis 0.19.2)
 export const KAMERA_WAHL = {
   aufbau: ['tv', 'seite', 'drohne', 'hintertor', 'ecke'],
@@ -40,6 +40,9 @@ export function perspektive(kind, f, ctx) {
     return { pos: [gx + sx * (cage.gD + 3.4), 3.5, zs * 1.2], look: [b.x * 0.8 + gx * 0.2, by * 0.6 + 0.2, b.z * 0.9], fov: hoch ? 60 : 40 };
   if (kind === 'torkamera') // im Tor unter der Latte, in der Ecke gegenüber dem Schützen
     return { pos: [gx + sx * (cage.gD - 0.15), cage.gH - 0.2, zs * cage.gw * 0.5], look: [b.x, by * 0.8 + 0.1, b.z], fov: hoch ? 78 : 60 };
+  // Peter 25.12. abends („länger nach der Explosion mit der Kamera draufbleiben (auch im Replay)“): steht fest im Feld, Blick aufs ganze Tor,
+  // darüber Pilzwolke und Trümmer, dahinter das fliegende Publikum
+  if (kind === 'knall') return hoch ? { pos: [gx - sx * 12.5, 4.6, zs * 1.6], look: [gx, 2.3, 0], fov: 68 } : { pos: [gx - sx * 9.5, 3.5, zs * 3.6], look: [gx + sx * 0.8, 2.0, 0], fov: 54 };
   if (kind === 'ecke') // im Käfig oben in der Ecke neben dem Tor (weit genug vor der Torlinie, damit die Toröffnung zu sehen ist)
     return { pos: [gx - sx * 3.6, 2.8, zs * (cage.hz - 0.4)], look: [b.x * 0.85 + gx * 0.15, by * 0.6 + 0.2, b.z * 0.9], fov: hoch ? 62 : 40 };
   // Drohne: schräg von oben; Hochformat in Längsrichtung (Schuss läuft im Bild nach oben)

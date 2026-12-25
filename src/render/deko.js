@@ -22,14 +22,14 @@ const freeze = (root) => root.traverse((o) => { o.updateMatrix(); o.matrixAutoUp
 
 export class Deko {
   // zuschauer: Zahl der Zuschauer (P.zuschauerZahl, Wunsch 09.12.; ohne Angabe die alten 20 Plätze), spar: höchstens so viele auf Stufe 0
-  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [], schoen = null, cage = null, zuschauer = 20, spar = 40, jubel = 0.55 }) {
+  constructor({ scene, renderer, field, sunDir, quality, A, reduceMotion, sun, sky, figs = [], schoen = null, cage = null, zuschauer = 20, spar = 40, jubel = 0.55, nah = 1 }) {
     this.scene = scene; this.quality = quality; this.reduce = !!reduceMotion; this.t = 0;
     this.field = field; this.sun = sun; this.sky = sky; this.figs = figs; this.sunDir = sunDir.clone();
     const t0 = performance.now(); this.timing = {};
     const aa = !!quality.aa;
     // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Plätze für Zuschauer, Boden (Trampelstellen, Schatten) und Blitzlichter
     this.cage = cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 };
-    this.plaetze = zuschauerAufstellung(zuschauer, this.cage); this.spar = spar; this.jubel = jubel; // Peter 13.12.: Jubler-Anteil
+    this.plaetze = zuschauerAufstellung(zuschauer, this.cage, nah); this.spar = spar; this.jubel = jubel; // Peter 13.12.: Jubler-Anteil
     this.env = buildUmgebung({ aa, sunDir, spots: this.plaetze });
     scene.add(this.env.group);
     this.timing.umgebung = performance.now() - t0;
@@ -187,6 +187,7 @@ export class Deko {
     const s = this._s || (this._s = { an: false, cage: this.cage, cam: [0, 0, 0], pv: null, w: 1, h: 1, hud: [], m: new THREE.Matrix4() });
     const cam = ctx.cam;
     s.an = !!ctx.inGame && !!cam;
+    s.nahWeg = ctx.hinterTor || 0;
     if (!s.an) { this._hudN = 0; return s; }
     s.hoch = !!ctx.hoch; s.seite = ctx.hochSeite || 1;
     cam.updateMatrixWorld();
@@ -239,7 +240,7 @@ export class Deko {
       const h = this.renderer.getDrawingBufferSize(this._v2s || (this._v2s = new THREE.Vector2())).y;
       this.schoen.update(dt, { inGame: !!ctx.inGame, hoch: !!ctx.hoch, cam: ctx.cam, sieg: !!ctx.sieg, px: (ctx.cam ? h / (2 * Math.tan(ctx.cam.fov * Math.PI / 360)) / 900 : 1) * (ctx.pxK || 1) });
     }
-    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1, this.fans.plaetze ? this._sicht(ctx) : null);
+    if (this.fans) this.fans.update(dt, ctx.inGame && ctx.hoch ? -13 : -1e4, ctx.hochSeite || 1, this.fans.plaetze ? this._sicht(ctx) : null, ctx.knall || null);
     if (this.fans && this.fans.visNeu) { this.fans.visNeu = false; this.blitze.vis.array.set(this.fans.vis); this.blitze.vis.needsUpdate = true; } // Wunsch 09.12.
     if (this.pendingStars && ctx.cam && !ctx.live) this._celebrateNow(ctx.cam);
     if (!this.paused && !ctx.paused) { this.konfetti.update(dt); this.fetzen.update(dt); }

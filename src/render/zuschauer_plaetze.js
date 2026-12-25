@@ -55,17 +55,20 @@ export function fanCamPunkte(cage) {
 }
 
 // Zonen (käfigbezogen; Standardkäfig hx 12, hz 7,5, gD 1): n = Ziel-Anzahl bei 72, reihen = z-Mitten der Reihen (± zitter)
-export function zonen(cage) {
+// nah (Peter 25.12.2026: „Zuschauer können auch von Anfang an nähe hinter dem Tor stehen“, „Näher“): dichte Reihen direkt hinter dem Tornetz
+export function zonen(cage, nah = 1) {
   const { hx, hz, gD } = cage, xe = hx + gD;
+  const vorn = nah ? [{ name: 'torNahRechts', n: 9, x: [xe + 0.65, xe + 2.4], z: [-5.6, 5.6] }, { name: 'torNahLinks', n: 9, x: [-(xe + 2.4), -(xe + 0.65)], z: [-5.6, 5.6] }] : [];
   return [
+    ...vorn,
     // dicht an Bande und Netz: der obere Bildrand der Querkamera liegt nur 1,5–4,5 m hinter der fernen Bande (Kopf sonst angeschnitten)
     { name: 'fern', n: 28, x: [-(hx + 2.2), hx + 2.2], reihen: [-(hz + 0.55), -(hz + 1.3), -(hz + 2.05)], zitter: 0.1 },
     { name: 'fernHinten', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [-(hz + 5.8), -(hz + 4.2)] },
     { name: 'nah', n: 8, x: [-(hx + 1.5), hx + 1.5], z: [hz + 4.2, hz + 5.8] },
     // hinter den Toren dicht hinter dem Standplatz der Fan-Cam (deren Blickkegel zeigt aufs Tor, nicht hierher): im Hochformat
     // bleiben die Köpfe so unter Spielstand und Menüknopf (Foto 09.12.: weiter hinten fielen sie fast alle der HUD-Regel zum Opfer)
-    { name: 'torRechts', n: 14, x: [xe + 3.0, xe + 6.3], z: [-6.6, 6.6] },
-    { name: 'torLinks', n: 14, x: [-(xe + 6.3), -(xe + 3.0)], z: [-6.6, 6.6] },
+    { name: 'torRechts', n: nah ? 8 : 14, x: [xe + 3.0, xe + 6.3], z: [-6.6, 6.6] },
+    { name: 'torLinks', n: nah ? 8 : 14, x: [-(xe + 6.3), -(xe + 3.0)], z: [-6.6, 6.6] },
   ];
 }
 
@@ -92,9 +95,9 @@ export function platzFrei(x, z, cage) {
 
 // Plätze für n Zuschauer (n > ALT_ZAHL). Gibt [{ x, z, kid, g (Größe), art (Person/Tier, 0…5), zone }] in gemischter Reihenfolge
 // zurück: jeder Anfang der Liste ist rundum verteilt (niedrigste Grafikstufe zeigt nur die ersten zuschauerSpar).
-export function zuschauerPlaetze(n, cage, seed = 912) {
-  const R = rng(seed), Z = zonen(cage), ziel = Z.reduce((s, z) => s + z.n, 0), out = [];
-  const passt = (x, z) => platzFrei(x, z, cage) && out.every((p) => Math.hypot(p.x - x, p.z - z) >= ABSTAND_MIN);
+export function zuschauerPlaetze(n, cage, seed = 912, nah = 1) {
+  const R = rng(seed), Z = zonen(cage, nah), ziel = Z.reduce((s, z) => s + z.n, 0), out = [];
+  const passt = (x, z) => platzFrei(x, z, cage) && out.every((p) => Math.hypot(p.x - x, p.z - z) >= ABSTAND_MIN + (nah ? 0.002 : 0));
   // Anzahl je Zone anteilig (72 = Zielwerte), Rest der Reihe nach
   const soll = Z.map((zz) => Math.floor(zz.n * n / ziel));
   for (let i = 0, rest = n - soll.reduce((s, v) => s + v, 0); rest > 0; i = (i + 1) % Z.length, rest--) soll[i]++;
@@ -134,7 +137,11 @@ export function zuschauerPlaetze(n, cage, seed = 912) {
 // vorher: Sichtbarkeit des letzten Bildes (Schwelle mit Abstand: aus unter HUD_AUS px, wieder an ab HUD_EIN px)
 export function sichtbarkeit(out, plaetze, zelle, s, vorher = null) {
   const n = plaetze.length;
-  if (!s || !s.an) { out.fill(1, 0, n); return out; }
+  if (!s || !s.an) {
+    out.fill(1, 0, n); // nahWeg = ±1: Kamera steht hinter diesem Tor → die Reihen direkt am Netz stünden vor der Linse
+    if (s && s.nahWeg) for (let i = 0; i < n; i++) if (plaetze[i].x * s.nahWeg > 0 && (plaetze[i].zone || '').startsWith('torNah')) out[i] = 0;
+    return out;
+  }
   const { hx, hz, gD } = s.cage, seite = s.seite < 0 ? -1 : 1;
   for (let i = 0; i < n; i++) {
     const p = plaetze[i];
