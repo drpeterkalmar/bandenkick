@@ -219,17 +219,17 @@ export class Sonderregeln {
     const st = d > 0 ? (this.P.aufholen ? d >= 3 ? 1 : d >= 2 ? 0.6 : 0 : 0) : this.P.aufholBlau || this.P.aufholTor ? Math.max(-3, d) || 0 : 0; // (negativ: Tore, die Blau hinten liegt)
     if (st === this.aufholStufe) return;
     this.aufholStufe = st;
-    const lv = Math.max(1, Math.round(this.baseLevel()) );
+    const lv = Math.round(this.baseLevel()), lo = Math.min(1, lv), hi = Math.max(3, lv); // (Stufen 0 und 4: Peter 26.12.)
     if (st < 0) { // Peter 26.12.: Blau liegt hinten → Feldspieler besser, still (kein Ereignis)
-      const z = Math.min(3, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = this.P.aufholTor * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
-      bots.K[1] = kt ? keeperLevel(g.P.tormann > 0 ? { tormann: g.P.tormann + kt } : g.P, lv + kt) : this.baseK; return;
+      const z = Math.min(hi, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = this.P.aufholTor * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
+      bots.K[1] = kt ? keeperLevel(g.P.tormann > 0 ? { tormann: g.P.tormann + kt } : g.P, lv + kt, lo, hi) : this.baseK; return;
     }
-    const ziel = Math.max(1, lv - 1);
+    const ziel = Math.max(lo, lv - 1);
     bots.L[1] = st ? mischen(this.baseL, LEVELS[ziel], st) : this.baseL;
-    bots.K[1] = st ? mischen(this.baseK, keeperLevel(g.P, lv - st), 1) : this.baseK;
+    bots.K[1] = st ? mischen(this.baseK, keeperLevel(g.P, lv - st, lo, hi), 1) : this.baseK;
     g.events.push({ type: 'aufholen', stufe: st });
   }
-  baseLevel() { for (const k of [1, 2, 3]) if (LEVELS[k] === this.baseL) return k; return 2; }
+  baseLevel() { for (const k of [0, 1, 2, 3, 4]) if (LEVELS[k] === this.baseL) return k; return 2; }
 
   view() {
     const c = this.clock;

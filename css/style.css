@@ -403,3 +403,77 @@ body.siegtanz.tlknopf:not(.quer) .endbtn { left: 36%; }
 body.siegtanz:not(.quer) .tl-knopf { left: 80%; }
 /* Penalty-Sieg: das Ergebnis steht dort unten – die Knöpfe kommen, sobald es weg ist */
 body.siegtanz.penschmal.banneran .endbtn, body.siegtanz.penschmal.banneran .tds { visibility: hidden; }
+
+/* --- Freundschaftsspiel (Peter 26.12.2026): Stufe, Spielstil, Zerstörung --- */
+.gegnerzeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 10px 0 2px; padding: 6px 14px;
+  border: 0; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font-size: 14px; text-align: left; }
+.gegnerzeile b { color: #ffd84a; font-weight: 700; }
+.fwahl { overflow-y: auto; min-height: 0; flex: 0 1 auto; padding: 0 2px 6px; touch-action: pan-y; }
+.fwahl button { touch-action: pan-y; }
+.fwahl h3 { opacity: 1; margin: 6px 0; }
+.fwahl h3 i { font-style: normal; font-weight: 500; font-size: 13px; color: #ffe27a; margin-left: 6px; }
+.fchips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin-bottom: 10px; }
+.fchips.stufen { grid-template-columns: repeat(5, 1fr); }
+.fchips.extra { grid-template-columns: 1fr; }
+.fchip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; min-width: 0; padding: 6px 3px;
+  border: 2px solid transparent; border-radius: 18px; background: rgba(255,255,255,.1); color: #fff; text-align: center; }
+.fchip .fi { font-size: 25px; line-height: 1.1; }
+.fchip b { font-size: 12.5px; line-height: 1.15; }
+.fchip.an { border-color: #ffd84a; background: rgba(255,216,74,.2); }
+.fchips.extra .fchip { flex-direction: row; gap: 10px; min-height: 48px; }
+.fchips.extra .fchip b { font-size: 15px; }
+.freund .row.stick .btn[data-act="play"] { flex: 1; }
+/* Hinter Start, Freundschaftsspiel und Karriere steht noch kein Spiel: Spielstand, Menüknopf und Touch-Knöpfe ausblenden */
+body[data-mode="menu"] .hud-top, body[data-mode="freund"] .hud-top, body[data-mode="karriere"] .hud-top, body[data-mode="menu"] #touch, body[data-mode="freund"] #touch, body[data-mode="karriere"] #touch { visibility: hidden; }
+@media (orientation: portrait) { .fchips.stile { grid-template-columns: repeat(3, 1fr); } .fchips.stufen { gap: 5px; } .fchips.stufen .fchip b { font-size: 11px; } }
+@media (max-height: 460px) { .card.freund h2 { display: none; } .fwahl h3 { margin: 2px 0 4px; } .fchip { min-height: 54px; padding: 3px; } .fchip .fi { font-size: 20px; }
+  .fchips { gap: 6px; margin-bottom: 5px; } .fchips.extra .fchip { min-height: 44px; } }
+
+/* --- Karriere (Peter 26.12.2026) --- */
+.btn.karknopf { width: 100%; min-height: 52px; margin-top: 8px; background: linear-gradient(180deg, #ffb7d5, #ff8fbd); }
+.kar { display: flex; flex-direction: column; max-height: 100%; }
+@media (orientation: portrait) { .kar:has(.karreiter) { height: 100%; max-height: 760px; } }
+/* Spieltexte (Aufstellung, Trick, Abpfiff) nicht durch die Karten scheinen lassen */
+body[data-mode="menu"] .banner, body[data-mode="freund"] .banner, body[data-mode="karriere"] .banner, body[data-mode="menu"] .trickname, body[data-mode="freund"] .trickname, body[data-mode="karriere"] .trickname,
+body[data-mode="menu"] .comic, body[data-mode="freund"] .comic, body[data-mode="karriere"] .comic, body[data-mode="karriere"] .endbtn, body[data-mode="karriere"] .tds { visibility: hidden; }
+.karroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding: 0 2px 8px; touch-action: pan-y; }
+.karroll button { touch-action: pan-y; }
+.karroll h3 { margin: 12px 0 6px; font-size: 14.5px; }
+.karkopf { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.karkopf div { flex: 1; min-width: 0; } .karkopf b { display: block; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .karkopf small { opacity: .8; font-size: 13px; }
+.wap { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, #ffe9c9 70%, #f5cf95); font-size: 30px; line-height: 1; box-shadow: 0 3px 0 rgba(0,0,0,.25); flex: none; }
+.wap.gross { width: 92px; height: 92px; font-size: 54px; }
+.wap.hupf { animation: karhupf .7s ease-in-out infinite alternate; }
+@keyframes karhupf { from { transform: translateY(0) scale(1.04, .96); } to { transform: translateY(-9px) scale(.98, 1.03); } }
+@media (prefers-reduced-motion: reduce) { .wap.hupf { animation: none; } }
+.sterne { background: rgba(255,216,74,.18); border-radius: 999px; padding: 7px 12px; font-weight: 800; white-space: nowrap; }
+.karspiel { background: rgba(255,255,255,.09); border-radius: 22px; padding: 12px; text-align: center; }
+.karspiel.krawall { background: linear-gradient(160deg, rgba(255,120,40,.35), rgba(200,30,30,.3)); }
+.karspiel > small { opacity: .85; font-size: 13px; } .karspiel p { margin: 8px 0 0; }
+.karduell { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0; }
+.karduell > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; } .karduell b { font-size: 14.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.karduell i { font-style: normal; font-weight: 700; opacity: .85; } .karduell i.stand { font-size: 30px; opacity: 1; white-space: nowrap; } .karduell i.stand small { display: block; font-size: 11px; font-weight: 500; }
+.karinfo { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; } .karinfo span { background: rgba(0,0,0,.28); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+.karkrone { display: block; font-size: 24px; margin-top: 10px; }
+.karreiter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.karreiter button span { display: block; font-size: 18px; line-height: 1.15; }
+.karreiter button { min-height: 52px; padding: 0 2px; border: 0; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; font-weight: 700; } .karreiter button.an { background: #fff3c4; color: #1a1a1a; box-shadow: inset 0 -4px 0 #ffb72a; }
+.card .kartab { list-style: none; margin: 0; padding: 0; } .card .kartab li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 14px; border-left: 4px solid transparent; }
+.card .kartab li.kopf { padding: 0 10px 2px; opacity: .7; font-size: 12px; background: none; } .kartab li:nth-child(even) { background: rgba(255,255,255,.05); } .kartab li.auf { border-left-color: #58d68d; } .kartab li.ab { border-left-color: #ff7b6b; } .kartab li.ich { background: rgba(255,216,74,.22); font-weight: 800; }
+.kartab i { font-style: normal; width: 16px; opacity: .7; } .kartab span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kartab small { opacity: .75; font-variant-numeric: tabular-nums; } .kartab b { width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.kartrain { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.07); border-radius: 18px; padding: 10px 12px; margin-top: 8px; } .kartrain .fi { font-size: 30px; } .kartrain > div { flex: 1; min-width: 0; } .kartrain b, .kartrain small { display: block; } .kartrain small { opacity: .8; font-size: 12.5px; }
+.kartrain .btn { font-size: 15px; padding: 0 14px; } .kar button:disabled { opacity: 1; background: rgba(255,255,255,.08); color: rgba(255,255,255,.78); }
+.balken { height: 10px; border-radius: 9px; background: rgba(0,0,0,.35); margin-top: 7px; overflow: hidden; } .balken i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff8fbd, #ffd84a); }
+.card .kartitel { list-style: none; padding: 0; margin: 0; } .kartitel li { padding: 5px 0; }
+.karname { width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.3); color: #fff; font-size: 17px; padding: 0 14px; user-select: text; -webkit-user-select: text; }
+.fchips.acht { grid-template-columns: repeat(8, 1fr); } .fchips.sechs { grid-template-columns: repeat(6, 1fr); }
+@media (orientation: portrait) { .fchips.acht { grid-template-columns: repeat(4, 1fr); } .fchips.sechs { grid-template-columns: repeat(3, 1fr); } }
+@media (max-height: 460px) { .karkopf { margin-bottom: 6px; } .karkopf .wap { width: 38px; height: 38px; font-size: 22px; } .btn.karknopf { min-height: 44px; margin-top: 6px; } .karspiel { padding: 8px; } .karduell { margin: 4px 0 6px; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .card.kar { width: min(900px, 100%); height: 100%; box-sizing: border-box; }
+  .karroll.zwei { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; overflow: hidden; }
+  .karlinks, .karrechts { overflow-y: auto; min-height: 0; touch-action: pan-y; }
+  .karrechts .karreiter { margin: 0 0 6px; position: sticky; top: 0; background: #0c1e15; } .karreiter button { min-height: 44px; font-size: 12px; } .karreiter button span { display: inline; font-size: 14px; margin-right: 3px; }
+  .karrechts h3 { margin: 4px 0; } .card .kartab li { padding: 4px 8px; font-size: 13px; }
+  .karrechts .fchips.sechs { grid-template-columns: repeat(3, 1fr); } .karrechts .fchips.stile { grid-template-columns: repeat(3, 1fr); }
+}

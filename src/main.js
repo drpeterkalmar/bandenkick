@@ -1,6 +1,10 @@
 // Bandenkick – Start, Spielschleife (Physik fest 120 Hz, Grafik interpoliert), Debug-API window.__game.
 // Standard: 4 gegen 4 mit Bots (Mensch = Orange, Mannschaft 0), wählbar 3 gegen 3 (?spieler=3, Pause-Menü). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
 import * as THREE from 'three';
+import * as Wahl from './spielwahl.js';
+import { KarriereUi } from './ui/karriere_ui.js';
+import { stadionBasis, stadionSetzen } from './stadien.js';
+import { STILE } from './sim/taktik.js';
 import { makeParams } from './sim/params.js';
 import { Game, DT } from './sim/step.js';
 import { EMPTY_INPUT } from './sim/player.js';
@@ -169,8 +173,23 @@ const seed = qs.get('seed') || String(Date.now() % 100000);
 // Mensch = Mitte der Mannschaft Orange (stößt an); danach automatischer Wechsel zum ballnächsten Mitspieler
 // Challenge (Training): eigene Spielwelt aus src/sim/challenges.js
 let challengeId = qs.get('challenge') && challengeDef(qs.get('challenge')) ? qs.get('challenge') : null;
-const newGame = () => (challengeId ? new Game(P, seed + '_' + challengeId + '_' + (Date.now() % 1000), { challenge: challengeId })
-  : solo ? new Game(P, seed) : new Game(P, seed, { match: true, human: 1, botLevel: P.botLevel, sonder: true })); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
+// Peter 26.12.: Stufe, Spielstil und Zerstörung aus dem Freundschaftsspiel (src/spielwahl.js); ?bots=, ?stil= und ?zerstoerung= gehen vor
+// plan = Spiel mit festen Vorgaben (Karriere): { stufe, stil, stadion, zerst, penalty, titel, onEnde({ tore:[ich, gegner], sieger, pen }) };
+// null = Freundschaftsspiel nach der gespeicherten Wahl. Start über G.spielStarten(plan)
+let freund = Wahl.laden(localStorage), gegnerStil = null, plan = null, stadion = 'park';
+const zerstBasis = Wahl.zerstBasis(P), stadBasis = stadionBasis(P), penBasis = P.penalty;
+const newGame = () => {
+  const spiel = !challengeId && !solo, w = (spiel && plan) || freund;
+  stadion = spiel ? qs.get('stadion') || w.stadion || 'park' : 'park';
+  stadionSetzen(P, stadBasis, stadion); setSchwereKrumen(P.g); setSchwereSpur(P.g);
+  P.penalty = spiel && plan && plan.penalty !== undefined ? plan.penalty : penBasis;
+  Wahl.zerstSetzen(P, zerstBasis, !spiel || !!P.zerstoerung || (w.zerst && !qs.has('zerstoerung')));
+  if (challengeId) return new Game(P, seed + '_' + challengeId + '_' + (Date.now() % 1000), { challenge: challengeId });
+  if (solo) return new Game(P, seed);
+  gegnerStil = STILE[qs.get('stil')] ? qs.get('stil') : qs.has('play') ? null : Wahl.stilWuerfeln(w.stil, gegnerStil);
+  return new Game(P, seed, { match: true, human: 1, botLevel: qs.has('bots') ? P.botLevel : w.stufe, stile: gegnerStil ? [(plan && plan.eigenerStil) || null, gegnerStil] : null, sonder: true,
+    ...(plan && plan.eigene && !qs.has('bots') ? { botLevels: [plan.eigene.feld, w.stufe], torLevels: [plan.eigene.tor, w.stufe] } : null) }); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
+};
 let game = newGame();
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
 const input = new Input(hud);
@@ -231,8 +250,9 @@ let mode = 'load';
 function setMode(m) {
   mode = m;
   document.body.dataset.mode = m;
-  const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help }[m];
+  const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help, freund: hud.freund, karriere: hud.karriere }[m];
   hud.show(card || null);
+  if (m === 'menu') hud.gegnerZeile(freund);
   if (m === 'pause') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
@@ -353,6 +373,10 @@ function leaveChallenge() {
   document.body.classList.remove('spielende');
   if (props) { props.dispose(); props = null; }
 }
+// Spiel mit festen Vorgaben starten (Karriere, Sonderspiele); zurück zum Freundschaftsspiel über den Startbildschirm
+function spielStarten(p) { leaveChallenge(); plan = p; setSolo(false); startPlay(true); }
+const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere') });
+Object.assign(G, { spielStarten, spielPlan: () => plan, stadion: () => stadion, karriere: kar });
 function lastShotLine() {
   const k = me() && me().lastKick;
   const el = hud.menu.querySelector('.lastshot');
@@ -372,7 +396,14 @@ hud.root.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const a = b.dataset.act;
-  if (a === 'play') { leaveChallenge(); setSolo(urlSolo); withHelp(() => startPlay(true)); }
+  if (a === 'play') { plan = null; leaveChallenge(); setSolo(urlSolo); withHelp(() => startPlay(true)); }
+  if (a === 'karriere') kar.oeffnen();
+  if (a === 'kar') { kar.klick(b.dataset); return; }
+  if (a === 'freund') { hud.buildFreund(freund); setMode('freund'); }
+  if (a === 'fstufe' || a === 'fstil' || a === 'fzerst') {
+    freund = Wahl.gueltig({ ...freund, ...(a === 'fstufe' ? { stufe: +b.dataset.id } : a === 'fstil' ? { stil: b.dataset.id } : { zerst: !freund.zerst }) });
+    Wahl.speichern(localStorage, freund); hud.buildFreund(freund);
+  }
   if (a === 'training' || a === 'free') { leaveChallenge(); setSolo(true); withHelp(() => startPlay(true)); }
   if (a === 'trainmenu') { hud.buildTraining(CHALLENGES, records, fmtScore); setMode('train'); }
   if (a === 'challenge') { pendingCh = b.dataset.id; hud.showHint(challengeDef(pendingCh), records[pendingCh], fmtScore); setMode('hint'); }
@@ -403,6 +434,7 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'credits') { creditsBack = mode; setMode('credits'); }
   if (a === 'back') setMode(creditsBack);
   if (a === 'title') { leaveChallenge(); setMode('menu'); }
+  if (a === 'newgame' && plan && game.rules && game.rules.phase === 'end') { if (rp.dir) endReplay(); document.body.classList.remove('tordesspiels', 'spielende'); kar.oeffnen(); return; }
   if (a === 'newgame') { if (!challengeId && window.bkNeu && window.bkNeu()) return; if (challengeId) startChallenge(challengeId); else startPlay(true); }
   if (a === 'kickoff') { game.kickoff(); setMode('play'); }
   if (a === 'fetch') { const pl = me(); game.ball.place(pl.x + Math.cos(pl.face) * 0.6, game.ball.r, pl.z + Math.sin(pl.face) * 0.6); game.state = 'play'; setMode('play'); }
@@ -419,11 +451,11 @@ function startPlay(fresh = false) {
   if (rp.dir) endReplay();
   document.body.classList.remove('tordesspiels', 'spielende');
   rp.wait = -1; hud.editVorbereiten(false);
-  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
+  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (plan && plan.namen) plan.namen.forEach((n, t) => { TEAM_NAMES[t] = n; }); hud.endBtn.textContent = plan ? 'Weiter' : '↻ Neues Spiel'; if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}`, 2.4);
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner: ${STILE[gegnerStil].icon} ${STILE[gegnerStil].name}` : ''}`, 2.8);
   spielerLabel();
 }
 const me = () => game.players[Math.max(0, game.human)];
@@ -697,6 +729,7 @@ function handleEvents(ev) {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
       if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
+      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen }); }
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });

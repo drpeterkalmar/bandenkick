@@ -13,13 +13,17 @@ import { planAir, airPassSlack } from './air.js';
 import { planPass } from './pass.js';
 import { vorStufe, vorOk } from './vorwaerts.js';
 import { eckZone, mitteZone } from './akro.js';
+import { Taktik } from './taktik.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // nachdrall (n7 E2): Anteil der Schüsse mit Nachdrall vom Tormann weg
+// Peter 26.12. („bau verschiedene schwierigkeitslevel … ein“): 0 = Kuschelig, 4 = Weltklasse; 1–3 unverändert (Namen: taktik.js STUFEN)
 export const LEVELS = {
+  0: { react: 0.5, think: 0.46, speed: 0.74, noise: 3.2, shotNoise: 5.4, aimNoise: 1.4, keeperReact: 0.42, airTry: 0.3, shotPow: -0.12, skill: 0.85, catchSkill: 0.15, fumble: 0.5, err: 0.5, shootMax: 9.5, keeperMove: 0.75, dive: 0.45, tackle: 1.8, minXg: 0.05, slide: 0.08, nachdrall: 0 },
   1: { react: 0.36, think: 0.36, speed: 0.8, noise: 2.4, shotNoise: 4.4, aimNoise: 1.1, keeperReact: 0.34, airTry: 0.45, shotPow: -0.05, skill: 1.0, catchSkill: 0.3, fumble: 0.35, err: 0.35, shootMax: 11, keeperMove: 0.8, dive: 0.6, tackle: 1.4, minXg: 0.05, slide: 0.2, nachdrall: 0.05 },
   2: { react: 0.16, think: 0.2, speed: 0.88, noise: 1.3, shotNoise: 3.0, aimNoise: 0.85, keeperReact: 0.26, airTry: 0.5, shotPow: 0, skill: 1.15, catchSkill: 0.8, fumble: 0.12, err: 0.12, shootMax: 13, keeperMove: 0.95, dive: 0.9, tackle: 1.0, minXg: 0.06, slide: 0.3, nachdrall: 0.15 },
   3: { react: 0.1, think: 0.1, speed: 0.95, noise: 0.7, shotNoise: 2.1, aimNoise: 0.5, keeperReact: 0.19, airTry: 0.65, shotPow: 0.1, skill: 1.5, catchSkill: 1.0, fumble: 0.03, err: 0.04, shootMax: 13, keeperMove: 1.0, dive: 1.0, tackle: 0.85, minXg: 0.07, slide: 0.45, nachdrall: 0.3 },
+  4: { react: 0.06, think: 0.08, speed: 1, noise: 0.4, shotNoise: 1.5, aimNoise: 0.35, keeperReact: 0.15, airTry: 0.75, shotPow: 0.15, skill: 1.8, catchSkill: 1.0, fumble: 0.01, err: 0.01, shootMax: 14, keeperMove: 1.0, dive: 1.0, tackle: 0.75, minXg: 0.08, slide: 0.55, nachdrall: 0.4 },
 };
 // Tormann-Stufen (Nacht 2c, Peter: „Cpu goalie ist zu stark“): getrennt von den Feldspielern, Regler ?tormann=1…3
 // (auch Zwischenwerte, z. B. 1.5; 0 = wie die Mannschaft ?bots=). Bis Nacht 2b hingen die Werte an LEVELS
@@ -38,15 +42,26 @@ export const LEVELS = {
 //   raus       n7 E1: Anteil des Wegs beim Herauslaufen (1 gegen 1), gemessen so gewählt, dass 1 gegen 1 je Stufe 30–60 % vereitelt
 //   kond       n7 E1: Müdigkeit je Parade × kond (gute Tormänner haben mehr Kondition)
 export const KEEPER_LEVELS = {
+  0: { react: 0.3, catchSkill: 0.15, fumble: 0.5, dive: 0.45, run: 0.74, move: 0.84, diveReach: 0.65, catchRel: 13, tip: 0.6, posErr: 0.45, reach: 0.66, raus: 0.7, kond: 1.5 },
   1: { react: 0.2, catchSkill: 0.3, fumble: 0.35, dive: 0.6, run: 0.8, move: 0.86, diveReach: 0.75, catchRel: 15, tip: 0.5, posErr: 0.3, reach: 0.74, raus: 0.8, kond: 1.25 },
   2: { react: 0.08, catchSkill: 0.6, fumble: 0.15, dive: 0.8, run: 0.88, move: 0.78, diveReach: 0.85, catchRel: 17, tip: 0.33, posErr: 0.28, reach: 0.85, raus: 0.4, kond: 1 },
   3: { react: 0.06, catchSkill: 0.85, fumble: 0.06, dive: 0.95, run: 0.95, move: 0.8, diveReach: 0.95, catchRel: 22, tip: 0.15, posErr: 0.12, reach: 0.97, raus: 0.25, kond: 0.6 },
+  4: { react: 0.05, catchSkill: 0.92, fumble: 0.04, dive: 1, run: 1, move: 0.85, diveReach: 1, catchRel: 25, tip: 0.1, posErr: 0.08, reach: 1, raus: 0.25, kond: 0.5 },
 };
 // Auto-Torwart des Menschen (Nacht 2c: Fangen und Hechten ohne Knöpfe) = Tormann der alten Stufe 2 (Nacht 2b)
 export const HUMAN_KEEPER = { react: 0.1, catchSkill: 0.8, fumble: 0.12, dive: 0.9, run: 0.88, move: 0.836, diveReach: 1, catchRel: null, tip: 0, posErr: 0, reach: 1, raus: 0.5, kond: 1 };
 // Tormann-Werte für eine Mannschaft der Stufe `teamLevel` (P.tormann > 0 übersteuert, Zwischenwerte linear)
-export function keeperLevel(P, teamLevel) {
-  const k = clamp(P.tormann > 0 ? P.tormann : teamLevel, 1, 3);
+// Feldspieler auf einer Stufe 0…4; Zwischenstufen (Training in der Karriere, Peter 26.12.) mischen die beiden Nachbarn
+export function feldLevel(l) {
+  const k = clamp(+l, 0, 4), u = Math.floor(k), a = LEVELS[u];
+  if (u === k) return a;
+  const b = LEVELS[u + 1], o = {};
+  for (const n in a) o[n] = typeof a[n] === 'number' ? a[n] + (b[n] - a[n]) * (k - u) : a[n];
+  return o;
+}
+// lo/hi: Grenzen der Stufe – Aufholboost und Übungen bleiben bei 1…3, nur die Stufen 0 und 4 selbst gehen darüber hinaus
+export function keeperLevel(P, teamLevel, lo = 1, hi = 3) {
+  const k = clamp(P.tormann > 0 ? P.tormann : teamLevel, lo, hi);
   const a = KEEPER_LEVELS[Math.floor(k)], c = KEEPER_LEVELS[Math.ceil(k)], f = k - Math.floor(k);
   const out = {};
   for (const key in a) out[key] = a[key] == null ? null : a[key] + (c[key] - a[key]) * f;
@@ -58,11 +73,12 @@ const NP = 41, PDT = 0.05; // Ballvorhersage: 2 s in 0,05-s-Schritten
 export { bankRatio };
 
 export class Bots {
-  constructor(game, level = 2, levels = null) {
+  constructor(game, level = 2, levels = null, stile = null, torLevels = null) {
     this.g = game;
-    const lv = (t) => LEVELS[clamp(Math.round(levels ? levels[t] : level), 1, 3)];
+    const lv = (t) => feldLevel(levels ? levels[t] : level);
+    this.taktik = stile && (stile[0] || stile[1]) ? new Taktik(stile) : null; // null = Spiel wie ohne Stile (bitgleich)
     this.L = [lv(0), lv(1)];
-    this.K = [0, 1].map((t) => keeperLevel(game.P, levels ? levels[t] : level));
+    this.K = [0, 1].map((t) => keeperLevel(game.P, torLevels ? torLevels[t] : levels ? levels[t] : level, 0, 4));
     this.humanBrain = { shotSeen: -1, diveUsed: false, catchRoll: 1, throwAt: -1, idleT: 0, posErr: 0 };
     this.px = new Float32Array(NP); this.py = new Float32Array(NP); this.pz = new Float32Array(NP);
     this.auf = null; // Aufbau nach dem Anstoß (Peter 26.12.)
@@ -107,6 +123,7 @@ export class Bots {
       if (d < 2.4 && rel < 4.5 && b.p.y < 0.7) owner = p.id;
     }
     this.owner = owner; this.ownerTeam = owner >= 0 ? g.players[owner].team : -1;
+    if (this.taktik) this.taktik.takt(g.t, this.ownerTeam, g.score, g.rules.golden ? 0 : clamp(1 - g.rules.clock / (2 * g.rules.halfLen), 0, 1));
     // n7 E3 #7: neuer Pass zu einem Mitspieler → der Passgeber prüft „Geben und Gehen“
     const lp = g.lastPass;
     if (P.gebengehen && lp && lp.t !== this.passSeen) {
@@ -210,7 +227,9 @@ export class Bots {
     } else if (!first) {
       // nur der Tormann: keine Feldspieler-Rollen
     } else if (this.ownerTeam === 1 - team) {
-      set(first.id, 'press'); if (second) set(second.id, 'cover');
+      set(first.id, 'press'); if (second) set(second.id, this.taktik && this.taktik.doppel(team, g.t, this.fwd(team, g.ball.p.x)) ? 'press' : 'cover'); // Gegenpressing: zu zweit auf den Ball
+      if (this.taktik && second) this.brain[second.id].zweit = this.brain[second.id].role === 'press';
+      this.brain[first.id].zweit = false;
       // Peter 02.12. (4 gegen 4): der dritte Feldspieler deckt ebenfalls (Manndeckung: zwei Decker, zwei Gegenspieler) – vorher
       // behielt er seine alte Rolle (z. B. „Ballführer“ nach dem Ballverlust). Bei 3 gegen 3 gibt es keinen dritten.
       for (let i = 2; i < field.length; i++) set(field[i].id, 'cover');
@@ -417,13 +436,13 @@ export class Bots {
     return k === 3 ? [own * g.P.vierWarte, 0] : spots[k % 3];
   }
 
-  moveTo(inp, pl, x, z, urgent = false, slow = 1.2) {
+  moveTo(inp, pl, x, z, urgent = false, slow = 1.2, voll = false) {
     const cage = this.g.cage;
     x = clamp(x, -cage.hx + 0.35, cage.hx - 0.35); z = clamp(z, -cage.hz + 0.35, cage.hz - 0.35);
     const dx = x - pl.x, dz = z - pl.z, d = Math.hypot(dx, dz);
     if (d < 0.18) { inp.mx = 0; inp.mz = 0; return d; }
     const P = this.g.P;
-    const m = Math.min(1, d / slow) * (P.sprintfrei && !(urgent && d > 2.0) ? this.trab(pl) : 1); // n7: ohne Eile traben
+    const m = Math.min(1, d / slow) * (P.sprintfrei && !voll && !(urgent && d > 2.0) ? this.trab(pl) : 1); // n7: ohne Eile traben (voll: Stil Gegenpressing läuft voll an)
     inp.mx = dx / d * m; inp.mz = dz / d * m;
     inp.sprint = urgent && d > 2.0;
     return d;
@@ -487,9 +506,10 @@ export class Bots {
   // Zum Ball (loser Ball) bzw. Gegner am Ball angreifen; am Ball: sofort sinnvoll weiterspielen
   chase(pl, br, inp, L, press) {
     const g = this.g, b = g.ball, team = pl.team;
-    const tt = this.ttb[pl.id];
+    const tt = this.ttb[pl.id], T = this.taktik ? this.taktik.T[team] : null;
     let tx = tt.x, tz = tt.z;
     if (press) {
+      const ab = 1.3 * (T ? this.taktik.abstand(team, this.fwd(team, b.p.x)) : 1), quer = T && br.zweit ? 0.9 : 0; // Stil: wie nah er stellt; der zweite Mann kommt von der Seite
       const gx = g.rules.goalX(team);
       const dx = gx - tx, dz = -tz, l = Math.hypot(dx, dz) || 1;
       // Zustellen statt blind hinein: hat der Gegner den Ball eng am Fuß, 1,3 m torseitig davor warten;
@@ -497,7 +517,7 @@ export class Bots {
       const own = g.players[this.owner];
       if (own && own.team !== team) {
         const [fx, fz] = own.footPoint();
-        const loose = Math.hypot(b.p.x - fx, b.p.z - fz) > L.tackle;
+        const loose = Math.hypot(b.p.x - fx, b.p.z - fz) > L.tackle * (T ? T.biss : 1);
         // Grätsche (Nacht 2c): gelegentlich, je nach Stufe (L.slide je Sekunde, solange sie möglich ist); starke Bots
         // nur, wenn der Ball etwas vom Fuß des Gegners weg ist
         // n7: gegen einen abschirmenden Führenden (bloßer Kontakt reicht nicht mehr) öfter
@@ -505,7 +525,7 @@ export class Bots {
         // Peter 23.12. (fuehrung): dem Gesteuerten springt der Ball kaum noch vom Fuß → starke Bots grätschen auch, wenn er eng liegt
         const eng = g.P.fuehrung && g.P.fuehrGraetsche > 0 && own.id === g.human;
         const sch = g.P.abschirmen ? g.P.schirmGraetsche * Math.max(0.3, 1 - g.P.schirmBot * Math.max(0, g.P.schirm - 1)) : 1;
-        if (L.slide && pl.tackleOk(g) && Math.hypot(b.p.x - pl.x, b.p.z - pl.z) > 0.9 && (L.slide < 0.4 || eng || Math.hypot(b.p.x - fx, b.p.z - fz) > 0.45) && g.rng.next() < L.slide * sch * (eng ? g.P.fuehrGraetsche : 1) / 120) {
+        if (L.slide && pl.tackleOk(g) && Math.hypot(b.p.x - pl.x, b.p.z - pl.z) > 0.9 && (L.slide < 0.4 || eng || Math.hypot(b.p.x - fx, b.p.z - fz) > 0.45) && g.rng.next() < L.slide * (T ? T.graetsche : 1) * sch * (eng ? g.P.fuehrGraetsche : 1) / 120) {
           const mate = g.players.some((m) => m.team === team && m.id !== pl.id && m.id !== g.rules.keeper[team]);
           // (Peter 13.11.: kein Torschuss aus der Grätsche – Bots grätschen weiter, spielen den eroberten Ball aber ab; ?tackleShotD=11 = alt)
           pl.startTackle(g, g.P.tackleShotD > 0 && (this.fwd(team, b.p.x) > 3 || !mate) ? 'shot' : 'pass', null);
@@ -513,7 +533,7 @@ export class Bots {
           return;
         }
         if (!loose) {
-          this.moveTo(inp, pl, b.p.x + dx / l * 1.3, b.p.z + dz / l * 1.3, false, 0.6);
+          this.moveTo(inp, pl, b.p.x + dx / l * ab - dz / l * quer, b.p.z + dz / l * ab + dx / l * quer, false, 0.6, !!T && T.hatz > 0.5);
           return;
         }
       }
@@ -591,7 +611,7 @@ export class Bots {
       this.firstTouch(pl, L);
       this.moveTo(inp, pl, b.p.x, b.p.z, false, 0.4); return;
     }
-    inp.sprint = this.space(pl) > 3.5;
+    inp.sprint = this.space(pl) > 3.5 || (!!this.taktik && this.taktik.konter(pl.team, g.t));
     const k = g.P.sprintfrei && !inp.sprint ? this.trab(pl) : 1; // n7: wo er früher nicht sprintete, trabt er
     inp.mx = br.dribX * k; inp.mz = br.dribZ * k;
   }
@@ -739,6 +759,15 @@ export class Bots {
       const val = this.keepVal(team, tx, tz) - (isKp ? 0.03 : 0);
       // n7 E3: der Mitspieler, der mir eben zugespielt hat, läuft in die Tiefe → Rückpass × (1 + ggBonus)
       const mb = this.brain[m.id], back = g.P.gebengehen && mb.gg && mb.gg.run && mb.gg.to === pl.id ? 1 + g.P.ggBonus : 1;
+      // Stil Bandenzauber (Peter 26.12.): Bandenpass zum Mitspieler – mit Hochpass (n11) kam die alte Stelle weiter unten nie mehr dran.
+      // Aus der gegnerischen Hälfte nie hinter die Mittellinie
+      if (this.taktik && this.taktik.T[team].bande > 1 && !isKp && !(this.fwd(team, b.p.x) > 0 && this.fwd(team, tx) < 0)) {
+        const bank = this.bankPlan(pl, tx, tz);
+        if (bank) {
+          const bs = clamp(bank.score / 1.5, 0.2, 0.85) * clamp(open / 2.2, 0.25, 1);
+          opts.push({ kind: 'bank', u: bs * val + (1 - bs) * mid, act: () => { pl.kickAt({ kind: 'pass', target: bank.aim, speed: bank.speed, noise: L.noise, to: m.id }); this.stats.banks++; } });
+        }
+      }
       if (g.P.hochpass) {
         // n11: hoher Pass – Erfolg aus der Zeitreserve der Gegner auf der geplanten Bahn (hochpass.js), wie beim Menschen. Schwache Bots
         // schätzen die Reserve ungenauer (± L.noise · 0,06 s)
@@ -801,6 +830,7 @@ export class Bots {
       if (s) for (let i = opts.length - 1; i >= 0; i--) if (opts[i].kind === 'pass' || opts[i].kind === 'chip' || opts[i].kind === 'bank') opts.splice(i, 1);
     }
     // Wahl: bester Wert, mit Fehlerquote der Stärke gelegentlich eine andere Option
+    if (this.taktik) this.taktik.nutzen(team, opts);
     opts.sort((a, c) => c.u - a.u);
     let pick = opts[0];
     if (opts.length > 1 && rng.next() < L.err) pick = opts[1 + Math.floor(rng.next() * (opts.length - 1))];
@@ -919,7 +949,7 @@ export class Bots {
     }
     if (br.spot) {
       // Peter 22.11. (vorstoss): Lauf in den Raum vor dem Tor im Sprint, solange er noch weit weg ist
-      const vor = g.P.vorstoss && Math.abs(this.oppGoalX(team) - br.spot[0]) <= 7.2 && Math.hypot(br.spot[0] - pl.x, br.spot[1] - pl.z) > 2.5;
+      const vor = (this.taktik && this.taktik.konter(team, g.t)) || g.P.vorstoss && Math.abs(this.oppGoalX(team) - br.spot[0]) <= 7.2 && Math.hypot(br.spot[0] - pl.x, br.spot[1] - pl.z) > 2.5;
       this.moveTo(inp, pl, br.spot[0], br.spot[1], vor, 1.5);
     }
   }
@@ -952,6 +982,7 @@ export class Bots {
     }
     if (!zs.length) zs.push(clamp(rz - Math.sign(rz || g.seite) * 3.5, -cage.hz + 1, cage.hz - 1));
     const xs = rank ? [-1, -2.5, -4] : [2, 3.3, 4.6, 6];
+    const stat = this.taktik ? this.taktik.T[team].station : 6, vorw = this.taktik ? this.taktik.T[team].vorw : 0.12;
     let best = null, bs = -1e9;
     // Peter 22.11. (vorstoss): vordere Anspielstation läuft auch in den freien Raum vor dem gegnerischen Tor (3,5–7 m vor der
     // Grundlinie, außerhalb des Torraums) – Bonus vorK für Tornähe, Passweg zählt weniger (die Pässe gehen hoch)
@@ -963,7 +994,7 @@ export class Bots {
         if (this.fwd(team, x) <= this.fwd(team, b.p.x) + 1 || R.inBox(1 - team, x, z, 0.3)) continue;
         let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
         const lane = this.laneFree(team, b.p.x, b.p.z, x, z);
-        let s = Math.min(open, 4) + Math.min(lane, 2) * 0.4 + P.vorK * (1 - Math.min(1, Math.hypot(gx - x, z) / 10)) + this.fwd(team, x) * 0.12 - Math.hypot(x - pl.x, z - pl.z) * 0.05;
+        let s = Math.min(open, 4) + Math.min(lane, 2) * 0.4 + P.vorK * (1 - Math.min(1, Math.hypot(gx - x, z) / 10)) + this.fwd(team, x) * vorw - Math.hypot(x - pl.x, z - pl.z) * 0.05;
         for (const [mx, mz] of mates) if (Math.abs(mx - x) < 1.5 && Math.abs(mz - z) < 3) s -= 2.5;
         if (s > bs) { bs = s; best = [x, z]; }
       }
@@ -973,7 +1004,7 @@ export class Bots {
       let open = 9; for (const o of g.players) if (o.team !== team) open = Math.min(open, Math.hypot(o.x - x, o.z - z));
       const lane = this.laneFree(team, b.p.x, b.p.z, x, z);
       const dBall = Math.hypot(x - b.p.x, z - b.p.z);
-      let s = Math.min(open, 4) + Math.min(lane, 2) * 0.8 + this.fwd(team, x) * 0.12 - Math.abs(dBall - 6) * 0.25 - Math.hypot(x - pl.x, z - pl.z) * 0.08;
+      let s = Math.min(open, 4) + Math.min(lane, 2) * 0.8 + this.fwd(team, x) * vorw - Math.abs(dBall - stat) * 0.25 - Math.hypot(x - pl.x, z - pl.z) * 0.08;
       if (R.inBox(1 - team, x, z) || R.inBox(team, x, z, 0.5)) s -= 1.5;
       for (const [mx, mz] of mates) if (Math.abs(mx - x) < 1.5 && Math.abs(mz - z) < 3) s -= 2.5; // „nebeneinander“
       if (s > bs) { bs = s; best = [x, z]; }
@@ -1010,6 +1041,7 @@ export class Bots {
     const qx = -uz, qz = ux, side = (b.p.x - ox) * qx + (b.p.z - oz) * qz;
     const sh = clamp(side * 0.1, -0.5, 0.5);
     let x = ox + ux * dd + qx * sh, z = oz + uz * dd + qz * sh;
+    if (this.taktik) x = this.taktik.tiefe(team, x, gx); // Stil: Konter und Riegel stehen tiefer, Gegenpressing höher
     if (R.inBox(team, x, z, 0.3)) { const dx = x - gx, d = Math.hypot(dx, z) || 1, rad = g.P.torraum + 0.4; x = gx + dx / d * rad; z = z / d * rad; }
     const bx = x - b.p.x, bz = z - b.p.z, bd = Math.hypot(bx, bz);
     if (bd < 2) { const vx = bd > 0.01 ? bx / bd : -this.g.vor(team), vz = bd > 0.01 ? bz / bd : 0; x = b.p.x + vx * 2; z = b.p.z + vz * 2; }

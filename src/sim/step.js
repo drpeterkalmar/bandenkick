@@ -54,7 +54,7 @@ export class Game {
       this.human = opts.human ?? 0;  // gesteuerter Spieler (−1: nur Bots)
       this.switchT = 9;
       this.rules = new Rules(this);
-      this.bots = opts.bots === false || (cdef && this.players.length < 2) ? null : new Bots(this, (cdef && cdef.botLevel) || (opts.botLevel ?? params.botLevel), opts.botLevels);
+      this.bots = opts.bots === false || (cdef && this.players.length < 2) ? null : new Bots(this, (cdef && cdef.botLevel) || (opts.botLevel ?? params.botLevel), opts.botLevels, cdef ? null : opts.stile, opts.torLevels);
       if (cdef) { // Training/Challenge: eigene Welt, keine Uhr, kein Anstoß, Mensch fest (Orange 0)
         // Nacht 2d: eigene Tormann-Stufe je Übung (Elfmeter: der schnellere Tormann von Nacht 2d würde aus 6 m jeden
         // 1,5-mal härteren Schuss halten – Stufe 1 reagiert wie bisher erst, wenn der Ball schon da ist)

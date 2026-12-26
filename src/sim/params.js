@@ -86,6 +86,10 @@ export const DEFAULTS = {
   // „Und auch im Training gerne große Explosionen“: jedes Tor in Training und Übungen (vorher nur ab 120 km/h, Größe 1), mit Pilzwolke, das
   // Tor bleibt für den nächsten Schuss stehen                                                      [?torTraining=0 = 0.34.1]
   torTraining: 5.5, torTrainingDruck: 0.5,
+  // Peter 26.12.2026: „die destruction mode würde ich als extra option im exibition mode oder als special event im carreer mode machen“ – im Spiel
+  // sind Riesenexplosion, Druckwelle, Krater, Brand und Umgebungsschaden aus, bis man sie im Freundschaftsspiel einschaltet; Training und
+  // Übungen behalten ihre Explosion (src/spielwahl.js)                                          [?zerstoerung=1 = immer an wie 0.35]
+  zerstoerung: 0,
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
   // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren
   // wieder wie auf Schienen zurück zum Startposition gezogen werden“ – die Kamera hält aufs Tor, bis alles gelandet ist (nachKnallT s mit

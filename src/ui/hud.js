@@ -1,4 +1,6 @@
 // Oberfläche: Anzeige oben, Meldungen, Touch-Knöpfe, Start-/Menü-/Credits-Karten (alles Deutsch).
+import { STUFEN, STILE } from '../sim/taktik.js';
+import { stufeVon, stilVon, ZUFALL } from '../spielwahl.js';
 import { BUILD, VERSION } from '../build.js';
 import { TEAM_NAMES } from '../render/teamfarben.js'; // Wunsch 09.12.: Namen der laufenden Paarung (Standard Orange/Blau)
 
@@ -40,9 +42,19 @@ export function buildHud(root, canvas) {
     <h1>Bandenkick</h1>
     <div class="sub"><span class="anzahl">3 gegen 3</span> im Käfig – <span class="paar"><b class="tn0">${TEAM_NAMES[0]}</b> gegen <b class="tn1">${TEAM_NAMES[1]}</b></span></div>
     <div class="row"><button class="btn big" data-act="play">Spielen</button></div>
+    <button class="gegnerzeile" data-act="freund"></button>
+    <button class="btn karknopf" data-act="karriere">🏆 Karriere</button>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="help">Steuerung</button></div>
     <div class="small ver">Version ${VERSION} · Build ${BUILD}</div>
   </div>`;
+  // Freundschaftsspiel (Peter 26.12.): Stufe, Spielstil des Gegners, Zerstörung als Extra
+  const freund = h('div', 'overlay');
+  freund.innerHTML = `<div class="card wide freund"><h2>Freundschaftsspiel</h2>
+    <div class="fwahl"><h3>Wie stark ist der Gegner? <i data-fs="stufe"></i></h3><div class="fchips stufen" data-fw="stufe"></div>
+    <h3>Wie spielt er? <i data-fs="stil"></i></h3><div class="fchips stile" data-fw="stil"></div>
+    <h3>Extra <i>Riesenexplosionen, Krater, brennendes Feld</i></h3><div class="fchips extra" data-fw="extra"></div></div>
+    <div class="row stick"><button class="btn" data-act="play">Anpfiff</button><button class="btn sec" data-act="title">Zurück</button></div></div>`;
+  const karriere = h('div', 'overlay'); // Inhalt: src/ui/karriere_ui.js
   const menu = h('div', 'overlay');
   menu.innerHTML = `<div class="card">
     <h2>Pause</h2>
@@ -151,7 +163,7 @@ export function buildHud(root, canvas) {
   const warm = h('div', 'fe-warm', '<i class="w1"></i><i class="w2"></i><b>GOLAZO! 10/10</b>');
   // n13 Comic-Spektakel: große Einblendung („MEGAFERSE!“, „FALLRÜCKZIEHER!“, „WUMMS!“) mit Speed-Linien, reines CSS
   const comic = h('div', 'comic', '<i class="comic-lines"></i><b></b>');
-  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, replay, clipAgain, tds, endBtn, warm, comic);
+  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, freund, karriere, replay, clipAgain, tds, endBtn, warm, comic);
   let comicT = 0;
 
   // n7: ohne Sprint (sprintfrei) kein Hinweis auf Sprint-Knopf, Stick-Rand, Shift oder LB/RB
@@ -302,9 +314,21 @@ export function buildHud(root, canvas) {
       clearTimeout(ed.nt); if (nochmalSek > 0) ed.nt = setTimeout(() => document.body.classList.remove('clipnochmal'), nochmalSek * 1000);
     },
     root, score, kick, menuBtn, banner, touch, stickZone, stickBase, stickKnob, bShot, bPass, bSprint, bSwitch, dbg, start, menu, credits, canvas, charge, chargeFill, hold,
-    train, hint, result, help,
+    train, hint, result, help, freund, karriere, endBtn,
+    gegnerZeile(w) {
+      const s = stufeVon(w.stufe), t = stilVon(w.stil);
+      start.querySelector('.gegnerzeile').innerHTML = `<span>Gegner: ${s.icon} ${s.name} · ${t.icon} ${t.name}${w.zerst ? ' · 💥' : ''}</span><b>ändern</b>`;
+    },
+    buildFreund(w) {
+      const chip = (act, id, o, an) => `<button class="fchip${an ? ' an' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!an}"><span class="fi">${o.icon}</span><b>${o.name}</b></button>`;
+      freund.querySelector('[data-fs="stufe"]').textContent = stufeVon(w.stufe).satz; freund.querySelector('[data-fs="stil"]').textContent = stilVon(w.stil).satz;
+      const box = (n) => freund.querySelector(`[data-fw="${n}"]`);
+      box('stufe').innerHTML = STUFEN.map((s) => chip('fstufe', s.id, s, s.id === w.stufe)).join('');
+      box('stil').innerHTML = [['zufall', ZUFALL], ...Object.entries(STILE)].map(([k, s]) => chip('fstil', k, s, k === w.stil)).join('');
+      box('extra').innerHTML = chip('fzerst', 'zerst', { icon: '💥', name: `Zerstörung: ${w.zerst ? 'an' : 'aus'}` }, w.zerst);
+    },
     setHowto,
-    show(which) { for (const o of [start, menu, credits, train, hint, result, help]) o.classList.toggle('on', o === which); },
+    show(which) { for (const o of [start, menu, credits, train, hint, result, help, freund, karriere]) o.classList.toggle('on', o === which); },
     // Training-Menü: Liste je Gruppe mit Sternen und Bestwert (records: id → {best, stars})
     buildTraining(list, records, fmt) {
       for (const box of train.querySelectorAll('.chlist')) {
