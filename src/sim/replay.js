@@ -217,7 +217,8 @@ export function findContact(rec, goal) {
 
 // Ablauf. opts: {aufbau: s Echtzeit vor dem Kontakt, maxReal: s gesamt}
 export const REPLAY_SHOTS = { kontaktRate: 0.2, kontaktVor: 0.15, kontaktNach: 0.2, fanRate: 0.3, fanVor: 0.3, fanNach: 0.5, aufbau: 2.2, maxReal: 7.0,
-  nochmalVor: 0.55, nochmalNach: 0.35, nochmalRate: 0.45 }; // Peter 22.12.: zweiter Blick auf den Einschlag (~2 s zusätzlich)
+  nochmalVor: 0.55, nochmalNach: 0.35, nochmalRate: 0.45,
+  serieVor: 0.22, serieDanach: 0.3, serieRate: 0.35, serieNach: 0.8, serieAufbau: 1.2 }; // Peter 22.12.: zweiter Blick auf den Einschlag (~2 s zusätzlich)
 // n5 Regie: Rampen in Spielzeit-s (abbremsen vor dem Zeitlupen-Abschnitt, beschleunigen danach), kürzester Flug-Abschnitt
 // (kürzer → direkt in die Fan-Cam statt zwei Schnitten in 0,2 s), Glättungsfenster des Balls (±s Spielzeit; Zoom ohne: am
 // Kontakt muss der Ball noch am Fuß im Bild sein, nicht schon dort, wo er gleich hinfliegt) und Feder (1/s)
@@ -238,6 +239,7 @@ export class ReplayDirector {
       c = { t: e.t, x: e.x, y: e.y, z: e.z, dx: v.x, dz: v.z, speed: e.speed || 0, tech: e.tech || '', player: e.player, type: e.type };
     }
     this.contact = c;
+    if (goal.serie && goal.serie.length > 1 && this.regie) { this.serie(opts); return; }
     const tg = goal.t, tc = c ? c.t : tg - 0.5;
     const k0 = Math.max(rec.tFirst, tc - S.kontaktVor), k1 = Math.min(tg, tc + S.kontaktNach);
     let f0 = Math.max(k1, tg - S.fanVor);
@@ -279,6 +281,26 @@ export class ReplayDirector {
     }
     this.seg = 0; this.t = this.segs.length ? this.segs[0].t0 : tg; this.real = 0; this.done = !this.segs.length; this.skipped = false;
     void a0;
+  }
+  // Peter 26.12.: „Mehrere aufeinanderfolgende Paraden als 1 Highlight“ – Aufbau bis zum ersten Schuss, dann die ganze Folge am Stück: jede
+  // Parade und jeder Pfostentreffer in Zeitlupe, dazwischen normales Tempo, eine Kamera ohne Schnitt
+  serie(opts) {
+    const { rec, goal, S } = this, T = goal.serie, t1 = T[0].t, tn = T[T.length - 1].t, tor = new Set(T.filter((x) => x.szene === 'parade').map((x) => x.player));
+    let k = null; // erster Schuss: letzter Kontakt vor der ersten Parade, der nicht vom Tormann ist
+    for (const e of rec.events) if ((e.type === 'kick' || e.type === 'air') && e.t < t1 && e.t > t1 - 2 && !tor.has(e.player)) k = e;
+    const f = k ? rec.frameAt(k.t + 1 / 60, {}) : null;
+    this.contact = k ? { t: k.t, x: k.x, y: k.y, z: k.z, dx: f.ball.v.x, dz: f.ball.v.z, speed: k.speed || 0, tech: k.tech || '', player: k.player, type: k.type } : null;
+    const tS = Math.max(rec.tFirst, Math.min(k ? k.t - 0.25 : t1 - 0.8, t1 - 0.5)), ende = Math.min(rec.tLast, tn + S.serieNach);
+    const lang = []; // Zeitlupen-Fenster, dicht aufeinanderfolgende verschmelzen
+    for (const x of T) { const a = Math.max(tS, x.t - S.serieVor), b = Math.min(ende, x.t + S.serieDanach), l = lang[lang.length - 1]; if (l && a - l[1] < 0.25) l[1] = b; else lang.push([a, b]); }
+    const folge = []; let t = tS;
+    for (const [a, b] of lang) { if (a - t > 1e-3) folge.push({ name: 'flug', t0: t, t1: a, rate: 1 }); folge.push({ name: 'parade', t0: a, t1: b, rate: S.serieRate }); t = b; }
+    if (ende - t > 1e-3) folge.push({ name: 'nachlauf', t0: t, t1: ende, rate: 1 });
+    const auf = { name: 'aufbau', t0: Math.max(rec.tFirst, tS - S.serieAufbau), t1: tS, rate: 1, cam: 'tv' }, ganz = { name: 'serie', t0: tS, t1: ende, cam: 'tv' };
+    const segs = auf.t1 - auf.t0 > 0.3 ? [auf] : (folge[0].t0 = ganz.t0 = auf.t0, []);
+    if (opts.kameras) waehleKameras(rec, [...segs, ganz], { ...opts.kameras.ctx, contact: this.contact }, replayCamera, opts.kameras.merk || {}, opts.kameras.P || null);
+    for (const s of folge) s.cam = ganz.cam;
+    this.segs = [...segs, ...folge]; this.gut = ganz.gut; this.seg = 0; this.realTotal = this.dauer(); this.t = this.segs[0].t0; this.real = 0; this.done = false; this.skipped = false;
   }
   // Abspieltempo zur Spielzeit t. n5 Regie: stetig – vor einem langsameren Abschnitt abbremsen, nach einem langsameren
   // beschleunigen (Rampen REGIE.rampeLangsam/-Schnell, weich), die Zeitlupen-Abschnitte selbst bleiben ganz langsam

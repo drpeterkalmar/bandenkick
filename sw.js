@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '1a1a8f8a9f';
+const VERSION = 'd1a625b8b8';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -178,10 +178,10 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "891463555e280eda",
 "src/audio/tonliste.js": "a197c21d67a59c37",
-"src/build.js": "92c1dc57397b06c0",
+"src/build.js": "6aa584801d9b0aff",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
-"src/main.js": "2653fe063ce5b9e3",
+"src/main.js": "33ba38d04096ced5",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/avatar_ktx2.js": "fab109c8b5315ede",
@@ -232,19 +232,19 @@ const HASH = {
 "src/sim/challenges.js": "720489c82c3a3662",
 "src/sim/druckwelle.js": "24e5584ac5c439e8",
 "src/sim/fanedit.js": "bff491bf291d6619",
-"src/sim/highlights.js": "af3556ecd70a9ed1",
+"src/sim/highlights.js": "bbaace7565e13150",
 "src/sim/hochpass.js": "70e9f95293712adf",
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "a94f94029a48fe45",
-"src/sim/params.js": "4a7a56869f474017",
+"src/sim/params.js": "32a56af8b25f0e85",
 "src/sim/pass.js": "164378f3572600d9",
 "src/sim/penalty.js": "43a2588db0a77c6a",
 "src/sim/perfekt.js": "b0689023a35a0833",
 "src/sim/player.js": "a2dcecb76a207cdf",
 "src/sim/rabona.js": "dd741c0a0c39a5e8",
-"src/sim/replay.js": "bc2a4dd8689cd2c5",
-"src/sim/replaykams.js": "628753a97be58850",
+"src/sim/replay.js": "4e3fdf55603f4643",
+"src/sim/replaykams.js": "27567445004edb22",
 "src/sim/rng.js": "3210c6e8c9db83da",
 "src/sim/rules.js": "123b6b6b2e614129",
 "src/sim/shot.js": "652939372af27de2",
@@ -262,7 +262,7 @@ const HASH = {
 "src/ui/farbwahl.js": "687919b0fe43f941",
 "src/ui/hud.js": "8edb41608e708a14",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
-"src/ui/torliste.js": "7eda15640778bd03",
+"src/ui/torliste.js": "e85431d56fb8c7af",
 "./": "5e52f628ce34c931"
 };
 const summe = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');

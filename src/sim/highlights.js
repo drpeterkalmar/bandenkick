@@ -17,6 +17,18 @@ export const hlRang = (x) => x.wert - (x.szene ? 2000 : x.own ? 1000 : 0);
 const rang = hlRang;
 // Titel der Szenen ohne Tor (H4)
 export const SZENE_TITEL = { parade: '🧤 GLANZPARADE', pfosten: '💥 PFOSTEN' };
+// Peter 26.12.: mehrere Paraden bzw. Pfostentreffer hintereinander = ein Clip (goal.serie = [{szene, t, kmh, player}…])
+export function serienText(serie) {
+  const p = serie.filter((x) => x.szene === 'parade').length, q = serie.length - p;
+  return [p ? (p > 1 ? `${p} Paraden` : 'Parade') : '', q ? (q > 1 ? `${q}× Pfosten` : 'Pfosten') : ''].filter(Boolean).join(' + ');
+}
+export function serienTitel(serie) {
+  const p = serie.filter((x) => x.szene === 'parade').length, q = serie.length - p;
+  if (!q && p === 2) return '🧤🧤 DOPPELPARADE';
+  if (!q && p === 3) return '🧤🧤🧤 DREIFACHPARADE';
+  return `${p ? '🧤' : ''}${q ? '💥' : ''} ${serienText(serie).toUpperCase()}`;
+}
+const alsSerie = (x) => (x.goal && x.goal.serie ? serienTitel(x.goal.serie) : '');
 export const GLANZ_KMH = 50; // darunter heißt sie schlicht „PARADE“ (Peter 23.12.: alle Paraden, ab hlParadeKmh)
 
 // alt (bis 08.12., hlSpeicher = 0): Tor eintragen (x: {wert, halbzeit, own, ...}); behält je Halbzeit die besten n (Reihenfolge der
@@ -70,11 +82,12 @@ export function highlightFolge(liste, art, { halb = 2, ende = 3, reihe = 0 } = {
     return b.map((x, i) => {
       const nr = `${i + 1}/${b.length}`;
       if (x === top) return { x, titel: '🏆 TOR DES SPIELS' };
+      if (alsSerie(x)) return { x, titel: `${alsSerie(x)} · ${nr}` };
       if (x.szene) return { x, titel: `${x.szene === 'parade' && x.wert < GLANZ_KMH ? '🧤 PARADE' : SZENE_TITEL[x.szene] || '⭐ HIGHLIGHT'} ${nr}` };
       return { x, titel: `${hz ? '⭐ HALBZEIT-HIGHLIGHTS' : '⭐ HIGHLIGHTS'} ${nr}` };
     });
   }
-  const titelSzene = (x) => SZENE_TITEL[x.szene] || '⭐ HIGHLIGHT';
+  const titelSzene = (x) => alsSerie(x) || SZENE_TITEL[x.szene] || '⭐ HIGHLIGHT';
   if (art === 'halbzeit') {
     const b = besteTore(liste, halb, 1);
     return b.map((x, i) => ({ x, titel: x.szene ? titelSzene(x) : `⭐ HALBZEIT-HIGHLIGHTS ${i + 1}/${b.length}` }));
@@ -140,6 +153,50 @@ export function szeneZiel(s, e, tEv, rec, players) {
   else for (let i = rec.events.length - 1; i >= 0; i--) { const k = rec.events[i]; if (k.t <= tEv + 1e-6 && k.t >= tEv - 5 && (k.type === 'kick' || k.type === 'air')) { scorer = k.player; break; } }
   const pl = scorer >= 0 ? players[scorer] : null;
   return { t: tEv, team: pl ? pl.team : 0, scorer, own: false, saved: false, side: Math.sign(s.x) || 1, speed: s.kmh / 3.6, pts: 0, szene: s.szene };
+}
+
+// Szenen ohne Tor im laufenden Spiel einfangen (bis 0.33 hlSzenen in main.js). takt() nach jedem Spieltakt (nach rec.record), faellig()
+// danach. Die Kopie entsteht delay s nach der Szene; fällt vorher ein Tor oder kommt die nächste Szene, gleich (ab SZENE_MIN s danach;
+// früher zeigt sie der folgende Clip ohnehin im Aufbau). merken(x, ersetzt): x = Clip für merkeClip, ersetzt = früherer Clip, der in x enthalten ist (oder null).
+// Serie (P.hlSerie, Peter 26.12.: „Mehrere aufeinanderfolgende Paraden als 1 Highlight“, „Und auch paraden und pfosten“): die nächste Szene
+// auf dasselbe Tor verlängert die laufende bzw. ersetzt den schon gemerkten Clip. Tor oder gefangener Ball beendet die Serie.
+export const SZENE_MIN = 0.6;
+export class SzenenFaenger {
+  constructor(P, { dt, delay }, merken) { this.P = P; this.dt = dt; this.delay = delay; this.merken = merken; this.frame = {}; this.reset(); }
+  reset() { this.fang = null; this.letzt = null; }
+  // Szenen, an die eine neue auf Seite side zur Zeit t anschließt ({teile, ersetzt}) oder null
+  basis(t, side, halbzeit) {
+    const P = this.P, y = this.fang || this.letzt;
+    return P.hlSerie && y && !y.zu && y.side === side && y.halbzeit === halbzeit && t - y.teile[y.teile.length - 1].t <= P.hlSerieT && t - y.teile[0].t <= P.hlSerieMax ? y : null;
+  }
+  takt(evs, game, rec) {
+    const R = game.rules, P = this.P, t = game.t;
+    const fertig = () => { const F = this.fang; if (F && F.game === game && (t - F.tEv >= SZENE_MIN || F.teile.length > 1)) this.speichern(game, rec); this.fang = null; };
+    if (evs.some((e) => e.type === 'goal')) { fertig(); this.letzt = null; return; }
+    if (!R || R.phase !== 'play') return;
+    if (R.clock >= 2 * R.halfLen && !R.golden) return; // nach der regulären Spielzeit ohne Golden Goal (Penalty-Schießen) keine Szenen
+    for (const e of evs) {
+      if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
+      const vor = rec.frameAt(t - this.dt, this.frame); // Ball vor diesem Takt
+      const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh, fang: P.hlFang });
+      if (e.type === 'catch' && !s) { if (this.fang) this.fang.zu = true; this.letzt = null; continue; } // gefangen: Serie vorbei
+      if (!s) continue;
+      const tEv = t - this.dt, side = Math.sign(s.x) || 1, teil = { s, e: { ...e }, t: tEv }, B = this.basis(tEv, side, R.half), v = B && B.teile[B.teile.length - 1];
+      if (v && v.s.szene === s.szene && tEv - v.t < 0.2) return; // derselbe Ball noch einmal an den Händen bzw. am Pfosten
+      if (!B) { if (this.fang && t - this.fang.tEv < SZENE_MIN) return; fertig(); }
+      this.fang = { tEv, t: t + this.delay, halbzeit: R.half, side, game, teile: B ? [...B.teile, teil] : [teil], ersetzt: B ? B.ersetzt : null, zu: e.type === 'catch' };
+      return;
+    }
+  }
+  faellig(game, rec) { if (this.fang && game.t >= this.fang.t) { if (this.fang.game === game) this.speichern(game, rec); this.fang = null; } }
+  speichern(game, rec) {
+    const F = this.fang, T = F.teile, h = [...T].reverse().find((y) => y.s.szene === 'parade') || T[T.length - 1]; // Name im Bild: der Tormann, sonst der Schütze
+    const kopie = recKopie(rec), goal = szeneZiel(h.s, h.e, F.tEv, kopie, game.players), kmh = Math.max(...T.map((y) => y.s.kmh));
+    if (T.length > 1) goal.serie = T.map((y) => ({ szene: y.s.szene, t: y.t, kmh: y.s.kmh, player: y.e.player ?? -1 }));
+    const x = { rec: kopie, goal, wert: kmh, game, halbzeit: F.halbzeit, own: false, szene: h.s.szene, nr: -1 };
+    this.merken(x, F.ersetzt);
+    this.letzt = { teile: T, side: F.side, halbzeit: F.halbzeit, zu: F.zu, ersetzt: x };
+  }
 }
 
 // Kopie der Aufzeichnung (ReplayRecorder) für einen Clip: eigener Puffer, gleiche Methoden

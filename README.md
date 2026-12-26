@@ -512,6 +512,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Paraden und Pfosten in Folge = ein Highlight (Version 0.34.0)** – Peter 26.12.: „Mehrere aufeinanderfolgende Paraden als 1
+  Highlight abspielen“, „Und auch paraden und pfosten“: Szenen auf dasselbe Tor mit höchstens 4,5 s Abstand (zusammen bis 6 s, ohne Tor oder
+  gefangenen Ball dazwischen) sind ein Clip „DOPPELPARADE“, „PARADE + PFOSTEN“ …, der in einem Zug durchläuft: jede Szene in Zeitlupe, eine
+  Kamera mit Blick aufs Tor. Bisher waren es einzelne Clips, und eine zweite Parade nach unter 0,6 s fiel weg (`?hlSerie=0`). Hochkant liegt
+  „Tippen = weiter“ nicht mehr unter „Überspringen“. Test `paradenserie`.
 - **Siegestänze (Version 0.33.0)** – Peter 26.12.: „Die Gewinner könnten noch ein paar Siegestänze machen“: nach dem Abpfiff Schnitt auf
   die Gewinner, die in Formation vor der Kamera tanzen (Hampelmann, Disco, Kasatschok, Ententanz, La Ola, Luftgitarre, Rückwärtssalto,
   Pirouette; je Spiel gemischt), die Verlierer schauen geknickt zu. Nach 6,5 s (oder Tippen) die Highlights, danach tanzen sie weiter bis

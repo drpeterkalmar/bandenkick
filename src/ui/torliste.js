@@ -23,6 +23,7 @@ body.tlknopf[data-mode="play"]:not(.replaying):not(.banneran):not(.tloffen) .tl-
   min-height: 48px; min-width: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font: 800 15px/1 system-ui, "Segoe UI", sans-serif;
   box-shadow: 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.5); cursor: pointer; }
 body.hoch .hl-skip { bottom: calc(7% + 10px); }
+body.hoch.hlfolge.replaying .rp-skip { left: calc(env(safe-area-inset-left, 0px) + 14px); right: auto; transform: none; text-align: left; } /* hochkant lag der Hinweis unter dem Knopf */
 body.hlfolge.replaying[data-mode="play"] .hl-skip { display: block; }
 .tl { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 12px; z-index: 20; pointer-events: auto;
   background: linear-gradient(180deg, rgba(6,16,11,.45), rgba(6,16,11,.8)); }

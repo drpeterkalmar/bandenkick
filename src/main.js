@@ -34,7 +34,7 @@ import { buildHud } from './ui/hud.js';
 import { Sound } from './audio/sound.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from './sim/replay.js';
 import { NEUE_KAMERAS } from './sim/replaykams.js';
-import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, szeneAus, szeneZiel, recKopie, clipBytes } from './sim/highlights.js';
+import { merkeClip, besterTorClip, highlightFolge, torWert, torListe, torNummer, torAngaben, SzenenFaenger, recKopie, clipBytes } from './sim/highlights.js';
 import { buildTorListe, spielzeit } from './ui/torliste.js'; // Wunsch 09.12.: Tor-Liste, Knopf „Überspringen“ der Highlight-Folge
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
@@ -1104,7 +1104,7 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // Aufzeichnung je Spieltakt (nur im Spiel), nach einem Tor P.replayDelay s Live-Jubel, dann Wiederholung: die Simulation
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
-const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, merk: {}, szFang: null, szFrame: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, merk: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
 // ---------------- Harte Tore (Peter 23.12.): Loch im Netz, ab torKnallKmh kleine Explosion ----------------
 // Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
@@ -1182,9 +1182,9 @@ function recordReplay(evs) {
   if (!game.match || game.challenge) { rp.recGame = null; if (rp.hlGame && rp.hlGame !== game) hlFreigeben(); return; } // n6: auch ohne Wiederholung (Rückblick der Action-Momente)
   if (rp.recGame !== game || !rp.rec || rp.rec.n !== game.players.length) { rp.rec = new ReplayRecorder(game.players.length); rp.recGame = game; rp.wait = -1; if (rp.hlGame !== game) hlFreigeben(game); }
   rp.rec.record(game, evs);
-  if (P.hlszenen && P.highlights) hlSzenen(evs); // H4: Parade, Pfosten/Latte
+  if (P.hlszenen && P.highlights) szenen.takt(evs, game, rp.rec); // H4: Parade, Pfosten/Latte
   if (rp.hlFang && game.t >= rp.hlFang.t) { if (rp.hlFang.game === game) hlMerken(); rp.hlFang = null; }
-  if (rp.szFang && game.t >= rp.szFang.t) { if (rp.szFang.game === game) hlSzeneMerken(); rp.szFang = null; }
+  szenen.faellig(game, rp.rec);
 }
 // Peter 25.12.: so lange zeigt die Wiederholung die Explosion (s nach dem Tor); null = wie 0.27
 function nachBild(goal) { const w = P.nachKnall ? wuchtVon(goal, P) : null; return w && w.gross ? { druck: reduceMotion ? 0 : w.druck, bis: w.druck ? nachKnallDauer(w.druck, P) - 0.15 : 1.5 } : null; }
@@ -1223,6 +1223,7 @@ function startKlassisch(titel = '') {
   const who = g.own ? 'Eigentor' : sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[g.team];
   const tech = c && c.tech ? techName(c.tech) : '';
   rp.label = [who, tech ? tech + (c.tech === 'fallrueck' || c.tech === 'seitfall' || c.tech === 'flugkopf' || c.tech === 'rabona' ? '!' : '') : '', c && c.speed ? `${Math.round(c.speed * 3.6)} km/h` : ''].filter(Boolean).join(' · ');
+  if (g.serie) rp.label = [who, `bis ${Math.max(...g.serie.map((x) => x.kmh))} km/h`].join(' · '); // Peter 26.12.
   hud.replayShow(true, rp.label);
   tl.titel(titel);
   markers && markers.hide();
@@ -1317,36 +1318,17 @@ function hlMerken() {
 // neues Spiel (oder Training): alle Clips und Tor-Angaben des alten Spiels freigeben – kein Anwachsen über mehrere Spiele
 function hlFreigeben(g = null) {
   for (const x of rp.hlListe) x.rec = null;
-  rp.hlListe = []; rp.torInfo = []; rp.hlGame = g; rp.besterClip = null; rp.hlAbbruch = false; rp.szFang = null;
+  rp.hlListe = []; rp.torInfo = []; rp.hlGame = g; rp.besterClip = null; rp.hlAbbruch = false; szenen.reset();
   if (rp.letzterEdit && rp.letzterEdit.recGame !== g) rp.letzterEdit = null;
   if (rp.tlOffen) tlZu();
 }
-// H4 (Wunsch 09.12.): Szenen ohne Tor – starke Parade oder Treffer an Pfosten/Latte (src/sim/highlights.js szeneAus); Kopie
-// EDIT_DELAY s danach, keine, wenn bis dahin ein Tor fällt (dann ist es ein Tor-Clip); immer nur eine Szene zur selben Zeit
-const SZENE_MIN = 0.6;
-function hlSzenen(evs) {
-  // Peter 23.12. („alle Paraden“): fällt kurz danach ein Tor oder kommt die nächste Szene, wird die laufende gleich gemerkt (ab
-  // SZENE_MIN s danach; früher zeigt sie der folgende Clip ohnehin im Aufbau)
-  const fertig = () => { if (rp.szFang && rp.szFang.game === game && game.t - rp.szFang.tEv >= SZENE_MIN) hlSzeneMerken(); rp.szFang = null; };
-  if (evs.some((e) => e.type === 'goal')) { fertig(); return; }
-  const R = game.rules;
-  if (!R || R.phase !== 'play') return;
-  if (R.clock >= 2 * R.halfLen && !R.golden) return; // nach der regulären Spielzeit ohne Golden Goal (Teil P: Penalty-Schießen) keine Szenen
-  for (const e of evs) {
-    if (e.type !== 'parry' && e.type !== 'catch' && e.type !== 'post') continue;
-    const vor = rp.rec.frameAt(game.t - DT, rp.szFrame); // Ball vor diesem Takt
-    const s = szeneAus(e, vor && vor.ball, game.cage, { paradeKmh: P.hlParadeKmh, pfostenKmh: P.hlPfostenKmh, fang: P.hlFang });
-    if (s && rp.szFang && game.t - rp.szFang.tEv < SZENE_MIN) return; // Doppelparade: ein Clip
-    if (s) { fertig(); rp.szFang = { s, e: { ...e }, tEv: game.t - DT, t: game.t + EDIT_DELAY, halbzeit: R.half, game }; return; }
-  }
-}
-function hlSzeneMerken() {
-  const F = rp.szFang;
+// H4 (Wunsch 09.12.): Szenen ohne Tor – starke Parade(n) oder Treffer an Pfosten/Latte (src/sim/highlights.js SzenenFaenger)
+const szenen = new SzenenFaenger(P, { dt: DT, delay: EDIT_DELAY }, (x, ersetzt) => {
   if (rp.hlGame !== game) hlFreigeben(game);
-  const kopie = recKopie(rp.rec);
-  const raus = merkeClip(rp.hlListe, { rec: kopie, goal: szeneZiel(F.s, F.e, F.tEv, kopie, game.players), wert: F.s.kmh, game, halbzeit: F.halbzeit, own: false, szene: F.s.szene, nr: -1 }, P.hlSpeicher);
+  if (ersetzt) { const i = rp.hlListe.indexOf(ersetzt); if (i >= 0) rp.hlListe.splice(i, 1); ersetzt.rec = null; } // im neuen Clip enthalten
+  const raus = merkeClip(rp.hlListe, x, P.hlSpeicher);
   if (raus) raus.rec = null;
-}
+});
 // Highlight-Folge läuft oder die Tor-Liste ist offen: Simulation steht still, kein „Clip nochmal“
 // ---------------- Siegestanz (Peter 26.12.: „Die Gewinner könnten noch ein paar Siegestänze machen“) ----------------
 const tanz = { game: null, warte: 0, t: -1, kam: false, weiter: false, taste: true, folge: null, pose: null, dx: 0, dz: 1, hoch: false, n: 0 };
@@ -1457,7 +1439,7 @@ Object.assign(G, {
   torlisteZu() { tlZu(); },
   torlisteSpiele(nr) { tlSpiele(nr); return !!rp.dir; },
   hlUeberspringen() { hlUeberspringen(); },
-  hlSpeicher() { const L = rp.hlGame === game ? rp.hlListe : []; return { clips: L.length, szenen: L.filter((x) => x.szene).map((x) => ({ szene: x.szene, kmh: x.wert, halbzeit: x.halbzeit, t: x.goal.t, scorer: x.goal.scorer })), bytes: L.reduce((s, x) => s + clipBytes(x), 0), max: P.hlSpeicher, art: clipArt(), hlGameAktuell: rp.hlGame === game }; },
+  hlSpeicher() { const L = rp.hlGame === game ? rp.hlListe : []; return { clips: L.length, szenen: L.filter((x) => x.szene).map((x) => ({ szene: x.szene, kmh: x.wert, halbzeit: x.halbzeit, t: x.goal.t, scorer: x.goal.scorer, serie: x.goal.serie ? x.goal.serie.map((y) => [y.szene, +y.t.toFixed(2)]) : null })), bytes: L.reduce((s, x) => s + clipBytes(x), 0), max: P.hlSpeicher, art: clipArt(), hlGameAktuell: rp.hlGame === game }; },
 });
 // „Clip nochmal“: läuft der Clip, von vorn; kurz danach den letzten Clip neu starten (solange die Aufzeichnung reicht)
 function clipNochmal() {

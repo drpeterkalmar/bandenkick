@@ -11,6 +11,10 @@ export const KAMERA_WAHL = {
   aufbau: ['tv', 'seite', 'drohne', 'hintertor', 'ecke'],
   kontakt: ['zoom', 'schulter', 'gegen', 'seite'],
   fancam: ['tv', 'hintertor', 'torkamera', 'ecke', 'schulter', 'seite'],
+  // Peter 26.12.: mehrere Paraden/Pfostentreffer – eine Kamera für die ganze Folge, nur solche, die Ball UND beide Pfosten zeigen
+  // (gemessen in 24 Bot-Spielen: quer 78–94 %, hochkant knall 85 %, tv 68 %, alle anderen unter 45 %; Drohne quer: Tor nur zu 84 % ganz im Bild)
+  serie: ['ecke', 'knall', 'tv', 'seite', 'hintertor'],
+  serieHoch: ['knall', 'tv'],
   nochmal: ['hintertor', 'torkamera', 'ecke', 'drohne', 'schulter', 'tv'],
 };
 
@@ -89,9 +93,9 @@ export function bildGut(cam, f, asp, schuetze = -1, klein = 0) {
 export const GUT_AB = 0.8;
 export function waehleKameras(rec, segs, ctx, bild, merk, P = null) {
   merk.nr = (merk.nr || 0) + 1; merk.zuletzt = merk.zuletzt || {};
-  const benutzt = new Set(), asp = ctx.asp || (ctx.mode === 'hoch' ? 0.46 : 2.1), N = 9;
+  const benutzt = new Set(), asp = ctx.asp || (ctx.mode === 'hoch' ? 0.46 : 2.1);
   for (const s of segs) {
-    const wahl = KAMERA_WAHL[s.name];
+    const wahl = KAMERA_WAHL[s.name === 'serie' && ctx.mode === 'hoch' ? 'serieHoch' : s.name], N = s.name === 'serie' ? 31 : 9;
     if (!wahl) continue; // 'flug' folgt unten
     const Z = merk.zuletzt[s.name] || (merk.zuletzt[s.name] = {});
     // Flug und Einschlag sind eine Einstellung: beide zusammen prüfen

@@ -695,6 +695,14 @@ export const DEFAULTS = {
   // Highlight-Folge nur auf, wenn es weniger Tore als Plätze gibt (Rang hinter allen Toren), laufen als TV-Wiederholung („🧤 GLANZPARADE“,
   // „💥 PFOSTEN“) und stehen nicht in der Tor-Liste                                                              [?hlszenen=0]
   hlszenen: 1,
+  // Peter 26.12.2026: „Mehrere aufeinanderfolgende Paraden als 1 Highlight abspielen“, „Und auch paraden und pfosten“ – Paraden und
+  // Pfosten-/Lattentreffer auf dasselbe Tor mit höchstens hlSerieT s
+  // Abstand (ohne Tor oder gefangenen Ball dazwischen) sind ein Clip „DOPPELPARADE“, „PARADE + PFOSTEN“ …: läuft in einem Zug durch, jede
+  // Szene in Zeitlupe, eine Kamera. Gemessen (24 Bot-Spiele): Folgeparaden kommen nach 0,5–4,1 s. hlSerieMax: s von der ersten bis zur
+  // letzten Szene (die Aufzeichnung reicht 10 s zurück), danach beginnt ein neuer Clip                        [?hlSerie=0 = 0.33]
+  hlSerie: 1,
+  hlSerieT: 4.5,
+  hlSerieMax: 6,
   hlParadeKmh: 30,        // km/h Balltempo vor der Parade (bis 0.22.0: 50; Peter 23.12.: alle Paraden)
   // Peter 25.12.2026: „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“ – jedes Tor hinterlässt vor dem Tor Spuren,
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
