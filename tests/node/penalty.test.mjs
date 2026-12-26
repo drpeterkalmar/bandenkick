@@ -249,7 +249,7 @@ function versuchAuf(seed = 'r1', human = 1, qs = '') {
   // bis zum Abpfiff Zeile für Zeile gleich sein.)
   const soll = { a1: ['0:5 48af8ae235ddc63d'], b2: ['1:1 398abd1c21094e43', '1:2 9f55033c62db5672', '1:2 ecaf4268419fdf48'] }, ist = [];
   for (const seed of ['a1', 'b2']) {
-    const lauf = (zusatz) => { const spur = [], r = pruefsumme(seed, 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&' + zusatz + W1112_AUS, false, { spur }); return { ...r, spur }; }; // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.)
+    const lauf = (zusatz) => { const spur = [], r = pruefsumme(seed, 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&sonntag=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&' + zusatz + W1112_AUS, false, { spur }); return { ...r, spur }; }; // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.)
     const mit = lauf(''), aus = lauf('penalty=0&'), [t0, t1] = aus.stand.split(':');
     ist.push(`${seed} ${mit.stand} ${mit.summe}`, `${seed}+penalty=0 ${aus.stand} ${aus.summe}`);
     if (!soll[seed].includes(`${aus.stand} ${aus.summe}`)) ist.push('ABWEICHUNG');

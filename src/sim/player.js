@@ -602,7 +602,7 @@ export class Player {
   // (v0 < 0: läuft noch rückwärts zur neuen Richtung → erst Stemmschritt-Bremsung)
   travel(v0, vd, T) {
     const n = 12, h = T / n, aP = this.P.aPlant * (this.dribbling ? this.P.ballAgil : 1);
-    let v = v0, x = 0;
+    let v = Math.abs(v0) < 1e-9 ? 0 : v0, x = 0; // (−1e-16 aus der Rundung kostete sonst einen ganzen Schritt Antritt: gedrehte Spiele liefen auseinander)
     for (let i = 0; i < n; i++) {
       const v2 = v < 0 ? Math.min(0, v + aP * h) : v < vd ? Math.min(vd, v + this.accel(v) * h) : v;
       x += (v + v2) / 2 * h; v = v2;

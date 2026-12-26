@@ -3,7 +3,8 @@
 // Aufruf: node tests/node/n11.test.mjs   (große Messung: node tests/node/n11_probe.mjs)
 // n14: prüft das Verhalten dieser Etappe auf dem Stand 0.10.0 – alle n14-Regler aus (ausdrückliche Werte gewinnen)
 import { N14_AUS } from '../../src/sim/params.js';
-process.env.BK_BASIS = N14_AUS; // (Umgebung: gilt auch in den Mess-Prozessen)
+process.env.BK_BASIS = N14_AUS + '&mitnahmeEng=0'; // 26.12.: ohne enge Mitnahme (0.35.0) – mit ihr fallen in Bot-Spielen 13 statt 18 Tore, hier geht es um die Akrobatik
+// (Umgebung: gilt auch in den Mess-Prozessen)
 import { report } from './report.mjs';
 import { makeParams, AKRO0, DEFAULTS } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
