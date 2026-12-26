@@ -139,15 +139,19 @@ export function planShot(game, pl, opts = {}) {
   const mode = opts.mode || 'std';
   const from = opts.from || [b.p.x, Math.max(b.r, b.p.y), b.p.z];
   const gx = attackGoalX(game, pl);
-  const power = clamp(opts.power ?? autoShotPower(Math.hypot(gx - from[0], from[2])), 0, 1); // ohne Stärke: automatisch
-  const corner = chooseCorner(game, pl, opts.stick, from);
+  let power = clamp(opts.power ?? autoShotPower(Math.hypot(gx - from[0], from[2])), 0, 1); // ohne Stärke: automatisch
+  let corner = chooseCorner(game, pl, opts.stick, from);
+  // Peter 26.12.: Sonntagsschuss des Teams, das hinten liegt (Sonderregeln.sonntagEcke) – angeschnitten ins Kreuzeck, Körper halbwegs zum Tor
+  let so = !opts.tech && !opts.from && !opts.preview && game.sonder ? game.sonder.sonntagEcke(pl, opts.stick ? Math.sign(corner.z) : 0) : null;
+  if (so && shotFeatures(game, pl, [so.x, so.y, so.z], pl.strong || 1).bodyAng > 75) so = null;
+  if (so) { corner = so; power = 0.62; } // rund 110 km/h: so schnell wie andere Schüsse, die Kurve ist zu sehen
   // Kurve zum Tor hin: Ecke rechts vom Schützen → Ball dreht nach links in die Ecke (und umgekehrt)
   const curveLeft = corner.lat > 0.05 ? true : corner.lat < -0.05 ? false : (pl.strong || 1) > 0;
   const fx = Math.cos(pl.face), fz = Math.sin(pl.face);
   const ballSide = -(from[0] - pl.x) * fz + (from[2] - pl.z) * fx;
   let tech, foot;
   if (opts.tech) { tech = opts.tech; foot = opts.foot ?? (ballSide >= 0 ? 1 : -1); }
-  else ({ tech, foot } = shotTechnique(mode, curveLeft, ballSide, pl.strong || 1));
+  else ({ tech, foot } = shotTechnique(so ? 'var' : mode, curveLeft, ballSide, pl.strong || 1));
   const feat = shotFeatures(game, pl, [corner.x, corner.y, corner.z], foot, opts.from);
   if (opts.featMod) opts.featMod(feat);
   // n11 Hackenschuss: mit dem Rücken zum Tor ist die Hacke die passende Technik (Körper-Faktor gespiegelt, Güte × 0,8)
@@ -160,8 +164,8 @@ export function planShot(game, pl, opts = {}) {
   // mittelmäßiger Lage noch gut
   // n7 E3: Direktabnahme nach einem Traumpass – Qualität + perfektQ, Wucht × perfektWucht
   const pf = opts.preview ? null : perfektAbnahme(game, pl);
-  const q = clamp(Math.pow(Q.qEff, 1 / (opts.skill || 1)) * (opts.qMul ?? (ferse ? 0.8 : 1)) + (pf ? pf.dq : 0), 0.02, 1);
-  const af = aimFactor(q);
+  const q = clamp(Math.pow(Q.qEff, 1 / (opts.skill || 1)) * (opts.qMul ?? (ferse ? 0.8 : 1)) + (pf ? pf.dq : 0), so ? 0.92 : 0.02, 1);
+  const af = so ? 1 : aimFactor(q);
   const aim = [gx, 0.6 + (corner.y - 0.6) * af, corner.z * af];
   let speed, side = 0, back = 0, noiseDeg;
   const W = Math.max(0.3, P.wucht ?? 1) * (pf ? pf.wucht : 1);
@@ -194,7 +198,8 @@ export function planShot(game, pl, opts = {}) {
   }
   noiseDeg *= opts.noiseMul ?? 1;
   // W2012 (Peter 20.12.): geheimer Gold-Boost – härter und genauer (Sonderregeln.gbFaktor; ohne Boost × 1)
-  if (game.sonder) { speed *= game.sonder.gbFaktor(pl.team, 'schuss'); noiseDeg *= game.sonder.gbFaktor(pl.team, 'ziel'); }
+  if (so) noiseDeg = 0.1;
+  else if (game.sonder) { speed *= game.sonder.gbFaktor(pl.team, 'schuss'); noiseDeg *= game.sonder.gbFaktor(pl.team, 'ziel'); }
   let sol = aimAt(P, from, aim, speed, spinOf(back, side), [Math.sign(gx), 0, 0]);
   if (!sol.ok) {
     // Tor im Flug nicht erreichbar (schwacher Schuss von weit weg): flach Richtung Ziel, rollt/springt aufs Tor
@@ -202,5 +207,5 @@ export function planShot(game, pl, opts = {}) {
     const need = Math.atan2(aim[1] - from[1] + 0.5 * P.g * tf * tf, D);
     sol = { dir: [dx / D, dz / D], el: need > 0.45 ? 0.035 : clamp(need, 0.02, 0.45), t: tf, ok: false, err: 0 };
   }
-  return { kind: 'shot', mode, tech, foot, q, qRaw: Q.q, factors: Q.factors, corner, aim, speed, side, back, noiseDeg, dir: sol.dir, el: sol.el, elRad: sol.el, ok: sol.ok, flightT: sol.t, from, perfekt: !!pf };
+  return { kind: 'shot', mode, tech, foot, q, qRaw: Q.q, factors: Q.factors, corner, aim, speed, side, back, noiseDeg, dir: sol.dir, el: sol.el, elRad: sol.el, ok: sol.ok, flightT: sol.t, from, perfekt: !!pf, sonntag: !!so && sol.ok };
 }

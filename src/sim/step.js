@@ -100,6 +100,8 @@ export class Game {
     b.place(0, b.r, 0); b.held = -1;
     const cnt = [0, 0], pro = [0, 0];
     for (const pl of this.players) pro[pl.team]++;
+    // Peter 26.12. (anstossGut): der Flügel des Gegners steht auf der freien Seite, nicht auf der des Menschen
+    const frei = this.P.anstossGut > 0 && this.human >= 0 && this.players[this.human].team !== team;
     for (const pl of this.players) {
       const k = cnt[pl.team]++;
       const own = -this.vor(pl.team), face = own < 0 ? 0 : Math.PI;
@@ -107,8 +109,9 @@ export class Game {
       pl.resetHands(); pl.pending = null; pl.charging = false;
       if (k === 0) pl.place(own * (hx - 1.3), 0, face);
       else if (pro[pl.team] >= 4 && k <= 3) { const [x, z] = ANSTOSS4[att ? 0 : 1][k - 1]; pl.place(own * x, s * z, face); }
+      else if (k === 1 && att && frei) { const w = Math.atan2(s * 0.75, own * 0.66); pl.place(-0.42 * Math.cos(w), -0.42 * Math.sin(w), w); } // seitlich am Ball, Blick zum freien Flügel
       else if (k === 1) pl.place(att ? own * 0.42 : own * 3.0, s * (att ? 0 : -1.4), face);
-      else pl.place(own * (att ? 2.6 : 4.2), s * ((k % 2 ? 1 : -1) * (att ? 2.4 : 1.6) + (k > 2 ? 2 : 0)), face);
+      else pl.place(own * (att ? (frei ? 2.6 + 1.6 * this.rng.next() : 2.6) : 4.2), s * ((k % 2 ? 1 : -1) * (att ? (frei ? -2.8 - 1.4 * this.rng.next() : 2.4) : 1.6) + (k > 2 ? 2 : 0)), face);
     }
     this.lastTouch = -1; this.passTo = -1; this.abstoss = null; this.abstossSchuss = null;
   }
@@ -218,6 +221,7 @@ export class Game {
     if (b.held >= 0) R.carry(); else b.step(DT, this.cage);
     if (this.nd) this.ndHit();
     this.separate();
+    if (R.phase === 'kickoff' && this.P.anstossKreis > 0) this.anstossSperre();
     this.numerics();
     if (live) {
       const gs = goalSide(this.cage, b.p, b.r);
@@ -231,6 +235,16 @@ export class Game {
     this.state = R.phase === 'goal' ? 'goal' : R.phase === 'out' ? 'out' : 'play';
     this.t += DT; this.tick++;
     return this.events;
+  }
+
+  // Peter 26.12.: bis zum Anspiel bleibt der Gegner der anstoßenden Mannschaft außerhalb des Mittelkreises (er gleitet am Rand entlang)
+  anstossSperre() {
+    const r = this.P.anstossKreis, b = this.ball.p;
+    for (const pl of this.players) {
+      if (pl.team === this.rules.kickoffTeam) continue;
+      const dx = pl.x - b.x, dz = pl.z - b.z, d = Math.hypot(dx, dz); if (d >= r - 1e-9 || d < 1e-6) continue;
+      const nx = dx / d, nz = dz / d, v = pl.vx * nx + pl.vz * nz; pl.x = b.x + nx * r; pl.z = b.z + nz * r; if (v < 0) { pl.vx -= v * nx; pl.vz -= v * nz; }
+    }
   }
 
   // n7 E2: Nachdrall nach dem Schuss – neuer Schuss in diesem Takt startet ihn (Mensch: Stick-Änderung, Bot: Chance der Stufe),

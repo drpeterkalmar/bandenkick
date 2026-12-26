@@ -49,9 +49,10 @@ export class Sonderregeln {
     this.aufholStufe = 0;         // 0 | 0,5 | 1 (Stufen, die Blau schwächer spielt)
     this.baseL = game.bots ? game.bots.L[1] : null;
     this.baseK = game.bots ? game.bots.K[1] : null;
-    this.stats = { sterne: 0, sterneGeholt: 0, karten: 0, doppel: 0, gbWechsel: 0 };
+    this.stats = { sterne: 0, sterneGeholt: 0, karten: 0, doppel: 0, gbWechsel: 0, sonntag: [0, 0], sonntagTor: [0, 0] };
     this.gb = [0, 0];             // W2012 geheimer Gold-Boost: Stärke je Mannschaft 0…1 (geglättet)
     this.gbZiel = -1;             // Mannschaft, die gerade geboostet wird (−1: niemand)
+    this.so = [{ ab: Infinity, d: 0 }, { ab: Infinity, d: 0 }]; this.soRng = new Rng('sonntag-' + game.seed); this.soLetzt = null; // Sonntagsschuss (26.12.)
     this.gbLetzt = -1;            // zuletzt geboostete Mannschaft (für die Zählung „Boost wechselt“)
   }
 
@@ -104,15 +105,49 @@ export class Sonderregeln {
   // Mannschaft `team`, wenn der Gegner geboostet wird – Reaktion × (1 + a), Reichweite/Hechten × (1 − a/2), Fangsicherheit × (1 − a),
   // a = goldBoostTorwart · w(Gegner). Ohne Boost dasselbe Objekt (nichts ändert sich).
   gbTorwart(K, team) {
+    // Sonntagsschuss (26.12.): er springt richtig, aber zu spät und zu kurz
+    if (this.soLetzt && this.soLetzt.team !== team && this.g.t - this.soLetzt.t < 0.9) return { ...K, reach: (K.reach ?? 1) * 0.6, diveReach: (K.diveReach ?? 1) * 0.6, tip: 0 };
     const a = this.P.goldBoostTorwart * this.gbW(1 - team);
     if (!(a > 0)) return K;
     return { ...K, react: K.react * (1 + a), reach: (K.reach ?? 1) * (1 - a / 2), diveReach: (K.diveReach ?? 1) * (1 - a / 2), dive: K.dive * (1 - a / 2), catchSkill: K.catchSkill * (1 - a) };
+  }
+
+  // Sonntagsschuss (Peter 26.12.2026, params.js sonntag): Uhr je Mannschaft. Hinten liegend läuft eine Wartezeit; danach ist der nächste gute
+  // Fernschuss ein Traumtor. Neuer Rückstand oder verbrauchter Schuss → neue Wartezeit; nicht mehr hinten → aus. Eigener Zufall (nicht game.rng)
+  sonntagUhr() {
+    const g = this.g, P = this.P, L = this.halfLen / 90; if (!(P.sonntag > 0) || g.human < 0) return;
+    for (let t = 0; t < 2; t++) {
+      const s = this.so[t], d = g.score[1 - t] - g.score[t];
+      if (d <= 0) { s.ab = Infinity; s.d = 0; } else if (s.d !== Math.min(2, d) || s.ab === Infinity) { s.d = Math.min(2, d); s.ab = this.clock + (d > 1 ? P.sonntagWarte2 : P.sonntagWarte1) * L * (0.6 + 0.8 * this.soRng.next()); }
+    }
+    if (this.soLetzt) for (const e of g.events) if (e.type === 'goal' && e.team === this.soLetzt.team && g.t - this.soLetzt.t < 2) { this.stats.sonntagTor[e.team]++; this.soLetzt = null; break; }
+  }
+  // Ist für pl gerade ein Sonntagsschuss drin? → Ecke {x, y, z, lat} oder null. zs = gewünschte Seite (Stick des Menschen, 0 = weiter weg vom Tormann)
+  sonntagEcke(pl, zs = 0) {
+    const g = this.g, P = this.P, R = g.rules, b = g.ball, t = pl.team, d = g.score[1 - t] - g.score[t];
+    if (!(P.sonntag > 0) || g.human < 0 || R.phase !== 'play' || R.golden || R.pen || this.clock < this.so[t].ab || d < (this.gold ? 2 : 1)) return null;
+    if (R.keeper[t] === pl.id || b.p.y > 0.6 || R.schussSperre(pl)) return null;
+    const gx = g.vor(t) * g.cage.hx, D = Math.hypot(gx - b.p.x, b.p.z); if (D < P.sonntagVon || D > P.sonntagBis || Math.abs(b.p.z) > 0.9 * Math.abs(gx - b.p.x)) return null;
+    const K = g.players[R.keeper[1 - t]], z0 = g.cage.gw - 0.36, z = z0 * (zs || (K && Math.abs(K.z) > 0.05 ? -Math.sign(K.z) : this.soRng.next() < 0.5 ? 1 : -1));
+    // Tormann schon nah an der Schusslinie (< 0,9 m): kein Sonntagsschuss, sonst flöge der Ball sichtbar durch ihn durch
+    if (K) { const ax = gx - b.p.x, az = z - b.p.z, u = Math.min(1, Math.max(0, ((K.x - b.p.x) * ax + (K.z - b.p.z) * az) / (ax * ax + az * az))); if (Math.hypot(K.x - b.p.x - ax * u, K.z - b.p.z - az * u) < 0.9) return null; }
+    // Weg frei: kein Feldspieler näher als 0,55 m an der Schusslinie, solange der Ball unter Kopfhöhe ist (erste 60 %)
+    const ex = gx - b.p.x, ez = z - b.p.z, l2 = ex * ex + ez * ez;
+    for (const o of g.players) { if (o.id === pl.id || (K && o.id === K.id)) continue; const u = ((o.x - b.p.x) * ex + (o.z - b.p.z) * ez) / l2; if (u > 0 && u < 0.6 && Math.hypot(o.x - b.p.x - ex * u, o.z - b.p.z - ez * u) < 0.55) return null; }
+    const dl = Math.sqrt(ex * ex + b.p.z * b.p.z) || 1;
+    return { s: 9, x: gx, y: g.cage.gH - 0.34, z, high: true, lat: (ex * b.p.z + ex * (z - b.p.z)) / dl };
+  }
+  // Geschossen: Wartezeit neu, Tormann des Gegners kommt zu spät
+  sonntagWeg(pl) {
+    const g = this.g; this.so[pl.team].ab = Infinity; this.stats.sonntag[pl.team]++; this.soLetzt = { team: pl.team, t: g.t };
+    g.ueberrascht = { team: pl.team, bis: g.t + 0.6, dt: this.P.sonntagSpaet };
   }
 
   // Spielzeit (gespielt, ohne Pausen)
   get clock() { return this.g.rules.clock; }
 
   update() {
+    this.sonntagUhr();
     const g = this.g, R = g.rules, P = this.P, b = g.ball, ev = g.events, c = this.clock;
     // Schuss/Pass und Bandenkontakte seit dem letzten Schuss
     for (const e of ev) {

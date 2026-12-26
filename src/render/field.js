@@ -114,7 +114,7 @@ function linesTexture(P, pad, deko = false) {
   g.strokeStyle = 'rgba(245,245,240,0.92)';
   g.lineWidth = 0.08 * ppm;
   g.beginPath(); g.moveTo(X(0), Z(-hz)); g.lineTo(X(0), Z(hz)); g.stroke();                 // Mittellinie
-  g.beginPath(); g.arc(X(0), Z(0), 2.0 * ppm, 0, Math.PI * 2); g.stroke();                   // Mittelkreis
+  g.beginPath(); g.arc(X(0), Z(0), (P.anstossKreis > 0 ? P.anstossKreis : 2.0) * ppm, 0, Math.PI * 2); g.stroke(); // Mittelkreis = Sperrkreis beim Anstoß (Peter 26.12.)
   g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(X(0), Z(0), 0.11 * ppm, 0, Math.PI * 2); g.fill();
   for (const s of [1, -1]) {
     // Torraum: Halbkreis um die Tormitte (Regel „letzte Hand“, ab Nacht 2 aktiv)

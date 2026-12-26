@@ -34,7 +34,7 @@ export function ndStick(mx, mz, dx, dz) {
 // Neuer Schuss → Zustand des Nachdralls (oder null). stick0 = Stick beim Kontakt; bot = { lat, lon } fester Bot-Ausschlag
 export function ndStart(g, e, stick0, bot = null) {
   const P = g.P;
-  if (!P.nachdrall || e.type !== 'kick' || e.kind !== 'shot' || e.player == null) return null;
+  if (!P.nachdrall || e.type !== 'kick' || e.kind !== 'shot' || e.player == null || e.sonntag) return null; // (Sonntagsschuss 26.12.: fliegt genau, wie er geplant ist)
   return { pl: e.player, t0: g.t, dx: e.dx, dz: e.dz, f: clamp((e.speed || 0) / 25, 0, 1), s0: stick0 || [0, 0], bot, side: 0, sum: 0, sumB: 0, n: 0 };
 }
 

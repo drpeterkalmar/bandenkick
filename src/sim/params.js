@@ -479,6 +479,11 @@ export const DEFAULTS = {
   // „Cpu goalie ist zu stark“) wächst erst ab 2 Toren Rückstand: aufholTor/2 Stufen, ab 3 Toren aufholTor. Gegenstück zu aufholen, ohne Anzeige,
   // beim Ausgleich sofort weg. 0 = 0.34.1                                                  [?aufholBlau=0&aufholTor=0]
   aufholBlau: 1, aufholTor: 1,
+  // Peter 26.12.2026: „Vielleicht kannst du den Boost unauffälliger machen zB ein genialer Sonntagsschuss der „zufällig“ unhaltbar ist“ – dem Team,
+  // das hinten liegt, gelingt ab und zu ein angeschnittener Schuss aus sonntagVon…sonntagBis m genau ins Kreuzeck; der Tormann springt
+  // sonntagSpaet s zu spät. Frühestens sonntagWarte1 s (1 Tor hinten) bzw. sonntagWarte2 s (ab 2 Toren) nach dem letzten Tor oder Sonntagsschuss
+  // (Zeiten für 90 s je Halbzeit, ± 40 % Zufall). Er bringt höchstens den Ausgleich, nie die Führung. 0 = aus     [?sonntag=0]
+  sonntag: 1, sonntagWarte1: 38, sonntagWarte2: 16, sonntagVon: 7, sonntagBis: 15, sonntagSpaet: 0.3,
   goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
@@ -829,6 +834,16 @@ export const DEFAULTS = {
   penRausAbst: 0.6,       // m Abstand des herauslaufenden Tormanns zum Schützen im Penalty (im Spiel rausAbst = 2,2)
   penSchirm: 0,           // 1 = Abschirmen gegen die Hände (n13 schirmHand) auch im Penalty; 0 = im Torraum nimmt er den Ball auch vom Fuß
   anstoss: 1,             // Anstoß in der Mitte nach Tor (Peter 30.09.; war 0 = Schnellstart, Tormann hat den Ball) [?anstoss=0]
+  // Peter 26.12.2026: „Die Mittelauflage klappt für den Gegner nicht gut. Die meiste Zeit laufe ich mit der Schusstaste hin und nehme ihm gleich
+  // den Ball ab“ – anstossKreis = m um den Ball, in die der Gegner der anstoßenden Mannschaft erst nach dem Anspiel darf (wie im Hallenfußball,
+  // gilt für beide; der Mittelkreis ist so groß gezeichnet). anstossGut: der Gegner des Menschen spielt den freien Mitspieler auf der Seite an,
+  // auf der niemand presst, in den Fuß, mit wechselnder Wartezeit                                        [?anstossKreis=0&anstossGut=0 = 0.34.1]
+  anstossKreis: 3, anstossGut: 1,
+  // Peter 26.12.2026: „Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor dass ich ihn sehr oft als Auflage für den Torschuss
+  // verwenden kann“ – bisher spielte jeder Bot den Ball beim ersten Kontakt 2,6 m Richtung Tor vor, auch genau auf den Gegner zu. mitnahmeEng = 1:
+  // Ist ein Gegner näher als mitnahmeFrei m (am Ball oder am Zielpunkt), bleibt der Ball am Fuß; sonst legt er ihn mitnahmeWeit m mit
+  // mitnahmeTempo m/s in den freien Raum vor. Gilt für alle Bots                                                   [?mitnahmeEng=0 = 0.34.1]
+  mitnahmeEng: 1, mitnahmeFrei: 5, mitnahmeWeit: 1.3, mitnahmeTempo: 3.2,
   seitenwechsel: 1,       // Peter 02.12.: „Halbzeit verkürzen, Seitenwechsel“ – zur Halbzeit tauschen die Mannschaften die Tore (game.seite), keiner in der Golden-Goal-Verlängerung [?seitenwechsel=0 = alt]
   // „Letzte Hand“: hinterster Spieler (kleinster Abstand zur eigenen Torlinie), Wechsel erst, wenn ein anderer
   // mindestens keeperDist näher an der Linie ist, und das mindestens keeperT lang (kein Flackern).

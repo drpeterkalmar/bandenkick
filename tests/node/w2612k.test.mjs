@@ -1,5 +1,7 @@
 // Peters Wünsche vom 26.12.2026 mittags: Pässe annehmen und mitnehmen (Mensch und Gegner), Explosion der letzten 15 s („ähnlich castle bravo“),
 // große Explosionen im Training, Publikum fliegt am Anfang kaum. Aufruf: node tests/node/w2612k.test.mjs
+import { anstoss } from './anstoss_probe.mjs';
+import { vorlage } from './vorlage_probe.mjs';
 import { endphase, feldschaden, flammen, brandherde, uhrBei } from '../../src/sim/bodenschaden.js';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
@@ -61,4 +63,15 @@ for (const [name, m] of [['gesteuerte Figur', true], ['Mitspieler/Gegner', false
   ok('Wiederholung zeigt den Brand von damals', uhrBei([0, 0, 10, 8, 20, 15], 12) === 8 && uhrBei([0, 0, 10, 8, 20, 15], 99) === 15 && uhrBei([], 5) === 0);
   const M = (q) => { const g = new Game(makeParams(q), 9, { match: true, human: -1, sonder: true }); for (let i = 0; i < 2400; i++) g.step([]); return [g.ball.p.x, g.ball.p.z, ...g.players.map((p) => p.x)].join(); };
   ok('Reine Optik: Spielverlauf mit und ohne feldBrand bitgleich', M('') === M('feldBrand=0')); }
+// „Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor dass ich ihn sehr oft als Auflage für den Torschuss verwenden kann“
+{ const alt = vorlage('mitnahmeEng=0', 2, 1, 4), neu = vorlage('', 2, 1, 4), q = (r, k) => Math.round(100 * r[k] / r.n);
+  ok('Erste Mitnahme: Gegner legen sich den Ball viel seltener vor', q(neu, 'vor') <= 0.6 * q(alt, 'vor'), `${q(alt, 'vor')} → ${q(neu, 'vor')} % der ersten Kontakte`);
+  ok('Erste Mitnahme: Ball springt nicht öfter weg als vorher', q(neu, 'weit') <= q(alt, 'weit') + 2, `${q(alt, 'weit')} → ${q(neu, 'weit')} %`); }
+// „Die Mittelauflage klappt für den Gegner nicht gut. Die meiste Zeit laufe ich mit der Schusstaste hin und nehme ihm gleich den Ball ab“
+{ const alt = anstoss('anstossKreis=0&anstossGut=0', 2, 40), neu = [1, 2, 3].map((l) => anstoss('', l, 40)), w = anstoss('', 2, 40, 'warte');
+  ok('Anstoß: anlaufender Mensch bleibt bis zum Anspiel außerhalb des Mittelkreises (3 m)', neu.every((n) => n.mensch_naechster_m >= 2.99) && alt.mensch_naechster_m < 1.5, `${alt.mensch_naechster_m} → ${neu[1].mensch_naechster_m} m`);
+  ok('Anstoß: Ball nach 2 s nur noch selten weg (alle Stufen < 30 %, vorher > 50 %)', alt.ball_weg_2s > 50 && [...neu, w].every((n) => n.ball_weg_2s < 30), `${alt.ball_weg_2s} → ${neu.map((n) => n.ball_weg_2s).join('/')} %, wartend ${w.ball_weg_2s} %`);
+  ok('Anstoß: Blau hat den Ball nach 4 s meist noch', neu.every((n) => n.blau_nach_4s > alt.blau_nach_4s + 15), `${alt.blau_nach_4s} → ${neu.map((n) => n.blau_nach_4s).join('/')} %`);
+  const M = (q) => { const g = new Game(makeParams(q), 9, { match: true, human: -1, sonder: true }); for (let i = 0; i < 2400; i++) g.step([]); return [g.ball.p.x, g.ball.p.z, ...g.players.map((p) => p.x)].join(); };
+  ok('Anstoß: Spiele nur mit Bots bitgleich', M('') === M('anstossKreis=0&anstossGut=0')); }
 console.log(rot ? `ROT (${n - rot}/${n})` : `ALLE GRÜN (${n}/${n})`); process.exit(rot ? 1 : 0);

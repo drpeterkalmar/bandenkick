@@ -532,6 +532,13 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
     auf. Um den Ball und die eigene Figur bleibt es ruhig, reine Optik (`?feldBrand=0`, `src/render/feldfeuer.js`, `src/sim/bodenschaden.js`).
   - Krater „weniger pixelig und mehr glimmend“: weiches Rauschen, Glutadern, die über gut eine Minute von Gelb nach Dunkelrot auskühlen.
   - Test `tests/node/w2612k.test.mjs`, Bilder `tests/bravo_bilder.py`, `tests/training_knall.py`, `tests/krater_glut.py`.
+  - **Sonntagsschuss** („Vielleicht kannst du den Boost unauffälliger machen zB ein genialer Sonntagsschuss der ‚zufällig‘ unhaltbar ist“): Wer
+    hinten liegt, trifft ab und zu aus 7 bis 15 m angeschnitten ins Kreuzeck; der Tormann springt richtig, aber zu spät. Höchstens der
+    Ausgleich, nie die Führung, für beide Mannschaften, ohne Anzeige (`?sonntag=0`)
+  - **Anstoß** („Die Mittelauflage klappt für den Gegner nicht gut“): Bis zum Anspiel bleibt der Gegner außerhalb des Mittelkreises (3 m,
+    so groß gezeichnet, `?anstossKreis=0`); Blau spielt den freien Mitspieler an und baut ruhig auf (`?anstossGut=0`)
+  - **Enge Ballmitnahme** („Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor …“): Ist ein Gegner näher als 5 m, bleibt der
+    Ball beim ersten Kontakt am Fuß, sonst nur 1,3 m statt 2,6 m vorlegen (`?mitnahmeEng=0`; Messung `tests/node/vorlage_probe.mjs`)
 - **Neue Version auch über „Neues Spiel“ (Version 0.34.1)** – Peter 26.12.: „Am handy wippen die gewinner nur ein bisschen“: am Handy
   lief noch der Stand vor den Siegestänzen. Eine neue Version wurde nur im Startmenü übernommen; wer immer „Neues Spiel“ tippt, kam nie hin.
   Jetzt sucht das Spiel nach jedem Abpfiff, und „Neues Spiel“ lädt sie und spielt gleich weiter. Dazu 4 gegen 4 hochkant: Tänzer im

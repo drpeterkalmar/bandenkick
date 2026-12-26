@@ -18,6 +18,6 @@ for (let s = +von; s <= +bis; s++) {
     g.step(ins); if (g.rules.half === 1 && g.rules.phase === 'play') { n++; gb += g.sonder.gbW(1); }
     if (!pause && g.rules.half === 2) pause = [...g.score];
   }
-  R.push({ pause: pause || [...g.score], ende: [...g.score], gb: gb / Math.max(1, n) });
+  R.push({ pause: pause || [...g.score], ende: [...g.score], gb: gb / Math.max(1, n), so: g.sonder.stats.sonntag, soT: g.sonder.stats.sonntagTor });
 }
 console.log(JSON.stringify(R));

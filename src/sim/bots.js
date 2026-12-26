@@ -65,6 +65,7 @@ export class Bots {
     this.K = [0, 1].map((t) => keeperLevel(game.P, levels ? levels[t] : level));
     this.humanBrain = { shotSeen: -1, diveUsed: false, catchRoll: 1, throwAt: -1, idleT: 0, posErr: 0 };
     this.px = new Float32Array(NP); this.py = new Float32Array(NP); this.pz = new Float32Array(NP);
+    this.auf = null; // Aufbau nach dem Anstoß (Peter 26.12.)
     this.brain = game.players.map((p) => ({
       role: 'support', roleT: 0, next: (p.id * 0.037) % 0.2, dribX: 0, dribZ: 0, shotSeen: -1, diveUsed: false,
       catchRoll: 1, throwAt: -1, lastRole: '', wall: null,
@@ -244,6 +245,9 @@ export class Bots {
     if (br.gg && (br.role === 'support' || br.role === 'cover') && this.gebenGehen(pl, br, inp)) return inp;
     // n15 E9: eigener Tormann hält den Ball → einer stürmt vor (Anspielstation), der andere bietet sich kurz an
     if (g.P.anspiel && br.role !== 'keeper' && this.anspielLauf(pl, inp)) return inp;
+    // Peter 26.12. (anstossGut): Aufbau nach dem Anstoß – wer den Ball am Fuß hat, spielt nach aufbau(), egal welche Rolle er gerade hat
+    if (this.auf && this.auf.team === pl.team && br.role !== 'keeper' && phase === 'play' && g.lastTouch === pl.id && !((this.flight ?? -1) >= 0 && this.flight !== pl.id) && Math.hypot(g.ball.p.x - pl.x, g.ball.p.z - pl.z) < 1.1 && this.aufbau(pl, br, inp, L)) return inp;
+    if (this.auf && this.auf.team === pl.team && br.role !== 'keeper' && phase === 'play' && this.ownerTeam === pl.team && this.owner !== pl.id && (this.flight ?? -1) !== pl.id && !pl.pending && this.aufbauLauf(pl, inp)) return inp;
     switch (br.role) {
       case 'keeper': this.keeper(pl, br, inp, L, K); break;
       case 'carrier': this.carrier(pl, br, inp, L); break;
@@ -443,14 +447,41 @@ export class Bots {
     const d = Math.hypot(b.p.x - pl.x, b.p.z - pl.z);
     const nearest = g.players.filter((p) => p.team === pl.team).sort((a, c) => Math.hypot(b.p.x - a.x, b.p.z - a.z) - Math.hypot(b.p.x - c.x, b.p.z - c.z))[0];
     if (nearest.id !== pl.id || g.human === pl.id) return inp;
-    if (R.phaseT < 0.8 + L.react) return inp;
-    if (!pl.pending) {
+    const gut = g.P.anstossGut > 0 && g.human >= 0 && g.players[g.human].team !== pl.team; // Peter 26.12.: Anstoß gegen den Menschen
+    if (gut) { if (this.anW == null || R.phaseT < 0.05) this.anW = 0.6 * g.rng.next(); if (R.phaseT < 0.6 + L.react + this.anW) return inp; }
+    else if (R.phaseT < 0.8 + L.react) return inp;
+    if (!pl.pending && gut) {
+      // freiester Mitspieler (Abstand zum nächsten Gegner und zum Passweg), Ball in den Fuß, etwas vom Gegner weg
+      let best = null, bw = -1;
+      for (const m of g.players) {
+        if (m.team !== pl.team || m.id === pl.id) continue;
+        let w = 9; const ex = m.x - b.p.x, ez = m.z - b.p.z, l2 = ex * ex + ez * ez || 1;
+        for (const o of g.players) { if (o.team === pl.team) continue; const u = clamp(((o.x - b.p.x) * ex + (o.z - b.p.z) * ez) / l2, 0, 1); w = Math.min(w, Math.hypot(o.x - m.x, o.z - m.z), 1.5 * Math.hypot(o.x - b.p.x - ex * u, o.z - b.p.z - ez * u)); }
+        if (m.id === R.keeper[pl.team]) w *= 0.5; if (w > bw) { bw = w; best = m; }
+      }
+      if (best) {
+        pl.kickAt({ kind: 'pass', target: [best.x, best.z], speed: passSpeedFor(g.P, Math.hypot(best.x - b.p.x, best.z - b.p.z), 7), noise: L.noise * 0.5, to: best.id });
+        this.auf = g.rng.next() < L.err * 0.2 ? null : { team: pl.team, bis: g.t + 3.5 }; // danach ruhiger Aufbau (aufbau), schwache Bots patzen eher
+      }
+    } else if (!pl.pending) {
       const mate = g.players.filter((p) => p.team === pl.team && p.id !== pl.id && p.id !== R.keeper[pl.team])[0] || R.bestMate(pl);
       if (mate) pl.kickAt({ kind: 'pass', target: [mate.x + this.g.vor(pl.team) * 1.5, mate.z], noise: L.noise, to: mate.id });
     }
     this.moveTo(inp, pl, b.p.x, b.p.z, false, 0.5);
     void d;
     return inp;
+  }
+
+  // Peter 26.12. (anstossGut): solange der Mitspieler nach dem Anstoß aufbaut, löst sich der andere Feldspieler in den Raum, den der anlaufende
+  // Gegner verlassen hat (Doppelpass), statt sich hinter ihm zu verstecken → true = Eingabe gesetzt
+  aufbauLauf(pl, inp) {
+    const g = this.g, b = g.ball, vor = g.vor(pl.team), cage = g.cage; let best = null, bw = -9;
+    for (const [ax, az] of [[3, 0], [5, 0], [1, 0], [3, 1], [5, 1], [0, 1], [-1.5, 0.6]]) {
+      const x = b.p.x + vor * ax, z = az ? b.p.z - Math.sign(b.p.z || 1) * (3 + 3 * az) : b.p.z - Math.sign(b.p.z || 1) * 3.4; if (Math.abs(x) > cage.hx - 2 || Math.abs(z) > cage.hz - 1) continue;
+      let frei = 4; for (const o of g.players) if (o.team !== pl.team) frei = Math.min(frei, Math.hypot(o.x + 0.3 * o.vx - x, o.z + 0.3 * o.vz - z));
+      const w = frei + 1.5 * Math.min(1.5, this.laneFree(pl.team, b.p.x, b.p.z, x, z)) + 0.12 * ax - 0.25 * Math.hypot(x - pl.x, z - pl.z); if (w > bw) { bw = w; best = [x, z]; }
+    }
+    if (!best) return false; this.moveTo(inp, pl, best[0], best[1], true, 0.8); return true;
   }
 
   // Zum Ball (loser Ball) bzw. Gegner am Ball angreifen; am Ball: sofort sinnvoll weiterspielen
@@ -565,6 +596,39 @@ export class Bots {
     inp.mx = br.dribX * k; inp.mz = br.dribZ * k;
   }
 
+  // Richtung mit dem meisten Platz (acht Richtungen, etwas nach vorn, nicht an die Bande)
+  freiRaum(pl) {
+    const g = this.g, cage = g.cage;
+    let wx = 0, wz = 0, w = -9;
+    for (let k = 0; k < 8; k++) {
+      const cx = Math.cos(k * Math.PI / 4), cz = Math.sin(k * Math.PI / 4), x = pl.x + cx * 1.8, z = pl.z + cz * 1.8; let p = 5;
+      for (const o of g.players) if (o.team !== pl.team) p = Math.min(p, Math.hypot(o.x + o.vx * 0.25 - x, o.z + o.vz * 0.25 - z));
+      const u = p + 0.5 * g.vor(pl.team) * cx - 1.5 * Math.max(0, Math.abs(z) - cage.hz + 1.4) - 1.5 * Math.max(0, Math.abs(x) - cage.hx + 2) + 0.4 * (cx * pl.vx + cz * pl.vz) / 7; if (u > w) { w = u; wx = cx; wz = cz; }
+    }
+    return [wx, wz];
+  }
+
+  // Peter 26.12. (anstossGut): die ersten Sekunden nach dem Anstoß – der Ballführer dribbelt nicht in den anlaufenden Gegner hinein (gemessen
+  // war der Ball auf Stufe 2 in 65 % der Anstöße nach 2 s weg), sondern hält den Ball vom Gegner weg und spielt ab, sobald einer kommt. Endet nach 3,5 s,
+  // beim ersten Ballkontakt des Gegners oder wenn weit und breit niemand presst. → true = Eingabe gesetzt
+  aufbau(pl, br, inp, L) {
+    const g = this.g, b = g.ball, A = this.auf, R = g.rules;
+    if (g.t > A.bis || g.lastTouch < 0 || g.players[g.lastTouch].team !== pl.team) { this.auf = null; return false; }
+    if (pl.pending) { this.approach(inp, pl); return true; }
+    const [fx, fz] = pl.footPoint(), amFuss = Math.hypot(b.p.x - fx, b.p.z - fz) < 1.0 && b.p.y < 0.5, m = this.space(pl);
+    if (amFuss && m < 4.2 && g.t >= (A.next || 0)) {
+      A.next = g.t + 0.5 * L.think; let best = null, bs = 0.05;
+      for (const o of g.players) {
+        if (o.team !== pl.team || o.id === pl.id || R.isBackPassTarget(o)) continue;
+        const hp = planPass(g, pl, { to: o.id }); if (!hp || hp.to !== o.id) continue;
+        const sl = (hp.slack ?? -1) + L.noise * 0.04 * g.rng.gauss() - (o.id === R.keeper[pl.team] ? 0.25 : 0); if (sl > bs) { bs = sl; best = o; }
+      }
+      if (best) { pl.kickAt({ kind: 'pass', lead: true, to: best.id, noise: L.noise / 1.3 }); this.stats.passes++; this.approach(inp, pl); return true; }
+    }
+    const [wx, wz] = this.freiRaum(pl);
+    const k = m > 5 ? 0.45 : m > 3.6 ? 0.7 : 1; inp.mx = wx * k; inp.mz = wz * k; br.dribX = wx; br.dribZ = wz; return true;
+  }
+
   space(pl) {
     let m = 9;
     for (const o of this.g.players) if (o.team !== pl.team) m = Math.min(m, Math.hypot(o.x - pl.x, o.z - pl.z));
@@ -643,7 +707,8 @@ export class Bots {
     const sperre = !!R && R.schussSperre(pl); // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß – kein Torschuss, Pass oder Dribbling
     // W2012 Gold-Boost: wer härter und genauer schießt, traut sich mehr Schüsse zu – Nutzwert × mut, Mindest-xG / mut (sonst mut = 1)
     const mut = g.sonder ? g.sonder.gbFaktor(team, 'mut') : 1;
-    if (!eigen && !sperre && Dg < L.shootMax && (this.xg(team, b.p.x, b.p.z) * mut >= L.minXg || empty || mitte)) {
+    const so = !eigen && !sperre && g.sonder && !!g.sonder.sonntagEcke(pl); // Peter 26.12.: Gelegenheit zum Sonntagsschuss → er zieht ab
+    if (!eigen && !sperre && (so || Dg < L.shootMax) && (so || this.xg(team, b.p.x, b.p.z) * mut >= L.minXg || empty || mitte)) {
       const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
       const tz = Math.abs(kz - zc) > Math.abs(kz + zc) ? zc : -zc;
       const lane = this.laneFree(team, b.p.x, b.p.z, gx, tz, kp ? kp.id : -1);
@@ -656,7 +721,7 @@ export class Bots {
       const u = eck * this.xg(team, b.p.x, b.p.z) * (lane > 0.8 ? 1 : 0.2) * (0.7 + 0.5 * kpOff) * (empty ? 2.2 : 1) * (rushed ? 0.6 : 1) * (0.55 + 0.45 * q) * mut;
       // Schuss wie beim Menschen (Nacht 2b): Ziel automatisch am Tormann vorbei, Qualität q aus der Lage, Vollspann
       // oder angeschnitten (Innen-/Außenrist); Stärke-Streuung der Bots über noise
-      opts.push({ kind: 'shot', u, act: () => { pl.kickAt({ kind: 'shot', auto: true, mode: rng.next() < 0.4 ? 'var' : 'std', power: Math.min(1, (rushed ? 0.55 : 0.7) + L.shotPow + 0.3 * rng.next()), noise: L.aimNoise * (rushed ? 1.5 : 1), skill: L.skill }); this.stats.shots++; } });
+      opts.push({ kind: 'shot', u: so ? 3 : u, act: () => { pl.kickAt({ kind: 'shot', auto: true, mode: rng.next() < 0.4 ? 'var' : 'std', power: Math.min(1, (rushed ? 0.55 : 0.7) + L.shotPow + 0.3 * rng.next()), noise: L.aimNoise * (rushed ? 1.5 : 1), skill: L.skill }); this.stats.shots++; } });
     }
     // Pass und Bandenpass zu Mitspielern
     for (const m of g.players) {
@@ -751,7 +816,13 @@ export class Bots {
     // von der Bande weg
     if (Math.abs(b.p.z) > cage.hz - 1.2) dz -= Math.sign(b.p.z) * 3;
     if (Math.abs(b.p.x) > cage.hx - 1.2) dx -= Math.sign(b.p.x) * 3;
-    const l = Math.hypot(dx, dz) || 1;
+    if (this.auf && this.auf.team === team) [dx, dz] = this.freiRaum(pl); // Peter 26.12.: nach dem Anstoß weg vom anlaufenden Gegner
+    const l = Math.hypot(dx, dz) || 1, P = g.P;
+    if (P.mitnahmeEng > 0) { // Peter 26.12.: eng mitnehmen statt dem Gegner auflegen
+      const w = P.mitnahmeWeit, zx = b.p.x + dx / l * w, zz = b.p.z + dz / l * w;
+      for (const o of g.players) if (o.team !== team && Math.min(Math.hypot(o.x - b.p.x, o.z - b.p.z), Math.hypot(o.x + 0.3 * o.vx - zx, o.z + 0.3 * o.vz - zz)) < P.mitnahmeFrei) return;
+      pl.kickAt({ kind: 'pass', target: [zx, zz], speed: P.mitnahmeTempo, noise: L.noise * 0.7, to: pl.id }); return;
+    }
     pl.kickAt({ kind: 'pass', target: [b.p.x + dx / l * 2.6, b.p.z + dz / l * 2.6], speed: 4.5, noise: L.noise * 0.7, to: pl.id });
   }
 

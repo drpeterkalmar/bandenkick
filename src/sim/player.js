@@ -1420,7 +1420,7 @@ export class Player {
     const P = this.P, ball = game.ball, rng = game.rng;
     let [dx, dz] = plan.dir;
     let noise = plan.noiseDeg;
-    if (rel > P.ctrlRel) noise += (rel - P.ctrlRel) * 0.8;
+    if (rel > P.ctrlRel && !plan.sonntag) noise += (rel - P.ctrlRel) * 0.8;
     const e = noise * DEG * rng.gauss();
     const c = Math.cos(e), s = Math.sin(e);
     [dx, dz] = [dx * c - dz * s, dx * s + dz * c];
@@ -1433,6 +1433,7 @@ export class Player {
       ball.w.x += game.seite * 0.4 * rng.gauss(); ball.w.y += 0.4 * rng.gauss(); ball.w.z += game.seite * 0.4 * rng.gauss(); // (W2: · seite wie in kick)
     }
     ball.reseedKnuckle(rng);
+    if (plan.sonntag) game.sonder.sonntagWeg(this); // Peter 26.12.: „zufällig“ unhaltbar
     this.touchCd = 0.35;
     this.bodyOffT = 0.3;
     this.lastTouchT = game.t;
@@ -1450,7 +1451,7 @@ export class Player {
     if (game.match) { game.rules.touch(this); game.rules.tormannAbspiel(this); game.passTo = to; if (plan.tech !== 'kopf' && plan.tech !== 'flugkopf' && plan.to !== this.id) game.rules.markKick(this, dx, dz, to); }
     game.passPlan = plan.kind === 'pass' && plan.meet ? { to: plan.to ?? -1, from: this.id, x: plan.meet[0], z: plan.meet[1], t: game.t + (plan.T || 1), chip: !!plan.chip, bank: plan.bank || 0, hoch: !!plan.hoch, h: plan.hArr ?? 0 } : null;
     this.lastKick.hoch = !!plan.hoch; this.lastKick.hArr = plan.hArr ?? null; this.lastKick.slack = plan.slack ?? null; this.lastKick.apex = plan.apex ?? null; this.lastKick.raum = !!plan.raum;
-    game.events.push({ type: 'kick', kind: plan.kind === 'air' ? 'shot' : plan.kind, tech: plan.tech, player: this.id, human: game.human === this.id, speed, x: ball.p.x, y: ball.p.y, z: ball.p.z, dx, dz, to, q: plan.q ?? null, perfekt: !!plan.perfekt, kurve: Math.abs(plan.side || 0) > 18, hoch: !!plan.hoch });
+    game.events.push({ type: 'kick', kind: plan.kind === 'air' ? 'shot' : plan.kind, tech: plan.tech, player: this.id, human: game.human === this.id, speed, x: ball.p.x, y: ball.p.y, z: ball.p.z, dx, dz, to, q: plan.q ?? null, perfekt: !!plan.perfekt, kurve: Math.abs(plan.side || 0) > 18, hoch: !!plan.hoch, ...(plan.sonntag ? { sonntag: true } : {}) });
     if (game.match && plan.kind === 'pass') {
       perfektPass(game, this, plan, ball.p.x, ball.p.z); // n7 E3: Traumpass?
       game.lastPass = { from: this.id, to: plan.to ?? -1, t: game.t }; // n7 E3: für Geben und Gehen
