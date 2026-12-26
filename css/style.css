@@ -407,7 +407,7 @@ body.siegtanz.penschmal.banneran .endbtn, body.siegtanz.penschmal.banneran .tds 
 /* --- Freundschaftsspiel (Peter 26.12.2026): Stufe, Spielstil, Zerstörung --- */
 .gegnerzeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 10px 0 2px; padding: 6px 14px;
   border: 0; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font-size: 14px; text-align: left; }
-.gegnerzeile b { color: #ffd84a; font-weight: 700; }
+.gegnerzeile b { color: #ffd84a; font-weight: 700; } .gegnerzeile span { min-width: 0; } .gegnerzeile small { display: block; margin-top: 2px; font-size: 12.5px; opacity: .8; }
 .fwahl { overflow-y: auto; min-height: 0; flex: 0 1 auto; padding: 0 2px 6px; touch-action: pan-y; }
 .fwahl button { touch-action: pan-y; }
 .fwahl h3 { opacity: 1; margin: 6px 0; }
@@ -418,14 +418,14 @@ body.siegtanz.penschmal.banneran .endbtn, body.siegtanz.penschmal.banneran .tds 
 .fchip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; min-width: 0; padding: 6px 3px;
   border: 2px solid transparent; border-radius: 18px; background: rgba(255,255,255,.1); color: #fff; text-align: center; }
 .fchip .fi { font-size: 25px; line-height: 1.1; }
-.fchip b { font-size: 12.5px; line-height: 1.15; }
+.fchip b { max-width: 100%; font-size: 12.5px; line-height: 1.15; overflow-wrap: break-word; hyphens: manual; }
 .fchip.an { border-color: #ffd84a; background: rgba(255,216,74,.2); }
 .fchips.extra .fchip { flex-direction: row; gap: 10px; min-height: 48px; }
 .fchips.extra .fchip b { font-size: 15px; }
-.freund .row.stick .btn[data-act="play"] { flex: 1; }
+.freund .row.stick .btn[data-act="play"], .kar .row.stick .btn:not(.sec) { flex: 1; } .kar .row.stick { flex-wrap: nowrap; } .kar .row.stick .btn { padding: 0 14px; white-space: nowrap; }
 /* Hinter Start, Freundschaftsspiel und Karriere steht noch kein Spiel: Spielstand, Menüknopf und Touch-Knöpfe ausblenden */
 body[data-mode="menu"] .hud-top, body[data-mode="freund"] .hud-top, body[data-mode="karriere"] .hud-top, body[data-mode="menu"] #touch, body[data-mode="freund"] #touch, body[data-mode="karriere"] #touch { visibility: hidden; }
-@media (orientation: portrait) { .fchips.stile { grid-template-columns: repeat(3, 1fr); } .fchips.stufen { gap: 5px; } .fchips.stufen .fchip b { font-size: 11px; } }
+@media (orientation: portrait) { .fchips.stile { grid-template-columns: repeat(3, 1fr); } .fchips.stufen { gap: 4px; } .fchips.stufen .fchip { padding: 6px 1px; } .fchips.stufen .fchip b { font-size: 11.5px; letter-spacing: -.2px; } .fchips.acht .fchip b, .fchips.acht4 .fchip b { font-size: 12px; letter-spacing: -.2px; } }
 @media (max-height: 460px) { .card.freund h2 { display: none; } .fwahl h3 { margin: 2px 0 4px; } .fchip { min-height: 54px; padding: 3px; } .fchip .fi { font-size: 20px; }
   .fchips { gap: 6px; margin-bottom: 5px; } .fchips.extra .fchip { min-height: 44px; } }
 
@@ -450,16 +450,16 @@ body[data-mode="menu"] .comic, body[data-mode="freund"] .comic, body[data-mode="
 .karspiel { background: rgba(255,255,255,.09); border-radius: 22px; padding: 12px; text-align: center; }
 .karspiel.krawall { background: linear-gradient(160deg, rgba(255,120,40,.35), rgba(200,30,30,.3)); }
 .karspiel > small { opacity: .85; font-size: 13px; } .karspiel p { margin: 8px 0 0; }
-.karduell { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0; }
+.karduell { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 10px 0; }
 .karduell > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; } .karduell b { font-size: 14.5px; line-height: 1.2; overflow-wrap: anywhere; }
-.karduell i { font-style: normal; font-weight: 700; opacity: .85; } .karduell i.stand { font-size: 30px; opacity: 1; white-space: nowrap; } .karduell i.stand small { display: block; font-size: 11px; font-weight: 500; }
+.karduell i { align-self: center; font-style: normal; font-weight: 700; opacity: .85; } .karduell i.stand { font-size: 30px; opacity: 1; white-space: nowrap; } .karduell i.stand small { display: block; font-size: 11px; font-weight: 500; }
 .karinfo { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; } .karinfo span { background: rgba(0,0,0,.28); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
 .karkrone { display: block; font-size: 24px; margin-top: 10px; }
 .karreiter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
 .karreiter button span { display: block; font-size: 18px; line-height: 1.15; }
 .karreiter button { min-height: 52px; padding: 0 2px; border: 0; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; font-weight: 700; } .karreiter button.an { background: #fff3c4; color: #1a1a1a; box-shadow: inset 0 -4px 0 #ffb72a; }
 .card .kartab { list-style: none; margin: 0; padding: 0; } .card .kartab li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 14px; border-left: 4px solid transparent; }
-.card .kartab li.kopf { padding: 0 10px 2px; opacity: .7; font-size: 12px; background: none; } .kartab li:nth-child(even) { background: rgba(255,255,255,.05); } .kartab li.auf { border-left-color: #58d68d; } .kartab li.ab { border-left-color: #ff7b6b; } .kartab li.ich { background: rgba(255,216,74,.22); font-weight: 800; }
+.card .kartab li.kopf { padding: 0 10px 2px; opacity: .85; font-size: 13px; background: none; } .kartab li.kopf small { opacity: 1; } .kartab li:nth-child(even) { background: rgba(255,255,255,.05); } .kartab li.auf { border-left-color: #58d68d; } .kartab li.ab { border-left-color: #ff7b6b; } .kartab li.ich { background: rgba(255,216,74,.22); font-weight: 800; }
 .kartab i { font-style: normal; width: 16px; opacity: .7; } .kartab span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kartab small { opacity: .75; font-variant-numeric: tabular-nums; } .kartab b { width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
 .kartrain { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.07); border-radius: 18px; padding: 10px 12px; margin-top: 8px; } .kartrain .fi { font-size: 30px; } .kartrain > div { flex: 1; min-width: 0; } .kartrain b, .kartrain small { display: block; } .kartrain small { opacity: .8; font-size: 12.5px; }
 .kartrain .btn { font-size: 15px; padding: 0 14px; } .kar button:disabled { opacity: 1; background: rgba(255,255,255,.08); color: rgba(255,255,255,.78); }

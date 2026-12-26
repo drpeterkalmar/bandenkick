@@ -99,7 +99,7 @@ export class KarriereUi {
     return `<p class="small">Sterne gibt es für jedes Spiel: 3 für den Sieg, 2 fürs Unentschieden, 1 für die Niederlage.</p>${Object.entries(K.TRAINING).map(([id, t]) => {
       const p = K.trainingKosten(k, id), voll = (k[id] - K.T_MIN) / (K.T_MAX - K.T_MIN);
       return `<div class="kartrain"><span class="fi">${t.icon}</span><div><b>${t.name}</b><small>${t.satz}</small><div class="balken"><i style="width:${Math.round(6 + 94 * voll)}%"></i></div></div>
-        <button class="btn${p == null || k.sterne < p ? ' sec' : ''}" data-act="kar" data-k="training" data-id="${id}"${p == null || k.sterne < p ? ' disabled' : ''}>${p == null ? 'Top!' : `⭐ ${p}`}</button></div>`;
+        <button class="btn${p == null || k.sterne < p ? ' sec' : ''}" data-act="kar" data-k="training" data-id="${id}"${p == null || k.sterne < p ? ' disabled' : ''}>${p == null ? 'Top!' : `${k.sterne < p ? 'Ab' : 'Verbessern'} ⭐ ${p}`}</button></div>`;
     }).join('')}`;
   }
 
