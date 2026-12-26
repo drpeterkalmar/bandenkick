@@ -1,6 +1,6 @@
 // Stadien (Peter 26.12.2026: „verschiedene stadien (kann auch ganz verrückte locations auf der erde haben, kannst auch von der
 // Schmetterlingswiese stehlen oder von ähnlichen pittoresken Hintergründen, gerne auch unter Wasser oder im Weltraum mit entsprechender
-// Physik.)“). Ohne DOM/Three: Liste und Physik. Die Kulissen baut src/render/stadien/.
+// Physik.)“). Ohne DOM/Three: Liste und Physik. Die Kulissen baut src/render/stadien.js.
 // physik = Regler aus src/sim/params.js, die das Stadion überschreibt; der Park ist das Spiel wie bisher (keine Überschreibung).
 // fertig: false = noch ohne Kulisse, wird in der Auswahl nicht angeboten
 export const STADIEN = [
