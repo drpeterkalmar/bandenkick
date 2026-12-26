@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import * as Wahl from './spielwahl.js';
 import { KarriereUi } from './ui/karriere_ui.js';
-import { stadionBasis, stadionSetzen } from './stadien.js';
+import { stadionBasis, stadionSetzen, stadionVon } from './stadien.js';
+import { Stadien } from './render/stadien.js';
 import { STILE } from './sim/taktik.js';
 import { makeParams } from './sim/params.js';
 import { Game, DT } from './sim/step.js';
@@ -106,7 +107,8 @@ let deko = null;
 const SUNSET_H = [16.6, 17.4, 18.1, 19.9, 20.6, 21.0, 20.9, 20.3, 19.3, 18.3, 16.6, 16.2];
 let lichtPref = ['tag', 'abend', 'auto'].includes(qs.get('licht')) ? qs.get('licht') : (localStorage.getItem('bk_licht') || 'auto');
 const autoLicht = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h >= SUNSET_H[d.getMonth()] - 0.4 || h < 6.5 ? 'abend' : 'tag'; };
-const lichtMode = () => (lichtPref === 'auto' ? autoLicht() : lichtPref);
+let kulissen = null; // Stadien (render/stadien.js); jedes außer dem Park bringt sein eigenes Licht mit
+const lichtMode = () => (kulissen && kulissen.lichtFest) || (lichtPref === 'auto' ? autoLicht() : lichtPref);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // n4 Qualitäts-Autopilot (Audit #2, render/grafik.js): ?autopilot=0 = alte Automatik (nur abwärts), ?q= = feste Stufe.
 // Startstufe: ?q= > zuletzt gefahrene Stufe dieses Geräts > Touch 1 / Desktop 2. ?schattenkam=0 = Schattenkarte über den
@@ -360,7 +362,7 @@ function startChallenge(id) {
   if (rp.dir) endReplay();
   rp.wait = -1; hud.editVorbereiten(false);
   document.body.classList.add('challenge');
-  game = newGame(); resetPrev(); challengeDone = false; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  game = newGame(); stadionBild(); resetPrev(); challengeDone = false; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
   farbenNeuesSpiel(); // Wunsch 09.12.: Übungen in der gewählten eigenen Farbe
   ordneFiguren(3); // Peter 02.12.: Übungen stellen die Figuren wie 3 gegen 3 (nach einem Spiel 4 gegen 4 umordnen, nicht neu mischen)
   if (props) props.dispose();
@@ -391,6 +393,18 @@ function setLicht(m) {
   kinoLicht(kino, m);
   if (G.o3) optik3Licht(G.o3, m);
   if (kontakt) kontakt.night = m === 'abend';
+  if (kulissen) kulissen.licht();
+}
+// Kulisse passend zum laufenden Spiel (oder zur Auswahl im Menü) zeigen
+function stadionBild(id = stadion) { if (kulissen && kulissen.zeige(id)) { setLicht(lichtMode()); lichtLabel(); } }
+// Kameraflug vor dem Anpfiff: die Spielkamera sieht fast nur den Platz, hier sieht man das Stadion. Tippen oder Taste überspringt ihn
+function flugEnde() { if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
+function flugBild(dt) {
+  if (!kulissen || kulissen.flugT < 0) return;
+  if (mode !== 'play' && mode !== 'pause') { flugEnde(); return; }
+  if (mode === 'pause' || rp.dir) return;
+  const f = kulissen.flug(dt, gcam.mode === 'hoch');
+  if (f) gcam.override = f; else { gcam.override = null; gcam.sofort = true; document.body.classList.remove('flug'); }
 }
 hud.root.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
@@ -400,9 +414,10 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'karriere') kar.oeffnen();
   if (a === 'kar') { kar.klick(b.dataset); return; }
   if (a === 'freund') { hud.buildFreund(freund); setMode('freund'); }
-  if (a === 'fstufe' || a === 'fstil' || a === 'fzerst') {
-    freund = Wahl.gueltig({ ...freund, ...(a === 'fstufe' ? { stufe: +b.dataset.id } : a === 'fstil' ? { stil: b.dataset.id } : { zerst: !freund.zerst }) });
+  if (a === 'fstufe' || a === 'fstil' || a === 'fstadion' || a === 'fzerst') {
+    freund = Wahl.gueltig({ ...freund, ...(a === 'fstufe' ? { stufe: +b.dataset.id } : a === 'fstil' ? { stil: b.dataset.id } : a === 'fstadion' ? { stadion: b.dataset.id } : { zerst: !freund.zerst }) });
     Wahl.speichern(localStorage, freund); hud.buildFreund(freund);
+    if (a === 'fstadion') stadionBild(freund.stadion);
   }
   if (a === 'training' || a === 'free') { leaveChallenge(); setSolo(true); withHelp(() => startPlay(true)); }
   if (a === 'trainmenu') { hud.buildTraining(CHALLENGES, records, fmtScore); setMode('train'); }
@@ -451,13 +466,16 @@ function startPlay(fresh = false) {
   if (rp.dir) endReplay();
   document.body.classList.remove('tordesspiels', 'spielende');
   rp.wait = -1; hud.editVorbereiten(false);
-  if (fresh || game.match === solo) { game = newGame(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (plan && plan.namen) plan.namen.forEach((n, t) => { TEAM_NAMES[t] = n; }); hud.endBtn.textContent = plan ? 'Weiter' : '↻ Neues Spiel'; if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
+  if (fresh || game.match === solo) { game = newGame(); stadionBild(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (plan && plan.namen) plan.namen.forEach((n, t) => { TEAM_NAMES[t] = n; }); hud.endBtn.textContent = plan ? 'Weiter' : '↻ Neues Spiel'; if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
   if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner: ${STILE[gegnerStil].icon} ${STILE[gegnerStil].name}` : ''}`, 2.8);
   spielerLabel();
+  if (fresh && game.match && kulissen && P.stadionFlug && kulissen.flugStart()) document.body.classList.add('flug');
 }
+addEventListener('pointerdown', () => { if (mode === 'play') flugEnde(); });
+addEventListener('keydown', () => { if (mode === 'play') flugEnde(); });
 const me = () => game.players[Math.max(0, game.human)];
 {
   const f = (v, d = 2) => v.toFixed(d).replace('.', ',');
@@ -535,6 +553,7 @@ async function boot() {
       zuschauer: P.zuschauerZahl, spar: P.zuschauerSpar, jubel: P.zuschauerJubel, nah: P.zuschauerNah }); // Wunsch 09.12.: mehr Zuschauer
     setLicht(lichtMode()); lichtLabel(); G.deko = deko;
     if (OPTIK3.an) { G.o3 = optik3Bauen({ THREE, scene, renderer, kino, gcam, sun, sky, sunDir, field, deko, figs: figs.filter((f) => f.root), quality, P, cage: game.cage, game, qs, reduceMotion }); optik3Licht(G.o3, lichtMode()); }
+    kulissen = G.kulissen = new Stadien({ scene, field, deko, sun, o3: G.o3, reduceMotion, cage: game.cage }); stadionBild();
   }
   // n4: Kontaktschatten unter Ball und Figuren (ein Draw-Call), ersetzt Ball-Blob und runde Figuren-Flecken
   if (kino && kino.stages.contact && A) {
@@ -978,7 +997,7 @@ function frame() {
   heldPrev = raw.shotDown; passPrev = raw.passDown;
   const b = game.ball;
   const tS = performance.now();
-  if (mode === 'play' && !frozen && !rp.dir && !hlLaeuft()) {
+  if (mode === 'play' && !frozen && !rp.dir && !hlLaeuft() && !(kulissen && kulissen.flugT >= 0)) {
     acc += dt * slowScale(dt);
     let first = true, steps = 0;
     // Knopf-Flanken mit echtem Zeitstempel auf die Takte dieses Bildes verteilen (Tipp-Dauer unabhängig von der
@@ -1062,6 +1081,7 @@ function frame() {
   perf.av.push(performance.now() - tA); if (perf.av.length > 240) perf.av.shift();
   const pl = me();
   const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
+  flugBild(dt);
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && jubelPhase() ? nachKnallDauer((E && E.druck) || 1, P) + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
     const cf = E ? comicVon(E.druck, P.torComic) : 0; // Comic-Flug: weiter zurück und Richtung Feldmitte, damit die Figuren im Bild bleiben
@@ -1080,6 +1100,7 @@ function frame() {
     knall: fanKnall, hinterTor: gcam.override && (gcam.override.pos[1] < 5 || (rp.dir && rp.dir.cur.cam === 'hintertor')) && Math.abs(gcam.override.pos[0]) > game.cage.hx + game.cage.gD ? Math.sign(gcam.override.pos[0]) : 0,
     sieg: !rf && game.match && !game.challenge && game.rules.phase === 'end' && game.rules.winner === me().team && document.body.classList.contains('spielende') }); // n2: Siegesfeuerwerk
   if (G.o3) optik3Update(G.o3, dt, { cam: gcam.cam, modus: gcam.mode, pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override });
+  if (kulissen && kulissen.akt) kulissen.update(dt, { still: frozen || mode === 'pause', px: renderer.domElement.height * pxK / (2 * Math.tan(gcam.cam.fov * Math.PI / 360)) });
   if (sonderBild) sonderBild.update(dt, game.sonder ? game.sonder.view() : null, ballMesh.position, (mode === 'play' || mode === 'pause') && !rf && !am.an, pxK);
   hud.tick(dt);
   const touchUI = document.body.classList.contains('touch');

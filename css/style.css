@@ -477,3 +477,6 @@ body[data-mode="menu"] .comic, body[data-mode="freund"] .comic, body[data-mode="
   .karrechts h3 { margin: 4px 0; } .card .kartab li { padding: 4px 8px; font-size: 13px; }
   .karrechts .fchips.sechs { grid-template-columns: repeat(3, 1fr); } .karrechts .fchips.stile { grid-template-columns: repeat(3, 1fr); }
 }
+.fchips.acht4 { grid-template-columns: repeat(8, 1fr); }
+@media (orientation: portrait) { .fchips.acht4 { grid-template-columns: repeat(4, 1fr); } }
+body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }

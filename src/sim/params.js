@@ -89,6 +89,8 @@ export const DEFAULTS = {
   // Peter 26.12.2026: „die destruction mode würde ich als extra option im exibition mode oder als special event im carreer mode machen“ – im Spiel
   // sind Riesenexplosion, Druckwelle, Krater, Brand und Umgebungsschaden aus, bis man sie im Freundschaftsspiel einschaltet; Training und
   // Übungen behalten ihre Explosion (src/spielwahl.js)                                          [?zerstoerung=1 = immer an wie 0.35]
+  // Peter 26.12.: „verschiedene stadien“ – 2,6 s Kameraflug vor dem Anpfiff (nicht im Park, Tippen überspringt); 0 = aus     [?stadionFlug=0]
+  stadionFlug: 1,
   zerstoerung: 0,
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
   // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren

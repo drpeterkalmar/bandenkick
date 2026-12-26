@@ -1,4 +1,5 @@
 // Oberfläche: Anzeige oben, Meldungen, Touch-Knöpfe, Start-/Menü-/Credits-Karten (alles Deutsch).
+import { stadionVon, FERTIGE } from '../stadien.js';
 import { STUFEN, STILE } from '../sim/taktik.js';
 import { stufeVon, stilVon, ZUFALL } from '../spielwahl.js';
 import { BUILD, VERSION } from '../build.js';
@@ -52,6 +53,7 @@ export function buildHud(root, canvas) {
   freund.innerHTML = `<div class="card wide freund"><h2>Freundschaftsspiel</h2>
     <div class="fwahl"><h3>Wie stark ist der Gegner? <i data-fs="stufe"></i></h3><div class="fchips stufen" data-fw="stufe"></div>
     <h3>Wie spielt er? <i data-fs="stil"></i></h3><div class="fchips stile" data-fw="stil"></div>
+    <h3>Wo wird gespielt? <i data-fs="stadion"></i></h3><div class="fchips stile acht4" data-fw="stadion"></div>
     <h3>Extra <i>Riesenexplosionen, Krater, brennendes Feld</i></h3><div class="fchips extra" data-fw="extra"></div></div>
     <div class="row stick"><button class="btn" data-act="play">Anpfiff</button><button class="btn sec" data-act="title">Zurück</button></div></div>`;
   const karriere = h('div', 'overlay'); // Inhalt: src/ui/karriere_ui.js
@@ -317,7 +319,7 @@ export function buildHud(root, canvas) {
     train, hint, result, help, freund, karriere, endBtn,
     gegnerZeile(w) {
       const s = stufeVon(w.stufe), t = stilVon(w.stil);
-      start.querySelector('.gegnerzeile').innerHTML = `<span>Gegner: ${s.icon} ${s.name} · ${t.icon} ${t.name}${w.zerst ? ' · 💥' : ''}</span><b>ändern</b>`;
+      start.querySelector('.gegnerzeile').innerHTML = `<span>Gegner: ${s.icon} ${s.name} · ${t.icon} ${t.name} · ${stadionVon(w.stadion).icon}${w.zerst ? ' 💥' : ''}</span><b>ändern</b>`;
     },
     buildFreund(w) {
       const chip = (act, id, o, an) => `<button class="fchip${an ? ' an' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!an}"><span class="fi">${o.icon}</span><b>${o.name}</b></button>`;
@@ -325,6 +327,8 @@ export function buildHud(root, canvas) {
       const box = (n) => freund.querySelector(`[data-fw="${n}"]`);
       box('stufe').innerHTML = STUFEN.map((s) => chip('fstufe', s.id, s, s.id === w.stufe)).join('');
       box('stil').innerHTML = [['zufall', ZUFALL], ...Object.entries(STILE)].map(([k, s]) => chip('fstil', k, s, k === w.stil)).join('');
+      freund.querySelector('[data-fs="stadion"]').textContent = stadionVon(w.stadion).satz;
+      box('stadion').innerHTML = FERTIGE().map((s) => chip('fstadion', s.id, s, s.id === w.stadion)).join('');
       box('extra').innerHTML = chip('fzerst', 'zerst', { icon: '💥', name: `Zerstörung: ${w.zerst ? 'an' : 'aus'}` }, w.zerst);
     },
     setHowto,
