@@ -512,6 +512,18 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Karriere, acht Stadien, fünf Stufen, sechs Spielstile (Version VERSION_N2612S)** – Peter 26.12.: „bau verschiedene schwierigkeitslevel und
+  situative gegnerstrategien ein (kontermannschaft, tici taca, gegenpressing usw). und vielleicht einen managermodus mit ligasystem und champions
+  league … mach es richtig cute. die destruction mode würde ich als extra option im exibition mode oder als special event im carreer mode machen.
+  verschiedene stadien …“
+  - **Freundschaftsspiel** (Zeile „ändern“ im Start): Stufe Kuschelig, Leicht, Mittel, Schwer, Weltklasse; Spielstil Ausgewogen, Konter, Tiki-Taka,
+    Gegenpressing, Abwehrriegel, Bandenzauber oder Überraschung; Stadion; Zerstörung an/aus (`src/spielwahl.js`, `src/sim/taktik.js`). Situativ: hinten
+    kurz vor Schluss → Pressing, knapp vorn → Riegel. Messung `tests/node/stil_probe.mjs`.
+  - **Stadien** (`src/stadien.js`, Kulissen ohne Bilddateien in `src/render/stadien.js`): Stadtpark, Gemaltes Tal, Korallenriff (zähes Wasser), Mars
+    (halbe Schwerkraft), Eisscholle (glatt), Hochhausdach, Vulkaninsel, Pyramiden (dünne Luft). Direkt: `?stadion=mars`. Training spielt immer im Park.
+  - **Karriere** (`src/karriere/`, `src/ui/karriere_ui.js`): eigener Kuscheltier-Verein, Wiesen-, Wald- und Sternenliga mit Auf- und Abstieg,
+    Kuschel-Champions-League, Training für Feldspieler und Tormann, Taktik der Mitspieler, Stadien-Album, freiwilliges Krawallspiel.
+  - **Zerstörung** ist im normalen Spiel aus, im Freundschaftsspiel zuschaltbar, im Krawallspiel und im Training an (`?zerstoerung=1` = immer wie 0.35).
 - **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version VERSION_N2612K)** – Peter 26.12.:
   - „Die pässe werden immer noch nicht gut angenommen und mitgenommen“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt
     oft am Gegner ab“: fast alle Pässe kommen in Kopfhöhe an, der Ball tropfte vom Kopf weg. Jetzt führt ihn nach der Annahme 0,8 s lang eine
