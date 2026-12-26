@@ -176,7 +176,7 @@ for (const sp of [3, 4]) {
 
 // 6) ?vorwaerts=0 = Basis-Stand
 {
-  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&sonntag=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&' + W1112_AUS); // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.; 25.12.: plus Rabona und Torwart-Aufstehzeit)
+  const a = pruefsumme('a1', 'dauer=1&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&sonntag=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&passVerfall=0&' + W1112_AUS); // (11.12.: plus Aus-Schalter der Wünsche vom 11.12.; 25.12.: plus Rabona und Torwart-Aufstehzeit)
   yes('?vorwaerts=0: Prüfsumme a1 = 48af8ae235ddc63d (Stand acc9cec)', a.summe === '48af8ae235ddc63d', `${a.summe}, Stand ${a.stand}`);
   const b = pruefsumme('a1', 'dauer=1&' + ALT_QS);
   yes('alle Alt-Schalter (ALT_QS mit vorwaerts=0): Prüfsumme a1 = Basis-Stand', istBasis('a1', b), b.summe);

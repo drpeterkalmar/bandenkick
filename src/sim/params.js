@@ -862,6 +862,7 @@ export const DEFAULTS = {
   // Nacht 2e (Peter: „erlaube keinen Rückpass“): der eigene Tormann (letzte Hand im Torraum) ist kein Pass-Empfänger, und
   // spielt ein Mitspieler ihm den Ball absichtlich zu (Pass/Schuss mit dem Fuß, nicht abgefälscht), darf er ihn nicht mit den
   // Händen nehmen – er spielt ihn wie ein Feldspieler (kein Freistoß, nur ein Hinweis). 1 = alt (Rückpass erlaubt)
+  passVerfall: 1,         // Peter 03.10. („erlaube keinen Rückpass“), 26.12.: Tormann-Tausch zwischen Entschluss und Tritt → der Pass verfällt  [?passVerfall=0]
   rueckpass: 0,           //                                                                         [?rueckpass=1]
   fanghilfe: 1,           // Mensch als Tormann fängt Bälle auf den Körper (≤ 55 cm) auch ohne Knopf [?fanghilfe=0]
   // Nacht 2c (Peter: „Torwart soll alleine fangen und hechten ohne eigene Knöpfe. Cpu goalie ist zu stark.“)
