@@ -16,7 +16,7 @@
 //    Orange wieder heran, kehrt die Stufe zurück.
 //  • W2012 geheimer Gold-Boost (Peter 20.12., ?goldBoost=0): im Goldenen Ball spielt die Mannschaft mit weniger Toren unsichtbar stärker
 //    (Tempo, Ballmagnet, Schuss, Tormann des Gegners) – goldBoost()/gbFaktor() unten, Regler in params.js. Ändert als einzige Regel hier
-//    das Spiel selbst (ab der 2. Halbzeit steigend, voll in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
+//    das Spiel selbst (ab dem ersten Rückstand, über beide Halbzeiten steigend, voll in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
 // Höchstens 2 Punkte je Tor (Gründe werden nur aufgezählt). Zufall: eigener Strom (nicht game.rng → Bots/Physik unberührt).
 import { Rng } from './rng.js';
 import { LEVELS, keeperLevel } from './bots.js';
@@ -58,9 +58,10 @@ export class Sonderregeln {
   // W2012 (Peter 20.12., params.js goldBoost): geheimer Aufhol-Boost im Goldenen Ball. Ziel = Mannschaft mit weniger Toren (angezeigter
   // Stand, Doppeltore doppelt), Gleichstand/kein Goldener Ball/Golden Goal → niemand. Nach jedem Tor sofort neu bestimmt; die Stärke folgt
   // mit goldBoostGlatt s Zeitkonstante (kein Ruck), bei Gleichstand blendet sie im Torjubel aus. Kein game.rng → Bots/Physik sonst gleich.
-  // Peter 25.12.: davor schon ab Beginn der 2. Halbzeit, gleichmäßig steigend von 0 bis goldBoostHz2
+  // Peter 25.12.: davor schon ab Beginn der 2. Halbzeit, gleichmäßig steigend bis goldBoostHz2; 26.12.: auch in der 1. Halbzeit (goldBoostHz1)
   gbSoll() {
     const P = this.P, R = this.g.rules, L = this.halfLen; if (this.gold) return 1;
+    if (R.half === 1) return P.goldBoostHz1 > 0 ? P.goldBoostHz1Von + (P.goldBoostHz1 - P.goldBoostHz1Von) * Math.min(1, Math.max(0, R.clock / L)) : 0; // Peter 26.12.
     if (!(P.goldBoostHz2 > 0) || R.half !== 2 || R.clock >= 2 * L) return 0;
     const dauer = P.goldEnde > 0 ? Math.max(1, L - P.goldEnde) : L;
     const u = Math.min(1, Math.max(0, (R.clock - L) / dauer)), von = Math.min(P.goldBoostHz2Von, P.goldBoostHz2);
@@ -178,12 +179,16 @@ export class Sonderregeln {
   // Blau schwächer, solange Orange hinten liegt (nur, wenn ein Mensch Orange spielt)
   aufholen() {
     const g = this.g, bots = g.bots;
-    if (!this.P.aufholen || !bots || !this.baseL || g.human < 0) return;
+    if (!(this.P.aufholen || this.P.aufholBlau || this.P.aufholTor) || !bots || !this.baseL || g.human < 0) return;
     const d = g.score[1] - g.score[0];
-    const st = d >= 3 ? 1 : d >= 2 ? 0.6 : 0;
+    const st = d > 0 ? (this.P.aufholen ? d >= 3 ? 1 : d >= 2 ? 0.6 : 0 : 0) : this.P.aufholBlau || this.P.aufholTor ? Math.max(-3, d) || 0 : 0; // (negativ: Tore, die Blau hinten liegt)
     if (st === this.aufholStufe) return;
     this.aufholStufe = st;
     const lv = Math.max(1, Math.round(this.baseLevel()) );
+    if (st < 0) { // Peter 26.12.: Blau liegt hinten → Feldspieler besser, still (kein Ereignis)
+      const z = Math.min(3, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = this.P.aufholTor * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
+      bots.K[1] = kt ? keeperLevel(g.P.tormann > 0 ? { tormann: g.P.tormann + kt } : g.P, lv + kt) : this.baseK; return;
+    }
     const ziel = Math.max(1, lv - 1);
     bots.L[1] = st ? mischen(this.baseL, LEVELS[ziel], st) : this.baseL;
     bots.K[1] = st ? mischen(this.baseK, keeperLevel(g.P, lv - st), 1) : this.baseK;

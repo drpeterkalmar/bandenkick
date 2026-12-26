@@ -52,6 +52,7 @@ export class Player {
     this.plantX = 1; this.plantZ = 0; this.plantT = 99;
     this.bodyOffT = 0;            // kurz keine Körper-Kollision mit dem Ball (nach Mitnahme im Stemmschritt)
     this.mitT = 0;                // n12: nach der Mitnahme eines Laufpasses ohne Stick noch … s weiterlaufen …
+    this.annT = 0;                // Peter 26.12.: Pass eben angenommen – so lange führt die Feder den Ball noch vor den Fuß (annahmeFest)
     this.mitX = 1; this.mitZ = 0; // … in diese Richtung (wie vorgelegt)
     this.hand = { mode: 'none', t: 0, dx: 1, dz: 0 }; // Tormann: none | hold | dive | ground
     this.strong = id === 2 || id === 4 ? -1 : 1;    // starkes Bein (+1 rechts, −1 links): je Mannschaft ein Linksfuß
@@ -384,7 +385,9 @@ export class Player {
     this.gait += s * dt / 1.1;
 
     // --- Ballmagnet (Nacht 2c, ?magnet=): weiche Feder zur Soll-Vorlage vor dem Fuß ---
-    if (this.sohle) this.sohlePull(game, dt); // Peter 13.12. (ballStopp): statt der Längs-Feder hält die Sohle den Ball
+    const ann = this.annahmeLage(game); if (ann) this.annT -= dt;
+    if (ann) this.annahmeHalten(game, want, sx, sz, dt); // Peter 26.12.
+    else if (this.sohle) this.sohlePull(game, dt); // Peter 13.12. (ballStopp): statt der Längs-Feder hält die Sohle den Ball
     else if (P.magnet > 0 && !held) this.magnetPull(game, want, sx, sz, dt);
 
     // --- Ball spielen ---
@@ -438,7 +441,7 @@ export class Player {
     const mitJetzt = mit && (bx * mdx + bz * mdz > -0.3 || (ball.v.x - this.vx) * mdx + (ball.v.z - this.vz) * mdz < 0.5);
     // (n15 E10: Grenzen als Regler annahme*, großzügiger; mit vorgemerktem Kick-Druck wird angenommen, wenn kein Luft-Kick ansteht)
     const annKick = !this.pending || (P.ballfuehrung && this.pending.immer && !luftWarten && !this.pending.api);
-    if (!handsFirst && !inReach && !(P.fuehrung && this.menschFuehrt(game) && this.shieldBlocked(game)) && this.touchCd <= 0 && !this.air && ball.p.y > P.reachH && ball.p.y < ctrlTop && ball.v.y < P.annahmeVy &&  (!mit || mitJetzt) && bd < (hochEmpf || mit ? P.annahmeDPass : P.annahmeD) && rel < (hochEmpf || mit ? 13 * Math.max(1, P.passtempo) * P.annahmeRel / 11 : P.annahmeRel) && !(this.mitT > 0 && game.lastTouch === this.id) &&
+    if (!handsFirst && !inReach && !((P.fuehrung && this.menschFuehrt(game) || this.annGegner(game)) && this.shieldBlocked(game)) && this.touchCd <= 0 && !this.air && ball.p.y > P.reachH && ball.p.y < ctrlTop && ball.v.y < P.annahmeVy &&  (!mit || mitJetzt) && bd < (hochEmpf || mit ? P.annahmeDPass : P.annahmeD) && rel < (hochEmpf || mit ? 13 * Math.max(1, P.passtempo) * P.annahmeRel / 11 : P.annahmeRel) && !(this.mitT > 0 && game.lastTouch === this.id) &&
         (hochEmpf || mit || (bx * Math.cos(this.face) + bz * Math.sin(this.face)) / (P.ballfuehrung ? Math.max(bd, 0.01) : 1) > P.annahmeBlick) && annKick) { // (Empfänger dreht sich zum Ball)
       const k = 0.7, part = ball.p.y > 1.55 ? 'kopf' : ball.p.y > 1.05 ? 'brust' : 'oberschenkel';
       if (mit) this.mitnahmeBall(game, mdx, mdz, -1.2, mWant);
@@ -482,6 +485,8 @@ export class Player {
         this.tech = 'innen'; this.techT = 0;
         this.afterTouch(game, 0.2, rel);
         touched = true;
+      } else if (ann && this.annT > 0) {
+        // Peter 26.12.: eben angenommen – die Feder nimmt den Ball mit, kein Führ-Kontakt, der ihn wieder wegspitzelt
       } else if (this.touchCd <= 0 && !want && this.mitT > 0 && game.lastTouch === this.id) {
         // n12: eben mitgenommen, kein Stick – der Läufer läuft weiter, den vorgelegten Ball nicht gleich wieder stoppen
       } else if (this.touchCd <= 0) {
@@ -500,7 +505,20 @@ export class Player {
       touched = true;
     }
     this.bodyOffT -= dt;
-    if (!touched && this.bodyOffT <= 0) this.bodyCollision(game);
+    if (!touched && this.bodyOffT <= 0 && !(ann && this.annT > 0) && !this.passKoerper(game, rel)) this.bodyCollision(game);
+  }
+
+  // Peter 26.12. („Der pass ballprallt oft am Gegner ab“): der Pass des Mitspielers trifft den Empfänger am Körper, bevor Fuß oder Brust dran
+  // sind → Annahme statt Abpraller (nicht im Tor beim Fangen, nicht mit vorgemerktem Kick)
+  passKoerper(game, rel) {
+    const P = this.P, b = game.ball, pp = game.passPlan;
+    if (!(P.annahmeFest > 0) || !game.match || !pp || pp.to !== this.id || pp.from === this.id || game.lastTouch !== pp.from || this.air || this.slide || this.fall || this.stumbleT > 0 || b.held >= 0) return false;
+    if (b.p.y > 2.0 + this.jumpY || Math.hypot(b.p.x - this.x, b.p.z - this.z) > b.r + 0.28 || rel > 1.3 * P.annahmeRel) return false;
+    const part = b.p.y > 1.55 ? 'kopf' : b.p.y > 1.05 ? 'brust' : b.p.y > P.reachH ? 'oberschenkel' : 'innen';
+    b.v.set(this.vx, Math.min(0, b.v.y * 0.2), this.vz); b.w.set(0, 0, 0);
+    this.tech = part; this.techT = 0; this.afterTouch(game, 0.2, rel);
+    if (part !== 'innen') game.events.push({ type: 'control', part, player: this.id, x: b.p.x, y: b.p.y, z: b.p.z });
+    return true;
   }
 
   // n12: Ball in Laufrichtung (dx, dz) vorlegen – auf den Punkt der Laufbahn, an dem der weiterlaufende Empfänger nach mitnahmeZeit s
@@ -682,6 +700,26 @@ export class Player {
     b.v.x += ax * dt; b.v.z += az * dt;
     if (b.p.y < b.r + 0.02) { b.w.x = b.v.z / b.r; b.w.z = -b.v.x / b.r; }       // rollt (kein Rutschen)
   }
+  // Peter 26.12.2026 („Die pässe werden immer noch nicht gut angenommen und mitgenommen. Die meiste Zeit rennt meine Figur weg und ball bleibt
+  // an der Stelle“, „Auch die Gegner tun sich mit ball Mitnahme schwer“, params.js annahmeFest): nach der Annahme eines Passes führt eine
+  // gedämpfte Feder den Ball in Höhe und Fläche vor den Fuß und nimmt ihn im Lauftempo mit, statt dass er vom Kopf tropft und springt
+  annahmeLage(game) {
+    const b = game.ball;
+    if (!(this.annT > 0)) return false;
+    if (game.lastTouch !== this.id || b.held >= 0 || this.kickT < 0.3 || this.air || this.fall || this.slide || this.stumbleT > 0 || this.hand.mode !== 'none' ||
+      Math.hypot(b.p.x - this.x, b.p.z - this.z) > 2) { this.annT = 0; return false; }
+    return true;
+  }
+  annahmeHalten(game, want, sx, sz, dt) {
+    const P = this.P, b = game.ball, w = P.annahmeW, [fx, fz] = this.footPoint(), L = 0.1 + P.annahmeVor * this.speed;
+    const dx = want ? sx : Math.cos(this.face), dz = want ? sz : Math.sin(this.face);
+    let tx = clamp(fx + dx * L, -game.cage.hx + 0.3, game.cage.hx - 0.3), tz = clamp(fz + dz * L, -game.cage.hz + 0.3, game.cage.hz - 0.3);
+    if (game.cage.ecke) { const T = { x: tx, z: tz }; if (clampCorner(game.cage, T, 0.3)) { tx = T.x; tz = T.z; } }
+    let ax = w * w * (tx - b.p.x) + 2 * w * (this.vx - b.v.x), ay = w * w * (b.r - b.p.y) - 2 * w * b.v.y, az = w * w * (tz - b.p.z) + 2 * w * (this.vz - b.v.z);
+    const al = Math.hypot(ax, ay, az); if (al > P.annahmeAcc) { const k = P.annahmeAcc / al; ax *= k; ay *= k; az *= k; }
+    b.v.x += ax * dt; b.v.z += az * dt; if (b.p.y > b.r + 0.02 || b.v.y > 0) b.v.y += ay * dt;
+    if (b.p.y < b.r + 0.02) { b.w.x = b.v.z / b.r; b.w.z = -b.v.x / b.r; }
+  }
   magnetPull(game, want, sx, sz, dt) {
     const P = this.P, b = game.ball;
     if ((game.match && game.lastTouch !== this.id) || game.t - this.lastTouchT > 2.5 || this.kickT < 0.4) return;
@@ -752,6 +790,7 @@ export class Player {
   }
 
   // … und dieser Spieler ist sein Mitspieler: Finger weg (gemessen nahmen ihm die eigenen Leute den Ball ~13-mal je Spiel vom Fuß)
+  annGegner(game) { const c = this.P.annahmeFest > 0 && game.lastTouch >= 0 ? game.players[game.lastTouch] : null; return !!c && c.team !== this.team && c.annT > 0; }
   mateLed(game) {
     const h = game.human;
     return h >= 0 && h !== this.id && game.players[h].team === this.team && !(game.passPlan && game.passPlan.from === h) && this.menschFuehrt(game);
@@ -764,6 +803,8 @@ export class Player {
     const P = this.P, b = game.ball;
     if (!P.abschirmen || !game.match || game.lastTouch < 0) return false;
     const c = game.players[game.lastTouch];
+    // Peter 26.12.: während der Annahme kommt der Gegner nicht mit bloßem Kontakt dran (Grätsche schon)
+    if (P.annahmeFest > 0 && c && c.team !== this.team && c.annT > 0 && c.annahmeLage(game)) return true;
     // (ein Kick zu sich selbst – Mitnehmen – zählt als Führen; ein Führ-Kontakt schiebt den Ball bis ctrlRel m/s an)
     // (n14 schirm: auch länger nach dem Kontakt – schirmT × 1 + 0,33·(schirm − 1) – und bei schnelleren Vorlagen – schirmRel × 1 + 0,5·(schirm − 1))
     const S0 = Math.max(0, P.schirm - 1);
@@ -842,6 +883,9 @@ export class Player {
   }
 
   afterTouch(game, cd, rel) {
+    // Peter 26.12.: erster Kontakt eines Passes vom Mitspieler → der Ball bleibt annahmeFest s am Fuß (annahmeHalten)
+    const lt = game.lastTouch >= 0 ? game.players[game.lastTouch] : null;
+    if (this.P.annahmeFest > 0 && game.match && lt && lt.id !== this.id && lt.team === this.team && !this.slide && !this.fall) this.annT = this.P.annahmeFest;
     if (game.passPlan && (game.passPlan.from !== this.id || game.t > game.passPlan.t - 0.2)) game.passPlan = null; // Pass angekommen/abgefangen
     this.touchCd = cd;
     this.lastTouchT = game.t;

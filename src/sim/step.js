@@ -296,6 +296,12 @@ export class Game {
   // der Stick grob in der alten Richtung bleibt (≤ 50°), zählt er nur zum Zielen (Direktpass), gelaufen wird mit der
   // Empfänger-Hilfe. Loslassen, deutlich andere Richtung, Ballkontakt oder 3 s beenden die Sperre.
   latchInput(inp) {
+    // Peter 26.12. (empfLauf): jeder Pass eines Mitspielers zum Gesteuerten – bis zur geplanten Ankunft + 0,5 s zielt der Stick nur
+    const pq = this.passPlan;
+    if (this.P.empfLauf && inp && this.match && pq && pq.to === this.human && pq.from !== this.human && this.lastTouch === pq.from && this.ball.held < 0 && this.t < pq.t + 0.5) {
+      const mx = inp.mx || 0, mz = inp.mz || 0, m = Math.hypot(mx, mz);
+      return m < 0.12 ? inp : { ...inp, mx: 0, mz: 0, sprint: false, recvAim: [mx / m, mz / m] };
+    }
     const L = this.recvLatch;
     if (!L || !inp) return inp;
     const pp = this.passPlan;

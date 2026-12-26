@@ -512,6 +512,26 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version VERSION_N2612K)** – Peter 26.12.:
+  - „Die pässe werden immer noch nicht gut angenommen und mitgenommen“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt
+    oft am Gegner ab“: fast alle Pässe kommen in Kopfhöhe an, der Ball tropfte vom Kopf weg. Jetzt führt ihn nach der Annahme 0,8 s lang eine
+    Feder vor den Fuß, solange kommt ein Gegner nur per Grätsche dran (`?annahmeFest=0`); ein Pass, der den Empfänger am Körper trifft, wird
+    angenommen; die eigene Figur läuft dem Pass immer entgegen, der Daumen zielt bis dahin nur (`?empfLauf=0`). 8 Spiele 3 gegen 3, Daumen zeigt
+    zum Tor: 0,7 s nach der Annahme am Fuß 38 → 82 %, beim Gegner 48 → 17 %, weggesprungen 14 → 0 %; Gegner verlieren den Ball nach der Annahme
+    in 12 statt 22 %. Messung `tests/node/passannahme_probe.mjs`.
+  - „Mach die explosionen in den letzten 15s no[c]h größer und greller ähnlich castle bravo“: ein weißer Blitz, Feuerball, glühende Pilzwolke mit
+    Kondensring, breiterer Krater (`src/render/bravo.js`, `?torBravo=0`). „Blitze reduzieren“ ersetzt den Blitz durch sanftes Aufhellen.
+  - „Und auch im Training gerne große Explosionen“: jedes Tor in Training und Übungen, das Tor bleibt stehen (`?torTraining=0`).
+  - „Am Anfang sollen die Zuschauer bei tore. Kaum wegfliegen“: 1. Halbzeit nur Wackeln und kleine Hüpfer, danach fliegen sie (`?fanFrueh=0`).
+  - „Und bitte auch aufholboost in der ersten hz. Der ki gegner tut mir schon leid“: der Aufholboost beginnt mit dem ersten Rückstand
+    (`?goldBoostHz1=0`); liegt Blau hinten, spielen seine Feldspieler besser, ab 2 Toren auch der Tormann, beim Ausgleich sofort wieder normal
+    (`?aufholBlau=0&aufholTor=0`). Je 80 Spiele gegen einen überlegenen Spieler: Vorsprung am Ende 5,0 → 2,3 Tore, Siege mit 4 und mehr Toren
+    63 → 23 %, er gewinnt weiterhin rund 8 von 10. Messung `tests/node/aufhol_probe.mjs`.
+  - „Und gegen Ende soll mehr vom Spielfeld zerstört sein, brennen und rot glühen“: ab der 2. Halbzeit frisst sich der Brand von den Einschlägen
+    übers Feld, in den letzten 30 s voll: verdorrter und verkohlter Rasen, rot glühende Risse, Brandherde mit Flammen; alte Krater glühen wieder
+    auf. Um den Ball und die eigene Figur bleibt es ruhig, reine Optik (`?feldBrand=0`, `src/render/feldfeuer.js`, `src/sim/bodenschaden.js`).
+  - Krater „weniger pixelig und mehr glimmend“: weiches Rauschen, Glutadern, die über gut eine Minute von Gelb nach Dunkelrot auskühlen.
+  - Test `tests/node/w2612k.test.mjs`, Bilder `tests/bravo_bilder.py`, `tests/training_knall.py`, `tests/krater_glut.py`.
 - **Neue Version auch über „Neues Spiel“ (Version 0.34.1)** – Peter 26.12.: „Am handy wippen die gewinner nur ein bisschen“: am Handy
   lief noch der Stand vor den Siegestänzen. Eine neue Version wurde nur im Startmenü übernommen; wer immer „Neues Spiel“ tippt, kam nie hin.
   Jetzt sucht das Spiel nach jedem Abpfiff, und „Neues Spiel“ lädt sie und spielt gleich weiter. Dazu 4 gegen 4 hochkant: Tänzer im

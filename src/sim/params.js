@@ -79,6 +79,13 @@ export const DEFAULTS = {
   // torGrossH2Bis, Führungswechsel torGrossFuehrung2, Goldener Ball/Golden Goal torGrossGold2; Druckwelle torDruckH2Von…Bis, torDruckGold
   // (1 = Goldener Ball aus 0.28)                                                                             [?torMehr=0 = 0.28]
   torMehr: 1, torGrossH2Von: 5, torGrossH2Bis: 6.8, torGrossFuehrung2: 7.2, torGrossGold2: 9, torDruckH2Von: 1.05, torDruckH2Bis: 1.4, torDruckGold: 1.8,
+  // Peter 26.12.2026: „Mach die explosionen in den letzten 15s no[c]h größer und greller ähnlich castle bravo“ – Tore in den letzten torBravoT s
+  // der 2. Halbzeit (und in der Verlängerung): Größe torGrossBravo, Druckwelle torDruckBravo, Lichtblitz, Feuerball und Kondensringe
+  // (src/render/bravo.js)                                                                          [?torBravo=0 = 0.34.1]
+  torBravo: 1, torBravoT: 15, torGrossBravo: 13, torDruckBravo: 2.4,
+  // „Und auch im Training gerne große Explosionen“: jedes Tor in Training und Übungen (vorher nur ab 120 km/h, Größe 1), mit Pilzwolke, das
+  // Tor bleibt für den nächsten Schuss stehen                                                      [?torTraining=0 = 0.34.1]
+  torTraining: 5.5, torTrainingDruck: 0.5,
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
   // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren
   // wieder wie auf Schienen zurück zum Startposition gezogen werden“ – die Kamera hält aufs Tor, bis alles gelandet ist (nachKnallT s mit
@@ -87,6 +94,9 @@ export const DEFAULTS = {
   nachKnall: 1, nachKnallT: 2.9, nachKnallKurz: 2.1,
   // „Cool wäre auch wenn das Publikum dahinter wegfliegt“ [?zuschauerFlug=0]
   zuschauerFlug: 1,
+  // Peter 26.12.2026: „Am Anfang sollen die Zuschauer bei tore. Kaum wegfliegen“ – 1. Halbzeit nur Wackeln und kleine Hüpfer, ab der 2. Halbzeit
+  // fliegen sie, zum Schluss am weitesten (src/sim/druckwelle.js fanKraft)                          [?fanFrueh=0 = 0.34.1]
+  fanFrueh: 1,
   torDruck: 1, // (Peter 23.12.: „mach die explosionen gegen ende noch bombastischer“; 0.24.0: 1.6/2.6/2.8)
   // Peter 25.12.2026: „Bei den späteren Explosionen fliegen die Figuren zunehmend comichaft weiter weg mit sichtbarer bunter Druckwelle“ –
   // ab der 2. Halbzeit steigend, voll beim Goldenen Ball: weiter, höher, mehr Überschläge, Abprallen an Netz und Bande, Strecken im Flug;
@@ -460,6 +470,15 @@ export const DEFAULTS = {
   // Peter 25.12.2026 (später): „Mach den Aufholboost stärker ab 2. hz“ – beginnt gleich mit goldBoostHz2Von und steigt bis zur vollen Stärke.
   // [?goldBoostHz2Von=0&goldBoostHz2=0.7 = 0.30]
   goldBoostHz2Von: 0.5, goldBoostHz2: 1,
+  // Peter 26.12.2026: „Und bitte auch aufholboost in der ersten hz. Der ki gegner tut mir schon leid. Ich muss mir eine richtungstaste drücken um
+  // komfortabel zu gewinnen“ – schon in der 1. Halbzeit, sobald ein Team hinten liegt: von goldBoostHz1Von beim Anpfiff auf goldBoostHz1 zur
+  // Pause, danach weiter wie oben. 0 = erst ab der 2. Halbzeit (0.34.1)                           [?goldBoostHz1=0]
+  goldBoostHz1Von: 0.35, goldBoostHz1: 0.5,
+  // … und weil der Boost allein kaum half (gemessen, je 80 Spiele gegen einen überlegenen Menschen: Vorsprung am Ende 5,0 Tore, mit Boost + Feldspielern 3,4, mit Tormann 2,3): liegt Blau gegen den Menschen hinten,
+  // spielen seine Feldspieler besser – 1 Tor: aufholBlau/2 Stufen, ab 2 Toren aufholBlau Stufen (höchstens Stufe 3). Der Tormann (Peter früher:
+  // „Cpu goalie ist zu stark“) wächst erst ab 2 Toren Rückstand: aufholTor/2 Stufen, ab 3 Toren aufholTor. Gegenstück zu aufholen, ohne Anzeige,
+  // beim Ausgleich sofort weg. 0 = 0.34.1                                                  [?aufholBlau=0&aufholTor=0]
+  aufholBlau: 1, aufholTor: 1,
   goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,
@@ -650,6 +669,15 @@ export const DEFAULTS = {
   mitnahmeTor: 1.0,       // ohne Stick: Laufrichtung + 1 × Richtung gegnerisches Tor (liegt es grob vor ihm)
   mitnahmeVoll: 4.0,      // m/s: volle Vorlage erst ab diesem Lauftempo (darunter bis ¼ kürzer)
   mitnahmeT: 0.6,         // s ohne Stick weiterlaufen
+  // Peter 26.12.2026 („Die pässe werden immer noch nicht gut angenommen und mitgenommen. Die meiste Zeit rennt meine Figur weg und ball bleibt
+  // an der Stelle“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt oft am Gegner ab“): gemessen (passannahme_probe.mjs)
+  // kommen fast alle Pässe in Kopfhöhe an, der Ball tropfte vom Kopf und war nach 0,7 s nur in 38 % noch am Fuß. Jetzt führt ihn nach der
+  // Annahme annahmeFest s lang eine Feder (annahmeW 1/s, höchstens annahmeAcc m/s²) vor den Fuß, solange kommt der Gegner nur per Grätsche dran.
+  // Gilt für alle Spieler. 0 = Stand 0.34.1                                                               [?annahmeFest=0]
+  annahmeFest: 0.8, annahmeW: 13, annahmeAcc: 70, annahmeVor: 0.1, // Vorlage vor dem Fuß 0,1 m + annahmeVor × Lauftempo (0,04 ließ den Ball im Lauf zu nah: n12)
+  // Empfänger-Lauf: der Mensch läuft dem Pass des Mitspielers immer entgegen, der Stick zielt bis zur Ankunft nur (vorher endete die Hilfe,
+  // sobald der Daumen über 50° von der Passrichtung abwich – die Figur rannte vom Ball weg). 0 = Stand 0.34.1  [?empfLauf=0]
+  empfLauf: 1,
   // Grätsche (Nacht 2c, Peter: „wenn nicht am ball hingrätschen für pass und schuss“): nicht am Ball, Pass oder Schuss
   // gedrückt, Ball bzw. ballführender Gegner ≤ tackleReach m und ein Gegner näher am Ball → Grätsche in Ballrichtung
   graetsche: 1,           // 0 = aus (dann läuft der Spieler wie bisher hin und merkt den Kick vor)    [?graetsche=0]
@@ -723,6 +751,10 @@ export const DEFAULTS = {
   umgebungKaputt: 1,
   // Peter 25.12.2026: „Und beschädige eine größere Fläche des Spielfeldes“ – aufgerissener, verbrannter Rasen rund um die Krater [?feldSchaden=0]
   feldSchaden: 1,
+  // Peter 26.12.2026: „Und gegen Ende soll mehr vom Spielfeld zerstört sein, brennen und rot glühen“ – ab der 2. Halbzeit frisst sich das Feuer von
+  // den Einschlägen übers Feld, voll in den letzten goldEnde s: größere verbrannte Fläche, glühende Risse, Brandherde mit Flammen (in Ballnähe
+  // niedrig). Reine Optik, der Ball rollt wie bisher; ohne Tor kein Brand.                                  [?feldBrand=0 = 0.34.1]
+  feldBrand: 1,
   // Peter 25.12.: „Parade-Replays nur wenn Goaltender den Ball abklatscht, nicht wenn er ihn halten kann“      [?hlFang=1 = auch gefangene]
   hlFang: 0,
   hlPfostenKmh: 40,       // km/h Balltempo vor dem Treffer an Pfosten oder Latte

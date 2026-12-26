@@ -8,14 +8,25 @@ export const hz1Zeit = (goal, P) => (P.torMehr && goal.zeit < 0.5 ? goal.zeit + 
 // Stärke: erste Halbzeit 0,3 → 0,8 steigend, zweite torDruckH2Von → Bis, Goldener Ball und Golden Goal torDruckGold.
 // torMehr = 0 (0.28): erste Halbzeit 0, zweite 0,3 → 0,8, Goldener Ball 1
 export function druckStaerke(goal, P) {
-  if (!P.torwucht || !P.torGross || !P.torDruck || !goal || goal.szene || goal.zeit === undefined) return 0;
+  if (!P.torwucht || !P.torGross || !P.torDruck || !goal || goal.szene) return 0;
+  if (goal.zeit === undefined) return P.torTraining ? P.torTrainingDruck : 0; // Peter 26.12.: Training mit Pilzwolke, unter BRUCH_AB (Tor bleibt ganz)
+  if (letzteSekunden(goal, P)) return P.torDruck * P.torDruckBravo;
   if (goal.golden || (goal.gruende || []).includes('gold')) return P.torDruck * (P.torMehr ? P.torDruckGold : 1);
   if (P.torMehr && goal.zeit >= 0.5) return P.torDruck * (P.torDruckH2Von + (P.torDruckH2Bis - P.torDruckH2Von) * (goal.zeit - 0.5) * 2 + (goal.fuehrung ? 0.1 : 0));
   const z = hz1Zeit(goal, P); if (z < 0.5) return 0;
   return P.torDruck * Math.min(0.9, 0.3 + 0.5 * (z - 0.5) * 2 + (goal.fuehrung ? 0.1 : 0));
 }
+// Peter 26.12. („letzten 15s … castle bravo“): Tor in den letzten torBravoT s des Spiels (rest = s bis zum Abpfiff, nur 2. Halbzeit, src/sim/rules.js)
+export const letzteSekunden = (goal, P) => !!(P.torBravo && P.torMehr && goal && goal.rest !== undefined && goal.rest <= P.torBravoT);
+export const bravoVon = (druck) => klemm(((druck || 0) - 1.95) / 0.4, 0, 1); // Anteil 0…1 für das Bild, erst über der Stärke des Goldenen Balls
+// Kraft, mit der das Publikum fliegt (Peter 26.12.: am Anfang kaum): 1. Halbzeit 0,08 → 0,3 (Wackeln, kleine Hüpfer), 2. Halbzeit 0,75 → 1,18
+export function fanKraft(E, P) {
+  if (!E.druck) return Math.min(0.55, 0.25 + 0.15 * E.gross) * (P.fanFrueh ? 0.4 : 1);
+  if (P.fanFrueh && E.druck < 1) return 0.08 + 0.22 * weich((E.druck - 0.3) / 0.55);
+  return Math.min(1.25, 0.55 + 0.45 * E.druck) + 0.35 * bravoVon(E.druck) - (P.fanFrueh ? 0.27 * (1 - weich((E.druck - 1) / 0.4)) : 0);
+}
 // s, die Kamera nach dem Tor draufbleibt (über Stärke 1 etwas länger: Pilzwolke und Flug dauern länger)
-export const nachKnallDauer = (druck, P) => (druck ? P.nachKnallT + 0.5 * Math.max(0, druck - 1) + 0.4 * comicVon(druck, P.torComic) + 0.35 * (P.flugHoch || 0) * Math.min(1, druck) : P.nachKnallKurz);
+export const nachKnallDauer = (druck, P) => (druck ? P.nachKnallT + 0.5 * Math.max(0, druck - 1) + 0.4 * comicVon(druck, P.torComic) + 0.35 * (P.flugHoch || 0) * Math.min(1, druck) + 0.9 * bravoVon(druck) : P.nachKnallKurz);
 // Comic-Anteil 0…1 (Peter 25.12.: „zunehmend comichaft weiter weg“): 1. Halbzeit 0, 2. Halbzeit 0,25 → 0,6, Goldener Ball 1
 export const comicVon = (druck, an = 1) => (an ? an * klemm((druck || 0) - 0.8, 0, 1) : 0);
 // Tempo der Druckwelle in m/s: sichtbarer Ring und Abheben der Figuren gehören zusammen

@@ -15,7 +15,7 @@ export const W1112_AUS = 'abstossSchuss=0&eckX=5&eckWinkel=20&eckSchuss=0.45&eck
 // Mac (arm64, Node 22 und 24) 2881…/c43c… – am Mac schon beim Commit 5f13536 (02.12.), also kein geändertes Spiel. Beide gelten.
 export const BASIS_SUMMEN = { a1: ['c303cb28dc66ed00', '2881da4370928a30'], b2: ['b888d3c93ee5121f', 'c43c6e93034fa6f5'] };
 export const istBasis = (seed, r) => BASIS_SUMMEN[seed].includes(r.summe);
-export const ALT_QS = 'seitenwechsel=0&torwartblick=0&mitteschuss=0&vorwaerts=0&rabona=0&groundT=0.5&' + W1112_AUS;
+export const ALT_QS = 'seitenwechsel=0&torwartblick=0&mitteschuss=0&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&' + W1112_AUS;
 
 export function pruefsumme(seed = 'probe1', qs = 'dauer=1', dreh = false, opts = {}) {
   const g = new Game(makeParams(qs), seed, { match: true, human: -1, ...opts });

@@ -2,6 +2,7 @@
 // der Vertex-Shader allein aus dem Alter des Einschlags – so stimmt das Bild auch in Zeitlupe und beim Zeitsprung der Wiederholung.
 import * as THREE from 'three';
 import { mulberry32 } from './stimmung.js';
+import { bravoVon } from '../sim/druckwelle.js';
 
 const DAUER = 1.5;
 // Art: 0 Blitz, 1 Feuer, 2 Rauch, 3 Funken, 4 Netzfetzen; Peter 23.12. abends („rocket league mäßig“): 5 Farbqualm und 6 Leuchtstreifen in
@@ -24,8 +25,8 @@ export class TorKnall {
     g.setAttribute('aD', new THREE.InstancedBufferAttribute(d, 3)); g.setAttribute('aK', new THREE.InstancedBufferAttribute(k, 4));
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 }, uG: { value: 1 }, uNuk: { value: 0 }, uPilz: { value: 1 }, uF: { value: new THREE.Color(1, 0.6, 0.2) } },
-      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG, uNuk, uPilz; uniform vec3 uO, uN, uF;
+      uniforms: { uA: { value: 0 }, uO: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3(1, 0, 0) }, uKnall: { value: 0 }, uSanft: { value: 0 }, uG: { value: 1 }, uNuk: { value: 0 }, uBravo: { value: 0 }, uPilz: { value: 1 }, uF: { value: new THREE.Color(1, 0.6, 0.2) } },
+      vertexShader: `attribute vec3 aD; attribute vec4 aK; uniform float uA, uKnall, uSanft, uG, uNuk, uBravo, uPilz; uniform vec3 uO, uN, uF;
         varying vec2 vP; varying vec4 vC; varying float vDeck; varying float vArt; varying float vH; varying float vS;
         void main() {
           vS = aK.w; bool nuk = aK.x > 10.5; float roh = nuk ? 2.0 : aK.x, art = roh > 8.5 ? 1.0 : roh > 7.5 ? 6.0 : roh, a = uA, life, size, weg, fall = 0.0; vec3 c; float al, deck = 0.0;
@@ -56,6 +57,7 @@ export class TorKnall {
             c = mix(vec3(0.2, 0.185, 0.18) * (0.75 + 0.6 * aK.w), mix(vec3(1.0, 0.62, 0.16), uF, 0.35) * (0.8 + 0.5 * aK.w), glut); if (aK.x > 12.5) c = vec3(0.6, 0.55, 0.47) * (0.85 + 0.3 * aK.w);
           }
           if (!nuk && (art > 4.5 && art < 5.5 || art > 0.5 && art < 1.5 && !blume && !saeule)) al *= 1.0 - 0.6 * min(uNuk, 1.0); // Farbqualm: keine Schlieren über dem Rasen
+          if (uBravo > 0.5 && (saeule || blume || nuk && aK.x < 12.5 || !nuk && (art > 1.5 && art < 2.5 || art > 4.5 && art < 5.5))) al = 0.0; // Peter 26.12.: die Pilzwolke der letzten 15 s formt bravo.js
           if (art < 0.5 && uNuk > 0.5) { life = 0.2; size *= 1.0 + 0.8 * min(uNuk, 1.0); }
           vArt = nuk && aK.x < 12.5 ? 2.3 : art; weg *= weg2;
           float an = (art > 3.5 && art < 4.5) ? 1.0 : uKnall;
@@ -96,6 +98,6 @@ export class TorKnall {
     this.mesh.visible = an;
     if (!an) return;
     const u = this.mat.uniforms;
-    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.gross > 0 ? 1 : 0; u.uG.value = E.gross || 1; u.uNuk.value = E.druck || 0; u.uPilz.value = E.druck > 1 ? 1.35 + 0.9 * (E.druck - 1) : 1; if (farbe !== null) u.uF.value.setHex(farbe); else u.uF.value.setRGB(1, 0.6, 0.2); u.uSanft.value = sanft ? 1 : 0;
+    u.uA.value = alter; u.uO.value.set(E.x, E.y, E.z); u.uN.value.set(E.n[0], E.n[1], E.n[2]); u.uKnall.value = E.gross > 0 ? 1 : 0; u.uG.value = E.gross || 1; u.uNuk.value = E.druck || 0; u.uBravo.value = bravoVon(E.druck); u.uPilz.value = E.druck > 1 ? 1.35 + 0.9 * (E.druck - 1) + 0.5 * bravoVon(E.druck) : 1; if (farbe !== null) u.uF.value.setHex(farbe); else u.uF.value.setRGB(1, 0.6, 0.2); u.uSanft.value = sanft ? 1 : 0;
   }
 }

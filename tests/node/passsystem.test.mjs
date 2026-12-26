@@ -12,7 +12,7 @@ process.env.BK_BASIS = 'akro=0&vorwaerts=0'; // (vorwaerts, Peter 09.12.: kein R
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
 const N = +(process.env.PASS_PROBE_N || 200);
-const neu = runProbe('', N), alt = runProbe('passfix=0', N);
+const neu = runProbe('', N), alt = runProbe('passfix=0&annahmeFest=0&empfLauf=0', N); // (26.12.: der Vergleichsstand ohne die neue Annahme, sonst hilft sie auch dem alten Stand)
 const grp = (out, moves) => summarize(out.filter((o) => moves.includes(o.move)).flatMap((o) => o.rs));
 const f = (v) => v.toFixed(1).replace('.', ',');
 // n8: mit 7 m/s (statt 6) kommen Pässe im Lauf seltener an (n7 86/84 %, n8 E1 81/77 %); Etappe 2 (Reaktionszeit, Bots lesen Pässe

@@ -31,7 +31,7 @@ yes('ohne opts.sonder (Tests, Training) und mit allen Reglern aus: keine Sonderr
 
 // eigener Zufall: Ball und Spieler laufen bis zum ersten Stern genau wie ohne Sonderregeln
 {
-  const a = neu('botTempo=0'), b = new Game(makeParams(''), 3, // (W2212: botTempo hebt im echten Spiel bewusst das Bot-Tempo → hier aus)
+  const a = neu('botTempo=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0'), b = new Game(makeParams(''), 3, // (W2212: botTempo hebt im echten Spiel bewusst das Bot-Tempo → hier aus; 26.12.: Aufholboost der 1. Halbzeit ebenso)
     { match: true, human: 1, botLevel: 2 });
   let gleich = true; for (let i = 0; i < 120 * 20; i++) { a.step([]); b.step([]); if (a.ball.p.x !== b.ball.p.x || a.ball.p.z !== b.ball.p.z) { gleich = false; break; } }
   yes('Sonderregeln ändern Ball/Bots nicht (20 s Selbstspiel deckungsgleich, eigener Zufallsstrom)', gleich);

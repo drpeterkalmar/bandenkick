@@ -1,4 +1,4 @@
-import { druckStaerke, plaetzeMerken, hz1Zeit } from './druckwelle.js';
+import { druckStaerke, plaetzeMerken, hz1Zeit, letzteSekunden } from './druckwelle.js';
 // Harte Tore (Peter 23.12.: „Ab 100 KMH soll dabei ein Loch ins Netz reißen oder eine kleine Explosion im Tor hervorrufen“).
 // Es zählt das Tempo an der Torlinie (goal.speed) – dieselbe Zahl wie im Banner „TOR! … km/h“. Ab torLochKmh reißt das Netz am Einschlag,
 // ab torKnallKmh knallt es zusätzlich. Reine Optik: Ball und Spielzustand bleiben unberührt. Ohne DOM/Three – tests/node/torwucht.test.mjs
@@ -27,7 +27,8 @@ export function lochNach(E, ball, t, cage) { if (E.sofort && E.stufe && !E.loch 
 export function torGroesse(goal, P) {
   if (!P.torwucht || !goal || goal.szene) return 0;
   const st = wuchtStufe(goal.speed, P);
-  if (!P.torGross || goal.zeit === undefined) return st >= 2 ? 1 : 0;
+  if (!P.torGross || goal.zeit === undefined) return P.torGross && P.torTraining ? P.torTraining : st >= 2 ? 1 : 0; // Peter 26.12.: Training mit großer Explosion
+  if (letzteSekunden(goal, P)) return P.torGrossBravo + (goal.fuehrung ? 0.4 : 0);
   const kmh = (goal.speed || 0) * 3.6, gold = goal.golden || (goal.gruende || []).includes('gold');
   const hart = 0.25 * Math.min(1, Math.max(0, (kmh - 60) / 60)), z = hz1Zeit(goal, P), h2 = P.torMehr && goal.zeit >= 0.5; // (torMehr: 1. Halbzeit wie die 2. aus 0.28)
   let g = (h2 ? P.torGrossH2Von + (P.torGrossH2Bis - P.torGrossH2Von) * (goal.zeit - 0.5) * 2

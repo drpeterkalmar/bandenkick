@@ -180,7 +180,8 @@ export class Zuschauer {
               float vy = (2.6 + 7.4 * r2) * k * (1.0 + 0.35 * uKnH) + 1.2 * uKnH * k, vh = (2.5 + 6.0 * r3) * k * (1.0 - 0.25 * uKnH), tl = vy / 4.905, f = min(t, tl), rest = max(0.0, t - tl), rutsch = 0.22 * (1.0 - exp(-4.0 * rest));
               flug = vec3(dir.x * vh * (f + rutsch), vy * f - 4.905 * f * f, dir.y * vh * (f + rutsch));
               dreh = (r1 < 0.5 ? -1.0 : 1.0) * (1.5708 + 6.2832 * floor(r3 * 2.4 * k + 0.4)) * f / tl;
-              pose = t < tl ? (front ? 3.0 + step(0.5, fract(uTime * 3.0 + ph)) : 6.0) : (front ? 0.0 : 5.0); jump = 0.0;
+              if (k < 0.32) { float kl = k / 0.32; dreh = 0.4 * kl * sin(15.0 * t + ph) * exp(-3.2 * t); flug.xz *= 0.35 * kl; } // Peter 26.12.: früh im Spiel nur wackeln, niemand fällt um
+              else pose = t < tl ? (front ? 3.0 + step(0.5, fract(uTime * 3.0 + ph)) : 6.0) : (front ? 0.0 : 5.0); if (k >= 0.32) jump = 0.0;
             }
           }
           float sway = sin(uTime * 0.9 + ph * 5.0) * 0.012;
