@@ -470,7 +470,7 @@ function startPlay(fresh = false) {
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner: ${STILE[gegnerStil].icon} ${STILE[gegnerStil].name}` : ''}`, 2.8);
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
   spielerLabel();
   if (fresh && game.match && kulissen && P.stadionFlug && kulissen.flugStart()) document.body.classList.add('flug');
 }
