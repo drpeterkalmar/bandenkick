@@ -102,6 +102,24 @@ function kaustik(cage) {
   m.position.y = 0.012; m.renderOrder = 0.85; m.name = 'stadion_kaustik'; m.userData.u = u; return m;
 }
 
+// Zarte Zeichnung auf dem Platz (hochkant sieht man fast nur ihn): liegt unter den Linien, immer schwächer als sie. mal(g, R, w, h) in Pixeln
+function platzbild(mal, alpha) {
+  const W = 1024, H = 640, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); mal(g, mulberry32(41), W, H);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, transparent: true, opacity: alpha, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+  m.position.y = 0.006; m.renderOrder = 0.8; m.receiveShadow = true; m.name = 'stadion_platzbild'; return m;
+}
+const strich = (g, R, f, n, l, br, W, H, knick = 0.5) => { g.lineCap = 'round'; g.strokeStyle = f; for (let i = 0; i < n; i++) { let x = R() * W, y = R() * H, w = R() * PI2; g.lineWidth = br * (0.5 + R()); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += Math.cos(w) * l / 6; y += Math.sin(w) * l / 6; w += (R() - 0.5) * knick; g.lineTo(x, y); } g.stroke(); } };
+const PLATZ = {
+  tal: [0.75, (g, R, W, H) => { for (let i = 0; i < 230; i++) { const k = i % 5, a = R() * W, b = (i % 3 ? (R() < 0.5 ? R() * 0.22 : 1 - R() * 0.22) : R()) * H; g.save(); g.translate(a, b); g.rotate(R() * PI2); g.fillStyle = ['#ffb3cf', '#ffffff', '#ffd98a', '#d9c2ff', '#ff9db8'][k]; g.beginPath(); g.ellipse(0, 0, 5 + R() * 4, 2.6 + R() * 2, 0, 0, PI2); g.fill(); g.restore(); } }],
+  riff: [0.55, (g, R, W, H) => { for (let i = 0; i < 46; i++) { g.save(); g.translate(R() * W, R() * H); g.rotate(R() * PI2); const s = 7 + R() * 9; g.fillStyle = ['#ffd2b8', '#ffb0a0', '#f6e3ff', '#ffe6a8'][i % 4]; g.beginPath(); if (i % 2) for (let j = 0; j < 10; j++) { const r = j % 2 ? s * 0.45 : s, w = j / 10 * PI2; g.lineTo(Math.cos(w) * r, Math.sin(w) * r); } else { g.arc(0, 0, s * 0.8, Math.PI, 0); g.lineTo(0, s * 0.7); } g.closePath(); g.fill(); g.restore(); } }],
+  mars: [0.3, (g, R, W, H) => { for (let i = 0; i < 34; i++) { const r = 8 + R() * R() * 58, x = R() * W, y = R() * H; g.fillStyle = 'rgba(214,130,92,.45)'; g.beginPath(); g.arc(x - r * 0.1, y - r * 0.1, r * 1.12, 0, PI2); g.fill(); g.fillStyle = 'rgba(92,32,18,.8)'; g.beginPath(); g.arc(x, y, r, 0, PI2); g.fill(); g.fillStyle = 'rgba(178,82,50,.85)'; g.beginPath(); g.arc(x + r * 0.13, y + r * 0.13, r * 0.82, 0, PI2); g.fill(); } g.fillStyle = 'rgba(84,30,18,.75)'; for (let i = 0; i < 26; i++) { const x = 120 + i * 30, y = H * 0.3 + Math.sin(i * 0.4) * 60 + (i % 2) * 14; g.beginPath(); g.ellipse(x, y, 7, 4, 0.3, 0, PI2); g.fill(); } }],
+  eis: [0.6, (g, R, W, H) => { strich(g, R, 'rgba(225,246,255,.75)', 90, 190, 1.8, W, H, 0.35); strich(g, R, 'rgba(20,80,120,.5)', 26, 260, 2.2, W, H, 1.3); const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(255,255,255,.85)'); v.addColorStop(0.09, 'rgba(255,255,255,0)'); v.addColorStop(0.91, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(255,255,255,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }],
+  dach: [0.55, (g, R, W, H) => { const l = (f, d, b) => { g.strokeStyle = f; g.lineWidth = b; g.shadowColor = f; g.shadowBlur = 18; g.strokeRect(d, d, W - 2 * d, H - 2 * d); }; l('#ff4fc0', 34, 5); l('#39e6ff', 50, 4); g.shadowBlur = 0; g.fillStyle = 'rgba(10,8,40,.35)'; for (let x = 0; x < W; x += 64) for (let y = (x / 64) % 2 * 64; y < H; y += 128) g.fillRect(x, y, 64, 64); }],
+  vulkan: [0.6, (g, R, W, H) => { strich(g, R, 'rgba(40,14,18,.8)', 34, 240, 6, W, H, 1.4); const S = mulberry32(41); strich(g, S, 'rgba(255,110,40,.75)', 34, 240, 2, W, H, 1.4); }],
+  wueste: [0.6, (g, R, W, H) => { for (let i = 0; i < 24; i++) { const x = R() * W, y = (R() < 0.5 ? R() * 0.3 : 1 - R() * 0.3) * H, r = 40 + R() * 90, v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(250,214,150,.75)'); v.addColorStop(1, 'rgba(250,214,150,0)'); g.fillStyle = v; g.fillRect(x - r, y - r, 2 * r, 2 * r); } strich(g, R, 'rgba(255,226,170,.5)', 60, 170, 2.4, W, H, 0.4); }],
+};
+
 // Himmelskugel: Verlauf, wahlweise Sterne und ein großer Himmelskörper
 function himmel({ oben, horizont, boden, sterne = 0, koerper = null }) {
   const u = { a: { value: new THREE.Color(...oben) }, b: { value: new THREE.Color(...horizont) }, c: { value: new THREE.Color(...boden) }, s: { value: sterne }, k: { value: new THREE.Vector4(...(koerper ? [...new THREE.Vector3(...koerper.richtung).normalize().toArray(), koerper.gross] : [0, 1, 0, 0])) } };
@@ -125,13 +143,13 @@ const streuen = (R, frei, n, r0, r1, f) => { for (let i = 0; i < n; i++) { const
 // Farben von rasen, sonne, hemi, nebel, himmel linear (0–1); licht: 'tag' oder 'abend' (Flutlicht)
 const BAU = {
   tal: {
-    licht: 'tag', rasen: [0.95, 1.5, 0.62], satt: 0.75, sockel: '#cfae7c', sonne: [[1, 0.84, 0.6], 4.6], hemi: [[0.55, 0.72, 1], [0.6, 0.6, 0.3], 3.2], nebel: [[0.72, 0.82, 0.9], 40, 260],
+    licht: 'tag', rasen: [1.15, 1.5, 0.75], satt: 0.75, sockel: '#cfae7c', sonne: [[1, 0.84, 0.6], 4.6], hemi: [[0.55, 0.72, 1], [0.6, 0.6, 0.3], 3.2], nebel: [[0.72, 0.82, 0.9], 40, 260],
     himmel: { oben: [0.2, 0.46, 0.86], horizont: [0.98, 0.86, 0.74], boden: [0.5, 0.68, 0.42] },
     boden: () => bodenTextur('#5c8f45', [['#74a552', 60, 1.2, 4, 0.55], ['#457a3b', 50, 1, 3.4, 0.5], ['#93ad58', 26, 0.8, 2.4, 0.35]], (g, ppm, k, R, N) => {
       for (let i = 0; i < 520; i++) { const f = ['#ff8fb8', '#ffffff', '#ffd84a', '#b48cff', '#ff7f6b'][i % 5], r = (0.05 + R() * 0.07) * ppm, a = Math.floor(i / 13) * 97.3, x = (a * 53 % N) + (R() - 0.5) * 60, y = (a * 31 % N) + (R() - 0.5) * 60; k((x + N) % N, (y + N) % N, r * 2, (h) => { h.fillStyle = f; h.beginPath(); h.arc(0, 0, r, 0, PI2); h.fill(); }); } }),
     bau(b, R, frei) {
       for (let i = 0; i < 16; i++) { const w = i / 16 * PI2 + R() * 0.2, r = 78 + R() * 55; b.teil(kugel, ['#7fb35a', '#93c266', '#6aa361', '#a8cf72'][i % 4], Math.cos(w) * r * 1.2, -7, Math.sin(w) * r, { sx: 30 + R() * 22, sy: 14 + R() * 14, sz: 28 + R() * 14, oben: '#d3e69a' }); }
-      for (let i = 0; i < 9; i++) { const w = i / 9 * PI2 + 0.3, r = 190; const x = Math.cos(w) * r * 1.2, z = Math.sin(w) * r, h = 44 + R() * 34, q = 52 + R() * 22; b.teil(kugel, '#6f86b4', x, -6, z, { sx: q, sy: h, sz: 42, oben: '#a9b8dc' }).teil(kugel, '#dfe6f7', x, h * 0.52 - 6, z, { sx: q * 0.52, sy: h * 0.5, sz: 24, oben: '#ffffff' }); }
+      for (let i = 0; i < 9; i++) { const w = i / 9 * PI2 + 0.3, r = 190; const x = Math.cos(w) * r * 1.2, z = Math.sin(w) * r, h = 44 + R() * 34, q = 52 + R() * 22; b.teil(kugel, '#4f689c', x, -6, z, { sx: q, sy: h, sz: 42, oben: '#7f95c8' }).teil(kugel, '#dfe6f7', x, h * 0.52 - 6, z, { sx: q * 0.52, sy: h * 0.5, sz: 24, oben: '#ffffff' }); }
       streuen(R, frei, 46, 29, 66, (x, z) => { const h = 3 + R() * 3.4; b.teil(rohr, '#8a5f43', x, 0, z, { sx: 0.24, sz: 0.24, sy: h * 0.5 }); const f = ['#f59ab5', '#6fae56', '#8cc563', '#f7c65f'][Math.floor(R() * 4)]; for (let j = 0; j < 3; j++) b.teil(kugel, f, x + (R() - 0.5) * h * 0.4, h * (0.62 + j * 0.14), z + (R() - 0.5) * h * 0.4, { s: h * (0.36 - j * 0.06), oben: '#fff0c9' }); });
       streuen(R, frei, 90, 14.5, 25, (x, z) => { const f = ['#ff7fae', '#ffd84a', '#ffffff', '#a77bff', '#ff6a55'][Math.floor(R() * 5)]; for (let j = 0; j < 5; j++) { const u = x + (R() - 0.5) * 1.1, v = z + (R() - 0.5) * 0.9, h = 0.35 + R() * 0.35; b.teil(rohr, '#4d8a3d', u, 0, v, { sx: 0.022, sz: 0.022, sy: h }); b.teil(klein, f, u, h, v, { sx: 0.13, sy: 0.075, sz: 0.13, oben: '#fff4b8' }); } });
       const [mx, mz] = [-33, -27]; b.teil(rohr, '#f4e6cd', mx, 0, mz, { sx: 2.2, sz: 2.2, sy: 7 }).teil(kegel, '#d8604e', mx, 7, mz, { sx: 2.8, sz: 2.8, sy: 2.6 }).teil(kasten, '#8a5f43', mx + 1.9, 0, mz + 1.4, { sx: 0.4, sy: 2, sz: 1.1, ry: -0.6 });
@@ -158,21 +176,22 @@ const BAU = {
     },
     schwarm: ['fisch', 60, ['#ff8a3d', '#ffd84a', '#ff6fa8', '#58c7ff', '#b58bff']], partikel: { n: 90, farbe: [0.85, 0.98, 1], px: 0.09, tempo: 0.85, schwank: 0.25, glanz: 1, alpha: 0.55 }, kaustik: true,
   },
-  mond: {
-    licht: 'tag', rasen: [1.02, 1.3, 1.9], satt: 0, sockel: '#6f7d96', sonne: [[0.9, 0.96, 1], 6.0], hemi: [[0.4, 0.55, 1], [0.4, 0.46, 0.6], 1.9], nebel: [[0.02, 0.02, 0.035], 120, 700],
-    himmel: { oben: [0.004, 0.006, 0.02], horizont: [0.01, 0.012, 0.03], boden: [0.1, 0.1, 0.11], sterne: 1.6, koerper: { richtung: [0.55, 0.42, -0.72], gross: 0.17 } },
-    boden: () => bodenTextur('#838da0', [['#9ca7bb', 46, 1, 3.6, 0.5], ['#666f82', 40, 0.8, 3, 0.45]], (g, ppm, k, R, N) => {
-      for (let i = 0; i < 46; i++) { const r = (0.18 + R() * R() * 1.5) * ppm; k(R() * N, R() * N, r * 1.4, (h) => { h.fillStyle = '#c4c6cb'; h.beginPath(); h.arc(-r * 0.12, -r * 0.12, r * 1.15, 0, PI2); h.fill(); h.fillStyle = '#5d5f66'; h.beginPath(); h.arc(0, 0, r, 0, PI2); h.fill(); h.fillStyle = '#7f8188'; h.beginPath(); h.arc(r * 0.14, r * 0.14, r * 0.8, 0, PI2); h.fill(); }); } }),
-    bau(b, R, frei) {
-      streuen(R, frei, 60, 13.5, 26, (x, z) => b.teil(brocken, '#7a7c83', x, 0.1, z, { s: 0.2 + R() * 0.45, ry: R() * 3, oben: '#c9cbd1' }));
-      streuen(R, frei, 34, 30, 90, (x, z) => { const s = 2 + R() * 5; b.teil(ring, '#7d7f86', x, 0, z, { sx: s, sy: s, sz: s * 0.7, rx: Math.PI / 2, oben: '#b9bbc2' }); });
-      for (let i = 0; i < 14; i++) { const w = i / 14 * PI2, r = 150 + R() * 60; b.teil(brocken, '#5c5e66', Math.cos(w) * r, -6, Math.sin(w) * r, { sx: 34 + R() * 20, sy: 16 + R() * 20, sz: 30, ry: R() * 3, oben: '#b4b6bd' }); }
+  mars: { // Peter 26.12.: „mal alles rot-orange an und mach den Mars daraus, mehr Schwerkraft“ (vorher Mond)
+    licht: 'tag', rasen: [1.55, 0.52, 0.36], satt: 0, sockel: '#a9593a', sonne: [[1, 0.86, 0.7], 4.8], hemi: [[1, 0.68, 0.5], [0.8, 0.38, 0.22], 2.3], nebel: [[0.8, 0.42, 0.25], 45, 330],
+    himmel: { oben: [0.3, 0.13, 0.09], horizont: [0.96, 0.6, 0.38], boden: [0.55, 0.22, 0.12], sterne: 0.35 },
+    boden: () => bodenTextur('#b5603c', [['#cc7a4e', 46, 1, 3.6, 0.5], ['#8f4329', 40, 0.8, 3, 0.45]], (g, ppm, k, R, N) => {
+      for (let i = 0; i < 46; i++) { const r = (0.18 + R() * R() * 1.5) * ppm; k(R() * N, R() * N, r * 1.4, (h) => { h.fillStyle = '#dd9166'; h.beginPath(); h.arc(-r * 0.12, -r * 0.12, r * 1.15, 0, PI2); h.fill(); h.fillStyle = '#7a3521'; h.beginPath(); h.arc(0, 0, r, 0, PI2); h.fill(); h.fillStyle = '#a35233'; h.beginPath(); h.arc(r * 0.14, r * 0.14, r * 0.8, 0, PI2); h.fill(); }); } }),
+    bau(b, R, frei, L) {
+      L.teil(brocken, '#f3cdb0', 210, 190, -420, { sx: 26, sy: 21, sz: 24 }).teil(kugel, '#ffe3cc', -160, 230, -470, { s: 10 }); // Phobos und Deimos
+      streuen(R, frei, 60, 13.5, 26, (x, z) => b.teil(brocken, '#8f452c', x, 0.1, z, { s: 0.2 + R() * 0.45, ry: R() * 3, oben: '#d98a5f' }));
+      streuen(R, frei, 34, 30, 90, (x, z) => { const s = 2 + R() * 5; b.teil(ring, '#96482e', x, 0, z, { sx: s, sy: s, sz: s * 0.7, rx: Math.PI / 2, oben: '#dc8f63' }); });
+      for (let i = 0; i < 14; i++) { const w = i / 14 * PI2, r = 150 + R() * 60; b.teil(brocken, '#7d3a28', Math.cos(w) * r, -6, Math.sin(w) * r, { sx: 34 + R() * 20, sy: 16 + R() * 20, sz: 30, ry: R() * 3, oben: '#d07e55' }); }
       const [x, z] = [-23, -20]; b.teil(kugel, '#f2f2f5', x, 5.2, z, { sx: 1.7, sy: 2.6, sz: 1.7 }).teil(rohr, '#ff6b5e', x, 2.2, z, { sx: 1.5, sz: 1.5, sy: 1.5 }).teil(kegel, '#ff6b5e', x, 7.1, z, { sx: 0.95, sz: 0.95, sy: 1.8 }).teil(klein, '#6fd0ff', x + 1.1, 5.7, z + 1.2, { s: 0.55 });
       for (let j = 0; j < 3; j++) b.teil(kegel, '#ff6b5e', x + Math.cos(j * 2.09) * 1.6, 0, z + Math.sin(j * 2.09) * 1.6, { sx: 0.45, sz: 0.45, sy: 3 });
       b.teil(rohr, '#dddddd', 19.5, 0, -11.5, { sx: 0.05, sz: 0.05, sy: 3 }).teil(kasten, '#ff8fbd', 20.2, 2.1, -11.5, { sx: 1.4, sy: 0.85, sz: 0.05 }); // Fahne
       for (const [u, v] of [[-19, 11.5], [21, 10]]) { b.teil(kasten, '#e9e9ee', u, 0.55, v, { sx: 2, sy: 0.35, sz: 1.2 }).teil(kasten, '#3d6fd6', u - 0.3, 1.3, v, { sx: 1.3, sy: 0.06, sz: 1.5, rz: 0.3 }); for (const a of [-0.8, 0, 0.8]) for (const c of [-0.75, 0.75]) b.teil(ring, '#33353b', u + a, 0.36, v + c, { s: 0.28 }); }
     },
-    partikel: { n: 40, farbe: [0.9, 0.92, 1], px: 0.03, tempo: 0.05, seite: 0.05, schwank: 0.4, alpha: 0.45 },
+    partikel: { n: 70, farbe: [1, 0.68, 0.45], px: 0.04, tempo: 0.04, seite: 0.9, schwank: 0.5, alpha: 0.45 },
   },
   eis: {
     licht: 'tag', rasen: [1.0, 1.95, 2.9], satt: 0, sockel: '#a9cfe6', sonne: [[0.92, 0.95, 1], 3.0], hemi: [[0.42, 0.68, 1], [0.5, 0.68, 0.9], 2.5], nebel: [[0.62, 0.78, 0.9], 34, 190],
@@ -212,7 +231,7 @@ const BAU = {
       g.lineCap = 'round'; for (let i = 0; i < 15; i++) { let x = R() * N, y = R() * N, w = R() * PI2; for (let j = 0; j < 12; j++) { const u = x + Math.cos(w) * 22, v = y + Math.sin(w) * 22, d = 11 - j * 0.8; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) for (const [f, l] of lava ? [['#8a1a00', d], ['#ff5a10', d * 0.6], ['#ffd45a', d * 0.24]] : [['#1b1315', d * 1.5]]) { g.strokeStyle = f; g.lineWidth = l; g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(u + ox, v + oy); g.stroke(); } x = u; y = v; w += (R() - 0.5) * 1.2; } } }),
     lava: true,
     bau(b, R, frei, L) {
-      const [x, z] = [-70, -95]; b.teil(new THREE.CylinderGeometry(0.2, 1, 1, 22, 5).translate(0, 0.5, 0), '#3c2f36', x, -2, z, { sx: 75, sy: 62, sz: 70, oben: '#6d4240' }); L.teil(rohr, '#ff7a1c', x, 59, z, { sx: 14, sz: 13, sy: 1.4 });
+      const [x, z] = [-70, -95]; b.teil(new THREE.CylinderGeometry(0.2, 1, 1, 22, 5).translate(0, 0.5, 0), '#54414c', x, -2, z, { sx: 75, sy: 62, sz: 70, oben: '#a5685a' }); L.teil(rohr, '#ff7a1c', x, 59, z, { sx: 14, sz: 13, sy: 1.4 });
       for (let j = 0; j < 6; j++) { const w = 0.1 + j * 0.42, pt = []; for (let i = 0; i <= 12; i++) { const k = i / 12, a = w + Math.sin(i * 0.8 + j * 2) * 0.1 * k, h = 60 * (1 - k) - 1.2, r = 0.2 + 0.8 * k; pt.push(new THREE.Vector3(x + Math.cos(a) * 75 * r, h, z + Math.sin(a) * 70 * r)); }
         const c = new THREE.CatmullRomCurve3(pt); L.teil(new THREE.TubeGeometry(c, 40, 2.6, 6), '#e23a08', 0, 0, 0, { oben: '#ffb43a' }).teil(new THREE.TubeGeometry(c, 40, 1.2, 5), '#ff8a1e', 0, 0.9, 0.9, { oben: '#ffe07a' }); }
       for (let i = 0; i < 12; i++) { const w = i / 12 * PI2, r = 120 + R() * 50; if (Math.hypot(Math.cos(w) * r - x, Math.sin(w) * r - z) > 80) b.teil(brocken, '#33272d', Math.cos(w) * r, -4, Math.sin(w) * r, { sx: 24, sy: 12 + R() * 18, sz: 22, ry: R() * 3, oben: '#5d3a3c' }); }
@@ -223,7 +242,7 @@ const BAU = {
     partikel: { n: 80, farbe: [1, 0.42, 0.08], px: 0.05, tempo: 0.7, seite: 0.2, schwank: 0.5, glanz: 2, alpha: 0.9 },
   },
   wueste: {
-    licht: 'tag', rasen: [2.0, 1.12, 0.72], satt: 0, sockel: '#c79a5e', sonne: [[1, 0.8, 0.52], 5.4], hemi: [[0.5, 0.65, 1], [0.95, 0.7, 0.4], 2.6], nebel: [[0.94, 0.76, 0.54], 45, 280],
+    licht: 'tag', rasen: [1.75, 1.2, 0.85], satt: 0, sockel: '#c79a5e', sonne: [[1, 0.8, 0.52], 5.4], hemi: [[0.5, 0.65, 1], [0.95, 0.7, 0.4], 2.6], nebel: [[0.94, 0.76, 0.54], 45, 280],
     himmel: { oben: [0.16, 0.42, 0.8], horizont: [1, 0.82, 0.58], boden: [0.85, 0.6, 0.34] },
     boden: () => bodenTextur('#cfa468', [['#e0bb82', 50, 1.2, 4, 0.55], ['#b3854a', 34, 1, 3.4, 0.45]], (g, ppm, k, R, N) => { g.strokeStyle = 'rgba(160,105,45,.25)'; g.lineWidth = 3; for (let y = 0; y < N; y += 16) { g.beginPath(); for (let x = 0; x <= N; x += 8) g.lineTo(x, y + Math.sin(x / N * PI2 * 2 + y * 0.05) * 6); g.stroke(); } }),
     bau(b, R, frei) {
@@ -290,6 +309,7 @@ export class Stadien {
     const A = { S, gruppe, leben: [], punkte: null };
     if (S.schwarm) { const m = schwarm(...S.schwarm, this.reduce); gruppe.add(m); A.leben.push(m); }
     if (S.kaustik) { const m = kaustik(this.cage); gruppe.add(m); A.leben.push(m); }
+    if (PLATZ[this.id]) { const m = platzbild(PLATZ[this.id][1], PLATZ[this.id][0]); m.scale.set(this.cage.hx * 2, 1, this.cage.hz * 2); gruppe.add(m); }
     if (S.partikel) { const m = partikel(this.reduce ? { ...S.partikel, n: Math.round(S.partikel.n * 0.3) } : S.partikel); gruppe.add(m); A.leben.push(m); A.punkte = m; }
     return A;
   }

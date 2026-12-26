@@ -1,7 +1,7 @@
 # Peter 26.12.2026: alle Stadien ansehen (Menü-Blick, Kameraflug, Spiel quer und hoch). Aufruf: stadien_bilder.py <ziel> [id …]
 import sys, os
 from util import Session, Server, sync_playwright, ROOT
-O = sys.argv[1]; os.makedirs(O, exist_ok=True); ids = sys.argv[2:] or ['tal', 'riff', 'mond', 'eis', 'dach', 'vulkan', 'wueste']; rot = []
+O = sys.argv[1]; os.makedirs(O, exist_ok=True); ids = sys.argv[2:] or ['tal', 'riff', 'mars', 'eis', 'dach', 'vulkan', 'wueste']; rot = []
 with sync_playwright() as pw, Server(ROOT) as srv:
     s = Session(pw, srv.base, 'klein')
     s.open('?nosw&nohelp&startprobe=0&q=1&seed=11&licht=tag&ton=0'); s.pg.wait_for_timeout(2500)

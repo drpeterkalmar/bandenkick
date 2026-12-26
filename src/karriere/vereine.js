@@ -41,9 +41,9 @@ export const EUROPA = [
   v('kamel', 'Pharao Kamele', '🐪', '#d9b36c', 3, 'riegel', 'wueste'),
   v('pinguin', 'Kaiserpinguine', '🐧', '#2f4858', 3.2, 'tikitaka', 'eis'),
   v('gecko', 'Neon-Geckos', '🦎', '#39d98a', 3.4, 'konter', 'dach'),
-  v('mondhase', 'Mondhasen', '🐇', '#c9c9e8', 3.6, 'konter', 'mond'),
+  v('marshase', 'Marshasen', '🐇', '#c9c9e8', 3.6, 'konter', 'mars'),
   v('drache', 'Drachen Vulkania', '🐉', '#c0392b', 3.8, 'gegenpressing', 'vulkan'),
-  v('einhorn', 'Einhorn Galaxis', '🦄', '#c77dff', 4, 'tikitaka', 'mond'),
+  v('einhorn', 'Einhorn Galaxis', '🦄', '#c77dff', 4, 'tikitaka', 'mars'),
 ];
 // Gegner des Krawallspiels (Zerstörung an); die Stärke richtet sich nach der eigenen Liga
 export const KRAWALL = v('dino', 'Dino Abriss', '🦖', '#4caf50', 1, 'gegenpressing', 'park');
