@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'd1a625b8b8';
+const VERSION = 'dc4723febb';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -167,7 +167,7 @@ const HASH = {
 "icons/icon-192.png": "ff6cdf5b6d829cef",
 "icons/icon-512.png": "f7ddcd11eccfb36c",
 "icons/icon-maskable-512.png": "d31f122cb40bb9f6",
-"index.html": "5e52f628ce34c931",
+"index.html": "3568d53dd701ca56",
 "lib/three/addons/libs/meshopt_decoder.module.js": "d428e73a000057c6",
 "lib/three/addons/loaders/GLTFLoader.js": "d6a2ddf42b914b8a",
 "lib/three/addons/loaders/HDRLoader.js": "cf8b90d0a9478ba6",
@@ -178,10 +178,10 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "891463555e280eda",
 "src/audio/tonliste.js": "a197c21d67a59c37",
-"src/build.js": "6aa584801d9b0aff",
+"src/build.js": "332d609a94f06f5c",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
-"src/main.js": "33ba38d04096ced5",
+"src/main.js": "360a2baae87eca82",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/avatar_ktx2.js": "fab109c8b5315ede",
@@ -248,7 +248,7 @@ const HASH = {
 "src/sim/rng.js": "3210c6e8c9db83da",
 "src/sim/rules.js": "123b6b6b2e614129",
 "src/sim/shot.js": "652939372af27de2",
-"src/sim/siegtanz.js": "3a8308bd44fef7a7",
+"src/sim/siegtanz.js": "cfff7c69f15b5d55",
 "src/sim/skills.js": "2c16a37203c0ef8f",
 "src/sim/sonderregeln.js": "bd64c5fe1b84b644",
 "src/sim/spektakel.js": "e9b791605aad6014",
@@ -263,7 +263,7 @@ const HASH = {
 "src/ui/hud.js": "8edb41608e708a14",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
 "src/ui/torliste.js": "e85431d56fb8c7af",
-"./": "5e52f628ce34c931"
+"./": "3568d53dd701ca56"
 };
 const summe = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');
 async function hole(neu, alte, u) {

@@ -512,6 +512,10 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Neue Version auch über „Neues Spiel“ (Version 0.34.1)** – Peter 26.12.: „Am handy wippen die gewinner nur ein bisschen“: am Handy
+  lief noch der Stand vor den Siegestänzen. Eine neue Version wurde nur im Startmenü übernommen; wer immer „Neues Spiel“ tippt, kam nie hin.
+  Jetzt sucht das Spiel nach jedem Abpfiff, und „Neues Spiel“ lädt sie und spielt gleich weiter. Dazu 4 gegen 4 hochkant: Tänzer im
+  Zickzack, keiner mehr hinter dem anderen, Kamera etwas weiter weg. Test `tests/update_pwa.py`.
 - **Paraden und Pfosten in Folge = ein Highlight (Version 0.34.0)** – Peter 26.12.: „Mehrere aufeinanderfolgende Paraden als 1
   Highlight abspielen“, „Und auch paraden und pfosten“: Szenen auf dasselbe Tor mit höchstens 4,5 s Abstand (zusammen bis 6 s, ohne Tor oder
   gefangenen Ball dazwischen) sind ein Clip „DOPPELPARADE“, „PARADE + PFOSTEN“ …, der in einem Zug durchläuft: jede Szene in Zeitlupe, eine

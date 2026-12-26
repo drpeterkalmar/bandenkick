@@ -27,12 +27,16 @@
   if ('serviceWorker' in navigator && !/[?&]nosw/.test(location.search) && location.protocol === 'https:') {
     // Peter 22.12.: die App am Home-Bildschirm wacht nur auf und blieb auf der alten Version. Darum bei jedem Zurückkehren nachsehen;
     // neu geladen wird nur im Startmenü, nie mitten im Spiel oder aus der Pause heraus.
+    // Peter 26.12. („Am handy wippen die gewinner nur ein bisschen“ = noch die alte Version): wer immer nur „Neues Spiel“ tippt, kommt nie ins
+    // Startmenü. Darum sucht das Spiel auch nach dem Abpfiff (bkSuchen), und „Neues Spiel“ startet gleich mit der neuen Version (bkNeu).
     var hadCtl = !!navigator.serviceWorker.controller, neu = false;
     var laden = function () { if (neu && document.body.dataset.mode === 'menu') { neu = false; location.reload(); } };
+    window.bkNeu = function () { if (!neu) return false; neu = false; try { sessionStorage.setItem('bk_weiter', '1'); } catch (e) {} location.reload(); return true; };
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl) { neu = true; laden(); } hadCtl = true; });
     new MutationObserver(laden).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       var suchen = function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); };
+      window.bkSuchen = suchen;
       document.addEventListener('visibilitychange', suchen);
       var zeigen = function () {  // Startmenü: „neue Version wird geladen“
         var w = reg.installing; if (!w || !hadCtl) return;

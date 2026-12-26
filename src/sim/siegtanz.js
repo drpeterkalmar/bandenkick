@@ -71,14 +71,15 @@ export function trauerPose(t, i = 0) {
 export function aufstellung(n, m, dx, dz, hoch, cage) {
   const qx = -dz, qz = dx, pos = (vor, quer) => [Math.max(-cage.hx + 0.8, Math.min(cage.hx - 0.8, dx * vor + qx * quer)), Math.max(-cage.hz + 0.6, Math.min(cage.hz - 0.6, dz * vor + qz * quer))];
   const tanz = [], trauer = [];
-  if (hoch) for (let i = 0; i < n; i++) { const vorn = i < Math.ceil(n / 2), k = vorn ? Math.ceil(n / 2) : Math.floor(n / 2), j = vorn ? i : i - Math.ceil(n / 2); tanz.push(pos(vorn ? 0.5 : -1.0, (j - (k - 1) / 2) * (vorn ? 1.7 : 1.05))); }
+  if (hoch && n === 4) for (let i = 0; i < 4; i++) tanz.push(pos(i % 2 ? -1.0 : 0.5, (i - 1.5) * 0.8 + 0.1)); // im Zickzack: keiner hinter dem anderen
+  else if (hoch) for (let i = 0; i < n; i++) { const vorn = i < Math.ceil(n / 2), k = vorn ? Math.ceil(n / 2) : Math.floor(n / 2), j = vorn ? i : i - Math.ceil(n / 2); tanz.push(pos(vorn ? 0.5 : -1.0, (j - (k - 1) / 2) * (vorn ? 1.7 : 1.05))); }
   else for (let i = 0; i < n; i++) tanz.push(pos(i % 2 ? -0.35 : 0.15, (i - (n - 1) / 2) * 1.35));
   for (let i = 0; i < m; i++) trauer.push(hoch ? pos(-3.6, (i - (m - 1) / 2) * 1.9) : pos(-2.9, (i - (m - 2) / 2) * 2.2)); // in den Lücken der Tänzer
   return { tanz, trauer, ball: pos(hoch ? -2.4 : -1.6, hoch ? 1.5 : n * 0.675 + 0.9) };
 }
 // Kamera vor den Tänzern: Abstand so, dass die Reihe und der höchste Sprung ins Bild passen; schwenkt langsam hin und her
 export function tanzKamera(t, n, dx, dz, hoch, fov, aspect, ruhig = false) {
-  const tv = Math.tan(fov * PI / 360), breit = hoch ? 1.6 : (n - 1) * 0.675 + 0.95, D = Math.max(breit / (tv * aspect), 1.45 / tv) + 0.5, w = ruhig ? 0 : 0.2 * S(t * 0.55);
+  const tv = Math.tan(fov * PI / 360), breit = hoch ? (n === 4 ? 1.9 : 1.6) : (n - 1) * 0.675 + 0.95, D = Math.max(breit / (tv * aspect), 1.45 / tv) + 0.5, w = ruhig ? 0 : 0.2 * S(t * 0.55);
   const rx = dx * Math.cos(w) - dz * S(w), rz = dz * Math.cos(w) + dx * S(w);
   return { pos: [rx * D, 1.35 + (hoch ? 1.0 : 0), rz * D], look: [0, hoch ? 0.95 : 0.88, 0] };
 }

@@ -401,7 +401,7 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'credits') { creditsBack = mode; setMode('credits'); }
   if (a === 'back') setMode(creditsBack);
   if (a === 'title') { leaveChallenge(); setMode('menu'); }
-  if (a === 'newgame') { if (challengeId) startChallenge(challengeId); else startPlay(true); }
+  if (a === 'newgame') { if (!challengeId && window.bkNeu && window.bkNeu()) return; if (challengeId) startChallenge(challengeId); else startPlay(true); }
   if (a === 'kickoff') { game.kickoff(); setMode('play'); }
   if (a === 'fetch') { const pl = me(); game.ball.place(pl.x + Math.cos(pl.face) * 0.6, game.ball.r, pl.z + Math.sin(pl.face) * 0.6); game.state = 'play'; setMode('play'); }
 });
@@ -521,9 +521,11 @@ async function boot() {
   // Wischschwenk) schon beim Laden übersetzen – beim Tor kostete das am Handy-Profil bis über 1 s
   if (kino && kino.vorwaermen) { const d = { k: 1 }, w = { len: 0.05 }; G.vorgewaermt = kino.vorwaermen([{ edit: 1 }, { edit: 1, whip: w }, { edit: 1, dof: d }, { edit: 1, dof: d, whip: w }, { dof: d }]); }
   loadMsg.remove();
-  setMode(qs.has('play') ? 'play' : 'menu');
+  let gleich = qs.has('play'); // Peter 26.12.: „Neues Spiel“ hat die neue Version geladen (index.html bkNeu) → gleich weiterspielen
+  try { if (sessionStorage.getItem('bk_weiter')) { sessionStorage.removeItem('bk_weiter'); gleich = true; } } catch (_) { /* privat */ }
+  setMode(gleich ? 'play' : 'menu');
   if (challengeId) startChallenge(challengeId);
-  else if (qs.has('play')) startPlay(true);
+  else if (gleich) startPlay(true);
   if (qs.get('penaltytest') === '1') penaltyStart(); // Wunsch 09.12.: Test-/Foto-Einstieg ins Penalty-Schießen
   G.ready = true;
 }
@@ -692,6 +694,7 @@ function handleEvents(ev) {
     } else if (e.type === 'golden') {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
+      if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });
