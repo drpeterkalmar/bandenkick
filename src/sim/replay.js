@@ -108,8 +108,11 @@ export class ReplayRecorder {
     ball.v.x = lerp(8); ball.v.y = lerp(9); ball.v.z = lerp(10); ball.held = B[o0 + 11];
     out.seite = B[o0 + 12] || 1; // W2: game.seite zur Zeit der Aufnahme (+1: Mannschaft 0 spielt nach +x)
     const net = ball.net || (ball.net = { depth: 0, x: 0, y: 0, z: 0, n: [0, 1, 0] });
-    const oN = B[o1 + 13] > B[o0 + 13] ? o1 : o0; // Netz-Ausbeulung des Takts mit der tieferen Delle
-    net.depth = B[o0 + 13] + (B[o1 + 13] - B[o0 + 13]) * a; net.x = B[oN + 14]; net.y = B[oN + 15]; net.z = B[oN + 16];
+    // Netz-Ausbeulung: zwischen zwei Takten am selben Netz mitwandern, sonst der nähere Takt mit Delle (bis 0.34.1 zählte immer der tiefere –
+    // das Loch lag in der Wiederholung bis 17 cm neben dem echten)
+    const d0 = B[o0 + 13] > 0, d1 = B[o1 + 13] > 0, eins = d0 && d1 && B[o0 + 17] === B[o1 + 17] && B[o0 + 18] === B[o1 + 18] && B[o0 + 19] === B[o1 + 19];
+    const oN = d0 && (!d1 || a < 0.5) ? o0 : o1, nl = (j) => (eins ? lerp(j) : B[oN + j]);
+    net.depth = lerp(13); net.x = nl(14); net.y = nl(15); net.z = nl(16);
     net.n[0] = B[oN + 17]; net.n[1] = B[oN + 18]; net.n[2] = B[oN + 19];
     const ps = out.players || (out.players = []);
     for (let k = 0; k < this.n; k++) {

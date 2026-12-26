@@ -56,7 +56,7 @@ export function wuchtAusRec(rec, goal, P, cage) {
     return E;
   }
   const f = {}, ende = goal.zeit === undefined ? 0.8 : OHNE_NETZ;
-  for (let t = goal.t - 0.02; t <= Math.min(rec.tLast, goal.t + ende); t += 1 / 120) {
+  for (let t = goal.t - 2 / 120; t <= Math.min(rec.tLast, goal.t + ende); t += 1 / 120) {
     const r = rec.frameAt(t, f, P);
     if (r && imTornetz(r.ball, cage)) return mitDruck(wuchtAus(r.ball, t, stufe, gross, goal.team), druck, r.players);
   }
