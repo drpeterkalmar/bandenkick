@@ -818,7 +818,7 @@ export class Bots {
     if (Math.abs(b.p.x) > cage.hx - 1.2) dx -= Math.sign(b.p.x) * 3;
     if (this.auf && this.auf.team === team) [dx, dz] = this.freiRaum(pl); // Peter 26.12.: nach dem Anstoß weg vom anlaufenden Gegner
     const l = Math.hypot(dx, dz) || 1, P = g.P;
-    if (P.mitnahmeEng > 0) { // Peter 26.12.: eng mitnehmen statt dem Gegner auflegen
+    if (P.mitnahmeEng > 0 && g.rules.phase !== 'penalty') { // Peter 26.12.: eng mitnehmen statt dem Gegner auflegen (nicht im Penalty: dort hielt der Mensch sonst schlechter)
       const w = P.mitnahmeWeit, zx = b.p.x + dx / l * w, zz = b.p.z + dz / l * w;
       for (const o of g.players) if (o.team !== team && Math.min(Math.hypot(o.x - b.p.x, o.z - b.p.z), Math.hypot(o.x + 0.3 * o.vx - zx, o.z + 0.3 * o.vz - zz)) < P.mitnahmeFrei) return;
       pl.kickAt({ kind: 'pass', target: [zx, zz], speed: P.mitnahmeTempo, noise: L.noise * 0.7, to: pl.id }); return;
