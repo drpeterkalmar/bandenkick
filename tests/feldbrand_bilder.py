@@ -9,7 +9,7 @@ SETZ = """([l,uhr])=>{const b=__game.boden,g=__game.game,R=g.rules,H=R.halfLen;R
 MS = "()=>new Promise(r=>{let n=0,a=0;const f=t=>{if(!n)a=t;if(++n>12)r((t-a)/12);else requestAnimationFrame(f)};requestAnimationFrame(f)})"
 TORE = [[0.3, 1, -0.9, 2.6], [0.7, -1, 0.5, 3.2], [0.95, 1, 0.9, 4.2], [1.5, -1, -0.4, 6.5], [1.8, 1, 0.1, 9.2]]
 with sync_playwright() as pw, Server(ROOT) as srv:
-    s = Session(pw, srv.base, 'klein'); s.open(f'?nosw&nohelp&play&startprobe=0&q=1&zuschauerSpar=60&seed=11&licht={L}&autopilot=0' + X)
+    s = Session(pw, srv.base, 'klein'); s.open(f'?nosw&zerstoerung=1&nohelp&play&startprobe=0&q=1&zuschauerSpar=60&seed=11&licht={L}&autopilot=0' + X)
     s.pg.wait_for_timeout(3000); r = []
     s.ev("()=>{__game.bots(false);__game.game.rules.phase='play';[[4,1.5],[7.2,-3.6],[1,3],[-3,-3],[9.4,2.1],[-6,2]].forEach((p,i)=>__game.placePlayer(p[0],p[1],0,i));}"); s.frames(6)
     hx = s.ev("()=>__game.game.cage.hx"); hz = s.ev("()=>__game.game.cage.hz"); print('Feld', hx, hz)

@@ -6,7 +6,7 @@ from util import Session, Server, sync_playwright, ROOT
 O = sys.argv[1]; os.makedirs(O, exist_ok=True); X = sys.argv[2] if len(sys.argv) > 2 else ''
 SETZ = "([l,v])=>{const b=__game.boden,g=__game.game;b.game=g;b.liste=l.map(([gross,seite,z],i)=>({t:g.t-v-(l.length-1-i)*.1,seite,z,gross}))}"
 with sync_playwright() as pw, Server(ROOT) as srv:
-    s = Session(pw, srv.base, 'klein'); s.open('?nosw&nohelp&play&startprobe=0&q=0&zuschauerSpar=60&seed=11&licht=tag&autopilot=0' + X)
+    s = Session(pw, srv.base, 'klein'); s.open('?nosw&zerstoerung=1&nohelp&play&startprobe=0&q=0&zuschauerSpar=60&seed=11&licht=tag&autopilot=0' + X)
     s.pg.wait_for_timeout(3000); r = []
     s.ev("()=>{__game.bots(false);__game.game.rules.phase='play';[[8,3.5],[9.2,-.6],[5,3],[7,-3],[11.4,.3],[3,-3]].forEach((p,i)=>__game.placePlayer(p[0],p[1],0,i));}"); s.frames(6)
     def bild(name, l, v, kam=None):

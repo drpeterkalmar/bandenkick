@@ -4,7 +4,7 @@ from PIL import Image
 from util import Session, Server, sync_playwright, ROOT
 O = sys.argv[1]; os.makedirs(O, exist_ok=True)
 with sync_playwright() as pw, Server(ROOT) as srv:
-    s = Session(pw, srv.base, 'klein'); s.open('?nosw&nohelp&play&startprobe=0&q=0&zuschauerSpar=190&seed=11&licht=tag&autopilot=0')
+    s = Session(pw, srv.base, 'klein'); s.open('?nosw&zerstoerung=1&nohelp&play&startprobe=0&q=0&zuschauerSpar=190&seed=11&licht=tag&autopilot=0')
     s.pg.wait_for_timeout(3000); r = []
     s.ev("()=>{__game.bots(false);__game.game.rules.phase='play';[[8,3.5],[9.2,-.6],[5,3],[7,-3],[11.4,.3],[3,-3]].forEach((p,i)=>__game.placePlayer(p[0],p[1],0,i));}"); s.frames(8)
     for name, l in (('1', [1.9]), ('2', [1.9, 2.6]), ('3', [1.9, 2.6, 3.4]), ('4', [1.9, 2.6, 5.2]), ('5', [2.6, 5.2, 6.4]), ('6', [2.6, 5.2, 9.2])):
