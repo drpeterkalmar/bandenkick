@@ -6,7 +6,8 @@
 export const STADIEN = [
   { id: 'park', name: 'Stadtpark', icon: '🌳', satz: 'Der gute alte Käfig', physik: {}, fertig: true },
   { id: 'tal', name: 'Gemaltes Tal', icon: '🦋', satz: 'Blumenwiese wie gemalt', physik: {}, fertig: true },
-  { id: 'riff', name: 'Korallenriff', icon: '🐠', satz: 'Unter Wasser schwebt der Ball', physik: { g: 3.2, rho: 5 }, fertig: true },
+  // mit g 3,2 / rho 5 fielen nur 3 Tore bei 6,5 Pässen, so 4,7 Tore bei 10,5 Pässen (je 6 Bot-Spiele)
+  { id: 'riff', name: 'Korallenriff', icon: '🐠', satz: 'Unter Wasser schwebt der Ball', physik: { g: 5.5, rho: 3 }, fertig: true },
   // halbe Park-Schwerkraft; als Mond (g 2,6) war der Ball 53 % der Zeit über 1,5 m und es fielen nur 2,5 Tore (je 6 Bot-Spiele)
   { id: 'mars', name: 'Mars', icon: '🪐', satz: 'Halbe Schwerkraft, roter Staub', physik: { g: 4.4, rho: 0.6 }, fertig: true },
   { id: 'eis', name: 'Eisscholle', icon: '🐧', satz: 'Der Ball rutscht ewig', physik: { turfMuSlide: 0.12, turfRoll0: 0.18, turfRoll1: 0.03 }, fertig: true },
