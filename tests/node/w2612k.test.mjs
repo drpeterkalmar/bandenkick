@@ -48,12 +48,19 @@ for (const [name, m] of [['gesteuerte Figur', true], ['Mitspieler/Gegner', false
   ok(`Hoher Pass, ${name}: 0,7 s nach der Annahme am Fuß`, neu >= 85 && neu >= alt, `${neu.toFixed(0)} % (0.34.1: ${alt.toFixed(0)} %)`);
 }
 // „auch aufholboost in der ersten hz. Der ki gegner tut mir schon leid“: Blau wird bei Rückstand besser, beim Ausgleich sofort wieder normal
-{ const g = new Game(makeParams(''), 3, { match: true, human: 1, botLevel: 2, sonder: true }), B = g.bots, L0 = B.L[1], K0 = B.K[1];
+{ const g = new Game(makeParams('boostMild=0'), 3, { match: true, human: 1, botLevel: 2, sonder: true }), B = g.bots, L0 = B.L[1], K0 = B.K[1];
   const bei = (a, b, h = g) => { h.score[0] = a; h.score[1] = b; h.step([]); return [h.bots.L[1], h.bots.K[1]]; };
   const [l1, k1] = bei(1, 0), [l2, k2] = bei(2, 0), [l3, k3] = bei(3, 0), [l0, k0] = bei(3, 3);
   ok('Blau hinten: Feldspieler ab 1 Tor besser, Tormann erst ab 2 Toren, nach dem Ausgleich wie vorher', l1.react < L0.react && l2.react < l1.react && l3.react === l2.react && k1 === K0 && k2.react < K0.react && k3.react < k2.react && l0 === L0 && k0 === K0, `Reaktion ${L0.react} → ${l1.react.toFixed(2)} → ${l2.react.toFixed(2)} s`);
   const h = new Game(makeParams('aufholBlau=0&aufholTor=0'), 3, { match: true, human: 1, botLevel: 2, sonder: true }), l = h.bots.L[1], k = h.bots.K[1], [x, y] = bei(4, 0, h);
   ok('?aufholBlau=0&aufholTor=0: Blau bleibt gleich (0.34.1); liegt der Mensch hinten, wird Blau weiter schwächer', x === l && y === k && bei(0, 3)[0].react > L0.react, ''); }
+// „Vielleicht kannst du den Boost unauffälliger machen zB ein genialer Sonntagsschuss“: ab „Mittel“ kein sichtbares Extra, auf „Leicht“ wie bisher
+{ const lage = (lv, qs = '') => { const g = new Game(makeParams(qs), 3, { match: true, human: 1, botLevel: lv, sonder: true }), K0 = g.bots.K[1], L0 = g.bots.L[1]; g.score[0] = 3; g.score[1] = 0; for (let i = 0; i < 240; i++) g.step([]);
+    const S = g.sonder; return { lauf: S.gbFaktor(1, 'lauf'), schuss: S.gbFaktor(1, 'schuss'), ziel: S.gbFaktor(1, 'ziel'), tor: g.bots.K[1] === K0, feld: g.bots.L[1].react < L0.react, orangeTor: S.gbTorwart(g.bots.K[0], 0) === g.bots.K[0], ab: S.so[1].ab }; };
+  const m = lage(2), s = lage(3), l = lage(1), a = lage(2, 'boostMild=0');
+  ok('Boost ab „Mittel“ unsichtbar: Tempo, Schuss und beide Tormänner normal, Mitspieler und Zielen trotzdem besser', [m, s].every((x) => x.lauf === 1 && x.schuss === 1 && x.tor && x.orangeTor && x.ziel < 1) && m.feld, JSON.stringify(m));
+  ok('Boost auf „Leicht“ und mit ?boostMild=0 wie bisher', [l, a].every((x) => x.lauf > 1.05 && x.schuss > 1.05 && !x.tor && !x.orangeTor), `Tempo × ${l.lauf.toFixed(2)}`);
+  ok('Sonntagsschuss kommt ab „Mittel“ früher', m.ab < a.ab, `${m.ab.toFixed(0)} statt ${a.ab.toFixed(0)} s`); }
 // „gegen Ende soll mehr vom Spielfeld zerstört sein, brennen und rot glühen“
 { const c = { hx: 12, hz: 7.5 }, L = [[27, 1, -0.9, 2.6], [63, -1, 0.5, 3.2], [85, 1, 0.9, 4.2], [135, -1, -0.4, 6.5]].map(([t, seite, z, gross]) => ({ t, seite, z, gross }));
   const E = [45, 95, 135, 160, 178].map((u) => endphase(u, 90, 30)), fl = (e) => feldschaden(L, 999, c, e).reduce((a, f) => a + f.r * f.r * f.k, 0), F = E.map((e) => flammen(L, 999, e, c));
@@ -68,7 +75,7 @@ for (const [name, m] of [['gesteuerte Figur', true], ['Mitspieler/Gegner', false
   ok('Erste Mitnahme: Gegner legen sich den Ball viel seltener vor', q(neu, 'vor') <= 0.6 * q(alt, 'vor'), `${q(alt, 'vor')} → ${q(neu, 'vor')} % der ersten Kontakte`);
   ok('Erste Mitnahme: Ball springt nicht öfter weg als vorher', q(neu, 'weit') <= q(alt, 'weit') + 2, `${q(alt, 'weit')} → ${q(neu, 'weit')} %`); }
 // „Die Mittelauflage klappt für den Gegner nicht gut. Die meiste Zeit laufe ich mit der Schusstaste hin und nehme ihm gleich den Ball ab“
-{ const alt = anstoss('anstossKreis=0&anstossGut=0', 2, 40), neu = [1, 2, 3].map((l) => anstoss('', l, 40)), w = anstoss('', 2, 40, 'warte');
+{ const alt = anstoss('anstossKreis=0&anstossGut=0&mitnahmeEng=0', 2, 40), neu = [1, 2, 3].map((l) => anstoss('', l, 40)), w = anstoss('', 2, 40, 'warte');
   ok('Anstoß: anlaufender Mensch bleibt bis zum Anspiel außerhalb des Mittelkreises (3 m)', neu.every((n) => n.mensch_naechster_m >= 2.99) && alt.mensch_naechster_m < 1.5, `${alt.mensch_naechster_m} → ${neu[1].mensch_naechster_m} m`);
   ok('Anstoß: Ball nach 2 s nur noch selten weg (alle Stufen < 30 %, vorher > 50 %)', alt.ball_weg_2s > 50 && [...neu, w].every((n) => n.ball_weg_2s < 30), `${alt.ball_weg_2s} → ${neu.map((n) => n.ball_weg_2s).join('/')} %, wartend ${w.ball_weg_2s} %`);
   ok('Anstoß: Blau hat den Ball nach 4 s meist noch', neu.every((n) => n.blau_nach_4s > alt.blau_nach_4s + 15), `${alt.blau_nach_4s} → ${neu.map((n) => n.blau_nach_4s).join('/')} %`);
