@@ -512,6 +512,10 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Siegestänze (Version 0.33.0)** – Peter 26.12.: „Die Gewinner könnten noch ein paar Siegestänze machen“: nach dem Abpfiff Schnitt auf
+  die Gewinner, die in Formation vor der Kamera tanzen (Hampelmann, Disco, Kasatschok, Ententanz, La Ola, Luftgitarre, Rückwärtssalto,
+  Pirouette; je Spiel gemischt), die Verlierer schauen geknickt zu. Nach 6,5 s (oder Tippen) die Highlights, danach tanzen sie weiter bis
+  zum neuen Spiel; auch nach dem Penalty-Schießen (`?siegtanz=0`). Test `siegtanz`, Bilder `tests/siegtanz_bilder.py`.
 - **Action-Momente zeigen den Torschuss, Penalty-Schießen mit freiem Blick und Explosionen (Version 0.32.0)** – Peter 26.12.:
   „Während der action monente sieht man den torschuss nicht sondern nur eine zeitlupe kurz vor der ballberührung des schützen“: kurzer
   Anlauf, Berührung, dann Ballflug in Zeitlupe bis Tor oder Parade; die Kamera schwenkt hinter den Ball zum Tor (`?actionSchuss=0`).

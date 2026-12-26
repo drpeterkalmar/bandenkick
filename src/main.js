@@ -39,6 +39,7 @@ import { buildTorListe, spielzeit } from './ui/torliste.js'; // Wunsch 09.12.: T
 import { FanEdit, editCamera, editCameraFx, jubelRichtung, waehleWinkel, EDIT_DELAY } from './sim/fanedit.js';
 import { ActionRegie, bewerte } from './sim/action.js';
 import { mischeBesetzung, besetzungsRng, tierName, anzeigeTier } from './sim/besetzung.js';
+import { tanzFolge, tanzPose, trauerPose, aufstellung, tanzKamera, welcherTanz } from './sim/siegtanz.js'; // Peter 26.12.: Siegestänze
 import { PenaltyAnzeige, penaltySchluss } from './ui/penalty_anzeige.js'; // Wunsch 09.12.: Penalty-Schießen bei Unentschieden
 import { TEAM_COLORS, AKTIV, STANDARD, setzeTeamFarben, paarFuerSpiel, farbRng, wahlAusUrl, wahlLaden, wahlSpeichern } from './render/teamfarben.js'; // Wunsch 09.12.: Teamfarben
 import { buildFarbwahl } from './ui/farbwahl.js';
@@ -693,6 +694,7 @@ function handleEvents(ev) {
     } else if (e.type === 'end') {
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
+      if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });
       if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: R.golden && P.torDruck ? 3.6 : 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       const abpfiff = (dauer) => hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, dauer);
@@ -982,6 +984,7 @@ function frame() {
   const rdt = mode === 'play' && !((rp.hold || rp.haltBei != null) && rp.held) ? dt : 0;
   let rf = rp.dir && (mode === 'play' || mode === 'pause') ? replayFrame(rdt, raw) : null;
   if (rp.hl && !rp.dir && mode === 'play' && !frozen) { hlFrame(dt); if (rp.dir) rf = replayFrame(0, null); }
+  tanzFrame(dt, raw);
   tlBild(); // Wunsch 09.12.: Knopf „⚽ Tore“
   if (!rf && am.rf && mode === 'play') { rf = am.rf; rp.rate = am.rate; } // n6 Action-Moment: Rückblick
   let bx = prev.bx + (b.p.x - prev.bx) * a, by = prev.by + (b.p.y - prev.by) * a, bz = prev.bz + (b.p.z - prev.bz) * a;
@@ -1345,12 +1348,43 @@ function hlSzeneMerken() {
   if (raus) raus.rec = null;
 }
 // Highlight-Folge läuft oder die Tor-Liste ist offen: Simulation steht still, kein „Clip nochmal“
+// ---------------- Siegestanz (Peter 26.12.: „Die Gewinner könnten noch ein paar Siegestänze machen“) ----------------
+const tanz = { game: null, warte: 0, t: -1, kam: false, weiter: false, taste: true, folge: null, pose: null, dx: 0, dz: 1, hoch: false, n: 0 };
+const tanzAn = () => tanz.game === game && tanz.t >= 0 && game.match && game.rules.phase === 'end';
+const TANZBLICK = [0, 0, 0];
+// Kopf: Gewinner in die Kamera statt zum Ball, Verlierer vor sich auf den Boden
+function tanzBlick(sieger) { const c = gcam.cam.position; TANZBLICK[0] = sieger ? c.x : tanz.dx * 9; TANZBLICK[1] = sieger ? c.y : 0; TANZBLICK[2] = sieger ? c.z : tanz.dz * 9; return TANZBLICK; }
+function tanzStart() {
+  const v = new THREE.Vector3(); gcam.cam.getWorldDirection(v);
+  tanz.hoch = gcam.mode === 'hoch'; tanz.dx = tanz.hoch ? (v.x > 0 ? -1 : 1) : 0; tanz.dz = tanz.hoch ? 0 : v.z > 0 ? -1 : 1; // Blickrichtung der Spielkamera behalten
+  const w = game.rules.winner, S = game.players.filter((p) => p.team === w), V = game.players.filter((p) => p.team !== w), A = aufstellung(S.length, V.length, tanz.dx, tanz.dz, tanz.hoch, game.cage), f = Math.atan2(tanz.dz, tanz.dx);
+  S.forEach((p, i) => p.place(...A.tanz[i], f)); V.forEach((p, i) => p.place(...A.trauer[i], f));
+  game.ball.held = -1; game.ball.place(A.ball[0], game.ball.r, A.ball[1]); game.siegtanz = true;
+  tanz.n = S.length; tanz.platz = {}; S.forEach((p, i) => { tanz.platz[p.id] = i; }); V.forEach((p, i) => { tanz.platz[p.id] = -1 - i; });
+  tanz.folge = tanzFolge(); tanz.t = 0; tanz.taste = true;
+  if (wucht.game === game && wucht.eff) { wucht.stufe = wucht.gross = 0; wucht.eff = null; } // harter Schnitt wie im Penalty-Schießen: niemand fliegt mehr
+  resetPrev(); if (GLATT) for (const g of figs) if (g.schnitt) g.schnitt();
+}
+addEventListener('pointerdown', (e) => { if (tanzAn() && mode === 'play' && !rp.dir && tanz.t > 1.2 && !(e.target.closest && e.target.closest('button, a, .panel'))) tanz.weiter = true; });
+function tanzFrame(dt, raw) {
+  const c = tanzAn() && !rp.dir; if (c !== tanz.klasse) { tanz.klasse = c; document.body.classList.toggle('siegtanz', c); } // Knöpfe unter die Tänzer
+  const im = tanz.game === game && game.match && game.rules.phase === 'end' && (mode === 'play' || mode === 'pause');
+  if (!im || rp.dir) { if (tanz.kam) { tanz.kam = false; if (!rp.dir) { gcam.override = null; gcam.sofort = true; } } if (!im && tanz.game !== game) tanz.game = null; return; }
+  if (mode === 'play' && !frozen) {
+    if (tanz.t < 0) { if (rp.wait > 0 || (rp.hlFang && rp.hlFang.game === game) || (tanz.warte -= dt) > 0) return; tanzStart(); } else tanz.t += dt;
+    const d = !!(raw && (raw.passDown || raw.shotDown)); if (d && !tanz.taste && tanz.t > 1.2) tanz.weiter = true; tanz.taste = d; // Tippen: gleich zu den Highlights
+  }
+  if (tanz.t < 0) return;
+  gcam.override = tanzKamera(tanz.t, tanz.n, tanz.dx, tanz.dz, gcam.mode === 'hoch', gcam.cam.fov, gcam.cam.aspect, reduceMotion); tanz.kam = true;
+}
 const hlLaeuft = () => !!((rp.hl && rp.hl.i >= 0 && rp.hl.game === game) || rp.tlOffen);
 function hlFrame(dt) {
   const H = rp.hl;
   if (H.game !== game || !game.match) { rp.hl = null; tl.folge(false); return; }
   if (H.i < 0) {
     if (rp.wait > 0 || (rp.hlFang && rp.hlFang.game === game)) return; // Wiederholung bzw. Kopie des letzten Tors (Golden Goal) abwarten
+    if (H.art === 'ende' && tanz.game === game && !tanz.weiter && tanz.t < P.siegTanzT) return; // Peter 26.12.: erst tanzen die Gewinner
+    if (tanz.game === game && tanz.weiter) H.warte = 0;
     if ((H.warte -= dt) > 0) return; // erst „Halbzeit“/„Abpfiff“ lesen lassen
     // „Tor-Wiederholung: Aus“: keine Folge von selbst (die Clips bleiben für „Tor des Spiels“ und die Tor-Liste)
     H.folge = replayArt === 'aus' && !HL_EDIT_IMMER ? [] : highlightFolge(rp.hlGame === game ? rp.hlListe : [], H.art, { halb: P.hlHalb, ende: P.hlEnde, reihe: P.hlReihe });
@@ -1605,9 +1639,11 @@ function drawPlayers(dt, a, rf = null) {
     const kickBald = rf && GLATT && VORGRIFF && rp.rec ? rp.rec.naechsterKick(pl.id, rf.t, 0.12, KICKBALD[i] || (KICKBALD[i] = {})) : null;
     if (kickBald) kickBald.rate = rp.rate;
     if (f.fell) { const d = Math.hypot(gcam.cam.position.x - x, gcam.cam.position.y - 0.7, gcam.cam.position.z - z) * Math.tan(gcam.cam.fov * Math.PI / 360); f.setFell(fellStufe(d), Math.max(0, Math.min(1, (d - 1.6) / 1.6))); }
-    let fp = pl; // gelandet: Beine stehen still, auch wenn der Spieler in der Simulation noch ausläuft
+    let fp = pl, tz = null;
+    if (!rf && tanzAn()) { const k = tanz.platz[pl.id]; special = null; armeHoch = 0; face = Math.atan2(tanz.dz, tanz.dx); /* der Tormann schaut in der Simulation immer zum Ball */ tz = k >= 0 ? tanzPose(tanz.folge, tanz.t, k, tanz.n) : trauerPose(tanz.t, -k); fp = f.tanzPl && Object.getPrototypeOf(f.tanzPl) === pl ? f.tanzPl : (f.tanzPl = Object.create(pl, { jumpY: { value: 0, writable: true }, speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); fp.jumpY = tz.hop; }
+    // gelandet: Beine stehen still, auch wenn der Spieler in der Simulation noch ausläuft
     if (lage && lage.ruhe) { fp = f.ruhePl && Object.getPrototypeOf(f.ruhePl) === pl ? f.ruhePl : (f.ruhePl = Object.create(pl, { speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); }
-    f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: BALLPOS });
+    f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, tanz: tz, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: tz ? tanzBlick(tanz.platz[pl.id] >= 0) : BALLPOS });
     if (lage) flugPose(f, lage);
     if (pl.id === game.human) meLage = lage;
   }
@@ -1621,7 +1657,7 @@ function drawPlayers(dt, a, rf = null) {
   // n15 E1: Kick-Druck vorgemerkt → Ring pulst kurz auf (danach leicht größer, solange der Druck wartet)
   kickPuls = Math.max(0, kickPuls - dt * 4);
   marker.scale.setScalar(1 + 0.6 * kickPuls * kickPuls + (pl.pending && pl.pending.immer ? 0.12 : 0));
-  marker.visible = !(meLage && !meLage.ruhe) && (!!P.marker || !!P.spielerring) && mode === 'play' && game.human >= 0; // Peter 21.11.: Marker aus [?marker=1 = an]; Spieler-Ring bleibt [?spielerring=0 = aus]
+  marker.visible = !tanzAn() && !(meLage && !meLage.ruhe) && (!!P.marker || !!P.spielerring) && mode === 'play' && game.human >= 0; // Peter 21.11.: Marker aus [?marker=1 = an]; Spieler-Ring bleibt [?spielerring=0 = aus]
   if (marker.children[1]) marker.children[1].visible = !!P.marker; // Richtungspfeil nur mit ?marker=1
   // n7 E3: Traumpass läuft → goldener Ring (pulsierend) unter dem Empfänger
   const pf = traumpass();
@@ -1815,7 +1851,10 @@ Object.assign(G, {
   perfReset() { perf.ft.length = 0; perf.raf.length = 0; gpuMs.length = 0; perf.av.length = 0; perf.rd.length = 0; perf.sim.length = 0; },
   // Challenge starten / Skript-Spieler aus tests/node/scripts.mjs einhängen (nur Tests und Fotos)
   challenge(id) { startChallenge(id); },
-  penalty() { penaltyStart(); }, // Wunsch 09.12.: direkt ins Penalty-Schießen (Tests, Fotos)
+  penalty() { penaltyStart(); },
+  tanz() { return { an: tanzAn(), t: tanz.t, name: tanz.folge ? welcherTanz(tanz.folge, tanz.t) : null, weiter: tanz.weiter, kam: tanz.kam, hl: rp.hl ? rp.hl.i : null }; },
+  tanzZeit(t, name) { if (name) tanz.folge = [name]; tanz.t = t; }, // Tests: Tanz und Zeitpunkt wählen
+  // Wunsch 09.12.: direkt ins Penalty-Schießen (Tests, Fotos)
   async autoplay(on = true, opts = {}) {
     if (!on) { G.scriptFn = null; return; }
     const m = await import('../tests/node/scripts.mjs');

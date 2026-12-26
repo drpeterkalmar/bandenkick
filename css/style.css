@@ -393,3 +393,13 @@ body.trickplatz.quer .holdbar { top: auto; bottom: calc(env(safe-area-inset-bott
 body.trickplatz.hoch .banner { white-space: normal; width: 94vw; line-height: 1.05; }
 
 body[data-update] .ver::after { content: ' · neue Version wird geladen …'; }
+/* Peter 26.12.: Siegestanz – Knöpfe unter die Tänzer, Spielknöpfe weg (Tippen irgendwo = gleich zu den Highlights) [?siegtanz=0] */
+body.siegtanz #touch { visibility: hidden; }
+body.siegtanz .endbtn, body.siegtanz .tds, body.siegtanz .tl-knopf { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: 44px; padding: 12px 18px; font-size: 16px; white-space: nowrap; }
+body.siegtanz.quer .tds { left: 24%; }
+body.siegtanz.quer .tl-knopf { left: 74%; }
+body.siegtanz:not(.quer) .tds { bottom: calc(68px + env(safe-area-inset-bottom)); }
+body.siegtanz.tlknopf:not(.quer) .endbtn { left: 36%; }
+body.siegtanz:not(.quer) .tl-knopf { left: 80%; }
+/* Penalty-Sieg: das Ergebnis steht dort unten – die Knöpfe kommen, sobald es weg ist */
+body.siegtanz.penschmal.banneran .endbtn, body.siegtanz.penschmal.banneran .tds { visibility: hidden; }

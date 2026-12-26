@@ -804,7 +804,7 @@ export class Avatar {
       g.legs = tp.legs; this.tp = g;
     } else if (tp) { this.tp = tp; for (const n of WINKEL_WERTE) if (tp[n]) tp[n] = wrap(tp[n]); }
     this.root.position.y = pl.jumpY || 0;
-    const proc = plantK > 0.01 || this.lean > 0.01 || this.trAn > 0 || this.kickVor !== null || this.vorKick || (this.schwung || 0) > 0.01 || Math.abs(this.leanP) + Math.abs(this.leanR) > 0.01 || this.dive > 0.01 || kt < 0.4 || this.holdW > 0.01 || this.ready > 0.05 || this.tpW > 0.01 || (st.armeHoch || 0) > 0.01 || this.tbS > 0.01; // n6: Jubel-Arme brauchen die prozeduralen Schichten (W1: Nachstellschritt)
+    const proc = plantK > 0.01 || this.lean > 0.01 || this.trAn > 0 || this.kickVor !== null || this.vorKick || (this.schwung || 0) > 0.01 || Math.abs(this.leanP) + Math.abs(this.leanR) > 0.01 || this.dive > 0.01 || kt < 0.4 || this.holdW > 0.01 || this.ready > 0.05 || this.tpW > 0.01 || (st.armeHoch || 0) > 0.01 || !!st.tanz || this.tbS > 0.01; // n6: Jubel-Arme brauchen die prozeduralen Schichten (W1: Nachstellschritt)
     this.gloves[0].visible = this.gloves[1].visible = !!st.keeper;
     // n7 E1: Handschuhe leuchten mit der Tormann-Energie (müde: matter, unter 60 deutlich schwächer und grauer)
     if (st.keeper && st.energie !== this.gloveE) {
@@ -881,7 +881,10 @@ export class Avatar {
       this.tilt.position.y += this.dicke * liegt;
       this.rlZiel = Math.min(1, Math.max(0, (-pitch - 0.35) / 0.45)); // Rückenlage: Schwanz zieht sich ein (wackeln)
     }
-    this.tilt.rotation.set(pitch, T && tw > 0.01 && T.yaw ? wrap(T.yaw) * tw : 0, roll, 'YXZ');
+    const Z = st.tanz;
+    if (Z) { pitch += Z.pitch; roll += Z.roll; this.tilt.position.y += Z.drop * this.hh / 0.5; }
+    this.tilt.position.x = Z ? Z.quer : 0;
+    this.tilt.rotation.set(pitch, (T && tw > 0.01 && T.yaw ? wrap(T.yaw) * tw : 0) + (Z ? Z.yaw : 0), roll, 'YXZ');
     if (T && tw > 0.01 && T.ldreh) this.tilt.quaternion.multiply(_qs.setFromAxisAngle(ACHSE_Y, wrap(T.ldreh) * tw)); // W1712: Schraube um die Längsachse
     // n5: nur Kette root → tilt → model und den Knochenbaum aktualisieren – die Meshes (Körper, Leibchen, Handschuhe,
     // Schatten) braucht hier niemand, das erledigt das Zeichnen ohnehin (spart je Bild mit Zusatzschichten die Hälfte)
@@ -950,8 +953,10 @@ export class Avatar {
     // n6 Fan-Edit: Jubel mit hochgerissenen Armen (V über dem Kopf), st.armeHoch 0…1
     const ah = st.armeHoch || 0;
     if (ah > 0.01) for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1; this.rotBoneWorld(BN[s].UpperArm, 'side', -2.55 * ah); this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * 0.5 * ah); this.rotBoneWorld(BN[s].Forearm, 'side', -0.25 * ah); }
+    if (st.tanz) this.tanzen(st.tanz); // Peter 26.12.: Siegestanz
     if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
     if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt, dt);
+    this.tanzLuft = !!(st.tanz && Math.abs(st.tanz.pitch) > 0.6); // im Salto keine Füße zum Boden ziehen
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
   }
@@ -1008,7 +1013,7 @@ export class Avatar {
   //    (Ball beim Sprung von kickT auf 0) und blendet in KICK_T = 0,12 s aus – der Fuß trifft den Ball sichtbar.
   fussIK(pl, kt, dt = 1 / 60) {
     const t0 = Avatar.ikMessen ? performance.now() : 0; // Zeitmessung nur in Tests (performance.now kostet am Handy)
-    const aufrecht = this.dive < 0.2 && !pl.slide && !pl.fall && !(pl.air && pl.air.go);
+    const aufrecht = !this.tanzLuft && this.dive < 0.2 && !pl.slide && !pl.fall && !(pl.air && pl.air.go);
     // Gewicht: vor dem Kontakt (nur Wiederholung) weich ein, danach vom vollen Gewicht weich aus; sonst Kontakt-Kurve
     const ein = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     const sp = this.gelenke ? 1 : 0.85; // n11: mit Gelenkgrenzen trifft das Körperteil ganz
@@ -1337,10 +1342,22 @@ export class Avatar {
   }
   // Knochen um eine Achse im Figuren-Raum drehen (unabhängig von den lokalen Achsen des Biped-Skeletts):
   // side = Querachse (Beugen/Strecken nach vorn), fwd = Längsachse, up = Hochachse
+  // Siegestanz (sim/siegtanz.js): Winkel der Haltung auf Arme, Beine und Kopf legen – Achsen drehen mit dem gekippten Körper mit
+  tanzen(Z) {
+    this.tanzQ = this.tilt.quaternion;
+    for (const s of ['L', 'R']) {
+      const g = s === 'L' ? 1 : -1, a = Z['a' + s], b = Z['b' + s];
+      this.rotBoneWorld(BN[s].Thigh, 'side', -b[0]); this.rotBoneWorld(BN[s].Thigh, 'fwd', g * b[1]); this.rotBoneWorld(BN[s].Calf, 'side', b[2]);
+      this.rotBoneWorld(BN[s].UpperArm, 'side', -a[0]); this.rotBoneWorld(BN[s].UpperArm, 'fwd', g * a[1]); this.rotBoneWorld(BN[s].Forearm, 'side', -a[2]); this.rotBoneWorld(BN[s].Forearm, 'fwd', -g * (a[3] || 0));
+    }
+    if (Z.nick) this.rotBoneWorld('Bip01_Head', 'side', Z.nick);
+    this.tanzQ = null;
+  }
   rotBoneWorld(name, axis, ang) {
     const b = this.bones[name]; if (!b || !ang) return;
     if (!this.touched.has(b)) this.touched.set(b, b.quaternion.clone());
     const ax = axis === 'side' ? _v.set(1, 0, 0) : axis === 'fwd' ? _v.set(0, 0, 1) : _v.set(0, 1, 0);
+    if (this.tanzQ) ax.applyQuaternion(this.tanzQ);
     ax.applyQuaternion(this.root.quaternion); // Figuren-Achse in Welt (root hängt direkt in der Szene)
     b.parent.matrixWorld.decompose(_w, _q, _s); // Matrizen sind aktuell (updateMatrixWorld vor den Schichten)
     const local = ax.applyQuaternion(_q.invert());

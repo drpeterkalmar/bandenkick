@@ -198,7 +198,7 @@ export class Game {
     for (let i = 0; i < n; i++) {
       // (Peter 25.12.: jubelSteht, von main.js nach einer Torexplosion gesetzt – niemand läuft zurück, es folgt ein Schnitt zum Anstoß)
       // Torjubel: erst 1,2 s stehen und jubeln, dann (wie in der Halbzeit) zurück in die eigene Hälfte
-      if (!live) ins[i] = this.bots && !(R.phase === 'goal' && R.phaseT < 1.2) && !(this.jubelSteht && (R.phase === 'goal' || (R.phase === 'end' && R.golden))) ? this.bots.formation(i) : EMPTY_INPUT;
+      if (!live) ins[i] = this.bots && !(this.siegtanz && R.phase === 'end') && !(R.phase === 'goal' && R.phaseT < 1.2) && !(this.jubelSteht && (R.phase === 'goal' || (R.phase === 'end' && R.golden))) ? this.bots.formation(i) : EMPTY_INPUT;
       else if (inputs[i] && (i === this.human || !this.bots)) ins[i] = i === this.human ? this.kinderStick(this.humanInput(this.latchInput(inputs[i]))) : inputs[i]; // Mensch (ohne Bots: alle)
       else ins[i] = this.bots ? this.bots.input(i) : EMPTY_INPUT;
     }
