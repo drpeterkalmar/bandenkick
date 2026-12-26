@@ -471,6 +471,11 @@ export class Player {
     }
     // n15 E1: Kick-Druck, Ball am Fuß des abschirmenden Gegners → Grätsche aus dem Stand (der Fuß käme nicht durch den Körper)
     if (!touched && immer && !handsFirst && inReach && P.graetsche && game.match && ball.p.y < 0.6 && this.shieldBlocked(game) && (!P.graetschKlug || game.human !== this.id || (this.pending.age <= P.klugAlter && this.klugOk(game, Math.hypot(ball.p.x - this.x, ball.p.z - this.z))))) { this.startTackle(game, this.pending.btn === 'pass' ? 'pass' : 'shot', this.pending.stick); return; }
+    // Bot-Pass: der Empfänger wurde seit dem Entschluss (bis 0,5 s her) selbst Tormann im Torraum → kein Rückpass, neu entscheiden
+    if (P.passVerfall && this.pending && this.pending.api && this.pending.kind === 'pass' && this.pending.to >= 0 && this.pending.to !== this.id && game.match && game.rules.phase === 'play') {
+      const tw = game.rules.isBackPassTarget(game.players[this.pending.to]);
+      if (this.pending.twVor === undefined) this.pending.twVor = tw; else if (tw && !this.pending.twVor) this.pending = null;
+    }
     if (!touched && !handsFirst && inReach && rel < (immer ? 2 * P.ctrlRelMax : P.ctrlRelMax) && !settle && !this.shieldBlocked(game)) {
       if (this.pending && this.pending.locked) {
         // Tipp: Modus steht noch nicht fest (≤ doppel s) – Ball nicht wegspielen, gleich kommt der Kick

@@ -76,6 +76,19 @@ function backPass(qs, oppTouch = false) {
   for (let i = 0; i < 2 / DT; i++) { const ins = []; ins[g.human] = inp(); for (const e of g.step(ins)) if (e.type === 'catch' && e.player === kp.id) caught = true; }
   check('Auto-Torwart (Mensch): Rückpass nicht gefangen', caught ? 0 : 1, 1, 1, '', 1);
 }
+// 3b) Tormann-Wechsel zwischen Entschluss und Tritt (26.12., Bot-Spiel „halten1“ bei 510 s): der vorgemerkte Pass verfällt
+{
+  const lauf = (wechsel) => {
+    const g = new Game(makeParams(''), 4, { match: true, perTeam: [3, 1], human: -1, bots: false }), R = g.rules; R.phase = 'play';
+    const [a, b, c, o] = g.players, s = Math.sign(R.goalX(0)), gx = Math.abs(R.goalX(0));
+    a.place(s * (gx - 1), 5, 0); b.place(s * (gx - 1.5), -0.7, 0); c.place(0, -5, 0); o.place(-s * 9, 5, 0);
+    R.keeper[0] = c.id; R.updateKeepers = () => {};
+    g.ball.place(a.x + 1.5, 0.11, a.z); g.ball.v.set(-4, 0, 0); a.kickAt({ kind: 'pass', target: [b.x, b.z], speed: 8, to: b.id });
+    let n = 0; for (let i = 0; i < 40; i++, i === 3 && wechsel && (R.keeper[0] = b.id)) for (const e of g.step([])) if (e.type === 'kick' && e.player === a.id) n++;
+    return n;
+  };
+  check('Empfänger inzwischen Tormann: Pass verfällt (ohne Wechsel kommt er)', lauf(true) === 0 && lauf(false) === 1 ? 1 : 0, 1, 1, '', 1, `mit Wechsel ${lauf(true)}, ohne ${lauf(false)}`);
+}
 // 4) Bot-Spiele: keine Rückpässe, keine Hand nach Rückpass (vorher/nachher)
 {
   // Hand nach Rückpass: 23.12. mit 40 Spielen nachgemessen – 0.22.0 5 von 1332, danach 2 von 1335 (seltener Rest, bis 1 % erlaubt)
