@@ -484,6 +484,11 @@ export const DEFAULTS = {
   // sonntagSpaet s zu spät. Frühestens sonntagWarte1 s (1 Tor hinten) bzw. sonntagWarte2 s (ab 2 Toren) nach dem letzten Tor oder Sonntagsschuss
   // (Zeiten für 90 s je Halbzeit, ± 40 % Zufall). Er bringt höchstens den Ausgleich, nie die Führung. 0 = aus     [?sonntag=0]
   sonntag: 1, sonntagWarte1: 38, sonntagWarte2: 16, sonntagVon: 7, sonntagBis: 15, sonntagSpaet: 0.3,
+  // Peter 26.12.: „Vielleicht kannst du den Boost unauffälliger machen zB ein genialer Sonntagsschuss der „zufällig“ unhaltbar ist“ – ab Stufe
+  // boostMild (2 = Mittel) kein sichtbarer Boost mehr (Lauftempo, Schusstempo, schwächerer Tormann, aufholTor), dafür kommt der Sonntagsschuss
+  // früher. Je 40 Spiele: Stufe 2 Endabstand 0,1 (vorher 0,2), ≥ 4 Tore vorn 2 %. Auf Stufe 1 bleibt der Boost: ohne ihn gewinnt Orange 87
+  // statt 65 %. 0 = auf allen Stufen wie auf Stufe 1                                            [?boostMild=0]
+  boostMild: 2, sonntagMild1: 28, sonntagMild2: 10,
   goldBoostTrab: 1, // Peter 22.12.: Bots des Boost-Teams traben nicht, sie laufen immer voll. 0 = 0.18.0 [?goldBoostTrab=0]
   // Trickname rückt tiefer, solange ein Banner läuft; Banner hoch umbrechen statt abschneiden; „Ball in der Hand“-Leiste weicht Regel-Zeile/Banner aus (Spielspaß-Prüfung) [?trickplatz=0]
   trickplatz: 1,

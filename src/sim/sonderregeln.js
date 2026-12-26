@@ -46,9 +46,11 @@ export class Sonderregeln {
       { t: this.halfLen * 1.5, id: 'gold' },
     ];
     this.kick = null;             // letzter Schuss/Pass {team, bande}
+    this.mild = false;            // Boost ohne sichtbares Extra (params.js boostMild), unten nach baseL gesetzt
     this.aufholStufe = 0;         // 0 | 0,5 | 1 (Stufen, die Blau schwächer spielt)
     this.baseL = game.bots ? game.bots.L[1] : null;
     this.baseK = game.bots ? game.bots.K[1] : null;
+    this.mild = P.boostMild > 0 && this.baseLevel() >= P.boostMild;
     this.stats = { sterne: 0, sterneGeholt: 0, karten: 0, doppel: 0, gbWechsel: 0, sonntag: [0, 0], sonntagTor: [0, 0] };
     this.gb = [0, 0];             // W2012 geheimer Gold-Boost: Stärke je Mannschaft 0…1 (geglättet)
     this.gbZiel = -1;             // Mannschaft, die gerade geboostet wird (−1: niemand)
@@ -92,9 +94,9 @@ export class Sonderregeln {
   gbFaktor(team, art) {
     const P = this.P, w = this.gbW(team);
     switch (art) {
-      case 'lauf': return 1 + P.goldBoostLauf * w;
+      case 'lauf': return this.mild ? 1 : 1 + P.goldBoostLauf * w;
       case 'magnet': return (1 + P.goldBoostMagnet * w) * (1 - P.goldBoostGegner * this.gbW(1 - team));
-      case 'schuss': return 1 + P.goldBoostSchuss * w;
+      case 'schuss': return this.mild ? 1 : 1 + P.goldBoostSchuss * w;
       case 'ziel': return Math.max(0, 1 - P.goldBoostZiel * w);
       case 'schirm': return Math.min(1, P.goldBoostSchirm * w);
       case 'mut': return 1 + P.goldBoostMut * w;
@@ -107,7 +109,7 @@ export class Sonderregeln {
   gbTorwart(K, team) {
     // Sonntagsschuss (26.12.): er springt richtig, aber zu spät und zu kurz
     if (this.soLetzt && this.soLetzt.team !== team && this.g.t - this.soLetzt.t < 0.9) return { ...K, reach: (K.reach ?? 1) * 0.6, diveReach: (K.diveReach ?? 1) * 0.6, tip: 0 };
-    const a = this.P.goldBoostTorwart * this.gbW(1 - team);
+    const a = this.mild ? 0 : this.P.goldBoostTorwart * this.gbW(1 - team);
     if (!(a > 0)) return K;
     return { ...K, react: K.react * (1 + a), reach: (K.reach ?? 1) * (1 - a / 2), diveReach: (K.diveReach ?? 1) * (1 - a / 2), dive: K.dive * (1 - a / 2), catchSkill: K.catchSkill * (1 - a) };
   }
@@ -118,7 +120,7 @@ export class Sonderregeln {
     const g = this.g, P = this.P, L = this.halfLen / 90; if (!(P.sonntag > 0) || g.human < 0) return;
     for (let t = 0; t < 2; t++) {
       const s = this.so[t], d = g.score[1 - t] - g.score[t];
-      if (d <= 0) { s.ab = Infinity; s.d = 0; } else if (s.d !== Math.min(2, d) || s.ab === Infinity) { s.d = Math.min(2, d); s.ab = this.clock + (d > 1 ? P.sonntagWarte2 : P.sonntagWarte1) * L * (0.6 + 0.8 * this.soRng.next()); }
+      if (d <= 0) { s.ab = Infinity; s.d = 0; } else if (s.d !== Math.min(2, d) || s.ab === Infinity) { s.d = Math.min(2, d); s.ab = this.clock + (this.mild ? (d > 1 ? P.sonntagMild2 : P.sonntagMild1) : d > 1 ? P.sonntagWarte2 : P.sonntagWarte1) * L * (0.6 + 0.8 * this.soRng.next()); }
     }
     if (this.soLetzt) for (const e of g.events) if (e.type === 'goal' && e.team === this.soLetzt.team && g.t - this.soLetzt.t < 2) { this.stats.sonntagTor[e.team]++; this.soLetzt = null; break; }
   }
@@ -221,7 +223,7 @@ export class Sonderregeln {
     this.aufholStufe = st;
     const lv = Math.max(1, Math.round(this.baseLevel()) );
     if (st < 0) { // Peter 26.12.: Blau liegt hinten → Feldspieler besser, still (kein Ereignis)
-      const z = Math.min(3, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = this.P.aufholTor * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
+      const z = Math.min(3, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = (this.mild ? 0 : this.P.aufholTor) * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
       bots.K[1] = kt ? keeperLevel(g.P.tormann > 0 ? { tormann: g.P.tormann + kt } : g.P, lv + kt) : this.baseK; return;
     }
     const ziel = Math.max(1, lv - 1);

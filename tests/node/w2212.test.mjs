@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/step.js';
 import { goldStart } from './w2012_goldboost_probe.mjs';
 import { tempo } from './w2212_tempo_probe.mjs';
 import { report } from './report.mjs';
+globalThis.BK_BASIS = 'boostMild=0'; // 26.12.: ab „Mittel“ kein sichtbarer Boost mehr (Test in w2612k) – hier wird der sichtbare geprüft
 
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { rows.push({ name, value, lo, hi, unit, target, ok: value >= lo && value <= hi, note }); };
