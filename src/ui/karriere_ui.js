@@ -164,11 +164,13 @@ export class KarriereUi {
       <h3>Spielstil</h3><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => chip('stil', id, s.icon, kachelName(s.name), id === k.stil)).join('')}</div><p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p>`;
   }
 
+  preis(p) { const f = p - this.k.geld; return f > 0 ? `${taler(p)}</small><small class="fehlt">${zahl(f)} fehlen` : taler(p); }
+
   // ---------- Transfermarkt ----------
   markt() {
     const k = this.k, voll = k.kader.length >= T.KADER_MAX, a = k.anfrage, as = a && T.tier(k, a.id), av = a && vereinVon(a.verein);
     return `${as ? `<div class="karspiel"><small>Anfrage</small><p>${av.icon} ${esc(av.name)} bietet <b>${taler(a.preis)}</b> für ${T.ARTEN[as.art].icon} ${esc(as.name)}.</p><div class="row">${knopf('anfrage', 'Verkaufen', { id: 'ja' })}${knopf('anfrage', 'Behalten', { id: 'nein', art: 'sec' })}</div></div>` : ''}
-      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre<br>${this.luft(s)}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${taler(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
+      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre<br>${this.luft(s)}${k.kader.some((x) => x.art === s.art) ? `<br>${T.ARTEN[s.art].name} habt ihr schon` : ''}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${this.preis(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
       <p class="small">Nach jedem Spiel kommen neue Tiere. In der Mannschaft kann jede Tierart nur einmal spielen.</p>
       <h3>Dein Kader <small>${k.kader.length} von ${T.KADER_MAX}</small></h3>${k.kader.map((s) => { const geht = T.entbehrlich(k, s.id); return this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre<br>${this.rolle(s)}, ${this.luft(s)}`, rechts: knopf('verkaufen', !geht ? 'Bleibt' : this.verkauf === s.id ? 'Sicher?' : `Verkaufen<small>+${taler(V.verkaufsPreis(s))}</small>`, { id: s.id, aus: !geht, art: 'preis sec' }) }); }).join('')}
       <p class="small">Vier verschiedene Tierarten müssen immer bleiben.</p>`;
@@ -178,7 +180,7 @@ export class KarriereUi {
   stadion() {
     const k = this.k, da = STADIEN.filter((s) => s.fertig), will = V.andrang(k), passt = V.PLAETZE[k.bau.tribuene];
     return `<div class="karinfo"><span>🎟️ ${passt} Plätze</span><span>🧸 ${will} Fans wollen kommen</span></div><p class="small">${will > passt ? 'Viele Fans müssen draußen bleiben. Eine größere Tribüne bringt mehr Geld.' : 'Alle Fans haben Platz. Siege und Flutlicht locken mehr an.'}</p>
-      ${Object.entries(V.BAU).map(([id, b]) => { const st = k.bau[id], p = V.bauKosten(k, id); return `<div class="kartrain"><span class="fi">${b.icon}</span><div><b>${b.name}: ${b.stufen[st]}</b><small>${b.satz}</small><span class="punkte">${b.kosten.map((_, i) => `<i class="${i < st ? 'an' : ''}"></i>`).join('')}</span>${p != null ? `<small>Als Nächstes: ${b.stufen[st + 1]}</small>` : ''}</div>${knopf('bauen', p == null ? 'Fertig' : taler(p), { id, aus: p == null || k.geld < p, art: 'preis' })}</div>`; }).join('')}
+      ${Object.entries(V.BAU).map(([id, b]) => { const st = k.bau[id], p = V.bauKosten(k, id); return `<div class="kartrain"><span class="fi">${b.icon}</span><div><b>${b.name}: ${b.stufen[st]}</b><small>${b.satz}</small><span class="punkte">${b.kosten.map((_, i) => `<i class="${i < st ? 'an' : ''}"></i>`).join('')}</span>${p != null ? `<small>Als Nächstes: ${b.stufen[st + 1]}<br><b class="nutzen">${V.bauNutzen(k, id)}</b></small>` : ''}</div>${knopf('bauen', p == null ? 'Fertig' : `Bauen<small>${this.preis(p)}</small>`, { id, aus: p == null || k.geld < p, art: 'preis' })}</div>`; }).join('')}
       <h3>Wo spielt ihr daheim?</h3><div class="fchips stile">${da.map((s) => { const frei = k.album.includes(s.id); return chip('stadion', s.id, frei ? s.icon : '🔒', kachelName(s.name), s.id === k.stadion, !frei); }).join('')}</div>
       <p class="small">Ein Ort wird frei, sobald ihr dort gespielt habt. Eure Tribünen nehmt ihr überallhin mit.</p>`;
   }

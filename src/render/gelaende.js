@@ -8,7 +8,7 @@ import { mulberry32 } from './stimmung.js';
 import { Zuschauer, FANS_ALLE } from './zuschauer.js';
 
 const Z0 = -40; // alles liegt bei z < 0: so schauen die Tiere (Zuschauer.js: Blick zur Feldmitte) in die Kamera
-export const LAGE = { hoch: { stadion: [0, -13], training: [-5.3, -2.2], kabine: [5.4, -2.6], markt: [-5, 8], buero: [5, 8] }, quer: { stadion: [0, -9], training: [-13.8, -5.2], kabine: [13.8, -5.4], markt: [-6.4, 6.6], buero: [6.4, 6.6] } };
+export const LAGE = { hoch: { stadion: [0, -13], training: [-5.3, -2.2], kabine: [5.4, -2.6], markt: [-5, 8], buero: [5, 8] }, quer: { stadion: [0, -9.8], training: [-13.1, -5.4], kabine: [13.8, -5.4], markt: [-6.4, 6.6], buero: [6.4, 6.6] } };
 const GROSS = { stadion: 1.42 };
 const MASS = { stadion: [6.6, 5.4, 5], training: [3.1, 1.4, 2.7], kabine: [2.7, 3.4, 2.5], markt: [2.6, 2.9, 2], buero: [2.2, 4.6, 2.3] }; // halbe Breite, Höhe, Tiefe nach vorn
 

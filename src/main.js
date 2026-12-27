@@ -1139,6 +1139,7 @@ function frame() {
   // n4: Punkt-Größen in Pixeln gelten für den Bildschirm – im verkleinerten Render-Target des Kino-Looks mitskalieren
   const pxK = kino && kino.pipeline && kino.stages.scale ? kino.renderScale : 1;
   gran.points.material.size = 0.05 * pxK;
+  if (kulissen && kulissen.bauten) kulissen.ausbauSicht((mode === 'play' || mode === 'pause') && !rf && !gcam.override && gcam.mode === 'hoch' ? gcam.blick || 1 : 0);
   if (deko) deko.update(dt, { pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override, hoch: gcam.mode === 'hoch', hochSeite: gcam.blick,
     live: mode === 'play' && !rf, paused: mode === 'pause', still: frozen || mode === 'pause', game, cam: gcam.cam, ball: { p: ballMesh.position, v: b.v }, gold: !rf && !!traumpass(),
     knall: fanKnall, hinterTor: gcam.override && (gcam.override.pos[1] < 5 || (rp.dir && rp.dir.cur.cam === 'hintertor')) && Math.abs(gcam.override.pos[0]) > game.cage.hx + game.cage.gD ? Math.sign(gcam.override.pos[0]) : 0,

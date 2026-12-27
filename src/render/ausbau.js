@@ -38,23 +38,25 @@ export function tribuenenPlaetze(basis, cage, bau, besuch, arten = 8) {
 }
 
 // Bauten in zwei Netze: b = im Licht, L = selbst leuchtend. K = { kasten, rohr, kugel }
-export function ausbauBauen(b, L, K, cage, bau) {
+// seiten = { links, rechts }: eigene Netze für die Tribünen hinter den Toren (hochkant liegt eine davon unter Joystick und Schussknopf → aus)
+export function ausbauBauen(b, L, K, cage, bau, seiten = {}) {
   const { kasten, rohr, kugel } = K, n = REIHEN[bau.tribuene], holz = bau.tribuene === 1, sitz = [0xff8fbd, 0xffd84a, 0x9be0c4, 0xc9a6f0];
   for (const t of tribuenen(cage, bau.tribuene)) {
-    const m = (t.a + t.b) / 2, l = t.b - t.a;
+    const B = seiten[t.id] || b, m = (t.a + t.b) / 2, l = t.b - t.a;
     for (let r = 0; r < n; r++) {
       const y = STUFE_H * (r + 1), [x, z] = t.ort(m, (r + 0.5) * STUFE_T), [x2, z2] = t.ort(m, (r + 0.72) * STUFE_T);
-      b.teil(kasten, holz ? 0xb9834f : 0xd9d3c6, x, 0, z, { sx: t.quer ? l : STUFE_T, sy: y, sz: t.quer ? STUFE_T : l, oben: holz ? 0xcf9a62 : 0xece7dc });
-      b.teil(kasten, holz ? 0xe0ae76 : sitz[(r + (t.quer ? 1 : 0)) % 4], x2, y, z2, { sx: t.quer ? l - 0.2 : 0.36, sy: 0.12, sz: t.quer ? 0.36 : l - 0.2 });
+      B.teil(kasten, holz ? 0xb9834f : 0xd9d3c6, x, 0, z, { sx: t.quer ? l : STUFE_T, sy: y, sz: t.quer ? STUFE_T : l, oben: holz ? 0xcf9a62 : 0xece7dc });
+      B.teil(kasten, holz ? 0xe0ae76 : sitz[(r + (t.quer ? 1 : 0)) % 4], x2, y, z2, { sx: t.quer ? l - 0.2 : 0.36, sy: 0.12, sz: t.quer ? 0.36 : l - 0.2 });
     }
     // Rückwand mit Fahnen, ab der großen Tribüne; Arena: Dach über der Längsseite (hinter den Toren bleibt es offen, dort schaut die Kamera von oben)
     const y = STUFE_H * n, [x, z] = t.ort(m, n * STUFE_T + 0.08);
-    b.teil(kasten, holz ? 0x9c6b3c : 0xf4f0e6, x, 0, z, { sx: t.quer ? l : 0.14, sy: y + 0.75, sz: t.quer ? 0.14 : l });
+    B.teil(kasten, holz ? 0x9c6b3c : 0xf4f0e6, x, 0, z, { sx: t.quer ? l : 0.14, sy: y + 0.75, sz: t.quer ? 0.14 : l });
     if (bau.tribuene >= 2) for (let i = 0; i < (t.quer ? 5 : 4); i++) {
       const [fx, fz] = t.ort(t.a + 0.4 + i * (l - 0.8) / (t.quer ? 4 : 3), n * STUFE_T + 0.2), c = sitz[i % 4];
-      b.teil(rohr, 0xf6f6f2, fx, 0, fz, { sx: 0.05, sy: y + 2.6, sz: 0.05 }).teil(kasten, c, fx + (t.quer ? 0.45 : 0), y + 2, fz + (t.quer ? 0 : 0.45), { sx: t.quer ? 0.9 : 0.05, sy: 0.55, sz: t.quer ? 0.05 : 0.9 });
+      B.teil(rohr, 0xf6f6f2, fx, 0, fz, { sx: 0.05, sy: y + 2.6, sz: 0.05 }).teil(kasten, c, fx + (t.quer ? 0.45 : 0), y + 2, fz + (t.quer ? 0 : 0.45), { sx: t.quer ? 0.9 : 0.05, sy: 0.55, sz: t.quer ? 0.05 : 0.9 });
     }
-    if (bau.tribuene === 4 && t.quer) { const teile = 10, [, dz] = t.ort(m, n * STUFE_T * 0.55); for (let i = 0; i < teile; i++) b.teil(kasten, i % 2 ? 0xffffff : 0xff8fbd, t.a + (i + 0.5) * l / teile, y + 2.7, dz, { sx: l / teile, sy: 0.14, sz: n * STUFE_T, rx: 0.12 }); }
+    if (bau.tribuene === 4 && t.quer) { const teile = 10, [, dz] = t.ort(m, n * STUFE_T * 0.55); for (let i = 0; i < teile; i++) B.teil(kasten, i % 2 ? 0xffffff : 0xff8fbd, t.a + (i + 0.5) * l / teile, y + 2.7, dz, { sx: l / teile, sy: 0.14, sz: n * STUFE_T, rx: 0.12 });
+      for (let q = 0; q < 4; q++) { const [px, pz] = t.ort(t.a + 0.25 + q * (l - 0.5) / 3, n * STUFE_T - 0.12); B.teil(rohr, 0xf6f6f2, px, 0, pz, { sx: 0.1, sy: y + 2.95, sz: 0.1 }); } } // Dachstützen an der Rückwand
   }
   for (const [x, z] of masten(bau.licht)) {
     const s = Math.sign(x), H = 6.3; // Strahler schauen zur Feldmitte

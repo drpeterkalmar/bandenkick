@@ -12,6 +12,14 @@ export const BAU = {
 export const PLAETZE = [40, 90, 160, 260, 400], JE_KOPF = [0, 0.4, 0.7, 1];
 const LIGA_K = [1, 1.7, 2.6];
 export const bauKosten = (k, was) => (BAU[was] && k.bau[was] < BAU[was].kosten.length ? BAU[was].kosten[k.bau[was]] : null);
+// Was die nächste Stufe bringt, in Zahlen
+export function bauNutzen(k, was) {
+  if (bauKosten(k, was) == null) return '';
+  const n = structuredClone(k); n.bau[was]++;
+  if (was === 'tribuene') return `${PLAETZE[k.bau.tribuene]} → ${PLAETZE[n.bau.tribuene]} Plätze`;
+  if (was === 'licht') return `${andrang(k)} → ${andrang(n)} Fans wollen kommen`;
+  const z = zuschauer(k); return `+${Math.round(z * JE_KOPF[n.bau.imbiss]) - Math.round(z * JE_KOPF[k.bau.imbiss])} Taler je Heimspiel`;
+}
 export function bauen(k, was) { const p = bauKosten(k, was); if (p == null || k.geld < p) return false; k.geld -= p; k.bau[was]++; return true; }
 // Wie viele wollen kommen? Liga, letzte drei Ergebnisse, Flutlicht, Wichtigkeit des Spiels
 export const andrang = (k, art = 'L') => Math.round([62, 135, 250][k.liga] * (0.75 + 0.12 * k.form.reduce((a, x) => a + x, 0)) * (1 + 0.2 * k.bau.licht) * ({ C: 1.4, H: 1.8, F: 2, K: 1.3 }[art] || 1));

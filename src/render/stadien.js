@@ -285,12 +285,15 @@ export class Stadien {
     this.bauKey = key; if (this.bauten) { this.scene.remove(this.bauten); this.bauten.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.bauten = null; }
     if (this.deko) this.deko.setPlaetze(bau ? tribuenenPlaetze(this.deko.plaetze0, this.cage, bau, besuch) : null);
     if (bau && bau.tribuene + bau.licht + bau.imbiss > 0) {
-      const g = this.bauten = new THREE.Group(), b = new Bau(), L = new Bau(); g.name = 'ausbau'; ausbauBauen(b, L, { kasten, rohr, kugel }, this.cage, bau);
-      for (const m of [b.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_bauten'), L.netz(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 'ausbau_licht')]) if (m) g.add(m);
+      const g = this.bauten = new THREE.Group(), b = new Bau(), L = new Bau(), S = { links: new Bau(), rechts: new Bau() }; g.name = 'ausbau'; ausbauBauen(b, L, { kasten, rohr, kugel }, this.cage, bau, S);
+      for (const m of [b.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_bauten'), L.netz(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 'ausbau_licht'), S.links.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_links'), S.rechts.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_rechts')]) if (m) g.add(m);
       this.scene.add(g);
     }
     return true;
   }
+
+  // hochkant im Spiel: die Tribüne unter der Kamera (hinter dem eigenen Tor) weg, sonst liegen ihre hellen Sitze unter den Knöpfen
+  ausbauSicht(seite) { if (this.bauten) for (const m of this.bauten.children) if (m.name === 'ausbau_links' || m.name === 'ausbau_rechts') m.visible = !seite || (m.name === 'ausbau_links') !== (seite > 0); }
 
   // Stadion wechseln; das vorige wird freigegeben (iPhone-Speicher)
   zeige(id) {
