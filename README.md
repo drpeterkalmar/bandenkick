@@ -517,8 +517,8 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   - Startbild der Karriere ist das Vereinsgelände (`src/render/gelaende.js`): Training, Kabine, Transfers, Stadion und Büro zum Antippen.
   - Kader (`src/karriere/kader.js`): Tiere mit Namen, Alter, Talent, Frische und Werten für Tempo, Schuss, Pass, Zweikampf, Tormann. Die vier
     Aufgestellten spielen mit ihren Werten (`src/sim/werte.js`, `?kaderWerte=0` = alle gleich). Spiele ohne Kader laufen bitgleich wie 0.37.
-  - Gemessen mit Bots: alle Werte 25 → 3 Siege aus 10, alle 75 → 10 aus 10. Pass 15/40/90 → 23/25/36 Siege aus 60. Über 40 kommen kaum mehr
-    Pässe an, der Vorteil ist der Schwung für den Mitspieler. Test `kader`.
+  - Gemessen mit Bots: alle Werte 25 → 3 Siege aus 10, alle 75 → 10 aus 10. Pass 15/40/90 → 18/25/36 Siege aus 60. Unter 40 gehen deutlich mehr
+    Pässe verloren (31 statt 21 %), darüber zählt der Schwung für den Mitspieler. Test `kader`.
   - Training: eine Einheit je Spieltag, kostet Frische; Pause macht fit. Transfers: Angebote wechseln je Spiel, junge Talente lernen schneller.
     Sponsoren: drei Verträge je Saison. Ausbau: Tribüne, Flutlicht, Imbiss, im Heimspiel zu sehen (`src/render/ausbau.js`).
   - Ein Verein aus 0.36/0.37 bleibt samt Liga, Saison und Titeln, Sterne werden zu Talern. Test mit echtem Spielstand (`karriere`).

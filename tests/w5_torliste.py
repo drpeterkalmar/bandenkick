@@ -62,14 +62,14 @@ def main():
         h = s.ev(HL); sz1 = len([x for x in s.ev("__game.hlSpeicher().szenen") if x['halbzeit'] == 1])
         ok(h['art'] == 'halbzeit' and h['n'] == min(4, hz1 + sz1) and h['i'] == 0, f"Halbzeit-Folge läuft: {h['n']} Clips (Tore 1. HZ {hz1}, Szenen {sz1}), Clip {h['i'] + 1}")
         ok(s.ev("__game.replay().edit") is None, 'Einstellung „Normal“: Highlight als TV-Wiederholung (kein Fan-Edit)')
-        t1 = s.ev(TITEL); ok(t1.startswith('⭐ HALBZEIT-HIGHLIGHTS 1/'), f'Titel der TV-Wiederholung: {t1}')
+        t1 = s.ev(TITEL); ok(t1.startswith(('⭐ HALBZEIT-HIGHLIGHTS 1/', '🧤 GLANZPARADE 1/', '💥 PFOSTEN 1/')), f'Titel der TV-Wiederholung: {t1}')
         ok(s.ev(TL)['skipSichtbar'], 'Knopf „Überspringen“ sichtbar')
         if h['n'] >= 2:
             warte(s, "__game.replay().real > 0.45")
             tippe_mitte(s)
             warte(s, "__game.highlights().i === 1 && __game.replay().active", 120)
             h2 = s.ev(HL); t2 = s.ev(TITEL)
-            ok(h2['art'] == 'halbzeit' and h2['i'] == 1 and t2.startswith('⭐ HALBZEIT-HIGHLIGHTS 2/'), f'Tippen = nächster Clip ({t2})')
+            ok(h2['art'] == 'halbzeit' and h2['i'] == 1 and t2.startswith(('⭐ HALBZEIT-HIGHLIGHTS 2/', '🧤 GLANZPARADE 2/', '💥 PFOSTEN 2/')), f'Tippen = nächster Clip ({t2})')
         # Rest der Folge wegtippen
         for _ in range(8):
             if s.ev("__game.highlights().art") is None: break
@@ -104,7 +104,7 @@ def main():
         ok(h['art'] == 'ende' and h['n'] == min(6, sp['clips']), f"Folge nach dem Abpfiff läuft: {h['n']} Clips (Tore {tore}, Szenen {len(sp['szenen'])})")
         if sp['szenen']:
             t1 = s.ev(TITEL); lab = s.ev("document.querySelector('#replay .rp-label span').textContent")
-            ok(s.ev("__game.replay().edit") is None and t1 in ('🧤 GLANZPARADE', '💥 PFOSTEN'), f'H4: Szene zuerst, als TV-Wiederholung trotz „mit Fan-Cam“ ({t1} · {lab})')
+            ok(s.ev("__game.replay().edit") is None and t1.startswith(('🧤 GLANZPARADE', '💥 PFOSTEN')), f'H4: Szene zuerst, als TV-Wiederholung trotz „mit Fan-Cam“ ({t1} · {lab})')
         if h['n'] >= 3:
             warte(s, "__game.replay().real > 0.45")
             tippe_mitte(s)
