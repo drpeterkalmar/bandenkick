@@ -8,7 +8,7 @@ export const REICHWEITE = [0, 60, 190, 480]; // so viele Abos schafft die Kamera
 // Niederlage in Folge kündigt
 export const PREISE = {
   guenstig: { name: 'Günstig', icon: '🐣', je: 0.6, reiz: 1.5, form: 0.5, treu: 0.02, satz: 'Viele Abos, und die Fans bleiben auch nach Niederlagen' },
-  normal: { name: 'Normal', icon: '📺', je: 1, reiz: 1, form: 1, treu: 0.07, satz: 'Die goldene Mitte' },
+  normal: { name: 'Normal', icon: '📺', je: 1, reiz: 1, form: 1, treu: 0.07, satz: 'Mittlerer Preis, mittelviele Abos' },
   teuer: { name: 'Teuer', icon: '💎', je: 1.6, reiz: 0.66, form: 1.8, treu: 0.16, satz: 'Viel Geld je Abo, aber nach Niederlagen kündigen viele' },
 };
 export const tvNeu = () => ({ abos: 0, preis: 'normal', zuletzt: 'normal' });
@@ -24,7 +24,7 @@ export const aboZiel = (k, preis = k.tv.preis) => Math.min(REICHWEITE[k.bau.kame
 export const kameraLohnt = (k) => k.bau.kamera < REICHWEITE.length - 1 && interesse(k) > REICHWEITE[k.bau.kamera];
 export function kameraNutzen(k) {
   const n = k.bau.kamera, will = interesse(k);
-  return `Platz für ${n ? `${REICHWEITE[n]} → ` : ''}${REICHWEITE[n + 1]} Abos${kameraLohnt(k) ? `, etwa ${will} Fans wollen eines` : `, aber derzeit wollen nur etwa ${will} Fans eines`}`;
+  return `${n ? `${REICHWEITE[n]} → ` : ''}${REICHWEITE[n + 1]} Abos möglich${kameraLohnt(k) ? `, etwa ${will} Fans wollen eines` : `, aber derzeit wollen nur etwa ${will} Fans eines`}`;
 }
 export const tvGeld = (abos, preis) => Math.round(abos * PREISE[preis].je);
 const pech = (k) => { let n = 0; for (let i = k.form.length - 1; i >= 0 && k.form[i] < 0; i--) n++; return n; }; // Niederlagen in Folge

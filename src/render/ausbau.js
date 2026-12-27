@@ -16,14 +16,17 @@ export function tribuenen(cage, stufe) {
   ];
 }
 export const staende = (n) => [[17.3, 4.95, 1], [-17.3, -4.95, -1], [12.9, -10.2, 0], [-12.9, -10.2, 0]].slice(0, [0, 1, 2, 4][n] || 0);
-// Tier-TV (Peter 27.12.2026, Online-Abos): [x, z, Art]; 0 = Handy am Stativ, 1 = Kamera mit Kamera-Bär-Podest, 2 = Übertragungswagen
-export const kameras = (n) => [[], [[0, -8.75, 0]], [[0, -8.75, 1], [13.1, -8.7, 1], [-13.1, -8.7, 1]], [[0, -8.75, 1], [13.1, -8.7, 1], [-13.1, -8.7, 1], [-17.3, -11.4, 2]]][n] || [];
+// Tier-TV (Peter 27.12.2026, Online-Abos): [x, z, Art]; 0 = Handy am Stativ, 1 = Kamera auf Podest, 2 = Übertragungswagen. Sie stehen neben den
+// Toren hinter der Torlinie: dort sind sie bei jedem Angriff im Bild (an der fernen Längsseite schneidet das Spielbild alles über dem Zaun ab).
+// Niedriger als die Wiederholungskameras (2,9 m) und abseits der Fankameras.
+const TV_ORT = [[13.5, -5.2, 1], [-13.5, -5.2, 1], [0, -8.75, 1]];
+export const kameras = (n) => [[], [[13.5, -5.2, 0]], TV_ORT, [...TV_ORT, [15.3, -8.05, 2]]][n] || [];
 export const masten = (n) => [[15.8, -6.7], [-15.8, 6.7], [16.1, 6.6], [-16.1, -6.6]].slice(0, [0, 2, 4][n] || 0);
 
 // Plätze: ein Teil der üblichen Zuschauer am Feld (soweit dort nichts gebaut ist) und die Sitze, gefüllt nach Besuch. besuch = Anteil 0…1
 export function tribuenenPlaetze(basis, cage, bau, besuch, arten = 8) {
   const R = mulberry32(4711), T = tribuenen(cage, bau.tribuene), n = REIHEN[bau.tribuene], cams = fanCamPunkte(cage), S = staende(bau.imbiss), M = masten(bau.licht), C = kameras(bau.kamera);
-  const frei = (x, z) => !S.some(([a, b]) => Math.hypot(a - x, b - z) < 1.7) && !M.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6) && !C.some(([a, b, art]) => Math.hypot(a - x, b - z) < [0.75, 1.05, 2.3][art]);
+  const frei = (x, z) => !S.some(([a, b]) => Math.hypot(a - x, b - z) < 1.7) && !M.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6) && !C.some(([a, b, art]) => Math.hypot(a - x, b - z) < [0.85, 1.1, 2.1][art]);
   const verbaut = (x, z) => T.some((t) => { const [x0, z0] = t.ort(0, 0); return t.quer ? z < z0 + 0.4 : Math.sign(x) === Math.sign(x0) && Math.abs(x) > Math.abs(x0) - 0.4 && Math.abs(z) < TOR_X + 0.5; });
   const boden = basis.filter((p) => frei(p.x, p.z) && !verbaut(p.x, p.z)).slice(0, Math.round((45 + 30 * bau.tribuene) * (0.4 + 0.6 * besuch)));
   const sitze = [];
@@ -73,19 +76,23 @@ export function ausbauBauen(b, L, K, cage, bau, seiten = {}) {
     B.teil(kugel, 0xf0c070, x, 2.55, z, { sx: s ? 0.28 : 0.75, sy: 0.25, sz: s ? 0.75 : 0.28 }).teil(kugel, 0xc8452f, x, 2.74, z, { sx: s ? 0.17 : 0.92, sy: 0.17, sz: s ? 0.92 : 0.17 }); // Würstel am Dach
   }
   for (const [x, z, art] of kameras(bau.kamera)) {
-    const B = (art < 2 && x && seiten[x > 0 ? 'rechts' : 'links']) || b, g = Math.atan2(-x * 0.75, -z); // schaut zum Feld
+    const B = (x && seiten[x > 0 ? 'rechts' : 'links']) || b, g = Math.atan2(-x * (art ? 0.75 : 0.45), -z); // schaut zum Feld
     const v = (a, h, t) => [x + Math.cos(g) * a + Math.sin(g) * t, h, z - Math.sin(g) * a + Math.cos(g) * t]; // a = seitlich, t = nach vorn
-    if (art === 2) { // Übertragungswagen mit Schüssel am Dach
-      const y = Math.PI / 5, w = (a, h, t) => [x + Math.cos(y) * a + Math.sin(y) * t, h, z - Math.sin(y) * a + Math.cos(y) * t];
-      b.teil(kasten, 0xffffff, ...w(-0.35, 0.42, 0), { sx: 3.3, sy: 1.75, sz: 1.7, ry: y, oben: 0xf3f6fa }).teil(kasten, 0xff5b8d, ...w(-0.35, 0.95, 0), { sx: 3.34, sy: 0.34, sz: 1.74, ry: y }).teil(kasten, 0xffd84a, ...w(1.75, 0.42, 0), { sx: 1, sy: 1.2, sz: 1.66, ry: y }).teil(kasten, 0x8fd6f7, ...w(1.85, 1.02, 0), { sx: 0.84, sy: 0.5, sz: 1.7, ry: y });
-      for (const a of [-1.35, 1.4]) for (const t of [-0.78, 0.78]) b.teil(kugel, 0x2f3b42, ...w(a, 0.4, t), { s: 0.4 });
-      b.teil(rohr, 0x8a98a3, ...w(-1, 2.17, 0), { sx: 0.07, sy: 0.7, sz: 0.07 }).teil(kugel, 0xe9eef2, ...w(-1, 3.05, 0), { sx: 0.75, sy: 0.75, sz: 0.2, ry: y + 0.5, rx: -0.6 }).teil(kugel, 0xff5b8d, ...w(-0.85, 3.2, 0.3), { s: 0.12 });
-      L.teil(kugel, 0xff3b3b, ...w(0.9, 2.3, 0.5), { s: 0.13 }); continue;
+    if (art === 2) { // Übertragungswagen mit Schüssel, lange Seite mit „TV“ zum Spielbild; a = Länge (Fahrerhaus zum Feld, dort steht die Kamera davor), t = zum Betrachter
+      const w = (a, h, t) => [x - a, h, z + t];
+      B.teil(kasten, 0xffffff, ...w(-0.35, 0.35, 0), { sx: 2.4, sy: 1.75, sz: 1.7, oben: 0xf3f6fa }).teil(kasten, 0xff5b8d, ...w(-0.35, 0.45, 0), { sx: 2.43, sy: 0.24, sz: 1.74 });
+      B.teil(kasten, 0xffd84a, ...w(1.25, 0.35, 0), { sx: 0.9, sy: 1.3, sz: 1.66, oben: 0xffe88f }).teil(kasten, 0x8fd6f7, ...w(1.3, 0.95, 0), { sx: 0.84, sy: 0.5, sz: 1.7 });
+      B.teil(kasten, 0xff5b8d, ...w(-0.05, 1.4, 0.86), { sx: 0.7, sy: 0.17, sz: 0.06 }).teil(kasten, 0xff5b8d, ...w(-0.05, 0.82, 0.86), { sx: 0.18, sy: 0.6, sz: 0.06 }); // T
+      for (const q of [-1, 1]) B.teil(kasten, 0xff5b8d, ...w(-0.8, 0.82, 0.86), { sx: 0.18, sy: 0.78, sz: 0.06, rz: -q * 0.36 }); // V
+      for (const a of [-1.05, 1.2]) for (const t of [-0.8, 0.8]) B.teil(kugel, 0x2f3b42, ...w(a, 0.36, t), { s: 0.36 });
+      B.teil(rohr, 0x8a98a3, ...w(-0.2, 2.1, -0.4), { sx: 0.07, sy: 0.4, sz: 0.07 }).teil(kugel, 0xe9eef2, ...w(-0.2, 2.75, -0.4), { sx: 0.55, sy: 0.55, sz: 0.16, rx: -0.5 }).teil(kugel, 0xff5b8d, ...w(-0.2, 2.9, -0.1), { s: 0.1 }).teil(kugel, 0xff2a2a, ...w(1.25, 1.72, 0.4), { s: 0.13 });
+      continue;
     }
-    const H = art ? 1.75 : 1.45; // Stativ, dann Handy oder große Kamera
-    if (art) B.teil(kasten, 0xff5b8d, x, 0, z, { sx: 1.3, sy: 0.35, sz: 1.3, ry: g, oben: 0xff8fbd });
-    for (let i = 0; i < 3; i++) { const w = i * Math.PI * 2 / 3 + g; B.teil(rohr, 0x46565f, x + Math.sin(w) * 0.2, art ? 0.35 : 0, z + Math.cos(w) * 0.2, { sx: 0.035, sy: H - (art ? 0.35 : 0), sz: 0.035, rx: -Math.cos(w) * 0.26, rz: Math.sin(w) * 0.26 }); }
-    if (art) { B.teil(kasten, 0x3a4750, ...v(0, H, -0.05), { sx: 0.46, sy: 0.48, sz: 0.85, ry: g, oben: 0x586873 }).teil(kasten, 0x22292e, ...v(0, H + 0.08, 0.5), { sx: 0.32, sy: 0.32, sz: 0.36, ry: g }).teil(kugel, 0x8fd6f7, ...v(0, H + 0.24, 0.68), { s: 0.13 }).teil(kasten, 0xffd84a, ...v(0, H + 0.48, -0.05), { sx: 0.3, sy: 0.1, sz: 0.5, ry: g }); L.teil(kugel, 0xff3b3b, ...v(0.16, H + 0.62, 0.3), { s: 0.075 }); }
-    else { B.teil(kasten, 0xff5b8d, ...v(0, H, 0), { sx: 0.78, sy: 0.42, sz: 0.09, ry: g }).teil(kasten, 0x22292e, ...v(0, H + 0.04, 0.04), { sx: 0.68, sy: 0.34, sz: 0.05, ry: g }).teil(kugel, 0x8fd6f7, ...v(-0.24, H + 0.28, 0.08), { s: 0.055 }); L.teil(kugel, 0xff3b3b, ...v(0.3, H + 0.5, 0), { s: 0.06 }); }
+    const F = art ? 0.35 : 0.14, H = art ? 1.55 : 1.25; // Podest, Oberkante Stativ
+    if (art) B.teil(kasten, 0xff5b8d, x, 0, z, { sx: 1.3, sy: F, sz: 1.3, ry: g, oben: 0xff8fbd });
+    else B.teil(rohr, 0xffd84a, x, 0, z, { sx: 0.6, sy: F, sz: 0.6 });
+    for (let i = 0; i < 3; i++) { const w = i * Math.PI * 2 / 3 + g; B.teil(rohr, 0xf6f6f2, x + Math.sin(w) * 0.22, F, z + Math.cos(w) * 0.22, { sx: 0.07, sy: H - F, sz: 0.07, rx: -Math.cos(w) * 0.3, rz: Math.sin(w) * 0.3 }); }
+    if (art) B.teil(kasten, 0x4a5a66, ...v(0, H, -0.1), { sx: 0.6, sy: 0.6, sz: 1.05, ry: g, oben: 0x6d808d }).teil(kasten, 0x22292e, ...v(0, H + 0.1, 0.58), { sx: 0.42, sy: 0.4, sz: 0.4, ry: g }).teil(kugel, 0x8fd6f7, ...v(0, H + 0.3, 0.78), { s: 0.17 }).teil(kasten, 0xffd84a, ...v(0, H + 0.6, -0.1), { sx: 0.34, sy: 0.12, sz: 0.6, ry: g }).teil(kugel, 0xff2a2a, ...v(0.2, H + 0.68, 0.32), { s: 0.1 });
+    else B.teil(kasten, 0xff5b8d, ...v(0, H, 0), { sx: 1.15, sy: 0.66, sz: 0.12, ry: g }).teil(kasten, 0x22292e, ...v(0, H + 0.06, 0.05), { sx: 1, sy: 0.54, sz: 0.06, ry: g }).teil(kugel, 0x8fd6f7, ...v(-0.34, H + 0.44, 0.09), { s: 0.1 }).teil(kugel, 0xff2a2a, ...v(0.36, H + 0.46, 0.09), { s: 0.07 });
   }
 }

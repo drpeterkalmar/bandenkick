@@ -29,3 +29,5 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A22 | „Dein jetziger Verein bliebe erhalten“ (Zusage zu A19) | 0.38 | gilt | `karriere` (Spielstand aus 0.37), `tests/karriere_bilder.py` |
 | A23 | „Und räum die menüs auf“ (27.12.) | 0.38 | gilt | `tests/manager_bilder.py`, `tests/w8_farben.py`, `tests/w3_rauch.py` |
 | A24 | Training mit Sternen, Reiter unter der Spielkarte (eigene Zutat zu A16) | 0.36 | ersetzt durch A19 | – |
+| A25 | „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten durch online-Zuschauerabos generieren“ (27.12., freigegeben mit „Ja“) | 0.39 | gilt | `karriere`, `tests/tv_bilder.py` |
+| A26 | Kamera als vierter Ausbau, im Spiel sichtbar; Preis wählbar; je Spiel etwa die Hälfte eines Heimspiels (Vorschlag zu A25, freigegeben 27.12.) | 0.39 | gilt | `karriere`, `tests/ausbau_bilder.py`, `tests/tv_bilder.py` |

@@ -512,6 +512,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Tier-TV: Online-Abos (Version VERSION_NTV)** – Peter 27.12.: „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten
+  durch online-Zuschauerabos generieren“:
+  - Vierter Ausbau im Stadion: Handy am Stativ → drei Kameras → Übertragungswagen (höchstens 60/190/480 Abos). Im Heimspiel neben dem Tor zu
+    sehen (`src/render/ausbau.js`), am Gelände neben dem Stadioneingang.
+  - Rechnung in `src/karriere/tv.js`: Siege und Tore bringen Abos, Niederlagenserien kosten welche. Preis im Büro: günstig, normal, teuer.
+    Teuer lohnt bei Siegesserien, günstig in schlechten Zeiten. Geld nach jedem Spiel, auch auswärts, je Spiel etwa halb so viel wie ein Heimspiel.
+  - Ein Verein aus 0.37/0.38 bleibt unverändert und beginnt ohne Kamera. Die Spielphysik ist nicht berührt. Tests `karriere`, `tests/tv_bilder.py`.
 - **Managermodus und aufgeräumte Menüs (Version 0.38.0)** – Peter 27.12.: „Karriere checke ich nicht … Wo training, Management? Stadion?
   Sponsoren? Transfers? Usw“ und „Und räum die menüs auf“:
   - Startbild der Karriere ist das Vereinsgelände (`src/render/gelaende.js`): Training, Kabine, Transfers, Stadion und Büro zum Antippen.

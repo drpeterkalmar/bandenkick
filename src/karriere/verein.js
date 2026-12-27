@@ -8,7 +8,7 @@ export const BAU = {
   tribuene: { name: 'Tribüne', icon: '🏟️', kosten: [250, 500, 900, 1500], stufen: ['Wiese', 'Holzbänke', 'Kleine Tribüne', 'Große Tribüne', 'Arena'], satz: 'Platz für mehr Zuschauer' },
   licht: { name: 'Flutlicht', icon: '💡', kosten: [300, 700], stufen: ['Keines', 'Zwei Masten', 'Vier Masten'], satz: 'Mehr Fans wollen kommen, Heimspiele am Abend' },
   imbiss: { name: 'Imbiss', icon: '🥨', kosten: [150, 400, 800], stufen: ['Keiner', 'Brezenstand', 'Würstelhütte', 'Schlemmermeile'], satz: 'Jeder Zuschauer lässt mehr Geld da' },
-  kamera: { name: 'Tier-TV', icon: '📹', kosten: [250, 700, 1500], stufen: ['Keine Kamera', 'Handy am Stativ', 'Drei Kameras', 'Übertragungswagen'], satz: 'Fans schauen online zu und zahlen dafür ein Abo' },
+  kamera: { name: 'Tier-TV', icon: '📹', kosten: [250, 700, 1500], stufen: ['noch aus', 'Handy am Stativ', 'Drei Kameras', 'Übertragungswagen'], satz: 'Fans schauen online zu und zahlen ein Abo' },
 };
 export const PLAETZE = [40, 90, 160, 260, 400], JE_KOPF = [0, 0.4, 0.7, 1];
 const LIGA_K = [1, 1.7, 2.6];
