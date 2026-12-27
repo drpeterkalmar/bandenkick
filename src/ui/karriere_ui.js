@@ -4,6 +4,7 @@
 import * as K from '../karriere/karriere.js';
 import * as T from '../karriere/kader.js';
 import * as V from '../karriere/verein.js';
+import * as TV from '../karriere/tv.js';
 import { LIGEN, CL, ICH, WAPPEN, vereinVon } from '../karriere/vereine.js';
 import { STILE, STUFEN } from '../sim/taktik.js';
 import { STADIEN, stadionVon } from '../stadien.js';
@@ -39,7 +40,7 @@ export class KarriereUi {
     switch (d.k) {
       case 'wappen': { const n = this.box.querySelector('input'); this.name = n ? n.value : ''; this.wahl = d.id; break; }
       case 'gruenden': this.k = K.neueKarriere({ name: this.box.querySelector('input').value, wappen: this.wahl }); this.sicht = 'heim'; this.bericht = null; this.sichern(); break;
-      case 'ort': this.sicht = 'ort'; this.ort = d.id; this.platz = 0; if (d.id === 'training') this.vorschlag(); break;
+      case 'ort': this.sicht = 'ort'; this.ort = d.id; this.platz = 0; if (d.id === 'buero' && k.tv.neu) { delete k.tv.neu; this.sichern(); } if (d.id === 'training') this.vorschlag(); break;
       case 'gelaende': this.sicht = 'heim'; if (k.umgezogen) { delete k.umgezogen; this.sichern(); } break;
       case 'anpfiff': this.anpfiff(); return;
       case 'auslassen': K.auslassen(k); this.bericht = null; this.sichern(); this.pruefeSaison(); break;
@@ -55,7 +56,8 @@ export class KarriereUi {
       case 'kaufen': tu(V.kaufen(k, id)); break;
       case 'verkaufen': if (this.verkauf === id) { this.verkauf = 0; tu(V.verkaufen(k, id)); } else this.verkauf = id; break;
       case 'anfrage': tu(V.anfrageAntwort(k, d.id === 'ja')); break;
-      case 'bauen': tu(V.bauen(k, d.id)); break;
+      case 'bauen': { const gut = V.bauen(k, d.id); if (gut && d.id === 'kamera' && k.bau.kamera === 1) k.tv.neu = true; tu(gut); break; }
+      case 'aboPreis': if (TV.PREISE[d.id]) { k.tv.preis = d.id; this.sichern(); } break;
       case 'sponsor': tu(V.sponsorWaehlen(k, d.id)); break;
       case 'weiter': this.sicht = 'heim'; this.letztes = null; this.pruefeSaison(); break;
       case 'neuesaison': this.sicht = 'heim'; this.saison = null; break;
@@ -98,12 +100,13 @@ export class KarriereUi {
   // ---------- Vereinsgelände: 3D-Bild (render/gelaende.js), darauf ein Schild je Gebäude ----------
   offen() { // wo gibt es gerade etwas zu tun?
     const k = this.k, m = K.mannschaft(k, this.pro());
-    return { training: !k.trainiert, kabine: m.some(T.muede) && k.kader.some((x) => !m.includes(x) && !T.muede(x)), markt: !!k.anfrage, stadion: Object.keys(V.BAU).some((b) => { const p = V.bauKosten(k, b); return p != null && k.geld >= p; }), buero: !k.sponsor };
+    return { training: !k.trainiert, kabine: m.some(T.muede) && k.kader.some((x) => !m.includes(x) && !T.muede(x)), markt: !!k.anfrage, stadion: Object.keys(V.BAU).some((b) => { const p = V.bauKosten(k, b); return p != null && k.geld >= p && (b !== 'kamera' || TV.kameraLohnt(k)); }), buero: !k.sponsor || !!k.tv.neu };
   }
   tipp() {
     const k = this.k, o = this.offen();
     if (k.umgezogen) return ['kabine', 'Neu: Deine Mannschaft hat jetzt Namen und eigene Werte. Deine Sterne sind Taler geworden.'];
-    if (o.buero) return ['buero', 'Such dir im Büro einen Sponsor aus.'];
+    if (!k.sponsor) return ['buero', 'Such dir im Büro einen Sponsor aus.'];
+    if (k.tv.neu) return ['buero', 'Tier-TV ist auf Sendung! Im Büro bestimmst du, was ein Abo kostet.'];
     if (o.training) return ['training', 'Vor dem Spiel ist ein Training frei.'];
     if (o.kabine) return ['kabine', 'Jemand in der Mannschaft ist müde. Willst du tauschen?'];
     if (o.markt) return ['markt', `${vereinVon(k.anfrage.verein).name} möchte ${T.tier(k, k.anfrage.id).name} kaufen.`];
@@ -180,17 +183,26 @@ export class KarriereUi {
   stadion() {
     const k = this.k, da = STADIEN.filter((s) => s.fertig), will = V.andrang(k), passt = V.PLAETZE[k.bau.tribuene];
     return `<div class="karinfo"><span>🎟️ ${passt} Plätze</span><span>🧸 ${will} Fans wollen kommen</span></div><p class="small">${will > passt ? 'Viele Fans müssen draußen bleiben. Eine größere Tribüne bringt mehr Geld.' : 'Alle Fans haben Platz. Siege und Flutlicht locken mehr an.'}</p>
-      ${Object.entries(V.BAU).map(([id, b]) => { const st = k.bau[id], p = V.bauKosten(k, id); return `<div class="kartrain"><span class="fi">${b.icon}</span><div><b>${b.name}: ${b.stufen[st]}</b><small>${b.satz}</small><span class="punkte">${b.kosten.map((_, i) => `<i class="${i < st ? 'an' : ''}"></i>`).join('')}</span>${p != null ? `<small>Als Nächstes: ${b.stufen[st + 1]}<br><b class="nutzen">${V.bauNutzen(k, id)}</b></small>` : ''}</div>${knopf('bauen', p == null ? 'Fertig' : `Bauen<small>${this.preis(p)}</small>`, { id, aus: p == null || k.geld < p, art: 'preis' })}</div>`; }).join('')}
+      ${Object.entries(V.BAU).map(([id, b]) => { const st = k.bau[id], p = V.bauKosten(k, id); return `<div class="kartrain"><span class="fi">${b.icon}</span><div><b>${b.name}: ${b.stufen[st]}</b><small>${b.satz}</small><span class="punkte">${b.kosten.map((_, i) => `<i class="${i < st ? 'an' : ''}"></i>`).join('')}</span>${p != null ? `<small>Als Nächstes: ${b.stufen[st + 1]}<br><b class="nutzen">${id === 'kamera' ? TV.kameraNutzen(k) : V.bauNutzen(k, id)}</b></small>` : ''}</div>${knopf('bauen', p == null ? 'Fertig' : `Bauen<small>${this.preis(p)}</small>`, { id, aus: p == null || k.geld < p, art: 'preis' })}</div>`; }).join('')}
       <h3>Wo spielt ihr daheim?</h3><div class="fchips stile">${da.map((s) => { const frei = k.album.includes(s.id); return chip('stadion', s.id, frei ? s.icon : '🔒', kachelName(s.name), s.id === k.stadion, !frei); }).join('')}</div>
       <p class="small">Ein Ort wird frei, sobald ihr dort gespielt habt. Eure Tribünen nehmt ihr überallhin mit.</p>`;
   }
 
   // ---------- Büro: Sponsor, Titel, Neubeginn ----------
   vertrag(s) { return `${taler(s.tag)} je Spiel${s.sieg ? ` · ${taler(s.sieg)} je Sieg` : ''}${s.ziel ? ` · ${taler(s.ziel)} bei Erfolg` : ''}`; }
+  tierTv() {
+    const k = this.k, t = k.tv, p = TV.PREISE[t.preis], ziel = TV.aboZiel(k);
+    if (!k.bau.kamera) return `<h3>📺 Tier-TV</h3><div class="kartrain"><span class="fi">📹</span><div><b>Noch keine Kamera</b><small>Mit einer Kamera schauen Fans online zu und zahlen nach jedem Spiel, auch auswärts.</small></div>${knopf('ort', 'Zum Stadion', { id: 'stadion', art: 'sec' })}</div>`;
+    const lage = ziel > t.abos ? `Mit Siegen und Toren können es etwa ${ziel} werden.` : ziel < t.abos ? 'Zurzeit kündigen einige. Siege oder ein kleinerer Preis helfen.' : ziel >= TV.REICHWEITE[k.bau.kamera] && k.bau.kamera < 3 ? 'Mehr schafft eure Kamera nicht. Im Stadion gibt es eine bessere.' : 'Das sind gerade alle, die ein Abo wollen.';
+    return `<h3>📺 Tier-TV</h3><div class="karinfo"><span>📺 ${t.abos} von höchstens ${TV.REICHWEITE[k.bau.kamera]} Abos</span><span>${taler(TV.tvGeld(t.abos, t.preis))} je Spiel</span></div><p class="small">${lage}</p>
+      <h3>Was kostet ein Abo?</h3><div class="fchips abo">${Object.entries(TV.PREISE).map(([id, x]) => chip('aboPreis', id, x.icon, `${x.name}<small>${komma(x.je)} Taler</small>`, id === t.preis)).join('')}</div>
+      <p class="small">${p.satz}.${p.je > TV.PREISE[t.zuletzt].je && t.abos ? ' Wem das zu teuer ist, der kündigt nach dem nächsten Spiel.' : ''}</p>`;
+  }
   buero() {
     const k = this.k, s = k.sponsor;
     return `<h3>Sponsor für Saison ${k.saison}</h3>${s ? `<div class="kartrain"><span class="fi">${s.icon}</span><div><b>${esc(s.name)}</b><small>${esc(s.satz)}</small><small>${this.vertrag(s)}</small></div></div><p class="small">Der Vertrag gilt bis zum Ende der Saison.</p>`
       : `<p class="small">Du kannst einen Vertrag wählen, er gilt die ganze Saison.</p>${V.sponsorAngebote(k).map((a) => `<div class="kartrain"><span class="fi">${a.icon}</span><div><b>${esc(a.name)}</b><small>${esc(a.satz)}</small><small>${this.vertrag(a)}</small></div>${knopf('sponsor', 'Nehmen', { id: a.art })}</div>`).join('')}`}
+      ${this.tierTv()}
       <h3>Titel</h3>${k.titel.length ? `<ul class="kartitel">${k.titel.map((t) => `<li>${TITEL[t.was][0]} ${TITEL[t.was][1]} <small>Saison ${t.saison}</small></li>`).join('')}</ul>` : '<p>Noch keiner. Das ändert sich!</p>'}
       <p class="small">Bilanz: ${k.bilanz[0]} Siege, ${k.bilanz[1]} Unentschieden, ${k.bilanz[2]} Niederlagen.</p>
       <div class="row">${knopf('weg', this.weg ? 'Wirklich alles löschen?' : 'Karriere neu beginnen', { art: 'sec' })}</div>`;
@@ -218,7 +230,7 @@ export class KarriereUi {
     const k = this.k, e = this.letztes, g = vereinVon(e.spiel.gegner), s = e.r.sieger, f = e.folgen.map((x) => [T.tier(k, x.id), x]).filter((x) => x[0]);
     return `<h2>${s === 0 ? 'Gewonnen! 🎉' : s === 1 ? 'Verloren' : 'Unentschieden'}</h2><div class="karroll"><div class="karspiel"><small>${esc(e.spiel.titel)}</small>
       <div class="karduell"><div><span class="wap${s === 0 ? ' hupf' : ''}">${k.verein.wappen}</span><b>${esc(k.verein.name)}</b></div><i class="stand">${e.r.tore[0]} : ${e.r.tore[1]}${e.r.pen ? '<small>nach Penaltys</small>' : ''}</i><div><span class="wap${s === 1 ? ' hupf' : ''}">${g.icon}</span><b>${esc(g.name)}</b></div></div></div>
-      <h3>In die Vereinskasse</h3>${this.kassa(e.zeilen)}
+      <h3>In die Vereinskasse</h3>${this.kassa(e.zeilen)}${e.tv && (e.tv.plus || e.tv.minus) ? `<p class="small">📺 Tier-TV: ${[e.tv.plus ? `${e.tv.plus} neue Abos` : '', e.tv.minus ? `${e.tv.minus} gekündigt` : ''].filter(Boolean).join(', ')}</p>` : ''}
       ${f.length ? `<h3>Dazugelernt</h3><p>${f.map(([x, y]) => `${T.ARTEN[x.art].icon} ${esc(x.name)} ${T.WERTE[y.wert].icon} +${komma(y.plus)}`).join('<br>')}</p>` : ''}
       ${e.spiel.art === 'K' ? '' : this.tabelle()}</div>
       <div class="row stick">${knopf('weiter', 'Weiter')}</div>`;

@@ -68,6 +68,11 @@ const BAUTEN = {
     if (!n) for (let i = 0; i < 9; i++) { b.teil(kasten, 0xffffff, -2.6 + i * 0.65, 0, -2, { sx: 0.09, sy: 0.42, sz: 0.09 }); if (i < 8) b.teil(kasten, 0xffffff, -2.27 + i * 0.65, 0.26, -2, { sx: 0.6, sy: 0.07, sz: 0.05 }); }
     const masten = [[], [[-3.4, -2.2], [3.4, -2.2]], [[-4.6, -4.6], [4.6, -4.6], [-5.5, 1.9], [5.5, 1.9]]][bau.licht];
     for (const [x, z] of masten) { b.teil(rohr, 0x5f7480, x, 0, z, { sx: 0.1, sy: 4, sz: 0.1 }); b.teil(kasten, 0x5f7480, x, 3.75, z, { sx: 1.25, sy: 0.85, sz: 0.12, rx: 0.3 }); for (const [a, c] of [[-0.3, 0.12], [0.3, 0.12], [-0.3, 0.47], [0.3, 0.47]]) b.teil(kugel, 0xfff06a, x + a, 3.86 + c, z + 0.16 + c * 0.25, { s: 0.2 }); }
+    if (bau.kamera) for (const [x, z] of [[-3.3, 3.1], [-4.3, 2.4], [-2.4, 3.5]].slice(0, [0, 1, 3, 3][bau.kamera])) { // Tier-TV: Kameras neben dem Eingang, zuletzt der Übertragungswagen
+      for (const d of [-0.14, 0.14]) b.teil(rohr, 0x46565f, x + d, 0, z, { sx: 0.045, sy: 0.85, sz: 0.045, rz: d * 1.2 });
+      b.teil(kasten, 0x3a4750, x, 0.8, z, { sx: 0.62, sy: 0.42, sz: 0.4, ry: 0.5 }); b.teil(klein, 0x8fd6f7, x + 0.1, 1.02, z + 0.26, { s: 0.15 }); b.teil(klein, 0xff3b3b, x - 0.2, 1.32, z, { s: 0.1 });
+    }
+    if (bau.kamera === 3) { const X = 5.2, Z = 1.6; b.teil(kasten, 0xffffff, X, 0.25, Z, { sx: 1.9, sy: 1.05, sz: 0.95 }); b.teil(kasten, 0xff5b8d, X, 0.55, Z, { sx: 1.93, sy: 0.25, sz: 0.98 }); b.teil(kasten, 0x8fd6f7, X + 0.75, 0.75, Z, { sx: 0.45, sy: 0.35, sz: 0.99 }); for (const d of [-0.6, 0.6]) b.teil(klein, 0x2f3b42, X + d, 0.25, Z + 0.45, { s: 0.25 }); b.teil(rohr, 0x8a98a3, X - 0.4, 1.3, Z, { sx: 0.05, sy: 0.4, sz: 0.05 }); b.teil(kugel, 0xe9eef2, X - 0.4, 1.85, Z, { sx: 0.45, sy: 0.45, sz: 0.14, rx: -0.6 }); }
     if (bau.imbiss) { const w = 0.8 + bau.imbiss * 0.5; const X = 3.5, Z = 3.3; b.teil(kasten, 0xffd84a, X, 0, Z, { sx: w, sy: 0.95, sz: 0.8 }); for (let i = 0; i < 4; i++) b.teil(kasten, i % 2 ? 0xffffff : 0xff9a3d, X + (i - 1.5) * w / 4, 1.05, Z + 0.1, { sx: w / 4, sy: 0.08, sz: 1.15, rx: 0.2 });
       b.teil(kugel, 0xf0c070, X, 1.62, Z, { sx: 0.62, sy: 0.24, sz: 0.27 }); b.teil(kugel, 0xc8452f, X, 1.8, Z, { sx: 0.78, sy: 0.16, sz: 0.16 }); } // Würstel am Dach
   },

@@ -281,10 +281,10 @@ export class Stadien {
 
   // Heimstadion der Karriere: bau = { tribuene, licht, imbiss } oder null, besuch 0…1 → true, wenn sich etwas geändert hat
   ausbau(bau, besuch = 1) {
-    const key = bau ? [bau.tribuene, bau.licht, bau.imbiss, besuch.toFixed(2)].join() : ''; if (key === this.bauKey) return false;
+    const key = bau ? [bau.tribuene, bau.licht, bau.imbiss, bau.kamera || 0, besuch.toFixed(2)].join() : ''; if (key === this.bauKey) return false;
     this.bauKey = key; if (this.bauten) { this.scene.remove(this.bauten); this.bauten.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.bauten = null; }
     if (this.deko) this.deko.setPlaetze(bau ? tribuenenPlaetze(this.deko.plaetze0, this.cage, bau, besuch) : null);
-    if (bau && bau.tribuene + bau.licht + bau.imbiss > 0) {
+    if (bau && bau.tribuene + bau.licht + bau.imbiss + (bau.kamera || 0) > 0) {
       const g = this.bauten = new THREE.Group(), b = new Bau(), L = new Bau(), S = { links: new Bau(), rechts: new Bau() }; g.name = 'ausbau'; ausbauBauen(b, L, { kasten, rohr, kugel }, this.cage, bau, S);
       for (const m of [b.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_bauten'), L.netz(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 'ausbau_licht'), S.links.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_links'), S.rechts.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_rechts')]) if (m) g.add(m);
       this.scene.add(g);

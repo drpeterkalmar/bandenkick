@@ -3,6 +3,7 @@ import * as K from '../../src/karriere/karriere.js';
 import { VEREINE, EUROPA, KRAWALL, ICH, vereinVon } from '../../src/karriere/vereine.js';
 import * as T from '../../src/karriere/kader.js';
 import * as V from '../../src/karriere/verein.js';
+import * as TV from '../../src/karriere/tv.js';
 import { readFileSync } from 'node:fs';
 import { STILE, STUFEN } from '../../src/sim/taktik.js';
 import { STADIEN } from '../../src/stadien.js';
@@ -40,7 +41,8 @@ ok('Alle fünf Stufen und alle sechs Stile kommen vor', STUFEN.every((s) => alle
         if (r() < 0.3 && k.markt[0]) V.kaufen(k, k.markt[Math.floor(r() * k.markt.length)].s.id);
         if (r() < 0.2) V.verkaufen(k, k.kader[Math.floor(r() * k.kader.length)].id);
         if (k.anfrage) V.anfrageAntwort(k, r() < 0.5);
-        if (r() < 0.4) V.bauen(k, ['tribuene', 'licht', 'imbiss'][Math.floor(r() * 3)]);
+        if (r() < 0.4) V.bauen(k, ['tribuene', 'licht', 'imbiss', 'kamera'][Math.floor(r() * 4)]); if (r() < 0.3) k.tv.preis = ['guenstig', 'normal', 'teuer'][Math.floor(r() * 3)];
+        if (k.tv.abos > TV.REICHWEITE[k.bau.kamera] || k.tv.abos < 0) fehler.push('Abos');
         if (r() < 0.5) T.aufstellen(k, Math.floor(r() * 4), k.kader[Math.floor(r() * k.kader.length)].id); else T.besteElf(k);
         if (k.geld < 0) fehler.push('Schulden');
         if (new Set(k.elf.map((id) => T.tier(k, id).art)).size !== T.ELF) fehler.push('Aufstellung doppelt'); if (!K.pruefe(k)) fehler.push('Spielstand ungültig');
@@ -90,6 +92,21 @@ ok('Alle fünf Stufen und alle sechs Stile kommen vor', STUFEN.every((s) => alle
   ok('Sponsoren: sicher lohnt sich beim Verlieren, der Aufstiegsvertrag beim Aufsteigen; danach neue Wahl', si[1] === 3 && si[0] > au[0] && auA[0] > siA[0] && !si[2], `verloren ${si[0]} gegen ${au[0]}, aufgestiegen ${siA[0]} gegen ${auA[0]} Taler`); }
 { const k = K.neueKarriere({}, 'st'); k.form = [1, 1, 1]; const vor = V.zuschauer(k); k.geld = 9999; V.bauen(k, 'tribuene'); const n = V.zuschauer(k), a = V.andrang(k); V.bauen(k, 'licht'); k.bau.imbiss = 0; const s = { art: 'L', heim: true }, b = structuredClone(k); b.bau.imbiss = 3; const sum = (y) => V.abrechnen(y, s, 0).reduce((q, z) => q + z.betrag, 0);
   ok('Stadion: Tribüne bringt mehr Zuschauer, Flutlicht mehr Andrang, Imbiss mehr Geld', n > vor && V.andrang(k) > a && sum(b) > sum(k), `${vor} → ${n} Zuschauer`); }
+// Tier-TV (Peter 27.12.2026: „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten durch online-Zuschauerabos generieren“)
+{ const neu = (kam, preis = 'normal', liga = 0, s = 'tv') => { const k = K.neueKarriere({}, s); if (liga) { const a = k.ligen[0].indexOf(ICH); [k.ligen[0][a], k.ligen[liga][0]] = [k.ligen[liga][0], ICH]; k.liga = liga; } k.bau.kamera = kam; k.tv.preis = k.tv.zuletzt = preis; return k; };
+  const lauf = (k, quote, x = 5) => { const l = []; let s; while ((s = K.naechstes(k))) { x = (x * 1103515245 + 12345) % 2147483648; const g = x / 2147483648 < quote; l.push({ s, ...K.eintragen(k, { tore: g ? [4, 2] : [1, 3], sieger: g ? 0 : 1 }) }); } return l; }, tv = (l) => l.reduce((a, e) => a + (e.tv ? e.tv.betrag : 0), 0), abo = (e) => e.zeilen.find((z) => z.icon === '📺');
+  const ohne = lauf(neu(0), 1); ok('Tier-TV: ohne Kamera keine Abos und kein Geld', ohne.every((e) => !e.tv && !abo(e)));
+  const k = neu(1), v = k.geld, l = lauf(k, 1), auswaerts = l.filter((e) => !e.s.heim); ok('Mit Kamera zahlen Fans nach jedem Spiel, auch auswärts, und es steht im Kassabuch', l.every((e) => abo(e) && abo(e).betrag === e.tv.betrag && e.geld === e.zeilen.reduce((a, z) => a + z.betrag, 0)) && auswaerts.length > 2 && k.geld === v + l.reduce((a, e) => a + e.geld, 0), `Abos ${l.map((e) => e.tv.abos).join(' ')}`);
+  // Ziel aus dem freigegebenen Vorschlag: je Spiel etwa die Hälfte eines Heimspiels (Karten + Imbiss), damit Tribüne und Sponsor wichtig bleiben
+  const anteile = [[0, 0, 0, 1], [1, 1, 1, 2], [3, 2, 2, 3]].map(([a, b, c, d], lg) => { let t = 0, n = 0, h = 0, hn = 0; for (let q = 0; q < 60; q++) { const k = neu(d, 'normal', lg, 'z' + q); Object.assign(k.bau, { tribuene: a, licht: b, imbiss: c }); for (const e of lauf(k, 0.6, q * 97 + 3)) { t += e.tv.betrag; n++; if (e.s.heim) { hn++; h += e.zeilen.filter((z) => z.icon === '🎟️' || z.icon === '🥨').reduce((x, z) => x + z.betrag, 0); } } } return Math.round(100 * (t / n) / (h / hn)); });
+  ok('Tier-TV bringt je Spiel etwa halb so viel wie ein Heimspiel, in jeder Liga', anteile.every((x) => x >= 35 && x <= 65), anteile.join(' / ') + ' %');
+  const p = neu(1); p.form = [1, 1, 1]; p.tv.abos = 47; const m = []; for (let i = 0; i < 4; i++) m.push(K.eintragen(p, { tore: [0, 3], sieger: 1 }).tv.abos); ok('Siege bringen Abos, eine Niederlagenserie kostet immer mehr', l[3].tv.abos > l[0].tv.abos && m[3] < m[1] && m[1] < m[0], `Sieg ${l[0].tv.abos} → ${l[3].tv.abos}, Niederlage ${m.join(' → ')}`);
+  const viele = (preis, quote) => { let a = 0; for (let s = 0; s < 40; s++) a += tv(lauf(neu(2, preis, 1, 'p' + s), quote, s * 97 + 3)); return Math.round(a / 40); }, tab = Object.fromEntries([1, 0.6, 0.15].map((q) => [q, Object.keys(TV.PREISE).map((n) => viele(n, q))]));
+  ok('Kein Preis ist immer der beste: teuer beim Siegen, günstig beim Verlieren', tab[1][2] > tab[1][1] && tab[1][2] > tab[1][0] && tab[0.6][1] > tab[0.6][0] && tab[0.6][1] >= tab[0.6][2] * 0.97 && tab[0.15][0] > tab[0.15][1] && tab[0.15][0] > tab[0.15][2], `günstig/normal/teuer: immer Sieg ${tab[1]}, 60 % ${tab[0.6]}, 15 % ${tab[0.15]}`);
+  const t = neu(2, 'normal', 1); t.form = [1, 1, 1]; t.tv.abos = 150; t.tv.preis = 'teuer'; const e = K.eintragen(t, { tore: [3, 0], sieger: 0 }).tv; ok('Wer den Preis hinaufsetzt, verliert sofort Abos', e.minus > 20 && e.abos < 130, `150 → ${e.abos}`);
+  const stufe = [1, 2, 3].map((n) => [0, 1, 2].map((lg) => tv(lauf(neu(n, 'normal', lg), 0.7)))); ok('Bessere Kameras lohnen sich in höheren Ligen; der Knopf sagt, wenn noch nicht', stufe[1][1] > stufe[0][1] * 1.3 && stufe[2][2] > stufe[1][2] * 1.1 && !TV.kameraLohnt(neu(1)) && TV.kameraNutzen(neu(1)).includes('nur etwa') && TV.kameraLohnt(neu(1, 'normal', 1)), JSON.stringify(stufe));
+  const roh = readFileSync(new URL('./daten/karriere_038.json', import.meta.url), 'utf8'), a = JSON.parse(roh), n = K.laden({ getItem: () => roh }), { bau, tv: t0, ...rest } = n || { bau: {} }, { bau: ab, ...arest } = a;
+  ok('Verein aus 0.38 bleibt Feld für Feld, dazu Tier-TV ohne Kamera', !!n && JSON.stringify(rest) === JSON.stringify(arest) && JSON.stringify(bau) === JSON.stringify({ ...ab, kamera: 0 }) && t0.abos === 0 && !('kamera' in a.bau) && !!K.eintragen(n, { tore: [2, 0], sieger: 0 }), `Liga ${a.liga}, Saison ${a.saison}, ${a.geld} Taler`); }
 // Verein aus 0.37 übernehmen (Spielstand mit dem damaligen Code erzeugt)
 { const roh = readFileSync(new URL('./daten/karriere_037.json', import.meta.url), 'utf8'), a = JSON.parse(roh), k = K.laden({ getItem: () => roh });
   ok('Verein aus 0.37 bleibt: Name, Wappen, Liga, Saison, Tabelle, Titel, Bilanz', !!k && ['name', 'wappen'].every((n) => k.verein[n] === a.verein[n]) && k.liga === a.liga && k.saison === a.saison && k.tag === a.tag && JSON.stringify([k.ligen, k.spiele, k.titel, k.bilanz, k.album]) === JSON.stringify([a.ligen, a.spiele, a.titel, a.bilanz, a.album]) && JSON.stringify(K.naechstes(k)) === JSON.stringify(K.naechstes({ ...k })), k ? `${k.verein.wappen} ${k.verein.name}, Saison ${k.saison}, ${k.geld} Taler aus ${a.sterne} Sternen` : 'nicht geladen');

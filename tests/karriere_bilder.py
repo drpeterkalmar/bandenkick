@@ -23,7 +23,7 @@ with sync_playwright() as pw, Server(ROOT) as srv:
     ort('training'); klick('[data-k="trainieren"]'); pruef('Training gemacht, zweites am selben Spieltag gesperrt', K()['trainiert'] and not s.ev("()=>[...document.querySelectorAll('[data-k=trainieren]')].some(e=>!e.disabled)")); bild('d_training'); klick('[data-k="gelaende"]')
     s.ev("()=>{const u=__game.karriere;u.k.geld=3000;u.sichern();u.male()}")
     ort('markt'); n = len(K()['kader']); klick('[data-k="kaufen"]:not(:disabled)'); k = K(); pruef('Transfers: Tier gekauft', len(k['kader']) == n + 1 and k['geld'] < 3000, f"{n} → {len(k['kader'])} Tiere, {k['geld']} Taler"); klick('[data-k="gelaende"]')
-    ort('stadion'); klick('[data-k="bauen"][data-id="tribuene"]'); klick('[data-k="bauen"][data-id="licht"]'); pruef('Stadion: Tribüne und Flutlicht gebaut', K()['bau'] == {'tribuene': 1, 'licht': 1, 'imbiss': 0}, str(K()['bau'])); bild('d_stadion'); klick('[data-k="gelaende"]')
+    ort('stadion'); klick('[data-k="bauen"][data-id="tribuene"]'); klick('[data-k="bauen"][data-id="licht"]'); pruef('Stadion: Tribüne und Flutlicht gebaut', K()['bau'] == {'tribuene': 1, 'licht': 1, 'imbiss': 0, 'kamera': 0}, str(K()['bau'])); bild('d_stadion'); klick('[data-k="gelaende"]')
     ort('kabine'); klick('[data-k="stil"][data-id="tikitaka"]'); klick('[data-k="beste"]'); klick('[data-k="gelaende"]')
     ende = """(t)=>{const g=__game.game;g.score[0]=t[0];g.score[1]=t[1];g.rules.phase='play';g.rules.half=2;g.rules.clock=2*g.rules.halfLen-0.02}"""
     klick('[data-k="anpfiff"]'); s.pg.wait_for_timeout(1200)

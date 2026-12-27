@@ -7,6 +7,7 @@ import { STILE } from '../sim/taktik.js';
 import { stadionVon } from '../stadien.js';
 import * as T from './kader.js';
 import * as V from './verein.js';
+import * as TV from './tv.js';
 import { wuerfel } from './kader.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
@@ -74,12 +75,13 @@ export function neueKarriere({ name: n = '', wappen: w = WAPPEN[0], stil = 'ausg
   return k;
 }
 function vereinStart(k, feld = 1, tor = 1, geld = V.START_GELD) { // alles, was seit 0.38 dazugehört
-  Object.assign(k, { geld, kader: T.startKader(k.seed, feld, tor), elf: [], naechsteId: 6, bau: { tribuene: 0, licht: 0, imbiss: 0 }, sponsor: null, markt: [], anfrage: null, form: [], tagNr: 0, trainiert: false });
+  Object.assign(k, { geld, kader: T.startKader(k.seed, feld, tor), elf: [], naechsteId: 6, bau: { tribuene: 0, licht: 0, imbiss: 0, kamera: 0 }, tv: TV.tvNeu(), sponsor: null, markt: [], anfrage: null, form: [], tagNr: 0, trainiert: false });
   T.elfRichten(k);
 }
 // Spielstand bis 0.37 (v 1: Sterne und zwei Trainingsbalken) übernehmen: Verein, Liga, Tabellen und Titel bleiben, Sterne werden Taler,
 // der Trainingsstand steckt in den Werten der Tiere
 export function uebernehmen(k) {
+  if (k && k.v === 2 && k.bau && (k.bau.kamera == null || !k.tv)) { const n = klon(k); n.bau.kamera ??= 0; n.tv ??= TV.tvNeu(); return n; } // bis 0.38: noch ohne Tier-TV
   if (!k || k.v !== 1) return k;
   const n = klon(k), z = (x) => Math.max(1, Math.min(4, +x || 1));
   vereinStart(n, z(k.feld), z(k.tor), V.START_GELD + Math.max(0, Math.min(200, +k.sterne || 0)) * 25);
@@ -138,13 +140,14 @@ export function eintragen(k, r) {
     if (sieger === 0) k.titel.push({ saison: k.saison, was: 'cl' });
   } else k.krawall = sieger === 0;
   k.form = [...k.form, sieger === 0 ? 1 : sieger < 0 ? 0 : -1].slice(-3);
-  const zeilen = V.abrechnen(k, s, sieger), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
+  const zeilen = V.abrechnen(k, s, sieger), tv = TV.tvSpieltag(k, s, sieger, ich), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
+  if (tv && tv.betrag > 0) { zeilen.push({ icon: '📺', text: `${tv.abos} Abos bei Tier-TV`, betrag: tv.betrag }); k.geld += tv.betrag; }
   k.bilanz[sieger === 0 ? 0 : sieger < 0 ? 1 : 2]++;
   if (!k.album.includes(s.stadion)) k.album.push(s.stadion);
   const rz = wuerfel(k.seed, k.saison, k.tagNr, 'folgen'), da = k.elf.slice(0, r.pro || 3);
   const folgen = k.kader.map((x) => T.spieltagFolgen(x, da.includes(x.id), rz)).filter(Boolean);
   k.pos++; gueltigePos(k); naechsterTag(k);
-  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, zuschauer: voll, sieg: sieger === 0, spiel: s };
+  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, spiel: s };
 }
 function naechsterTag(k) { k.tagNr++; k.trainiert = false; V.marktNeu(k); }
 
@@ -196,7 +199,7 @@ export function pruefe(k) { // brauchbarer Spielstand?
     if (alle.length !== 24 || new Set(alle).size !== 24 || !alle.includes(ICH) || !alle.every((id) => id === ICH || vereinVon(id))) return false;
     if (!Array.isArray(k.kader) || k.kader.length < T.ELF || k.kader.length > T.KADER_MAX || !k.kader.every(T.tierOk) || new Set(k.kader.map((x) => x.id)).size !== k.kader.length) return false;
     if (!Array.isArray(k.elf) || k.elf.length !== T.ELF || !k.elf.every((id) => T.tier(k, id)) || new Set(k.elf).size !== T.ELF) return false;
-    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form)) return false;
+    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form) || !TV.tvOk(k.tv)) return false;
     naechstes(klon(k)); ligaTabelle(k);
     return true;
   } catch (_) { return false; }

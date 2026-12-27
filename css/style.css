@@ -415,6 +415,7 @@ body.siegtanz.penschmal.banneran .endbtn, body.siegtanz.penschmal.banneran .tds 
 .fchips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin-bottom: 10px; }
 .fchips.stufen { grid-template-columns: repeat(5, 1fr); }
 .fchips.extra { grid-template-columns: 1fr; }
+.fchips.abo { grid-template-columns: repeat(3, 1fr); } .fchips.abo .fchip { min-height: 62px; } .fchips.abo small { display: block; font-weight: 600; font-size: 13px; }
 .fchip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; min-width: 0; padding: 6px 3px;
   border: 2px solid transparent; border-radius: 18px; background: rgba(255,255,255,.1); color: #fff; text-align: center; }
 .fchip .fi { font-size: 25px; line-height: 1.1; }
