@@ -512,7 +512,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Karriere, acht Stadien, fünf Stufen, sechs Spielstile (Version VERSION_N2612S)** – Peter 26.12.: „bau verschiedene schwierigkeitslevel und
+- **Karriere, acht Stadien, fünf Stufen, sechs Spielstile (Version 0.36.0)** – Peter 26.12.: „bau verschiedene schwierigkeitslevel und
   situative gegnerstrategien ein (kontermannschaft, tici taca, gegenpressing usw). und vielleicht einen managermodus mit ligasystem und champions
   league … mach es richtig cute. die destruction mode würde ich als extra option im exibition mode oder als special event im carreer mode machen.
   verschiedene stadien …“
