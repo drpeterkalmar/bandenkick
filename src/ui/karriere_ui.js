@@ -4,6 +4,7 @@ import * as K from '../karriere/karriere.js';
 import { LIGEN, CL, ICH, WAPPEN, vereinVon } from '../karriere/vereine.js';
 import { STILE, STUFEN } from '../sim/taktik.js';
 import { STADIEN, stadionVon } from '../stadien.js';
+import { kachelName } from '../spielwahl.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Kurzer Name für die Spielstandsanzeige: Wappen und längstes Wort
@@ -105,13 +106,13 @@ export class KarriereUi {
 
   taktik() {
     const k = this.k;
-    return `<p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => `<button class="fchip${id === k.stil ? ' an' : ''}" data-act="kar" data-k="stil" data-id="${id}" aria-pressed="${id === k.stil}"><span class="fi">${s.icon}</span><b>${s.name}</b></button>`).join('')}</div>`;
+    return `<p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => `<button class="fchip${id === k.stil ? ' an' : ''}" data-act="kar" data-k="stil" data-id="${id}" aria-pressed="${id === k.stil}"><span class="fi">${s.icon}</span><b>${kachelName(s.name)}</b></button>`).join('')}</div>`;
   }
 
   album() {
     const k = this.k, da = STADIEN.filter((s) => s.fertig);
     return `<h3>Titel</h3>${k.titel.length ? `<ul class="kartitel">${k.titel.map((t) => `<li>${TITEL[t.was][0]} ${TITEL[t.was][1]} <small>Saison ${t.saison}</small></li>`).join('')}</ul>` : '<p>Noch keiner. Das ändert sich!</p>'}
-      <h3>Euer Heimstadion</h3><div class="fchips stile">${da.map((s) => { const frei = k.album.includes(s.id); return `<button class="fchip${s.id === k.stadion ? ' an' : ''}" data-act="kar" data-k="stadion" data-id="${s.id}"${frei ? '' : ' disabled'}><span class="fi">${frei ? s.icon : '🔒'}</span><b>${s.name}</b></button>`; }).join('')}</div>
+      <h3>Euer Heimstadion</h3><div class="fchips stile">${da.map((s) => { const frei = k.album.includes(s.id); return `<button class="fchip${s.id === k.stadion ? ' an' : ''}" data-act="kar" data-k="stadion" data-id="${s.id}"${frei ? '' : ' disabled'}><span class="fi">${frei ? s.icon : '🔒'}</span><b>${kachelName(s.name)}</b></button>`; }).join('')}</div>
       <p class="small">Ein Stadion wird frei, sobald ihr dort gespielt habt. Bilanz: ${k.bilanz[0]} Siege, ${k.bilanz[1]} Unentschieden, ${k.bilanz[2]} Niederlagen.</p>
       <button class="btn sec" data-act="kar" data-k="weg">${this.weg ? 'Wirklich alles löschen?' : 'Karriere neu beginnen'}</button>`;
   }

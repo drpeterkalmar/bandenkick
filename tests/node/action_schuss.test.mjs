@@ -22,7 +22,7 @@ function spiele(q, seeds) {
         acc -= DT; const ev = g.step([]); if (ev.some((e) => e.type === 'goal')) nachTor = g.t;
         const war = A.moment; if (g.t - nachTor > 3 || war) A.pruefe(ev, g);
         if (!war && A.moment && A.moment.kontakt) M = { m: A.moment, real: 0, uhr: [], punch: [], ende: null };
-        if (M && !M.ende) for (const e of ev) if (/^(goal|parry|catch|post|board)$/.test(e.type) && e.t !== 0 && g.t > M.m.kontakt.t) { M.ende = { typ: e.type, t: g.t, punch: M.punch.at(-1) ?? 1 }; break; }
+        if (M && !M.ende) for (const e of ev) if (/^(goal|parry|catch|post|board|penalty_ergebnis)$/.test(e.type) && e.t !== 0 && g.t > M.m.kontakt.t) { M.ende = { typ: e.type, t: g.t, punch: M.punch.at(-1) ?? 1 }; break; }
       }
     }
   }

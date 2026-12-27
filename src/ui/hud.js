@@ -1,7 +1,7 @@
 // Oberfläche: Anzeige oben, Meldungen, Touch-Knöpfe, Start-/Menü-/Credits-Karten (alles Deutsch).
 import { stadionVon, FERTIGE } from '../stadien.js';
 import { STUFEN, STILE } from '../sim/taktik.js';
-import { stufeVon, stilVon, ZUFALL } from '../spielwahl.js';
+import { stufeVon, stilVon, ZUFALL, kachelName } from '../spielwahl.js';
 import { BUILD, VERSION } from '../build.js';
 import { TEAM_NAMES } from '../render/teamfarben.js'; // Wunsch 09.12.: Namen der laufenden Paarung (Standard Orange/Blau)
 
@@ -322,7 +322,7 @@ export function buildHud(root, canvas) {
       start.querySelector('.gegnerzeile').innerHTML = `<span>${s.icon} ${s.name} · ${t.icon} ${t.name}<small>${stadionVon(w.stadion).icon} ${stadionVon(w.stadion).name}${w.zerst ? ' · 💥 Zerstörung' : ''}</small></span><b>ändern</b>`;
     },
     buildFreund(w) {
-      const chip = (act, id, o, an) => `<button class="fchip${an ? ' an' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!an}"><span class="fi">${o.icon}</span><b>${o.name.replace(/^(Vulkan|Gegen|Hochhaus|Banden|Abwehr|Welt|Korallen)(?=[a-z])/, '$1&shy;')}</b></button>`;
+      const chip = (act, id, o, an) => `<button class="fchip${an ? ' an' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!an}"><span class="fi">${o.icon}</span><b>${kachelName(o.name)}</b></button>`;
       freund.querySelector('[data-fs="stufe"]').textContent = stufeVon(w.stufe).satz; freund.querySelector('[data-fs="stil"]').textContent = stilVon(w.stil).satz;
       const box = (n) => freund.querySelector(`[data-fw="${n}"]`);
       box('stufe').innerHTML = STUFEN.map((s) => chip('fstufe', s.id, s, s.id === w.stufe)).join('');

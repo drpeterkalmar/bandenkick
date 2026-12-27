@@ -12,7 +12,7 @@ let rot = 0, n = 0; const ok = (a, g, i = '') => { n++; if (!g) rot++; console.l
 const P = makeParams(process.argv[2] || '');
 for (const [form, asp] of [['quer', 844 / 390], ['hoch', 390 / 844]]) {
   let mom = 0, tor = 0, ball = 0, bilder = 0, richtung = 0, schuetze = 0; const schlecht = [];
-  for (const seed of [3, 7, 11]) {
+  for (const seed of [3, 7, 11, 21, 22, 23, 24]) { // 27.12.: sieben statt drei Spiele – mit dreien schwankt „Ball im Bild“ je nach Spiel um mehrere Prozent
     const g = new Game(P, seed, { match: true, human: -1, botLevels: [2, 2] }), A = new ActionRegie('oft', lcg(seed * 31)), K = new GameCamera(asp, g.cage); K.setAspect(asp);
     let acc = 0, M = null, S = null; const hist = [];
     const fertig = () => { if (!S || !S.flug) return; mom++; if (S.tor / S.flug >= 0.6) tor++; else schlecht.push(`${seed}/${S.t.toFixed(0)}s ${(S.tor / S.flug * 100).toFixed(0)}%`); if (S.vz.size <= 1) richtung++; if (S.sp) schuetze++; };

@@ -480,3 +480,9 @@ body[data-mode="menu"] .comic, body[data-mode="freund"] .comic, body[data-mode="
 .fchips.acht4 { grid-template-columns: repeat(8, 1fr); }
 @media (orientation: portrait) { .fchips.acht4 { grid-template-columns: repeat(4, 1fr); } }
 body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }
+/* 27.12.: Listen laufen unten weich aus, damit man sieht, dass es weitergeht (der Abstand hält das Ende frei) */
+.fwahl, .karroll { padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+@media (orientation: landscape) and (max-height: 540px) {
+  .karroll.zwei { padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+  .karlinks, .karrechts { padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+}

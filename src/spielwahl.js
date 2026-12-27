@@ -29,3 +29,6 @@ export function stilWuerfeln(wahl, letzter, zufall = Math.random) {
 export const ZERST_REGLER = ['torGross', 'torDruck', 'bodenSchaden', 'umgebungKaputt', 'feldSchaden', 'feldBrand', 'zuschauerFlug'];
 export const zerstBasis = (P) => Object.fromEntries(ZERST_REGLER.map((k) => [k, P[k]]));
 export function zerstSetzen(P, basis, an) { for (const k of ZERST_REGLER) P[k] = an ? basis[k] : 0; }
+
+// Lange Namen auf den Kacheln an der Wortfuge trennen (Freundschaftsspiel und Karriere)
+export const kachelName = (n) => n.replace(/^(Vulkan|Gegen|Hochhaus|Banden|Abwehr|Welt|Korallen)(?=[a-z])/, '$1&shy;');

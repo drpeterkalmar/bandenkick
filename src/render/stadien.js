@@ -182,7 +182,7 @@ const BAU = {
     schwarm: ['fisch', 60, ['#ff8a3d', '#ffd84a', '#ff6fa8', '#58c7ff', '#b58bff']], partikel: { n: 90, farbe: [0.85, 0.98, 1], px: 0.09, tempo: 0.85, schwank: 0.25, glanz: 1, alpha: 0.55 }, kaustik: true,
   },
   mars: { // Peter 26.12.: „mal alles rot-orange an und mach den Mars daraus, mehr Schwerkraft“ (vorher Mond)
-    licht: 'tag', rasen: [1.55, 0.52, 0.36], satt: 0, sockel: '#a9593a', sonne: [[1, 0.86, 0.7], 4.8], hemi: [[1, 0.68, 0.5], [0.8, 0.38, 0.22], 2.3], nebel: [[0.8, 0.42, 0.25], 45, 330],
+    licht: 'tag', rasen: [1.0, 0.42, 0.36], satt: 0, sockel: '#a9593a', sonne: [[1, 0.86, 0.7], 4.8], hemi: [[1, 0.68, 0.5], [0.8, 0.38, 0.22], 2.3], nebel: [[0.8, 0.42, 0.25], 45, 330],
     himmel: { oben: [0.3, 0.13, 0.09], horizont: [0.96, 0.6, 0.38], boden: [0.55, 0.22, 0.12], sterne: 0.35 },
     boden: () => bodenTextur('#b5603c', [['#cc7a4e', 46, 1, 3.6, 0.5], ['#8f4329', 40, 0.8, 3, 0.45]], (g, ppm, k, R, N) => {
       for (let i = 0; i < 46; i++) { const r = (0.18 + R() * R() * 1.5) * ppm; k(R() * N, R() * N, r * 1.4, (h) => { h.fillStyle = '#dd9166'; h.beginPath(); h.arc(-r * 0.12, -r * 0.12, r * 1.15, 0, PI2); h.fill(); h.fillStyle = '#7a3521'; h.beginPath(); h.arc(0, 0, r, 0, PI2); h.fill(); h.fillStyle = '#a35233'; h.beginPath(); h.arc(r * 0.14, r * 0.14, r * 0.8, 0, PI2); h.fill(); }); } }),
@@ -214,7 +214,7 @@ const BAU = {
     partikel: { n: 130, farbe: [1, 1, 1], px: 0.055, tempo: -0.75, seite: 0.35, schwank: 0.35, alpha: 0.8 },
   },
   dach: {
-    licht: 'abend', rasen: [0.62, 0.7, 1.7], satt: 0, sockel: '#3a3f55', hemi: [[0.35, 0.3, 0.9], [0.5, 0.2, 0.5], 1.2], nebel: [[0.07, 0.05, 0.16], 60, 330],
+    licht: 'abend', rasen: [0.62, 0.47, 0.95], satt: 0, sockel: '#3a3f55', hemi: [[0.35, 0.3, 0.9], [0.5, 0.2, 0.5], 1.2], nebel: [[0.07, 0.05, 0.16], 60, 330],
     himmel: { oben: [0.012, 0.014, 0.06], horizont: [0.32, 0.12, 0.34], boden: [0.05, 0.03, 0.12], sterne: 0.7 },
     boden: () => bodenTextur('#5a4a58', [['#6d5a68', 40, 1, 3.5, 0.5], ['#443744', 30, 1, 3, 0.5]], (g, ppm, k, R, N) => { g.strokeStyle = 'rgba(20,22,34,.7)'; g.lineWidth = 2; for (let i = 0; i <= 12; i++) { const q = i * N / 12; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, N); g.moveTo(0, q); g.lineTo(N, q); g.stroke(); } }),
     insel: { form: [33, 25], farbe: '#0c0a1c', tief: -70, eckig: true },
