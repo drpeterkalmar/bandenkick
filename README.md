@@ -512,7 +512,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Tier-TV: Online-Abos (Version VERSION_NTV)** – Peter 27.12.: „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten
+- **Tier-TV: Online-Abos (Version 0.39.0)** – Peter 27.12.: „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten
   durch online-Zuschauerabos generieren“:
   - Vierter Ausbau im Stadion: Handy am Stativ → drei Kameras → Übertragungswagen (höchstens 60/190/480 Abos). Im Heimspiel neben dem Tor zu
     sehen (`src/render/ausbau.js`), am Gelände neben dem Stadioneingang.
