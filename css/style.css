@@ -486,3 +486,10 @@ body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }
   .karroll.zwei { padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
   .karlinks, .karrechts { padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 }
+/* quer ist wenig Höhe: der Zerstörungsschalter steht in der Fußzeile neben „Anpfiff“ und ist so immer zu sehen */
+.fchips.extra.quer { display: none; }
+@media (orientation: landscape) and (max-height: 460px) {
+  .fwahl { padding-bottom: 12px; -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent); mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
+  .fwahl h3.fextra, .fwahl .fchips.extra { display: none; } .fwahl .fchip { min-height: 48px; }
+  .freund .fchips.extra.quer { display: grid; flex: 0 0 auto; margin: 0; } .freund .fchips.extra.quer .fchip { min-height: 44px; padding: 3px 14px; }
+}
