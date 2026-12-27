@@ -40,6 +40,25 @@ export function dribbleLosses(qs = '', n = 20, seed0 = 500) {
   return r;
 }
 
+// Alle Ballwechsel zwischen den Mannschaften je Spielminute, egal nach welchem Kontakt (ohne Torschüsse). dribbleLosses zählt nur Verluste
+// nach einem Führ-Kontakt – ein weit vorgelegter, verlorener erster Kontakt ist dort ein „Pass“ und fehlt (26.12., mitnahmeEng)
+export function ballVerluste(qs = '', n = 18, seed0 = 700) {
+  const r = { minutes: 0, verluste: 0 };
+  for (let s = 1; s <= n; s++) {
+    const g = new Game(makeParams('dauer=2&' + qs), seed0 + s, { match: true, human: -1, botLevels: [((s - 1) % 3) + 1, (Math.floor((s - 1) / 3) % 3) + 1] });
+    let last = null;
+    while (g.rules.phase !== 'end' && g.t < g.rules.halfLen * 2 + 300) for (const e of g.step([])) {
+      if (e.type === 'goal' || e.type === 'restart') { last = null; continue; }
+      if (!['touch', 'kick', 'control', 'catch', 'parry', 'throw', 'punt', 'tackle'].includes(e.type) || (e.type === 'tackle' && !(e.phase === 'hit' && e.result === 'ball'))) continue;
+      const p = e.player >= 0 ? g.players[e.player] : null; if (!p) continue;
+      if (last && last.team !== p.team && last.art !== 'shot') r.verluste++;
+      last = { team: p.team, art: e.type === 'kick' ? e.kind : e.type };
+    }
+    r.minutes += g.rules.clock / 60;
+  }
+  return r;
+}
+
 // Dribbel-Parcours mit dem Skript-Spieler: Zeit und Ballverluste (Ball > 1,5 m vom Spieler, bevor alle Tore durch sind)
 export function parcours(qs = '', seeds = [1, 2, 3, 4, 5, 6], naive = false, sprint = false) {
   const out = [];
