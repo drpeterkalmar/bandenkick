@@ -40,9 +40,9 @@ export const STILE = {
   tikitaka: { name: 'Tiki-Taka', icon: '🔁', satz: 'Kurze Pässe bis zur Lücke',
     werte: { pass: 1.7, schuss: 0.75, dribbel: 0.8, bande: 0.8, station: 4.5, vorw: 0.05 } },
   gegenpressing: { name: 'Gegenpressing', icon: '🐝', satz: 'Jagt den Ball sofort zu zweit',
-    werte: { schuss: 1.1, abstand: 0.45, biss: 0.45, graetsche: 1.8, doppelT: 5, doppelVorn: 0, hatz: 1, tief: -0.08 } },
+    werte: { schuss: 1.1, abstand: 0.6, biss: 0.75, graetsche: 1.2, doppelT: 3, hatz: 1, tief: -0.04 } },
   riegel: { name: 'Abwehrriegel', icon: '🧱', satz: 'Parkt den Bus vor dem Tor',
-    werte: { schuss: 0.9, klaeren: 1.4, linie: -1, biss: 0.8, tief: 0.28 } },
+    werte: { schuss: 0.85, klaeren: 1.4, biss: 0.75, abstand: 0.8, tief: 0.14, vorw: 0.02, dribbel: 0.7, hatz: 1 } },
   bande: { name: 'Bandenzauber', icon: '🪄', satz: 'Spielt über die Bande',
     werte: { bande: 2.2, dribbel: 0.9 } },
 };

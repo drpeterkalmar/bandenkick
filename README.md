@@ -519,11 +519,15 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   - **Freundschaftsspiel** (Zeile „ändern“ im Start): Stufe Kuschelig, Leicht, Mittel, Schwer, Weltklasse; Spielstil Ausgewogen, Konter, Tiki-Taka,
     Gegenpressing, Abwehrriegel, Bandenzauber oder Überraschung; Stadion; Zerstörung an/aus (`src/spielwahl.js`, `src/sim/taktik.js`). Situativ: hinten
     kurz vor Schluss → Pressing, knapp vorn → Riegel. Messung `tests/node/stil_probe.mjs`.
+    Die Stile ändern das Spielgefühl, nicht messbar die Stärke (je 48 Bot-Spiele); die Schwierigkeit kommt aus den Stufen.
   - **Stadien** (`src/stadien.js`, Kulissen ohne Bilddateien in `src/render/stadien.js`): Stadtpark, Gemaltes Tal, Korallenriff (zähes Wasser), Mars
     (halbe Schwerkraft), Eisscholle (glatt), Hochhausdach, Vulkaninsel, Pyramiden (dünne Luft). Direkt: `?stadion=mars`. Training spielt immer im Park.
   - **Karriere** (`src/karriere/`, `src/ui/karriere_ui.js`): eigener Kuscheltier-Verein, Wiesen-, Wald- und Sternenliga mit Auf- und Abstieg,
     Kuschel-Champions-League, Training für Feldspieler und Tormann, Taktik der Mitspieler, Stadien-Album, freiwilliges Krawallspiel.
   - **Zerstörung** ist im normalen Spiel aus, im Freundschaftsspiel zuschaltbar, im Krawallspiel und im Training an (`?zerstoerung=1` = immer wie 0.35).
+- **Kein schwarzes Rechteck mehr beim ersten Hechtsprung (Version 0.35.1)** – 27.12.: Beim ersten Hechtsprung oder der ersten Grätsche
+  lagen alle zehn Rutschspuren ein Bild lang übereinander auf dem Anstoßpunkt (älterer Fehler). Außerdem blendeten die Spuren nach 8 s nie aus,
+  sondern verschwanden nach 11 s auf einen Schlag. Messung `tests/flecken.py` (prüft jedes gezeichnete Bild auf schwarze Flächen im Rasen).
 - **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version 0.35.0)** – Peter 26.12.:
   - „Die pässe werden immer noch nicht gut angenommen und mitgenommen“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt
     oft am Gegner ab“: fast alle Pässe kommen in Kopfhöhe an, der Ball tropfte vom Kopf weg. Jetzt führt ihn nach der Annahme 0,8 s lang eine
