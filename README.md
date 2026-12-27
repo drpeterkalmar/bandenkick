@@ -512,7 +512,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Kein schwarzes Rechteck mehr beim ersten Hechtsprung (Version VERSION_N2712A)** – 27.12.: Beim ersten Hechtsprung oder der ersten Grätsche
+- **Kein schwarzes Rechteck mehr beim ersten Hechtsprung (Version 0.35.1)** – 27.12.: Beim ersten Hechtsprung oder der ersten Grätsche
   lagen alle zehn Rutschspuren ein Bild lang übereinander auf dem Anstoßpunkt (älterer Fehler). Außerdem blendeten die Spuren nach 8 s nie aus,
   sondern verschwanden nach 11 s auf einen Schlag. Messung `tests/flecken.py` (prüft jedes gezeichnete Bild auf schwarze Flächen im Rasen).
 - **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version 0.35.0)** – Peter 26.12.:
