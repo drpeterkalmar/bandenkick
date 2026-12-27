@@ -512,7 +512,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Managermodus und aufgeräumte Menüs (Version VERSION_N38)** – Peter 27.12.: „Karriere checke ich nicht … Wo training, Management? Stadion?
+- **Managermodus und aufgeräumte Menüs (Version 0.38.0)** – Peter 27.12.: „Karriere checke ich nicht … Wo training, Management? Stadion?
   Sponsoren? Transfers? Usw“ und „Und räum die menüs auf“:
   - Startbild der Karriere ist das Vereinsgelände (`src/render/gelaende.js`): Training, Kabine, Transfers, Stadion und Büro zum Antippen.
   - Kader (`src/karriere/kader.js`): Tiere mit Namen, Alter, Talent, Frische und Werten für Tempo, Schuss, Pass, Zweikampf, Tormann. Die vier
