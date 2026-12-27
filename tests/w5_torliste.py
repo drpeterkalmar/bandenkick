@@ -1,9 +1,9 @@
 # Wunsch 09.12.2026 (Peter: „Und mehr Highlights. Und jedes Tor als replay verfügbar machen“) – Browser-Prüfung Teil H:
-#  Bot-Spiel mit kurzer Halbzeit (?dauer=0.3, seed 25: 2 Tore in der 1. HZ, 4 im Spiel) per simBis bis zur Halbzeit bzw. zum Abpfiff,
+#  Bot-Spiel mit kurzer Halbzeit (?dauer=0.3, seed 28: 1 Tor in der 1. HZ, 3 im Spiel; bis 0.37 seed 25, dort fällt inzwischen nur noch 1 Tor) per simBis bis zur Halbzeit bzw. zum Abpfiff,
 #  Highlight-Folge als TV-Wiederholung (Einstellung „Normal“): Tippen = nächster Clip, „Überspringen“ = ganze Folge vorbei;
 #  Knopf „⚽ Tore“ (Halbzeit, Abpfiff), Liste mit so vielen Zeilen wie Tore, erste Zeile antippen → Wiederholung → zurück in der
 #  Liste, Fan-Cam-Einstellung → Fan-Edit aus der Liste, Knöpfe ≥ 48 px, quer rollbar mit stehendem Schließen-Knopf, Pause-Menü,
-#  H4: Szene ohne Tor (seed 25: eine Parade) füllt die Abpfiff-Folge auf, als TV-Wiederholung auch bei „mit Fan-Cam“,
+#  H4: Szene ohne Tor (seed 28: eine Parade) füllt die Abpfiff-Folge auf, als TV-Wiederholung auch bei „mit Fan-Cam“,
 #  neues Spiel gibt die Clips frei („Noch kein Tor“), 0 Seitenfehler. Fotos der Liste quer 844×390 und hoch 390×844.
 # Aufruf (am Server nur über den Starter):
 #   ~/.hermes/profiles/fable/rogwait/browser_lauf.sh 1700 env WEBGL=swiftshader /home/hermes/dev/online-termin/.venv/bin/python -u tests/w5_torliste.py [alt]
@@ -18,7 +18,7 @@ OUT = os.path.join(ROOT, 'tests', 'shots', 'w5'); os.makedirs(OUT, exist_ok=True
 util.DEVICES['w5quer'] = dict(viewport={'width': 844, 'height': 390}, device_scale_factor=1, is_mobile=True, has_touch=True, user_agent=util.UA)
 LANG = 600000
 SPIEL = '?nosw&nohelp&play&startprobe=0&q=1&seed=5&action=0&dauer=0.3'
-SEED = 25
+SEED = 28
 fails = []
 T0 = time.time()
 
