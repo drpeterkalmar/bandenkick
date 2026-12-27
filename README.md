@@ -539,6 +539,8 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
     so groß gezeichnet, `?anstossKreis=0`); Blau spielt den freien Mitspieler an und baut ruhig auf (`?anstossGut=0`)
   - **Enge Ballmitnahme** („Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor …“): Ist ein Gegner näher als 5 m, bleibt der
     Ball beim ersten Kontakt am Fuß, sonst nur 1,3 m statt 2,6 m vorlegen (`?mitnahmeEng=0`; Messung `tests/node/vorlage_probe.mjs`)
+    Die Bots führen den Ball dadurch rund dreimal so lange; alle Ballverluste zusammen 19,1 statt 19,9 je Minute (Test `ballverluste`)
+  - **Rückpass:** Wird der Empfänger zwischen Entschluss und Tritt zum Tormann im Torraum, verfällt der Pass (`?passVerfall=0`)
 - **Neue Version auch über „Neues Spiel“ (Version 0.34.1)** – Peter 26.12.: „Am handy wippen die gewinner nur ein bisschen“: am Handy
   lief noch der Stand vor den Siegestänzen. Eine neue Version wurde nur im Startmenü übernommen; wer immer „Neues Spiel“ tippt, kam nie hin.
   Jetzt sucht das Spiel nach jedem Abpfiff, und „Neues Spiel“ lädt sie und spielt gleich weiter. Dazu 4 gegen 4 hochkant: Tänzer im

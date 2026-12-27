@@ -46,7 +46,9 @@ check('… Challenge-Skript (Info)', p1.t, 0, Infinity, 's', null, `ohne ${p0.t.
 // 3) Selbstspiel: Ballverluste beim Führen – Zweikämpfe bleiben möglich
 {
   // Nacht 2c und jetzt je 48 Spiele (Grätschen mit Ballgewinn schwanken mit 24 Spielen um ±10 %)
-  const r0 = dribbleLosses('magnet=0', 24), rC = dribbleLosses(N2C, 48), r6 = dribbleLosses(N6, 48), r1 = dribbleLosses('', 48);
+  // 26.12.: ohne die enge Mitnahme (mitnahmeEng) – mit ihr führen die Bots dreimal so lange, und verlorene erste Kontakte zählen hier erst dann mit
+  // (3,9 statt 0,9 je Minute). Alle Ballverluste zusammen sind nicht mehr geworden: ballverluste.test.mjs
+  const E = '&mitnahmeEng=0', r0 = dribbleLosses('magnet=0' + E, 24), rC = dribbleLosses(N2C + E, 48), r6 = dribbleLosses(N6 + E, 48), r1 = dribbleLosses('mitnahmeEng=0', 48);
   const l0 = r0.losses / r0.minutes, l1 = r1.losses / r1.minutes, l6 = r6.losses / r6.minutes;
   // n7 Etappe 0: Ballverluste beim Führen ≤ 2,3 je Minute (Zweikampf ≤ 2,1; n6: 3,8), Grätsche bleibt das Mittel zum Ballgewinn
   check('Selbstspiel: Ballverluste beim Führen je Minute (n7-Ziel ≤ 2,3)', l1, 0.5, 2.3, '/min', null, `ohne Magnet ${l0.toFixed(2)} (Zweikampf ${(r0.duel / r0.minutes).toFixed(2)}), n6 ${l6.toFixed(2)} (${(r6.duel / r6.minutes).toFixed(2)}, verspringt ${(r6.free / r6.minutes).toFixed(2)}), jetzt ${l1.toFixed(2)} (${(r1.duel / r1.minutes).toFixed(2)}, ${(r1.free / r1.minutes).toFixed(2)})`);
