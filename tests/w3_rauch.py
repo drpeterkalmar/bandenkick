@@ -88,12 +88,14 @@ def menue(s):
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
     ok(s.ev("__game.mode()") == 'pause', 'Pause-Menü offen')
     L = "document.querySelector('[data-act=\"spieler\"]').textContent"
+    auf = lambda: (s.tap('.overlay.on [data-act="einst"]'), s.frames(2, timeout=LANG)); zu = lambda: (s.tap('.overlay.on [data-act="einstzu"]'), s.frames(2, timeout=LANG))  # 0.38: Wahl steht unter „Einstellungen“
+    auf()
     ok(s.ev(L) == 'Spieler: 4 gegen 4', f'Knopf: {s.ev(L)}')
     s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)
     ok(s.ev(L) == 'Spieler: 3 gegen 3 (ab dem nächsten Spiel)', f'umgeschaltet: {s.ev(L)}')
     ok(s.ev("localStorage.getItem('bk_spieler')") == '3', 'gespeichert (bk_spieler = 3)')
     ok(len(s.state()['players']) == 8, 'laufendes Spiel bleibt 4 gegen 4')
-    foto(s, 'menue_wahl')
+    foto(s, 'menue_wahl'); zu(); ok(s.ev("__game.mode()") == 'pause', '„Fertig“ führt zurück in die Pause')
     s.tap('[data-act="newgame"]'); s.frames(4, timeout=LANG)
     ok(len(s.state()['players']) == 6 and s.ev(SICHTBAR) == 6, f"„Neu starten“: 3 gegen 3, 6 Figuren sichtbar, die zwei neuen Tiere versteckt ({len(s.state()['players'])})")
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
@@ -105,7 +107,7 @@ def menue(s):
     s.open(SPIEL + '&spieler=4', timeout=LANG); s.frames(3, timeout=LANG)
     ok(len(s.state()['players']) == 8 and s.ev("localStorage.getItem('bk_spieler')") == '3', '?spieler=4 gewinnt gegen die gespeicherte Wahl (und ändert sie nicht)')
     s.pg.keyboard.press('Escape'); s.frames(2, timeout=LANG)
-    s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # 4 → 3 (Schalter-Wert war 4) …
+    auf(); s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # 4 → 3 (Schalter-Wert war 4) …
     s.tap('[data-act="spieler"]'); s.frames(2, timeout=LANG)   # … → 4
     ok(s.ev("localStorage.getItem('bk_spieler')") == '4', 'zurückgestellt (bk_spieler = 4)')
     keine_fehler(s, 'Menü-Auswahl')

@@ -40,7 +40,7 @@ with Server() as srv, sync_playwright() as pw:
         s.ev("__game.freeze(false)"); s.wait_sim(1.0)
         # 3) Training-Menü und Hinweiskarte
         s.ev("document.querySelector('.iconbtn').click()"); s.frames(3)
-        s.tap('[data-act="trainmenu"]:visible'); s.frames(3)
+        s.tap('.overlay.on [data-act="title"]'); s.frames(3); s.tap('.overlay.on [data-act="trainmenu"]'); s.frames(3)
         s.shot(f'n2b_{f}_04_training', sub)
         res['small_training'] = s.small_buttons()
         s.tap('[data-act="challenge"][data-id="torwand"]'); s.frames(3)

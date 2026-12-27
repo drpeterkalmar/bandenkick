@@ -64,10 +64,10 @@ export function ausbauBauen(b, L, K, cage, bau, seiten = {}) {
     for (const a of [-0.55, 0, 0.55]) for (const h of [0, 0.5]) L.teil(kugel, 0xfffbe0, x - s * (0.2 + 0.08 * (1 - h)), H - 0.08 + h, z + a, { sx: 0.12, sy: 0.21, sz: 0.23 });
   }
   for (const [x, z, s] of staende(bau.imbiss)) { // s = Seite der Theke (0 = zur Kamera hin)
-    const w = 1.7, d = 1.1, sx = s ? d : w, sz = s ? w : d, dx = s ? -s : 0, dz = s ? 0 : 1;
-    b.teil(kasten, 0xffd84a, x, 0, z, { sx, sy: 0.95, sz, oben: 0xffe88f }).teil(kasten, 0xffffff, x + dx * 0.1, 0.95, z + dz * 0.1, { sx: sx + 0.18, sy: 0.08, sz: sz + 0.18 });
-    for (const a of [-1, 1]) for (const c of [-1, 1]) b.teil(rohr, 0xf6f6f2, x + a * (sx / 2 - 0.06), 0.95, z + c * (sz / 2 - 0.06), { sx: 0.04, sy: 1.1, sz: 0.04 });
-    for (let i = 0; i < 6; i++) { const q = (i - 2.5) * (w + 0.4) / 6; b.teil(kasten, i % 2 ? 0xffffff : 0xff5b8d, x + (s ? dx * 0.15 : q), 2.05, z + (s ? q : 0.15), { sx: s ? d + 0.6 : (w + 0.4) / 6, sy: 0.09, sz: s ? (w + 0.4) / 6 : d + 0.6, rz: s ? -dx * 0.16 : 0, rx: s ? 0 : 0.16 }); }
-    b.teil(kugel, 0xf0c070, x, 2.55, z, { sx: s ? 0.28 : 0.75, sy: 0.25, sz: s ? 0.75 : 0.28 }).teil(kugel, 0xc8452f, x, 2.74, z, { sx: s ? 0.17 : 0.92, sy: 0.17, sz: s ? 0.92 : 0.17 }); // Würstel am Dach
+    const B = (s && seiten[x > 0 ? 'rechts' : 'links']) || b, w = 1.7, d = 1.1, sx = s ? d : w, sz = s ? w : d, dx = s ? -s : 0, dz = s ? 0 : 1;
+    B.teil(kasten, 0xffd84a, x, 0, z, { sx, sy: 0.95, sz, oben: 0xffe88f }).teil(kasten, 0xffffff, x + dx * 0.1, 0.95, z + dz * 0.1, { sx: sx + 0.18, sy: 0.08, sz: sz + 0.18 });
+    for (const a of [-1, 1]) for (const c of [-1, 1]) B.teil(rohr, 0xf6f6f2, x + a * (sx / 2 - 0.06), 0.95, z + c * (sz / 2 - 0.06), { sx: 0.04, sy: 1.1, sz: 0.04 });
+    for (let i = 0; i < 6; i++) { const q = (i - 2.5) * (w + 0.4) / 6; B.teil(kasten, i % 2 ? 0xffffff : 0xff5b8d, x + (s ? dx * 0.15 : q), 2.05, z + (s ? q : 0.15), { sx: s ? d + 0.6 : (w + 0.4) / 6, sy: 0.09, sz: s ? (w + 0.4) / 6 : d + 0.6, rz: s ? -dx * 0.16 : 0, rx: s ? 0 : 0.16 }); }
+    B.teil(kugel, 0xf0c070, x, 2.55, z, { sx: s ? 0.28 : 0.75, sy: 0.25, sz: s ? 0.75 : 0.28 }).teil(kugel, 0xc8452f, x, 2.74, z, { sx: s ? 0.17 : 0.92, sy: 0.17, sz: s ? 0.92 : 0.17 }); // Würstel am Dach
   }
 }

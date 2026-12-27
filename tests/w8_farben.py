@@ -1,6 +1,7 @@
 # Wunsch 09.12.2026 (Peter: „Und mehr Teamfarben wählbar oder zufall.“) – Browser-Prüfung Teil F in EINEM Seitenaufruf
 # (plus ein kurzer zweiter Aufruf mit ?farbwahl=0):
-#  menue  Startbild quer 844×390: zwei Reihen „Meine Farbe“/„Gegner“ (8 Farben + 🎲, je ≥ 48 px), Standard Orange gegen Blau markiert,
+#  (0.38, Peter 27.12.: „räum die menüs auf“: Farbwahl unter „Freundschaftsspiel“, in der Pause unter „Einstellungen“)
+#  menue  früher Startbild, jetzt Freundschaftsspiel quer 844×390: zwei Reihen „Meine Farbe“/„Gegner“ (8 Farben + 🎲, je ≥ 48 px), Standard Orange gegen Blau markiert,
 #         unzulässige Gegner ausgegraut; Tippen wählt (eigene Farbe schließt den Gegner aus → Gegner springt), ausgegrauter Punkt
 #         tut nichts, Wahl gespeichert (bk_farben), Zeile „Rot gegen Weiß“; Fotos quer und hoch 390×844
 #  spiel  „Spielen“ → Spiel Rot gegen Weiß: Leibchen, Rückennummer-Helligkeit, Spielstand (Namen + Farbe), Banner „Du bist …“,
@@ -77,12 +78,15 @@ def main():
             s.open(SEITE, timeout=LANG)
             print('Start %.0f s, WebGL: %s' % (s.boot_s, s.gl), flush=True)
             # ---------- Startbild ----------
+            PAAR = "document.querySelector('.start-simpel .sub .paar').textContent"
+            ok(s.ev("document.querySelectorAll('.overlay.on .fw-p').length") == 0, 'Startbild selbst: keine Farbpunkte mehr')
+            s.tap('.overlay.on [data-act="freund"]'); s.frames(3)
             f = s.ev(FARBEN); st = f['ui'][0] if f['ui'] else None
-            ok(f['an'] and st and not st['pause'] and st['punkte'] == 18, f'Startbild: Farbwahl mit {st and st["punkte"]} Punkten (2 × 8 Farben + 🎲)')
+            ok(f['an'] and st and not st['pause'] and st['punkte'] == 18, f'Freundschaftsspiel: Farbwahl mit {st and st["punkte"]} Punkten (2 × 8 Farben + 🎲)')
             ok(f['aktiv'] == ['orange', 'blau'] and f['wahl'] == {'mein': 'orange', 'gegner': 'blau'} and st['an'] == ['mein:orange', 'gegner:blau'], f'Standard: Orange gegen Blau gewählt und laufend ({st["an"]})')
             ok(st['groesse'] >= 48, f'Farbpunkte mindestens 48 px ({st["groesse"]} px)')
             ok(st['aus'] == ['orange', 'rot', 'gelb'], f'mit Orange ausgegraut: {st["aus"]} (Orange selbst, Rot, Gelb)')
-            ok(s.ev("document.querySelector('.overlay.on .sub .paar').innerText") == 'Orange gegen Blau', 'Startbild-Zeile: Orange gegen Blau')
+            ok(s.ev(PAAR) == 'Orange gegen Blau', 'Startbild-Zeile: Orange gegen Blau')
             s.tap('.overlay.on .fw-p[data-fw="mein"][data-id="rot"]')
             w = s.ev(FARBEN)['wahl']; st = s.ev(UI)[0]
             ok(w == {'mein': 'rot', 'gegner': 'blau'} and st['aus'] == ['orange', 'rot', 'pink'], f'Tipp „Meine Farbe: Rot“ → {w}, ausgegraut {st["aus"]}')
@@ -96,11 +100,11 @@ def main():
             s.tap('.overlay.on .fw-p[data-fw="gegner"][data-id="weiss"]')
             w = s.ev(FARBEN)['wahl']; gesp = s.ev("localStorage.getItem('bk_farben')")
             ok(w == {'mein': 'rot', 'gegner': 'weiss'} and json.loads(gesp or 'null') == w, f'Wahl Rot gegen Weiß, gespeichert bk_farben={gesp}')
-            ok(s.ev("document.querySelector('.overlay.on .sub .paar').innerText") == 'Rot gegen Weiß', 'Startbild-Zeile: Rot gegen Weiß')
+            ok(s.ev(PAAR) == 'Rot gegen Weiß', 'Startbild-Zeile: Rot gegen Weiß')
             ok(s.ev(FARBEN)['aktiv'] == ['orange', 'blau'], 'laufende Paarung bleibt bis zum nächsten Spiel (Orange/Blau)')
             s.frames(2); foto(s, 'farbwahl_quer')
-            lay = s.ev("""(() => { const c = document.querySelector('.overlay.on .card').getBoundingClientRect(); return [Math.round(c.top), Math.round(c.bottom), innerHeight, document.querySelector('.overlay.on .card').scrollHeight > document.querySelector('.overlay.on .card').clientHeight + 2]; })()""")
-            ok(lay[0] >= 0 and lay[1] <= lay[2] and not lay[3], f'quer: Startkarte passt ohne Rollen ins Bild (oben {lay[0]}, unten {lay[1]} von {lay[2]})')
+            lay = s.ev("""(() => { const c = document.querySelector('.overlay.on .card'), r = c.getBoundingClientRect(), k = document.querySelector('.overlay.on [data-act="play"]').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, c.scrollWidth <= c.clientWidth + 1, Math.round(k.bottom)]; })()""")
+            ok(lay[0] >= 0 and lay[1] <= lay[2] and lay[3] and lay[4] <= lay[2], f'quer: Karte im Bild, nichts läuft seitlich hinaus, „Anpfiff“ immer sichtbar ({lay})')
             s.pg.set_viewport_size(HOCH); s.frames(3)
             st = s.ev(UI)[0]
             ok(st['groesse'] >= 48, f'hoch: Farbpunkte {st["groesse"]} px')
@@ -131,13 +135,14 @@ def main():
             # ---------- Pause-Menü: Zufall, dann neues Spiel ----------
             s.tap('.iconbtn')
             s.pg.wait_for_function("__game.mode() === 'pause'", timeout=LANG)
-            st = s.ev(UI)[1]
+            s.tap('.overlay.on [data-act="einst"]'); s.frames(2); st = s.ev(UI)[1]
             ok(st['pause'] and st['an'] == ['mein:rot', 'gegner:weiss'] and st['hinweis'] == '', f'Pause-Menü: Wahl Rot/Weiß markiert, kein Hinweis ({st})')
             s.tap('.overlay.on .fw-p[data-fw="mein"][data-id="zufall"]')
             s.tap('.overlay.on .fw-p[data-fw="gegner"][data-id="zufall"]')
             f = s.ev(FARBEN); st = f['ui'][1]
             ok(f['wahl'] == {'mein': 'zufall', 'gegner': 'zufall'} and st['aus'] == [] and 'nächsten Spiel' in st['hinweis'], f'🎲 für beide: {f["wahl"]}, nichts ausgegraut, Hinweis „{st["hinweis"]}“')
             s.frames(2); foto(s, 'pause_farben_quer')
+            s.tap('.overlay.on [data-act="einstzu"]'); s.frames(2)
             paar = None
             for versuch in range(4):
                 s.tap('.overlay.on [data-act="newgame"]')

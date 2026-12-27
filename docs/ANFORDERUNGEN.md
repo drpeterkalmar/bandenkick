@@ -23,3 +23,9 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A16 | „managermodus mit ligasystem und champions league“ (26.12.) | 0.36 | gilt | `karriere`, `tests/karriere_bilder.py` |
 | A17 | „verschiedene stadien“, „mach den Mars daraus, mehr Schwerkraft“ (26.12.) | 0.36 | gilt | `stadien` |
 | A18 | „destruction mode … als extra option im exibition mode oder als special event im carreer mode“ (26.12.) | 0.36 | gilt | `tests/freund_bilder.py` |
+| A19 | „Wo training, Management? Stadion? Sponsoren? Transfers? Usw“ (27.12., Umbau freigegeben mit „Ja“) | 0.38 | gilt | `karriere`, `kader`, `tests/karriere_bilder.py`, `tests/manager_bilder.py` |
+| A20 | „Du stellst auf und merkst den Unterschied im Spiel“ (Vorschlag zu A19, freigegeben 27.12.) | 0.38 | gilt | `kader` |
+| A21 | „man sieht den Ausbau im Spiel“ (Vorschlag zu A19, freigegeben 27.12.) | 0.38 | gilt | `tests/ausbau_bilder.py` |
+| A22 | „Dein jetziger Verein bliebe erhalten“ (Zusage zu A19) | 0.38 | gilt | `karriere` (Spielstand aus 0.37), `tests/karriere_bilder.py` |
+| A23 | „Und räum die menüs auf“ (27.12.) | 0.38 | gilt | `tests/manager_bilder.py`, `tests/w8_farben.py`, `tests/w3_rauch.py` |
+| A24 | Training mit Sternen, Reiter unter der Spielkarte (eigene Zutat zu A16) | 0.36 | ersetzt durch A19 | – |

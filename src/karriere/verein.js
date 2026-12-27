@@ -17,7 +17,7 @@ export function bauNutzen(k, was) {
   if (bauKosten(k, was) == null) return '';
   const n = structuredClone(k); n.bau[was]++;
   if (was === 'tribuene') return `${PLAETZE[k.bau.tribuene]} → ${PLAETZE[n.bau.tribuene]} Plätze`;
-  if (was === 'licht') return `${andrang(k)} → ${andrang(n)} Fans wollen kommen`;
+  if (was === 'licht') return `${andrang(k)} → ${andrang(n)} Fans wollen kommen${andrang(k) >= PLAETZE[k.bau.tribuene] ? `, aber ihr habt nur ${PLAETZE[k.bau.tribuene]} Plätze` : ''}`;
   const z = zuschauer(k); return `+${Math.round(z * JE_KOPF[n.bau.imbiss]) - Math.round(z * JE_KOPF[k.bau.imbiss])} Taler je Heimspiel`;
 }
 export function bauen(k, was) { const p = bauKosten(k, was); if (p == null || k.geld < p) return false; k.geld -= p; k.bau[was]++; return true; }

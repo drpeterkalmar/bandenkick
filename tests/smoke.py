@@ -166,7 +166,7 @@ with Server() as srv, sync_playwright() as pw:
         # Nacht 2e: kein Ton – im Menü, Spiel, Tor-Wiederholung, Training (Übung) und nach Taps kein Audio-Objekt
         s.tap('.iconbtn'); s.frames(2)
         ok(s.ev("['musik','effekte','lied'].every(a => document.querySelector(`[data-act=\"${a}\"]`))"), 'Pause-Menü: Musik, Geräusche, Nächstes Lied')
-        s.tap('.overlay.on [data-act="trainmenu"]'); s.tap('.overlay.on [data-act="challenge"][data-id="torwand"]'); s.tap('.overlay.on [data-act="chgo"]')
+        s.tap('.overlay.on [data-act="title"]'); s.tap('.overlay.on [data-act="trainmenu"]'); s.tap('.overlay.on [data-act="challenge"][data-id="torwand"]'); s.tap('.overlay.on [data-act="chgo"]')
         s.frames(10); s.ev("__game.press([[0, 0.07, 'shot']])"); s.wait_sim(1.5)
         ac = s.ev("window.__audioCalls")
         zt = s.ev("__game.sound.zustand()")  # Peter 23.12.: Ton wieder da – höchstens ein AudioContext, keine Fehler

@@ -22,6 +22,8 @@ with sync_playwright() as pw, Server(ROOT) as srv:
         klick('.iconbtn'); s.pg.wait_for_timeout(400); s.pg.screenshot(path=f'{O}/{n}_pause.png', timeout=180000)
         k = s.ev("()=>{const c=document.querySelector('.overlay.on .card'),t=document.querySelector('.tonbox').getBoundingClientRect();return {breite:[c.scrollWidth,c.clientWidth],hoehe:[c.scrollHeight,c.clientHeight],ton:[t.x,t.y,t.width,t.height]}}")
         ok(k['breite'][0] <= k['breite'][1] + 1, f'{n}: nichts läuft seitlich hinaus {k}')
+        sb = s.ev("()=>[...document.querySelectorAll('.tonregler .schiene')].map(e=>Math.round(e.getBoundingClientRect().width))"); ok(min(sb) >= 100, f'{n}: Regler lang genug zum Ziehen ({sb} px)')
+        ok(k['hoehe'][0] <= k['hoehe'][1] + 1, f'{n}: Pause passt ganz ins Bild, kein Knopf abgeschnitten ({k["hoehe"]})')
         hoehe = zieh('musik', 70, 30); s.pg.wait_for_timeout(500); a = s.ev(Z); ok(a['m'] == 30 and a['g'] == 70 and hoehe >= 48, f'{n}: Musik auf 30 gezogen, Geräusche bleiben 70 (Höhe {hoehe}) {a}')
         zieh('effekte', 70, 100); s.pg.wait_for_timeout(500); a = s.ev(Z); ok(a['g'] == 100 and a['m'] == 30, f'{n}: Geräusche auf 100')
         ok(a['ctx'] == 'running' and abs(a['mus'] - a['mz']) < 0.02 and abs(a['fx'] - a['gz']) < 0.05, f"{n}: kommt am Ausgang an: Musik {a['mus']:.3f} (soll {a['mz']:.3f}), Geräusche {a['fx']:.3f} (soll {a['gz']:.3f})")

@@ -19,7 +19,9 @@ const cache = new WeakMap();
 export const kurvenSpin = (P) => 0.5 * P.spinMax * 2 * Math.PI;
 // n14: Drall des hohen Passes (rad/s, + = Rückdrall): bis 0.10.0 der Rückdrall der Flanke, mit passtempo > 1 Vorwärtsdrall
 // ((passtempo − 1) × 100 U/s) – steiler Bogen, der scharf herunterfällt
-export const hochBack = (P) => (P.passtempo > 1 ? -(P.passtempo - 1) * 100 * 2 * Math.PI : chipBack(P));
+// (Karriere 27.12.: Der Drall folgt immer dem Grundtempo. planPass ändert passtempo je Tier nur kurz; die Lupfer-Tabelle wird aber einmal
+// je Spiel gerechnet und galt sonst mit dem Wert des ersten Passgebers für alle, auch für den Gegner.)
+export const hochBack = (P) => { const t = P.passtempoGrund ?? P.passtempo; return t > 1 ? -(t - 1) * 100 * 2 * Math.PI : chipBack(P); };
 export const hochN14 = (P) => P.passhoch !== 1 || P.passtempo !== 1;
 
 function build(P, side) {

@@ -509,8 +509,8 @@ export function vorMfPlan(game, pl, stick = null) {
 // Karriere (Peter 27.12.2026): Der Pass-Wert des Tiers ändert die Schärfe seiner Pässe. Ohne Kader (pl.wt null) bitgleich wie bisher.
 export function planPass(game, pl, opts = {}) {
   const P = game.P, f = pl.wt ? pl.wt.scharf : 1; if (f === 1) return planPassRoh(game, pl, opts);
-  const t = P.passtempo; P.passtempo = t * f;
-  try { return planPassRoh(game, pl, opts); } finally { P.passtempo = t; }
+  const t = P.passtempo; P.passtempo = t * f; P.passtempoGrund = t; // (Drall und Lupfer-Tabelle bleiben beim Grundtempo, hochpass.js)
+  try { return planPassRoh(game, pl, opts); } finally { P.passtempo = t; delete P.passtempoGrund; }
 }
 function planPassRoh(game, pl, opts = {}) {
   const P = game.P, cage = game.cage, b = game.ball;

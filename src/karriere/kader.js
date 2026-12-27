@@ -10,7 +10,7 @@ const klemme = (x, a, b) => Math.max(a, Math.min(b, x)), eins = (x) => Math.roun
 export const WERTE = {
   tempo: { name: 'Tempo', icon: '👟', satz: 'läuft schneller' },
   schuss: { name: 'Schuss', icon: '⚽', satz: 'schießt härter und genauer' },
-  pass: { name: 'Pass', icon: '🎯', satz: 'passt genauer, Mitspieler nehmen Schwung mit' },
+  pass: { name: 'Pass', icon: '🎯', satz: 'weniger Fehlpässe, Mitspieler nehmen Schwung mit' },
   zwei: { name: 'Zweikampf', icon: '💪', satz: 'erobert und behauptet den Ball' },
   tor: { name: 'Tormann', icon: '🧤', satz: 'hält mehr, wenn er im Tor steht' },
 };
