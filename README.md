@@ -512,7 +512,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version VERSION_N2612K)** – Peter 26.12.:
+- **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version 0.35.0)** – Peter 26.12.:
   - „Die pässe werden immer noch nicht gut angenommen und mitgenommen“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt
     oft am Gegner ab“: fast alle Pässe kommen in Kopfhöhe an, der Ball tropfte vom Kopf weg. Jetzt führt ihn nach der Annahme 0,8 s lang eine
     Feder vor den Fuß, solange kommt ein Gegner nur per Grätsche dran (`?annahmeFest=0`); ein Pass, der den Empfänger am Körper trifft, wird
