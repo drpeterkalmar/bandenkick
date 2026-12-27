@@ -195,7 +195,7 @@ export class KarriereUi {
     if (!k.bau.kamera) return `<h3>📺 Tier-TV</h3><div class="kartrain"><span class="fi">📹</span><div><b>Noch keine Kamera</b><small>Mit einer Kamera schauen Fans online zu und zahlen nach jedem Spiel, auch auswärts.</small></div>${knopf('ort', 'Zum Stadion', { id: 'stadion', art: 'sec' })}</div>`;
     const lage = ziel > t.abos ? `Mit Siegen und Toren können es etwa ${ziel} Abos werden.` : ziel < t.abos ? 'Zurzeit kündigen einige. Siege oder ein kleinerer Preis helfen.' : ziel >= TV.REICHWEITE[k.bau.kamera] && k.bau.kamera < 3 ? 'Mehr schafft eure Kamera nicht. Im Stadion gibt es eine bessere.' : 'Das sind gerade alle, die ein Abo wollen.';
     return `<h3>📺 Tier-TV</h3><div class="karinfo"><span>📺 ${t.abos} von höchstens ${TV.REICHWEITE[k.bau.kamera]} Abos</span><span>${taler(TV.tvGeld(t.abos, t.preis))} je Spiel</span></div><p class="small">${lage}</p>
-      <h3>Was kostet ein Abo?</h3><div class="fchips abo">${Object.entries(TV.PREISE).map(([id, x]) => chip('aboPreis', id, x.icon, `${x.name}<small>${komma(x.je)} Taler</small>`, id === t.preis)).join('')}</div>
+      <h3>Was kostet ein Abo je Spiel?</h3><div class="fchips abo">${Object.entries(TV.PREISE).map(([id, x]) => chip('aboPreis', id, x.icon, `${x.name}<small>${komma(x.je)} Taler</small>`, id === t.preis)).join('')}</div>
       <p class="small">${p.satz}.${p.je > TV.PREISE[t.zuletzt].je && t.abos ? ' Wem das zu teuer ist, der kündigt nach dem nächsten Spiel.' : ''}</p>`;
   }
   buero() {

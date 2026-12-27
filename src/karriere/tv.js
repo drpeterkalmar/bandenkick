@@ -20,11 +20,12 @@ export function interesse(k, preis = k.tv.preis) {
   return Math.round(([20, 70, 250][k.liga] * f * europa + 0.4 * Math.max(0, andrang(k) - PLAETZE[k.bau.tribuene])) * p.reiz);
 }
 export const aboZiel = (k, preis = k.tv.preis) => Math.min(REICHWEITE[k.bau.kamera], interesse(k, preis));
-// Was die nächste Kamera bringt; lohnt = es wollen schon mehr zuschauen, als die jetzige schafft
-export const kameraLohnt = (k) => k.bau.kamera < REICHWEITE.length - 1 && interesse(k) > REICHWEITE[k.bau.kamera];
+// Was die nächste Kamera bringt; lohnt = es wollen schon deutlich mehr zuschauen, als die jetzige schafft (sonst riete das Gelände zu +1 Taler)
+export const kameraLohnt = (k) => k.bau.kamera < REICHWEITE.length - 1 && interesse(k) > REICHWEITE[k.bau.kamera] * 1.2;
 export function kameraNutzen(k) {
   const n = k.bau.kamera, will = interesse(k);
-  return `${n ? `${REICHWEITE[n]} → ` : ''}${REICHWEITE[n + 1]} Abos möglich${kameraLohnt(k) ? `, etwa ${will} Fans wollen eines` : `, aber derzeit wollen nur etwa ${will} Fans eines`}`;
+  if (!kameraLohnt(k)) return `Bis zu ${REICHWEITE[n + 1]} Abos, aber derzeit wollen nur etwa ${will} Fans eines`;
+  return `etwa +${tvGeld(Math.min(REICHWEITE[n + 1], will) - Math.min(REICHWEITE[n], will), k.tv.preis)} Taler je Spiel, bis zu ${REICHWEITE[n + 1]} Abos`;
 }
 export const tvGeld = (abos, preis) => Math.round(abos * PREISE[preis].je);
 const pech = (k) => { let n = 0; for (let i = k.form.length - 1; i >= 0 && k.form[i] < 0; i--) n++; return n; }; // Niederlagen in Folge
