@@ -13,11 +13,11 @@ ok('Titel', serienTitel(S('p', 'p')).includes('DOPPELPARADE') && serienTitel(S('
 function lauf(folge, qs = '', bis = 14) {
   const P = makeParams(qs), g = new Game(P, 3, { match: true, human: -1 }), cage = g.cage, L = [];
   const G = { t: 20, cage, players: g.players, rules: { phase: 'play', half: 1, clock: 5, halfLen: 90 } }, rec = { events: [], tFirst: 0, tLast: 99, buf: new Float32Array(1), tAbs: new Float64Array(1), frameAt: () => ({ ball: jetzt }) };
-  let jetzt = null; const F = new SzenenFaenger(P, { dt: DT, delay: 2 }, (x, e) => { if (e) L.splice(L.indexOf(e), 1); L.push(x); });
+  let jetzt = null; const F = new SzenenFaenger(P, { dt: DT, delay: 2 }, (x, e) => { if (e) L.splice(L.indexOf(e), 1); L.push(x); }, (x) => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); });
   const Q = folge.map(([t, art, side = 1]) => ({ t: 20 + t, art, side }));
   while (G.t < 20 + bis) { G.t += DT; const ev = []; while (Q.length && Q[0].t <= G.t) { const q = Q.shift(); if (q.art === 'hz') { G.rules.half = 2; continue; }
     jetzt = { p: { x: q.side * (cage.hx - 1), y: 0.8, z: 0.2 }, v: { x: q.side * 22, y: 0, z: 0 } };
-    ev.push(q.art === 'pfosten' ? { type: 'post', tag: 'post', x: q.side * cage.hx } : { type: { parade: 'parry', fang: 'catch', tor: 'goal' }[q.art], player: 2 }); }
+    ev.push(q.art === 'pfosten' ? { type: 'post', tag: 'post', x: q.side * cage.hx } : { type: { parade: 'parry', fang: 'catch', tor: 'goal' }[q.art], player: 2, side: q.side }); }
   F.takt(ev, G, rec); F.faellig(G, rec); }
   return L.map((x) => (x.goal.serie ? x.goal.serie.map((y) => y.szene).join('+') : x.szene)).join(' | ');
 }
@@ -27,18 +27,22 @@ for (const [name, f, soll, qs] of [
   ['3,5 s Abstand: der schon gemerkte Clip wird ersetzt', [[1, p], [4.5, p]], 'parade+parade'], ['vier Paraden', [[1, p], [2, p], [4.8, p], [5.6, p]], 'parade+parade+parade+parade'],
   ['Parade + Pfosten', [[1, p], [1.4, o]], 'parade+pfosten'], ['Pfosten + Parade + Pfosten', [[1, o], [3.8, p], [4.6, o]], 'pfosten+parade+pfosten'], ['zweimal Pfosten', [[1, o], [2, o]], 'pfosten+pfosten'],
   ['derselbe Ball zweimal an den Händen', [[1, p], [1.1, p]], 'parade'], ['5 s Abstand: zwei Clips', [[1, p], [6, p]], 'parade | parade'], ['anderes Tor: zwei Clips', [[1, p], [3, p, -1]], 'parade | parade'],
-  ['gefangener Ball dazwischen: zwei Clips', [[1, p], [2, 'fang'], [4, p]], 'parade | parade'], ['Tor dazwischen: zwei Clips', [[1, p], [2, 'tor'], [4, p]], 'parade | parade'],
-  ['Doppelparade, gleich danach Tor: Serie bleibt', [[1, p], [2, p], [2.3, 'tor']], 'parade+parade'], ['Halbzeit dazwischen: zwei Clips', [[1, p], [3.5, 'hz'], [4, p]], 'parade | parade'],
+  ['gefangener Ball dazwischen: zwei Clips', [[1, p], [2, 'fang'], [4, p]], 'parade | parade'], ['Tor dazwischen, ohne Tor-Regel: zwei Clips', [[1, p], [2, 'tor'], [4, p]], 'parade | parade', 'hlTorT=0'],
+  ['Doppelparade, gleich danach Tor, ohne Tor-Regel: Serie bleibt', [[1, p], [2, p], [2.3, 'tor']], 'parade+parade', 'hlTorT=0'],
+  // Peter 27.12.: „Keine Parade bei den Highlights anzeigen die innerhalb der nächsten Sekunden doch zu einem Tor führt“
+  ['Parade, 1 s später Tor: kein Clip', [[1, p], [2, 'tor']], ''], ['Parade, 4,5 s später Tor: gemerkter Clip kommt weg', [[1, p], [5.5, 'tor']], ''], ['Parade, 7 s später Tor: bleibt', [[1, p], [8, 'tor']], 'parade'],
+  ['Doppelparade, dann Tor: ganze Serie weg', [[1, p], [4, p], [4.8, 'tor']], ''], ['Tor auf der anderen Seite: Parade bleibt', [[1, p], [4, 'tor', -1]], 'parade'], ['nach dem Tor beginnt es neu', [[1, p], [2, 'tor'], [4, p]], 'parade'],
+  ['nur Pfosten, dann Tor: bleibt (gefragt war nach Paraden)', [[1, o], [2, 'tor']], 'pfosten'], ['Parade + Pfosten, dann Tor: weg', [[1, p], [1.8, o], [2.6, 'tor']], ''], ['Halbzeit dazwischen: zwei Clips', [[1, p], [3.5, 'hz'], [4, p]], 'parade | parade'],
   ['länger als 6 s: neuer Clip', [[1, p], [4, p], [6.5, p], [8, p]], 'parade+parade+parade | parade'], ['?hlSerie=0 wie 0.33', [[1, p], [1.5, p], [2.5, p], [3.5, o]], 'parade | parade | pfosten', 'hlSerie=0'],
 ]) { const ist = lauf(f, qs); ok(name, ist === soll, ist); }
 
 // ---------- echte Bot-Spiele: Serien entstehen, laufen in der Wiederholung durch, jede Szene in Zeitlupe und im Bild ----------
-const N = +process.argv[2] || 45; /* 26.12.: 45 statt 14 Spiele, bei 14 schwankt der Pfosten-Anteil um 25 Punkte */ let clips = 0, serien = 0, laengste = 0, dauerMax = 0, fehlt = 0, langsam = 0, szenen = 0; const gut = { quer: [0, 0, 0], hoch: [0, 0, 0] }, arten = {}, kams = {}, schnitte = [];
+let raus = 0, vorTor = 0; const N = +process.argv[2] || 45; /* 26.12.: 45 statt 14 Spiele, bei 14 schwankt der Pfosten-Anteil um 25 Punkte */ let clips = 0, serien = 0, laengste = 0, dauerMax = 0, fehlt = 0, langsam = 0, szenen = 0; const gut = { quer: [0, 0, 0], hoch: [0, 0, 0] }, arten = {}, kams = {}, schnitte = [];
 for (let seed = 1; seed <= N; seed++) {
   const P = makeParams(''), g = new Game(P, seed, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length), L = [];
-  const F = new SzenenFaenger(P, { dt: DT, delay: 2 }, (x, e) => { if (e && L.includes(e)) L.splice(L.indexOf(e), 1); L.push(x); });
-  while (g.t < 420 && g.rules.phase !== 'end' && g.rules.phase !== 'penalty') { const ev = g.step([]); rec.record(g, ev); F.takt(ev, g, rec); F.faellig(g, rec); }
-  clips += L.length;
+  const F = new SzenenFaenger(P, { dt: DT, delay: 2 }, (x, e) => { if (e && L.includes(e)) L.splice(L.indexOf(e), 1); L.push(x); }, (x) => { if (L.includes(x)) { L.splice(L.indexOf(x), 1); raus++; } }), tore = [];
+  while (g.t < 420 && g.rules.phase !== 'end' && g.rules.phase !== 'penalty') { const ev = g.step([]); rec.record(g, ev); for (const e of ev) if (e.type === 'goal') tore.push([g.t, e.side]); F.takt(ev, g, rec); F.faellig(g, rec); }
+  clips += L.length; for (const x of L) { const z = (x.goal.serie || [{ szene: x.szene, t: x.goal.t }]).filter((y) => y.szene === 'parade').pop(); if (z && tore.some(([t, sd]) => sd === x.goal.side && t > z.t && t - z.t <= P.hlTorT)) vorTor++; }
   const folge = highlightFolge(L, 'ende', { ende: 0, reihe: 1 }); if (folge.some((f) => f.x.goal.serie && !f.titel.startsWith(serienTitel(f.x.goal.serie)))) fehlt++;
   for (const x of L.filter((y) => y.goal.serie)) {
     serien++; const T = x.goal.serie; laengste = Math.max(laengste, T.length); const a = serienText(T); arten[a] = (arten[a] || 0) + 1;
@@ -54,6 +58,7 @@ for (let seed = 1; seed <= N; seed++) {
   }
 }
 ok(`${N} Bot-Spiele: Serien entstehen`, serien >= 3 && laengste >= 2, `${clips} Clips, davon ${serien} Serien: ${Object.entries(arten).map(([a, b]) => `${b}× ${a}`).join(', ')}`);
+ok('keine Parade, nach der es binnen 6 s doch einschlägt', vorTor === 0 && raus > 0, `${raus} schon gemerkte Clips entfernt`);
 ok('laufen vollständig und nur vorwärts durch, Titel passt', fehlt === 0, `längster Clip ${dauerMax.toFixed(1)} s`);
 ok('höchstens ein Kameraschnitt, Clip unter 16 s', Math.max(...schnitte) <= 2 && dauerMax < 16, JSON.stringify(kams));
 ok('jede Szene in Zeitlupe', langsam === szenen, `${langsam}/${szenen}`);

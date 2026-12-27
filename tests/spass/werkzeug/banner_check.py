@@ -21,7 +21,7 @@ with Server() as srv, sync_playwright() as pw:
             tag = f'{form} {"neu" if neu else "alt"}'
             s.open(f'?nosw&seed=7&q=1&play&nohelp&dauer=0.1{q}')
             # Aufstellungs-Banner wie bei „Neues Spiel“ (lange Unterzeile)
-            s.ev("document.querySelector('.banner').innerHTML = 'Du bist Panda<small>Orange: Hase, Panda, Elefant · Blau: Katze, Teddy, Fuchs</small>'; document.querySelector('.banner').classList.add('on')")
+            s.ev("document.querySelector('.banner').innerHTML = 'Dein Team<small><span class=\"tz t0\">Orange: Hase, Panda, Elefant</span><span class=\"tz\">gegen Blau: Katze, Teddy, Fuchs</span></small>'; document.querySelector('.banner').classList.add('on')")
             time.sleep(0.4); b = s.ev(BAN)
             drin = b['l'] >= 0 and b['r'] <= b['W']
             ok(drin if (neu or form == 'quer') else not drin, f"{tag}: Banner-Unterzeile {'im Bild' if drin else 'abgeschnitten'} ({b['l']}…{b['r']} von {b['W']} px)")

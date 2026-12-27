@@ -512,6 +512,17 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Lautstärkeregler, kein Quietschen, „Dein Team“, Paraden vor Toren weg (Version 0.37.0)** – Peter 27.12.:
+  - „Bitte Lautstärke regler“: Pause-Menü, Musik und Geräusche (samt Publikum) getrennt von 0 bis 100 %, 70 % = bisherige Lautstärke. Der Knopf
+    daneben schaltet aus und wieder auf die letzte Lautstärke. Beim Ziehen hört man sofort eine Probe. Gespeichert (`bk_musik_laut`,
+    `bk_effekte_laut`). Test `tests/lautstaerke.py`, `ton`.
+  - „Und was ist dieses Geräusch das klingt wie ein Baby Quietschspielzeug? Bitte entfernen“: Es kam bei jedem Körpertreffer, Rempler und
+    Foul. Weg; bei Treffern bleibt der dumpfe Ballton, beim Foul der Sturz.
+  - „‚Du bist Elefant‘ usw beim Anstoß ist irreführend“: Die Steuerung springt nach 4 bis 9 s auf eine andere Figur und danach rund zwanzigmal je
+    Minute. Zum Anstoß steht jetzt „Dein Team“ mit Farbe und Tieren, darunter der Gegner mit seinem Spielstil (`?teamText=0`).
+  - „Keine Parade bei den Highlights anzeigen die innerhalb der nächsten Sekunden doch zu einem Tor führt“: Fällt höchstens 6 s nach der Parade ein
+    Tor auf derselben Seite, kommt der Clip weg, auch eine ganze Paraden-Serie (`?hlTorT=0`). Gemessen in 48 Bot-Spielen: 45 von 246
+    Parade-Clips, alle binnen 5 s. Pfostentreffer bleiben. Test `paradenserie`.
 - **Karriere, acht Stadien, fünf Stufen, sechs Spielstile (Version 0.36.0)** – Peter 26.12.: „bau verschiedene schwierigkeitslevel und
   situative gegnerstrategien ein (kontermannschaft, tici taca, gegenpressing usw). und vielleicht einen managermodus mit ligasystem und champions
   league … mach es richtig cute. die destruction mode würde ich als extra option im exibition mode oder als special event im carreer mode machen.
@@ -875,8 +886,8 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   zufällig in oranger oder blauer Mannschaft“, „Spieler heißen wie das Tier“. Bei jedem neuen Match (Spielen, Neues Spiel) mischt das
   Spiel die sechs Tiere: drei nach Orange, drei nach Blau; welches Tier du (Orange Mitte, stößt an) steuerst, ist auch zufällig.
   Halbzeit und Tor mischen nicht. Leibchenfarbe und Rückennummer folgen der Mannschaft, nicht dem Tier (Teddy kann Blau tragen) –
-  umgefärbt zur Laufzeit (Farbe + Nummern-Textur), ohne Neuladen und ohne Shader-Neukompilieren. Beim Anpfiff steht kurz „Du bist
-  Fuchs“ mit der Aufstellung. Namen: Torschütze in der Tor-Einblendung („Fuchs · Orange · 86 km/h“), Wiederholung („Teddy · Volley ·
+  umgefärbt zur Laufzeit (Farbe + Nummern-Textur), ohne Neuladen und ohne Shader-Neukompilieren. Beim Anpfiff stand kurz „Du bist
+  Fuchs“ mit der Aufstellung (seit 27.12. „Dein Team“). Namen: Torschütze in der Tor-Einblendung („Fuchs · Orange · 86 km/h“), Wiederholung („Teddy · Volley ·
   108 km/h“), Fan-Edit-Einblendung und Namensschild („PANDA (DU)“). Mit `?figuren=menschen` bleiben die alten Namen. Ein Online-Modus
   existiert im Spiel nicht, daher entfällt das Mitschicken der Verteilung. `?zufallsteams=0` = feste Besetzung, `?seed=` = reproduzierbar.
 - **n13 Schusskegel + Spektakel (08.11., Version 0.9.5)** – Peter 07.11.: „Vollspann und Innenrist Außenrist können nur max 120

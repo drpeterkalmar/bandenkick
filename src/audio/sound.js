@@ -1,14 +1,18 @@
 // Ton (Peter 23.12.2026: „Bei Bandenkick wird es Zeit für einen guten Sound … abwechslungsreiche Soundeffekte“). Bis 0.23.1 stumm, weil der
 // alte, zur Laufzeit gerechnete Ton am iPhone „brutzelte“ (03.10.). Deshalb jetzt: nur fertige Aufnahmen, kein Synthesizer, ein einziger
 // AudioContext in der Abtastrate des Geräts, begrenzte Stimmenzahl, alles über einen Begrenzer. Quellen: LICENSES.md.
-// Der Kontext entsteht erst beim ersten Tippen. Schalter: Pause-Menü (Musik, Effekte, Lied), ?ton=0 = ganz stumm.
+// Der Kontext entsteht erst beim ersten Tippen. Regler und Schalter: Pause-Menü (Musik, Geräusche, Lied), ?ton=0 = ganz stumm.
 import { LIEDER, EFFEKTE } from './tonliste.js';
 
 const MARKE = 0.1;           // s: Klick am Anfang von effekte.mp3, gleicht den je Browser verschiedenen MP3-Vorlauf aus
-const STIMMEN = 18, MUSIK = 0.34, RAND = 0.2;
+const STIMMEN = 18, MUSIK = 0.34, FX = 0.8, RAND = 0.2;
+// Peter 27.12.2026: „Bitte Lautstärke regler“ – Musik und Geräusche getrennt, 0–100 %. NORMAL = Lautstärke bis 0.36.0; quadratisch, damit der
+// Regler gleichmäßig wirkt (100 % = rund doppelte, 35 % = ein Viertel der bisherigen Verstärkung). Der Begrenzer am Ausgang bleibt.
+export const NORMAL = 70;
+export const pegel = (p) => (p / NORMAL) ** 2;
 const G = { // Gruppen: aus jeder Gruppe zufällig, nie zweimal hintereinander dieselbe Aufnahme
   kick: ['kick1', 'kick2', 'kick3', 'kick4', 'kick5', 'kick6'], boden: ['boden1', 'boden2', 'boden3', 'boden4'], zaun: ['zaun1', 'zaun2', 'zaun3', 'zaun4'],
-  pfosten: ['pfosten1', 'pfosten2'], fang: ['fang1', 'fang2', 'fang3', 'fang4'], quietsch: ['quietsch1', 'quietsch2', 'quietsch3', 'quietsch4', 'quietsch5'],
+  pfosten: ['pfosten1', 'pfosten2'], fang: ['fang1', 'fang2', 'fang3', 'fang4'],
   wusch: ['wusch1', 'wusch2'], jubel: ['jubel1', 'jubel2', 'jubel3', 'jubel4'], ooh: ['ooh1', 'ooh2', 'ooh3'], knall: ['knall3', 'knall4'], horn: ['horn1', 'horn2'],
 };
 const klemm = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -17,6 +21,7 @@ export class Sound {
   constructor({ an = true, speicher = null } = {}) {
     this.an = an; this.sp = speicher; this.ctx = null; this.buf = null; this.stimmen = []; this.zuletzt = {}; this.sperre = {}; this.zahl = {};
     this.musikAn = this.lies('bk_musik') !== '0'; this.fxAn = this.lies('bk_effekte') !== '0';
+    this.musikLaut = this.liesLaut('bk_musik_laut'); this.fxLaut = this.liesLaut('bk_effekte_laut'); this.probeBis = 0;
     this.lied = null; this.quelle = null; this.liedNr = -1; this.folge = []; this.wunsch = 0; this.ruhig = false; this.onLied = null; this.fehler = null;
     if (!an || typeof window === 'undefined') return;
     const los = () => this.unlock();
@@ -24,6 +29,7 @@ export class Sound {
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {}); });
   }
   lies(k) { try { return this.sp && this.sp.getItem(k); } catch (_) { return null; } }
+  liesLaut(k) { const v = parseFloat(this.lies(k)); return v > 0 && v <= 100 ? v : NORMAL; }
   merk(k, v) { try { if (this.sp) this.sp.setItem(k, v); } catch (_) { /* privat */ } }
 
   unlock() {
@@ -35,9 +41,9 @@ export class Sound {
       this.aus = c.createDynamicsCompressor(); // Begrenzer: viele laute Stimmen gleichzeitig übersteuern nicht
       this.aus.threshold.value = -8; this.aus.knee.value = 4; this.aus.ratio.value = 14; this.aus.attack.value = 0.003; this.aus.release.value = 0.18;
       this.aus.connect(c.destination);
-      this.fx = c.createGain(); this.fx.gain.value = this.fxAn ? 0.8 : 0; this.fx.connect(this.aus);
+      this.fx = c.createGain(); this.fx.gain.value = this.fxZiel(); this.fx.connect(this.aus);
       this.filter = c.createBiquadFilter(); this.filter.type = 'lowpass'; this.filter.frequency.value = 18000;
-      this.duck = c.createGain(); this.mus = c.createGain(); this.mus.gain.value = this.musikAn ? MUSIK : 0;
+      this.duck = c.createGain(); this.mus = c.createGain(); this.mus.gain.value = this.musikZiel();
       this.filter.connect(this.duck); this.duck.connect(this.mus); this.mus.connect(this.aus);
       this.ladeEffekte();
       if (this.musikAn) this.naechstesLied();
@@ -118,10 +124,10 @@ export class Sound {
       case 'board': if (v > 2) { this.spiel('kick', klemm(v / 26, 0.12, 0.8), { pan, rate: 0.72 }); if (v > 7) this.spiel('zaun', klemm(v / 34, 0.1, 0.75), { pan, abstand: 0.12 }); } break;
       case 'net': this.spiel(Math.abs(pan) > 0.96 ? 'netz' : 'zaun', klemm(v / 30, 0.12, 0.8), { pan, abstand: 0.15 }); break;
       case 'post': this.spiel('pfosten', klemm(v / 18, 0.25, 1), o); if (v > 10) this.spiel('ooh', 0.55, { warte: 0.15, abstand: 2 }); break;
-      case 'body': case 'block': this.spiel('quietsch', klemm(v / 30, 0.12, 0.45), { pan, abstand: 0.25 }); this.spiel('kick', klemm(v / 34, 0.1, 0.5), { pan, rate: 0.85 }); break; // Kuscheltiere quietschen
-      case 'bump': this.spiel('quietsch', klemm(v / 22, 0.1, 0.35), { pan, abstand: 0.5 }); break;
+      // Peter 27.12.: „dieses Geräusch das klingt wie ein Baby Quietschspielzeug … Bitte entfernen“ – kein Quietschen bei Treffer, Rempler, Foul
+      case 'body': case 'block': this.spiel('kick', klemm(v / 34, 0.1, 0.5), { pan, rate: 0.85 }); break;
       case 'tackle': if (e.phase === 'start') this.spiel('gleiten', 0.4, { pan, abstand: 0.3 }); else if (e.result === 'ball') this.spiel('kick', 0.6, { pan, rate: 0.9 });
-        else { this.spiel('sturz', 0.6, o); this.spiel('quietsch', 0.45, o); if (e.result === 'player') this.spiel('autsch', 0.3, { warte: 0.1, abstand: 5 }); } break;
+        else { this.spiel('sturz', 0.6, o); if (e.result === 'player') this.spiel('autsch', 0.3, { warte: 0.1, abstand: 5 }); } break;
       case 'stolpern': this.spiel('boing', 0.5, o); this.spiel('sturz', 0.5, { pan, warte: 0.2 }); break;
       case 'dive': this.spiel('wusch2', 0.45, o); this.spiel('sturz', 0.4, { pan, warte: 0.42 }); break;
       case 'catch': this.spiel('fang', klemm(v / 20, 0.35, 1), o); break;
@@ -163,7 +169,7 @@ export class Sound {
   tick(dt, game, spielt, wdh) {
     const c = this.ctx; if (!c) return;
     this.takt = (this.takt || 0) + dt; if (this.takt < 0.2) return; this.takt = 0;
-    const ruhig = !spielt || wdh;
+    const ruhig = (!spielt || wdh) && c.currentTime >= this.probeBis; // am Regler: Musik ungedämpft, so laut wie im Spiel
     if (ruhig !== this.ruhig) { this.ruhig = ruhig; this.filter.frequency.setTargetAtTime(ruhig ? 750 : 18000, c.currentTime, 0.12); }
     if (!this.publikum) return;
     const R = game.match && game.rules, nah = R ? klemm(Math.abs(game.ball.p.x) / game.cage.hx * 1.6 - 0.6, 0, 1) : 0, z = R ? klemm(R.clock / (2 * R.halfLen), 0, 1) : 0;
@@ -191,9 +197,23 @@ export class Sound {
   stopp() { const a = this.quelle; if (!a) return; this.quelle = null; const t = this.ctx.currentTime; a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(0, t, 0.25); a.q.onended = () => { a.q.disconnect(); a.g.disconnect(); a.q.buffer = null; }; a.q.stop(t + 1.5); }
   musik(an) {
     this.musikAn = an; this.merk('bk_musik', an ? '1' : '0'); this.unlock(); if (!this.ctx) return;
-    this.mus.gain.setTargetAtTime(an ? MUSIK : 0, this.ctx.currentTime, 0.05);
+    this.mus.gain.setTargetAtTime(this.musikZiel(), this.ctx.currentTime, 0.05);
     if (!an) { this.wunsch++; clearTimeout(this.uhr); this.stopp(); this.lied = null; } else if (!this.quelle) this.naechstesLied();
   }
-  effekte(an) { this.fxAn = an; this.merk('bk_effekte', an ? '1' : '0'); this.unlock(); if (this.ctx) this.fx.gain.setTargetAtTime(an ? 0.8 : 0, this.ctx.currentTime, 0.03); }
+  effekte(an) { this.fxAn = an; this.merk('bk_effekte', an ? '1' : '0'); this.unlock(); if (this.ctx) this.fx.gain.setTargetAtTime(this.fxZiel(), this.ctx.currentTime, 0.03); }
+  musikZiel() { return this.musikAn ? MUSIK * pegel(this.musikLaut) : 0; }
+  fxZiel() { return this.fxAn ? FX * pegel(this.fxLaut) : 0; }
+  // Regler (art 'musik' | 'effekte', p 0–100). 0 = aus; die letzte Lautstärke bleibt gemerkt, Wiedereinschalten holt sie zurück
+  laut(art, p) {
+    p = Math.round(klemm(+p || 0, 0, 100)); const mus = art === 'musik';
+    if (p > 0) { if (mus) this.musikLaut = p; else this.fxLaut = p; this.merk(mus ? 'bk_musik_laut' : 'bk_effekte_laut', String(p)); }
+    if ((p > 0) !== (mus ? this.musikAn : this.fxAn)) { if (mus) this.musik(p > 0); else this.effekte(p > 0); }
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (mus) { this.mus.gain.setTargetAtTime(this.musikZiel(), t, 0.03); this.probeBis = t + 2; this.takt = 1; } else { this.fx.gain.setTargetAtTime(this.fxZiel(), t, 0.02); this.spiel('kick', 0.9, { abstand: 0.28 }); } // Hörprobe
+  }
+  // bis auf 0 gezogen: beim Wiedereinschalten gilt die Lautstärke von vor dem Ziehen (p), nicht der letzte Zwischenwert
+  lautMerken(art, p) { if (!(p > 0)) return; const mus = art === 'musik'; if (mus) this.musikLaut = p; else this.fxLaut = p; this.merk(mus ? 'bk_musik_laut' : 'bk_effekte_laut', String(p)); }
+  lautZeigen(art) { return art === 'musik' ? (this.musikAn ? this.musikLaut : 0) : this.fxAn ? this.fxLaut : 0; }
   zustand() { return { an: this.an, ctx: this.ctx ? this.ctx.state : null, bereit: !!this.buf, lied: this.lied && this.lied.id, stimmen: this.stimmen.length, zahl: { ...this.zahl }, fehler: this.fehler, start0: this.start0 }; }
 }

@@ -493,3 +493,17 @@ body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }
   .fwahl h3.fextra, .fwahl .fchips.extra { display: none; } .fwahl .fchip { min-height: 48px; }
   .freund .fchips.extra.quer { display: grid; flex: 0 0 auto; margin: 0; } .freund .fchips.extra.quer .fchip { min-height: 44px; padding: 3px 14px; }
 }
+/* Peter 27.12.2026: „Bitte Lautstärke regler“ – Pause-Menü: Musik und Geräusche getrennt, --p = 0…1 */
+.tonbox { margin-top: 12px; display: grid; gap: 8px; } .tonbox[hidden] { display: none; }
+.tonregler { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tonregler .btn { flex: none; width: 128px; padding: 0 10px; font-size: 15px; text-align: left; white-space: nowrap; } .tonregler .btn i { font-style: normal; display: inline-block; width: 20px; }
+.tonregler.stumm .btn { opacity: .55; text-decoration: line-through; } .tonregler b { flex: none; width: 46px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.schiene { position: relative; flex: 1; min-width: 0; height: 48px; touch-action: none; cursor: pointer; }
+.schiene::before, .schiene span { content: ""; position: absolute; top: 20px; height: 8px; border-radius: 9px; } .schiene::before { left: 0; right: 0; background: rgba(255,255,255,.2); }
+.schiene span { left: 0; width: calc(14px + (100% - 28px) * var(--p, .7)); background: #ffd84a; } .schiene span::after { content: ""; position: absolute; right: -14px; top: -10px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.tonregler.stumm .schiene span { background: rgba(255,255,255,.2); } .schiene input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; } .schiene:focus-within { outline: 2px solid #ffd84a; outline-offset: -8px; border-radius: 12px; }
+.tonbox > .btn { justify-self: start; max-width: 100%; }
+@media (orientation: landscape) and (max-height: 540px) { .tonbox { grid-template-columns: 1fr 1fr; gap: 4px 20px; margin-top: 6px; } .tonbox > .btn { grid-column: 1 / -1; } }
+/* Peter 27.12.: Text zum Anstoß „Dein Team“ */
+.banner small:has(.tz), body.zeitgross .banner small:has(.tz) { width: max-content; max-width: min(92vw, 640px); box-sizing: border-box; margin: 6px auto 0; padding: 7px 14px 8px; border-radius: 14px; background: rgba(8,20,14,.72); text-shadow: none; line-height: 1.35; }
+.banner .tz { display: block; } .banner .tz.t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); font-weight: 800; } .banner .tz.t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); font-weight: 800; }

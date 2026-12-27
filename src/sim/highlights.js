@@ -162,8 +162,11 @@ export function szeneZiel(s, e, tEv, rec, players) {
 // auf dasselbe Tor verlängert die laufende bzw. ersetzt den schon gemerkten Clip. Tor oder gefangener Ball beendet die Serie.
 export const SZENE_MIN = 0.6;
 export class SzenenFaenger {
-  constructor(P, { dt, delay }, merken) { this.P = P; this.dt = dt; this.delay = delay; this.merken = merken; this.frame = {}; this.reset(); }
-  reset() { this.fang = null; this.letzt = null; }
+  // weg(x): Clip x wieder entfernen (Tor bald nach der Parade)
+  constructor(P, { dt, delay }, merken, weg = null) { this.P = P; this.dt = dt; this.delay = delay; this.merken = merken; this.weg = weg; this.frame = {}; this.reset(); }
+  reset() { this.fang = null; this.letzt = null; this.frisch = []; }
+  // Peter 27.12.: Tor auf Seite side zur Zeit t – war die letzte Parade dieser Szenen höchstens hlTorT s davor?
+  umsonst(teile, side, sideTor, t) { const p = [...teile].reverse().find((y) => y.s.szene === 'parade'); return !!p && side === sideTor && t - p.t <= this.P.hlTorT; }
   // Szenen, an die eine neue auf Seite side zur Zeit t anschließt ({teile, ersetzt}) oder null
   basis(t, side, halbzeit) {
     const P = this.P, y = this.fang || this.letzt;
@@ -172,7 +175,14 @@ export class SzenenFaenger {
   takt(evs, game, rec) {
     const R = game.rules, P = this.P, t = game.t;
     const fertig = () => { const F = this.fang; if (F && F.game === game && (t - F.tEv >= SZENE_MIN || F.teile.length > 1)) this.speichern(game, rec); this.fang = null; };
-    if (evs.some((e) => e.type === 'goal')) { fertig(); this.letzt = null; return; }
+    const tor = evs.find((e) => e.type === 'goal');
+    if (tor) {
+      if (this.weg && P.hlTorT > 0) { // Parade, die doch zum Tor führt: gar nicht erst merken bzw. den schon gemerkten Clip entfernen
+        const F = this.fang; if (F && this.umsonst(F.teile, F.side, tor.side, t)) { if (F.ersetzt) this.weg(F.ersetzt); this.fang = null; }
+        for (const y of this.frisch) if (y.game === game && this.umsonst(y.teile, y.side, tor.side, t)) this.weg(y.x);
+      }
+      fertig(); this.letzt = null; this.frisch = []; return;
+    }
     if (!R || R.phase !== 'play') return;
     if (R.clock >= 2 * R.halfLen && !R.golden) return; // nach der regulären Spielzeit ohne Golden Goal (Penalty-Schießen) keine Szenen
     for (const e of evs) {
@@ -196,6 +206,7 @@ export class SzenenFaenger {
     const x = { rec: kopie, goal, wert: kmh, game, halbzeit: F.halbzeit, own: false, szene: h.s.szene, nr: -1 };
     this.merken(x, F.ersetzt);
     this.letzt = { teile: T, side: F.side, halbzeit: F.halbzeit, zu: F.zu, ersetzt: x };
+    this.frisch = this.frisch.filter((y) => y.x !== F.ersetzt && game.t - y.teile[y.teile.length - 1].t <= this.P.hlTorT); this.frisch.push({ x, teile: T, side: F.side, game });
   }
 }
 

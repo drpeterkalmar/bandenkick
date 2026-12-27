@@ -748,6 +748,12 @@ export const DEFAULTS = {
   hlSerieT: 4.5,
   hlSerieMax: 6,
   hlParadeKmh: 30,        // km/h Balltempo vor der Parade (bis 0.22.0: 50; Peter 23.12.: alle Paraden)
+  // Peter 27.12.2026: „‚Du bist Elefant‘ usw beim Anstoß ist irreführend“ – die Steuerung springt nach 4–9 s auf eine andere Figur und danach rund
+  // zwanzigmal je Minute (12 Spiele); der Text zum Anstoß nennt deshalb dein Team mit seinen Tieren statt einer Figur                 [?teamText=0 = 0.36.0]
+  teamText: 1,
+  // Peter 27.12.2026: „Keine Parade bei den Highlights anzeigen die innerhalb der nächsten Sekunden doch zu einem Tor führt“ (diktiert: „dich“) –
+  // fällt höchstens hlTorT s nach der (letzten) Parade eines Clips ein Tor auf derselben Seite, kommt der Clip weg                 [?hlTorT=0 = 0.36.0]
+  hlTorT: 6,
   // Peter 25.12.2026: „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“ – jedes Tor hinterlässt vor dem Tor Spuren,
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
   // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]

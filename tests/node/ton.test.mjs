@@ -32,4 +32,13 @@ ok('12 ganze Spiele: alle Werte gültig', kaputt === 0, `${Object.keys(arten).le
 ok('Höchstens 18 Stimmen', max <= 18 && max > 5, `max ${max}`);
 ok('Abwechslung: mindestens 35 verschiedene Aufnahmen', Object.keys(s.zahl).length >= 35, `${Object.keys(s.zahl).length} von ${Object.keys(EFFEKTE).length - 1}`);
 const seen = []; for (let i = 0; i < 40; i++) { s.ctx.currentTime += 1; seen.push(s.spiel('kick', 1).id); } ok('Nie zweimal hintereinander dieselbe Schuss-Aufnahme', seen.every((x, i) => !i || x !== seen[i - 1]));
+// Peter 27.12.2026: „Und was ist dieses Geräusch das klingt wie ein Baby Quietschspielzeug? Bitte entfernen“
+ok('Weg: kein Quietschen (Liste, Code, gespielte Klänge)', !/quietsch\d/i.test(lies('src/audio/tonliste.js') + lies('src/audio/sound.js') + Object.keys(s.zahl).join()));
+// Peter 27.12.2026: „Bitte Lautstärke regler“
+const L = new Sound(); L.ctx = { currentTime: 0, state: 'running', createGain: knoten, createStereoPanner: knoten, createBufferSource: knoten }; L.fx = knoten(); L.mus = knoten(); L.unlock = () => {}; L.spiel = () => {}; L.starte = () => {};
+const nahe = (a, b) => Math.abs(a - b) < 1e-9;
+ok('Lautstärke: Standard 70 = wie bisher', L.musikLaut === 70 && L.fxLaut === 70 && nahe((L.musikAn = true, L.musikZiel()), 0.34) && nahe((L.fxAn = true, L.fxZiel()), 0.8));
+L.laut('musik', 35); ok('Musik auf 35: ein Viertel, Geräusche unverändert', nahe(L.musikZiel(), 0.34 / 4) && nahe(L.fxZiel(), 0.8));
+L.laut('effekte', 0); ok('Geräusche auf 0: aus, Musik bleibt', L.fxZiel() === 0 && !L.fxAn && L.lautZeigen('effekte') === 0 && L.musikAn); L.effekte(true); ok('Wieder an: letzte Lautstärke', L.fxLaut === 70 && nahe(L.fxZiel(), 0.8));
+let steigt = true; for (let p = 5, v = 0; p <= 100; p += 5) { L.laut('effekte', p); if (L.fxZiel() <= v) steigt = false; v = L.fxZiel(); } ok('Regler steigt gleichmäßig, Unsinn wird begrenzt', steigt && (L.laut('musik', 999), L.musikLaut === 100) && (L.laut('musik', NaN), L.lautZeigen('musik') === 0));
 console.log(bad ? `\n${bad} von ${n} FEHLER` : `\nALLE GRÜN (${n}/${n})`); process.exit(bad ? 1 : 0);

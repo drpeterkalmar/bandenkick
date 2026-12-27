@@ -290,10 +290,21 @@ replayLabel();
 let blitzeSanft = qs.has('blitze') ? qs.get('blitze') === 'sanft' : localStorage.getItem('bk_blitze') ? localStorage.getItem('bk_blitze') === '1' : reduceMotion;
 const blitzBtn = hud.menu.querySelector('[data-act="blitze"]');
 const tonBtn = (a) => hud.menu.querySelector(`[data-act="${a}"]`);
+const tonZeilen = Object.fromEntries([...hud.menu.querySelectorAll('.tonregler')].map((box) => [box.dataset.ton, { box, schiene: box.querySelector('.schiene'), regler: box.querySelector('input'), zahl: box.querySelector('b') }]));
+for (const [a, { schiene, regler }] of Object.entries(tonZeilen)) { // Tippen oder Ziehen irgendwo auf der Leiste (am iPhone nähme der Browser-Regler nur den Knopf selbst)
+  let finger = null, vorher = 0; const setze = (p) => { sound.laut(a, p); tonLabel(); };
+  const ziehe = (e) => { const r = schiene.getBoundingClientRect(), k = 14; setze(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left - k) / (r.width - 2 * k))) * 20) * 5); };
+  schiene.addEventListener('pointerdown', (e) => { finger = e.pointerId; vorher = sound.lautZeigen(a); try { schiene.setPointerCapture(e.pointerId); } catch (_) { /* Test */ } ziehe(e); });
+  schiene.addEventListener('pointermove', (e) => { if (e.pointerId === finger) ziehe(e); });
+  for (const n of ['pointerup', 'pointercancel']) schiene.addEventListener(n, (e) => { if (e.pointerId !== finger) return; finger = null; if (!sound.lautZeigen(a)) sound.lautMerken(a, vorher); });
+  regler.addEventListener('input', () => setze(+regler.value)); regler.addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home|End)/.test(e.code)) e.stopPropagation(); }); // Pfeiltasten nicht ans Spiel
+}
 const tonLabel = () => { // Peter 23.12.: Ton
-  tonBtn('musik').textContent = '♫ Musik: ' + (sound.musikAn ? 'an' : 'aus'); tonBtn('effekte').textContent = 'Geräusche: ' + (sound.fxAn ? 'an' : 'aus');
+  for (const [a, z] of Object.entries(tonZeilen)) { // Peter 27.12.: Lautstärkeregler
+    const p = sound.lautZeigen(a); z.box.classList.toggle('stumm', !p); z.box.style.setProperty('--p', p / 100); z.regler.value = p; z.zahl.textContent = p ? `${p} %` : 'aus';
+  }
   tonBtn('lied').textContent = sound.lied && sound.musikAn ? `Nächstes Lied (${sound.lied.stil}: ${sound.lied.titel})` : 'Nächstes Lied';
-  tonBtn('musik').parentElement.hidden = !sound.an;
+  hud.menu.querySelector('.tonbox').hidden = !sound.an;
 };
 sound.onLied = tonLabel; tonLabel();
 const blitzLabel = () => { blitzBtn.textContent = 'Blitze reduzieren: ' + (blitzeSanft ? 'an' : 'aus'); };
@@ -432,7 +443,7 @@ hud.root.addEventListener('click', (e) => {
     localStorage.setItem('bk_replay_art13', replayArt); localStorage.setItem('bk_replay', replayOn ? '1' : '0'); replayLabel();
   }
   if (a === 'musik') { sound.musik(!sound.musikAn); tonLabel(); }
-  if (a === 'effekte') { sound.effekte(!sound.fxAn); tonLabel(); if (sound.fxAn) sound.spiel('troete', 0.4); }
+  if (a === 'effekte') { sound.effekte(!sound.fxAn); tonLabel(); if (sound.fxAn) sound.spiel('kick', 0.9); }
   if (a === 'lied') { if (!sound.musikAn) sound.musik(true); else sound.naechstesLied(); tonLabel(); }
   if (a === 'blitze') { blitzeSanft = !blitzeSanft; localStorage.setItem('bk_blitze', blitzeSanft ? '1' : '0'); blitzLabel(); }
   if (a === 'easy') { P.easy = P.easy ? 0 : 1; localStorage.setItem('bk_easy', P.easy ? '1' : '0'); easyLabel(); }
@@ -469,8 +480,12 @@ function startPlay(fresh = false) {
   if (fresh || game.match === solo) { game = newGame(); stadionBild(); resetPrev(); if (aktion.moment) { aktion.abbrechen(); amEnde(); } farbenNeuesSpiel(); if (plan && plan.namen) plan.namen.forEach((n, t) => { TEAM_NAMES[t] = n; }); hud.endBtn.textContent = plan ? 'Weiter' : '↻ Neues Spiel'; if (game.match) mischeTeams(); } // n13: kein Action-/Comic-Moment aus dem alten Spiel; neues Match → neu gemischt (Wunsch 09.12.: und neue Teamfarben)
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
-  // n13: Aufstellung des neuen Matches kurz einblenden (welches Tier du bist, wer in welcher Farbe spielt)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
+  // n13: Aufstellung des neuen Matches kurz einblenden (wer in welcher Farbe spielt; bis 0.36.0 „Du bist Elefant“)
+  if (fresh && besetzung && ZUFALLSTEAMS && game.match) {
+    const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map(anzeigeTier).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
+    if (P.teamText) hud.flash('Dein Team', `<span class="tz t${ich}">${TEAM_NAMES[ich]}: ${tiere(ich)}</span><span class="tz">gegen ${TEAM_NAMES[1 - ich]}: ${tiere(1 - ich)}</span>${stil}`, 2.8);
+    else hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
+  }
   spielerLabel();
   if (fresh && game.match && kulissen && P.stadionFlug && kulissen.flugStart()) document.body.classList.add('flug');
 }
@@ -1398,7 +1413,7 @@ const szenen = new SzenenFaenger(P, { dt: DT, delay: EDIT_DELAY }, (x, ersetzt) 
   if (ersetzt) { const i = rp.hlListe.indexOf(ersetzt); if (i >= 0) rp.hlListe.splice(i, 1); ersetzt.rec = null; } // im neuen Clip enthalten
   const raus = merkeClip(rp.hlListe, x, P.hlSpeicher);
   if (raus) raus.rec = null;
-});
+}, (x) => { const i = rp.hlListe.indexOf(x); if (i >= 0) rp.hlListe.splice(i, 1); x.rec = null; }); // Peter 27.12.: Parade, nach der es doch einschlägt
 // Highlight-Folge läuft oder die Tor-Liste ist offen: Simulation steht still, kein „Clip nochmal“
 // ---------------- Siegestanz (Peter 26.12.: „Die Gewinner könnten noch ein paar Siegestänze machen“) ----------------
 const tanz = { game: null, warte: 0, t: -1, kam: false, weiter: false, taste: true, folge: null, pose: null, dx: 0, dz: 1, hoch: false, n: 0 };

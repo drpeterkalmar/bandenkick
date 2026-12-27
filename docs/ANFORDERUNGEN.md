@@ -1,0 +1,25 @@
+# Anforderungen (Peters Wünsche und ihr Stand)
+
+Angelegt 27.12.2026 mit den berührten Regeln und den Wünschen seit 0.35; wächst je Version mit. Status ändert nur ein Wunsch von Peter,
+nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
+
+| Nr | Wunsch (Wortlaut, Datum) | gilt ab | Status | Test |
+|---|---|---|---|---|
+| A01 | „Bei Bandenkick wird es Zeit für einen guten Sound“ (23.12.) | 0.24 | gilt | `ton` |
+| A02 | „Bitte Lautstärke regler“ (27.12.) | 0.37 | gilt | `ton`, `tests/lautstaerke.py` |
+| A03 | Quietschen bei Körpertreffern (eigene Zutat zu A01) | 0.24 | widerrufen (27.12.: „Baby Quietschspielzeug … Bitte entfernen“) | `ton` (Weg-Test) |
+| A04 | „alle Highlights abspielen … am besten alle Paraden und Tore“ (23.12.) | 0.23 | gilt, eingeschränkt durch A05 und A07 | `torliste` |
+| A05 | „Parade-Replays nur wenn Goaltender den Ball abklatscht“ (25.12.) | 0.29 | gilt | `paradenserie` |
+| A06 | „Mehrere aufeinanderfolgende Paraden als 1 Highlight“, „Und auch paraden und pfosten“ (26.12.) | 0.34 | gilt | `paradenserie` |
+| A07 | „Keine Parade bei den Highlights … die … zu einem Tor führt“ (27.12.) | 0.37 | gilt | `paradenserie` |
+| A08 | „Du bist Fuchs“ zum Anstoß (eigene Zutat zu „Spieler heißen wie das Tier“, 07.11.) | 0.10 | ersetzt durch A09 | – |
+| A09 | „‚Du bist Elefant‘ usw beim Anstoß ist irreführend“ (27.12.) | 0.37 | gilt | `tests/lautstaerke.py` |
+| A10 | „Und bitte auch aufholboost in der ersten hz“ (26.12.) | 0.35 | gilt | `w2612k` |
+| A11 | „ein genialer Sonntagsschuss der ‚zufällig‘ unhaltbar ist“ (26.12.) | 0.35 | gilt | `w2612k` |
+| A12 | „Die Mittelauflage klappt für den Gegner nicht gut“ (26.12.) | 0.35 | gilt | `w2612k` |
+| A13 | „Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor“ (26.12.) | 0.35 | gilt | `ballverluste` |
+| A14 | „gegen Ende soll mehr vom Spielfeld zerstört sein, brennen und rot glühen“ (26.12.) | 0.35 | gilt bei Zerstörung an (A18) | `w2612k` |
+| A15 | „verschiedene schwierigkeitslevel und situative gegnerstrategien“ (26.12.) | 0.36 | gilt | `karriere`, `tests/freund_bilder.py` |
+| A16 | „managermodus mit ligasystem und champions league“ (26.12.) | 0.36 | gilt | `karriere`, `tests/karriere_bilder.py` |
+| A17 | „verschiedene stadien“, „mach den Mars daraus, mehr Schwerkraft“ (26.12.) | 0.36 | gilt | `stadien` |
+| A18 | „destruction mode … als extra option im exibition mode oder als special event im carreer mode“ (26.12.) | 0.36 | gilt | `tests/freund_bilder.py` |

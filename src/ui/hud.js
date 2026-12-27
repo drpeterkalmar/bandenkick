@@ -65,8 +65,9 @@ export function buildHud(root, canvas) {
       <button class="btn sec" data-act="newgame">Neu starten</button>
       <button class="btn sec" data-act="help">Steuerung</button>
     </div>
+    <div class="tonbox">${[['musik', '♫', 'Musik'], ['effekte', '🔊', 'Geräusche']].map(([a, z, n]) => `<div class="tonregler" data-ton="${a}"><button class="btn sec" data-act="${a}" aria-label="${n} an oder aus"><i>${z}</i> ${n}</button><div class="schiene"><span></span><input type="range" min="0" max="100" step="5" aria-label="Lautstärke ${n}"></div><b></b></div>`).join('')}
+      <button class="btn sec" data-act="lied">Nächstes Lied</button></div>
     <div class="row"><button class="btn sec" data-act="slowmo">Zeitlupe: an</button><button class="btn sec" data-act="replay">Tor-Wiederholung: Normal</button><button class="btn sec" data-act="licht">Licht: Tag</button></div>
-    <div class="row"><button class="btn sec" data-act="musik">♫ Musik: an</button><button class="btn sec" data-act="effekte">Geräusche: an</button><button class="btn sec" data-act="lied">Nächstes Lied</button></div>
     <div class="row"><button class="btn sec" data-act="blitze">Blitze reduzieren: aus</button><button class="btn sec" data-act="cliphoch">Clip im Hochformat: aus</button><button class="btn sec" data-act="einknopf">Ein Kick-Knopf: an</button><button class="btn sec" data-act="easy">Einfach: aus</button><button class="btn sec" data-act="spieler">Spieler: 3 gegen 3</button></div>
     <div class="row"><button class="btn sec" data-act="trainmenu">Training</button></div>
     <p class="small lastshot"></p>
