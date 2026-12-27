@@ -172,13 +172,16 @@ export class Rutschspuren {
     const base = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
     // Farbe fest (dunkles Grün), Textur liefert die Form, Instanzfarbe (rot) = Deckkraft zum Ausblenden
     const mat = new THREE.MeshBasicMaterial({ color: 0x0c140a, map: markTexture(), transparent: true, depthWrite: false, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_INSTANCING_COLOR\n diffuseColor.a *= vColor.r;\n#endif'); };
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.a *= vColor.r;\n#endif'); };
     mat.customProgramCacheKey = () => 'rutschspur';
     this.mesh = new THREE.InstancedMesh(base, mat, NM);
     this.mesh.name = 'rutschspuren'; this.mesh.renderOrder = 1; this.mesh.frustumCulled = false; this.mesh.visible = false;
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NM * 3).fill(0), 3);
     this.m = []; for (let i = 0; i < NM; i++) this.m.push({ on: false, x: 0, z: 0, a: 0, len: 0, w: 0.5, age: 0, grow: 0 });
     this.next = 0; this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3(); this._c = new THREE.Color();
+    // 27.12.: ohne Platz Größe 0 – sonst lagen beim ersten Hechtsprung alle Spuren ein Bild lang als schwarzes Rechteck auf dem Anstoßpunkt.
+    // Ausblenden: im Fragment-Shader heißt der Schalter USE_COLOR (USE_INSTANCING_COLOR gibt es dort nicht, die Spuren blendeten nie aus)
+    this._m.makeScale(0, 0, 0); for (let i = 0; i < NM; i++) this.mesh.setMatrixAt(i, this._m);
   }
   // neue Spur bei (x, z) in Richtung (dx, dz); wächst bis len (m) über grow (s)
   add(x, z, dx, dz, len, w, grow) {

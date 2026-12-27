@@ -512,6 +512,9 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Kein schwarzes Rechteck mehr beim ersten Hechtsprung (Version VERSION_N2712A)** – 27.12.: Beim ersten Hechtsprung oder der ersten Grätsche
+  lagen alle zehn Rutschspuren ein Bild lang übereinander auf dem Anstoßpunkt (älterer Fehler). Außerdem blendeten die Spuren nach 8 s nie aus,
+  sondern verschwanden nach 11 s auf einen Schlag. Messung `tests/flecken.py` (prüft jedes gezeichnete Bild auf schwarze Flächen im Rasen).
 - **Pässe kleben am Fuß, Riesenexplosion zum Schluss (Version 0.35.0)** – Peter 26.12.:
   - „Die pässe werden immer noch nicht gut angenommen und mitgenommen“, „Auch die Gegner tun sich mit ball Mitnahme schwer. Der pass ballprallt
     oft am Gegner ab“: fast alle Pässe kommen in Kopfhöhe an, der Ball tropfte vom Kopf weg. Jetzt führt ihn nach der Annahme 0,8 s lang eine
