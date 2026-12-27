@@ -19,7 +19,8 @@ process.env.BK_BASIS = 'akro=0&seitenwechsel=0&torwartblick=0';
 const rows = [];
 const check = (name, value, lo, hi, unit, target, note = '') => { const ok = value >= lo && value <= hi; rows.push({ name, value, lo, hi, unit, target, ok, note }); return ok; };
 const f = (v) => v.toFixed(1).replace('.', ',');
-const E1 = 'stickBild=0&empfTreue=0&reaktion=0&passLesen=0&passTreue=0';
+// 27.12.: die Vergleichsfassung ohne die Neuerungen aus 0.35 (Passannahme, enge Mitnahme …) – sonst wird sie mit besser und der Abstand sagt nichts mehr
+const E1 = 'stickBild=0&empfTreue=0&reaktion=0&passLesen=0&passTreue=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&sonntag=0&annahmeFest=0&empfLauf=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0&boostMild=0&passVerfall=0';
 const H = (o = {}) => ({ ...EMPTY_INPUT, mx: 0, mz: 0, passDown: false, shotDown: false, ...o });
 
 // 1) Stick im Bild ↔ auf dem Feld (echte Spielkamera hoch/quer): bildschirmtreu = kein Fehler, Bodenachsen (alt) quer bis > 15°

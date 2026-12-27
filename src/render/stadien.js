@@ -179,7 +179,7 @@ const BAU = {
       streuen(R, frei, 26, 28, 56, (x, z) => b.teil(brocken, '#4c6f7d', x, 0.4, z, { sx: 2 + R() * 4, sy: 1.6 + R() * 4, sz: 2 + R() * 3, ry: R() * 3, oben: '#7fb0a8' }));
       const [x, z] = [-22, -19]; b.teil(kasten, '#7a4d2e', x, 0, z, { sx: 1.7, sy: 0.9, sz: 1.1, ry: 0.5 }).teil(kugel, '#ffd84a', x, 0.95, z, { sx: 0.75, sy: 0.35, sz: 0.45, ry: 0.5 }).teil(kasten, '#8d5b36', x - 0.25, 1.1, z - 0.5, { sx: 1.7, sy: 0.22, sz: 1, ry: 0.5, rx: -1.1 });
     },
-    schwarm: ['fisch', 60, ['#ff8a3d', '#ffd84a', '#ff6fa8', '#58c7ff', '#b58bff']], partikel: { n: 90, farbe: [0.85, 0.98, 1], px: 0.09, tempo: 0.85, schwank: 0.25, glanz: 1, alpha: 0.55 }, kaustik: true,
+    schwarm: ['fisch', 60, ['#ff9147', '#ffd84a', '#ff6fa8', '#58c7ff', '#b58bff']], partikel: { n: 90, farbe: [0.85, 0.98, 1], px: 0.09, tempo: 0.85, schwank: 0.25, glanz: 1, alpha: 0.55 }, kaustik: true,
   },
   mars: { // Peter 26.12.: „mal alles rot-orange an und mach den Mars daraus, mehr Schwerkraft“ (vorher Mond)
     licht: 'tag', rasen: [1.0, 0.42, 0.36], satt: 0, sockel: '#a9593a', sonne: [[1, 0.86, 0.7], 4.8], hemi: [[1, 0.68, 0.5], [0.8, 0.38, 0.22], 2.3], nebel: [[0.8, 0.42, 0.25], 45, 330],
