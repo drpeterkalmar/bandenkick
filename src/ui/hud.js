@@ -45,7 +45,7 @@ export function buildHud(root, canvas) {
     <div class="row"><button class="btn big" data-act="play">Spielen</button></div>
     <button class="gegnerzeile" data-act="freund"></button>
     <button class="btn karknopf" data-act="karriere">🏆 Karriere</button>
-    <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="help">Steuerung</button></div>
+    <div class="row"><button class="btn sec" data-act="trainmenu">Training</button><button class="btn sec" data-act="einst">Einstellungen</button></div>
     <div class="small ver">Version ${VERSION} · Build ${BUILD}</div>
   </div>`;
   // Freundschaftsspiel (Peter 26.12.): Stufe, Spielstil des Gegners, Zerstörung als Extra
@@ -54,26 +54,32 @@ export function buildHud(root, canvas) {
     <div class="fwahl"><h3>Wie stark ist der Gegner? <i data-fs="stufe"></i></h3><div class="fchips stufen" data-fw="stufe"></div>
     <h3>Wie spielt er? <i data-fs="stil"></i></h3><div class="fchips stile" data-fw="stil"></div>
     <h3>Wo wird gespielt? <i data-fs="stadion"></i></h3><div class="fchips stile acht4" data-fw="stadion"></div>
+    <h3 class="farbtitel">Welche Farben?</h3><div class="farbplatz"></div>
     <h3 class="fextra">Extra <i>Riesenexplosionen, Krater, brennendes Feld</i></h3><div class="fchips extra" data-fw="extra"></div></div>
     <div class="row stick"><div class="fchips extra quer" data-fw="extraq"></div><button class="btn" data-act="play">Anpfiff</button><button class="btn sec" data-act="title">Zurück</button></div></div>`;
   const karriere = h('div', 'overlay'); // Inhalt: src/ui/karriere_ui.js
   const menu = h('div', 'overlay');
-  menu.innerHTML = `<div class="card">
+  // Peter 27.12.2026 („Und räum die menüs auf“): Pause = Weiter, Neu starten, Startbild, Lautstärke. Alles andere steht unter „Einstellungen“
+  // (vom Startbild und aus der Pause); die Lautstärke wandert in die Karte, die gerade offen ist (show)
+  menu.innerHTML = `<div class="card pausekarte">
     <h2>Pause</h2>
-    <div class="row">
-      <button class="btn" data-act="resume">Weiter</button>
-      <button class="btn sec" data-act="newgame">Neu starten</button>
-      <button class="btn sec" data-act="help">Steuerung</button>
-    </div>
+    <div class="row"><button class="btn big" data-act="resume">Weiter</button></div>
+    <div class="row zwei"><button class="btn sec" data-act="newgame">Neu starten</button><button class="btn sec" data-act="title">Startbild</button></div>
     <div class="tonbox">${[['musik', '♫', 'Musik'], ['effekte', '🔊', 'Geräusche']].map(([a, z, n]) => `<div class="tonregler" data-ton="${a}"><button class="btn sec" data-act="${a}" aria-label="${n} an oder aus"><i>${z}</i> ${n}</button><div class="schiene"><span></span><input type="range" min="0" max="100" step="5" aria-label="Lautstärke ${n}"></div><b></b></div>`).join('')}
       <button class="btn sec" data-act="lied">Nächstes Lied</button></div>
-    <div class="row"><button class="btn sec" data-act="slowmo">Zeitlupe: an</button><button class="btn sec" data-act="replay">Tor-Wiederholung: Normal</button><button class="btn sec" data-act="licht">Licht: Tag</button></div>
-    <div class="row"><button class="btn sec" data-act="blitze">Blitze reduzieren: aus</button><button class="btn sec" data-act="cliphoch">Clip im Hochformat: aus</button><button class="btn sec" data-act="einknopf">Ein Kick-Knopf: an</button><button class="btn sec" data-act="easy">Einfach: aus</button><button class="btn sec" data-act="spieler">Spieler: 3 gegen 3</button></div>
-    <div class="row"><button class="btn sec" data-act="trainmenu">Training</button></div>
-    <p class="small lastshot"></p>
-    <p class="small physics"></p>
-    <div class="row"><button class="btn sec" data-act="credits">Credits</button><button class="btn sec" data-act="title">Startbildschirm</button></div>
+    <div class="row zwei"><button class="btn sec" data-act="einst">Einstellungen</button></div>
   </div>`;
+  const einst = h('div', 'overlay');
+  const wahlen = (l) => `<div class="einliste">${l.map((a) => `<button class="einzeile" data-act="${a}"></button>`).join('')}</div>`;
+  einst.innerHTML = `<div class="card wide einst"><h2>Einstellungen</h2><div class="einroll">
+    <div class="tonplatz"></div>
+    <h3>Spiel</h3>${wahlen(['spieler', 'licht', 'easy', 'einknopf'])}
+    <h3>Wiederholung und Effekte</h3>${wahlen(['replay', 'slowmo', 'cliphoch', 'blitze'])}
+    <h3 class="farbtitel">Farben</h3><div class="farbplatz"></div>
+    <div class="row zwei"><button class="btn sec" data-act="help">Steuerung</button><button class="btn sec" data-act="credits">Credits</button></div>
+    <p class="small lastshot"></p><p class="small physics"></p></div>
+    <div class="row stick"><button class="btn" data-act="einstzu">Fertig</button></div></div>`;
+  const tonbox = menu.querySelector('.tonbox');
   const credits = h('div', 'overlay');
   credits.innerHTML = `<div class="card">
     <h2>Credits</h2>
@@ -166,7 +172,7 @@ export function buildHud(root, canvas) {
   const warm = h('div', 'fe-warm', '<i class="w1"></i><i class="w2"></i><b>GOLAZO! 10/10</b>');
   // n13 Comic-Spektakel: große Einblendung („MEGAFERSE!“, „FALLRÜCKZIEHER!“, „WUMMS!“) mit Speed-Linien, reines CSS
   const comic = h('div', 'comic', '<i class="comic-lines"></i><b></b>');
-  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, freund, karriere, replay, clipAgain, tds, endBtn, warm, comic);
+  root.append(amEl, top, banner, trick, charge, hold, touch, dbg, start, menu, credits, train, hint, result, help, freund, karriere, einst, replay, clipAgain, tds, endBtn, warm, comic);
   let comicT = 0;
 
   // n7: ohne Sprint (sprintfrei) kein Hinweis auf Sprint-Knopf, Stick-Rand, Shift oder LB/RB
@@ -317,7 +323,7 @@ export function buildHud(root, canvas) {
       clearTimeout(ed.nt); if (nochmalSek > 0) ed.nt = setTimeout(() => document.body.classList.remove('clipnochmal'), nochmalSek * 1000);
     },
     root, score, kick, menuBtn, banner, touch, stickZone, stickBase, stickKnob, bShot, bPass, bSprint, bSwitch, dbg, start, menu, credits, canvas, charge, chargeFill, hold,
-    train, hint, result, help, freund, karriere, endBtn,
+    train, hint, result, help, freund, karriere, einst, endBtn,
     gegnerZeile(w) {
       const s = stufeVon(w.stufe), t = stilVon(w.stil);
       start.querySelector('.gegnerzeile').innerHTML = `<span>${s.icon} ${s.name} · ${t.icon} ${t.name}<small>${stadionVon(w.stadion).icon} ${stadionVon(w.stadion).name}${w.zerst ? ' · 💥 Zerstörung' : ''}</small></span><b>ändern</b>`;
@@ -333,7 +339,11 @@ export function buildHud(root, canvas) {
       box('extra').innerHTML = box('extraq').innerHTML = chip('fzerst', 'zerst', { icon: '💥', name: `Zerstörung: ${w.zerst ? 'an' : 'aus'}` }, w.zerst);
     },
     setHowto,
-    show(which) { for (const o of [start, menu, credits, train, hint, result, help, freund, karriere]) o.classList.toggle('on', o === which); },
+    show(which) {
+      if (which === menu) menu.querySelector('.card').insertBefore(tonbox, menu.querySelector('.card').lastElementChild); else if (which === einst) einst.querySelector('.tonplatz').append(tonbox);
+      for (const o of [start, menu, credits, train, hint, result, help, freund, karriere, einst]) o.classList.toggle('on', o === which);
+    },
+    tonbox,
     // Training-Menü: Liste je Gruppe mit Sternen und Bestwert (records: id → {best, stars})
     buildTraining(list, records, fmt) {
       for (const box of train.querySelectorAll('.chlist')) {

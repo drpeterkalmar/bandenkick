@@ -506,7 +506,13 @@ export function vorMfPlan(game, pl, stick = null) {
 
 // Kompletter Pass-Plan. opts: mode 'std' (flach) | 'var' (hoch), power (null = Auto-Stärke), stick [x,z]|null,
 // to (fester Empfänger, Bots), aim (Richtung überschreiben), noiseMul
+// Karriere (Peter 27.12.2026): Der Pass-Wert des Tiers ändert die Schärfe seiner Pässe. Ohne Kader (pl.wt null) bitgleich wie bisher.
 export function planPass(game, pl, opts = {}) {
+  const P = game.P, f = pl.wt ? pl.wt.scharf : 1; if (f === 1) return planPassRoh(game, pl, opts);
+  const t = P.passtempo; P.passtempo = t * f;
+  try { return planPassRoh(game, pl, opts); } finally { P.passtempo = t; }
+}
+function planPassRoh(game, pl, opts = {}) {
   const P = game.P, cage = game.cage, b = game.ball;
   const from = [b.p.x, b.p.z];
   const fx = Math.cos(pl.face), fz = Math.sin(pl.face);
@@ -645,7 +651,7 @@ export function planPass(game, pl, opts = {}) {
   if (plan.u > maxSp) plan.u = maxSp; // Hacke: höchstens ~8 m
   // Nacht 2e (passfix): Streuung der Tipp-Pässe kleiner (Grundwert passNoise statt 1,1°, Sprint × 1,3 statt × 1,6) – gemessen
   // lag die Abweichung Vorschau ↔ Abflug bei p90 2–6°, bei 10 m bis 1 m neben dem Laufweg
-  let noise = (P.passfix ? P.passNoise : 1.1) * props.noise * (pl.sprinting ? (P.passfix ? 1.3 : 1.6) : 1) * (opts.noiseMul ?? 1);
+  let noise = (P.passfix ? P.passNoise : 1.1) * props.noise * (pl.sprinting ? (P.passfix ? 1.3 : 1.6) : 1) * (opts.noiseMul ?? 1) * (pl.wt && game.human === pl.id ? pl.wt.pass : 1);
   if (chip && ang > P.passHackeDeg && tech !== 'ferse') noise *= 2.5; // Chip über die Schulter: selten und ungenau
   plan.dir = plan.dirH || [kx / kl, kz / kl];
   Object.assign(plan, { kind: 'pass', mode: chip && !plan.flach ? 'var' : 'std', tech, ang, noiseDeg: noise, power, elRad: plan.el * DEG, speed: plan.u });

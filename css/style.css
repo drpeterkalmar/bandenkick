@@ -146,7 +146,7 @@ body.sprintfrei.wechselknopf.quer #bSwitch { right: calc(env(safe-area-inset-rig
 /* Startbildschirm schlicht (07.11.2026): mittig, ein großer Spielen-Knopf */
 .card.start-simpel { width: min(360px, 100%); text-align: center; }
 .card.start-simpel .row { justify-content: center; }
-.card.start-simpel .sub { margin-bottom: 20px; }
+.card.start-simpel .sub { margin-bottom: 18px; }
 .card.start-simpel .row .btn.sec { flex: 1; }
 .btn.big { width: 100%; min-height: 64px; font-size: 22px; }
 .card.start-simpel .ver { margin-top: 12px; opacity: .45; }
@@ -507,3 +507,49 @@ body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }
 /* Peter 27.12.: Text zum Anstoß „Dein Team“ */
 .banner small:has(.tz), body.zeitgross .banner small:has(.tz) { width: max-content; max-width: min(92vw, 640px); box-sizing: border-box; margin: 6px auto 0; padding: 7px 14px 8px; border-radius: 14px; background: rgba(8,20,14,.72); text-shadow: none; line-height: 1.35; }
 .banner .tz { display: block; } .banner .tz.t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); font-weight: 800; } .banner .tz.t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); font-weight: 800; }
+
+/* Peter 27.12.2026: Karriere als Managermodus – Vereinsgelände (3D) mit Schildern, darunter das nächste Spiel */
+.overlay.gelaende { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
+.overlay.gelaende .card.kar { background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; width: 100%; max-width: none; height: 100%; max-height: none; box-sizing: border-box; overflow: hidden;
+  padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+.gelaende .karkopf, .karfuss { background: rgba(12,30,21,.9); border-radius: 22px; padding: 9px 12px; }
+.gelaende .karkopf { margin: 0; } .gelaende .karkopf .wap { width: 44px; height: 44px; font-size: 26px; }
+.karorte { position: relative; flex: 1 1 auto; min-height: 0; }
+.ort { position: absolute; transform: translate(-50%, -8px); display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px 0 10px; border: 0; border-radius: 999px; background: #fffaf0; color: #23352b; font: inherit; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 0 rgba(35,53,43,.35), 0 6px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .2s; }
+.karorte.fest .ort { opacity: 1; } .ort span { font-size: 19px; } .ort:active { transform: translate(-50%, -5px); box-shadow: 0 1px 0 rgba(35,53,43,.35); }
+.ort u { width: 10px; height: 10px; border-radius: 50%; background: #ff4f7b; }
+.ort::before { content: ""; position: absolute; left: -14px; right: -14px; top: -84px; bottom: -4px; } /* das ganze Gebäude ist antippbar */
+.ort em { position: absolute; top: -9px; right: -5px; width: 24px; height: 24px; border-radius: 50%; background: #ff4f7b; color: #fff; font-style: normal; font-size: 16px; line-height: 24px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,.3); animation: ortda 1.5s ease-in-out infinite; }
+@keyframes ortda { 50% { transform: translateY(-4px); } } @media (prefers-reduced-motion: reduce) { .ort em { animation: none; } }
+.kartipp { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 46px; border: 0; border-radius: 15px; background: #fff3c4; color: #2c2a12; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.25; text-align: left; padding: 6px 12px; } .kartipp i { margin-left: auto; font-style: normal; font-size: 24px; line-height: 1; }
+.karnaechst { display: flex; align-items: center; gap: 10px; padding: 9px 4px 2px; } .karnaechst > div { flex: 1; min-width: 0; } .karnaechst b { display: block; font-size: 16.5px; } .karnaechst small { font-size: 12.5px; opacity: .85; } .karnaechst .wap { width: 46px; height: 46px; font-size: 27px; }
+.karnaechst.krawall { background: linear-gradient(160deg, rgba(255,120,40,.35), rgba(200,30,30,.3)); border-radius: 15px; margin-top: 8px; padding: 8px; }
+.btn.tab { min-height: 50px; padding: 2px 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 19px; line-height: 1.1; } .btn.tab small { font-size: 11.5px; opacity: 1; }
+.karfuss .row { margin-top: 8px; flex-wrap: nowrap; } .karfuss .row .btn:first-child { flex: 1; }
+.btn.zurueck { flex: none; width: 48px; min-height: 46px; padding: 0 0 4px; font-size: 30px; line-height: 1; } .karkopf .zurueck + div b { font-size: 21px; }
+.tier { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 11px 10px; border: 2px solid transparent; border-radius: 17px; background: rgba(255,255,255,.09); color: #fff; font: inherit; text-align: left; }
+.tier.an { border-color: #ffd84a; background: rgba(255,216,74,.15); } .tk { display: flex; align-items: center; gap: 10px; min-height: 44px; } .tk .fi { font-size: 32px; line-height: 1; } .tn { flex: 1; min-width: 0; } .tn b { display: block; font-size: 16px; } .tn small { display: block; font-size: 13px; line-height: 1.25; opacity: .9; } .da { color: #ffd84a; font-size: 20px; font-weight: 900; }
+.tw { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 7px; } .tw i { font-style: normal; font-size: 14px; line-height: 1; text-align: center; white-space: nowrap; background: rgba(0,0,0,.3); border-radius: 9px; padding: 5px 0; } .tw b { margin-left: 4px; font-size: 15px; font-variant-numeric: tabular-nums; } .tw .gut b { color: #8ff0a4; } .tw .an { background: #fff3c4; color: #23352b; } .tw .an b { color: #23352b; }
+.tf { display: flex; align-items: center; gap: 7px; margin-top: 8px; } .tf span { flex: 1; height: 6px; border-radius: 6px; background: rgba(0,0,0,.4); overflow: hidden; } .tf i { display: block; height: 100%; border-radius: 6px; background: #7ee08f; } .tf.matt i { background: #ff8a6b; } .tf small { font-size: 12.5px; line-height: 1; color: #ffb39d; }
+.plus { flex: none; text-align: right; font-size: 15.5px; color: #8ff0a4; white-space: nowrap; } .kar .btn.preis { flex: none; min-height: 48px; min-width: 96px; padding: 0 11px; font-size: 15px; line-height: 1.2; } .btn.preis small { display: block; font-size: 13px; opacity: 1; } .kar .btn:disabled { background: rgba(255,255,255,.1); color: rgba(255,255,255,.95); }
+.karelf { display: flex; gap: 8px; } .karelf button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 5px; border: 2px solid transparent; border-radius: 18px; background: linear-gradient(180deg, #4ea343, #3d8a37); color: #fff; font: inherit; } .karelf button.an { border-color: #ffd84a; } .karelf small { font-size: 12.5px; } .karelf b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .karelf .tf { width: 80%; margin-top: 2px; } .karelf .tf small { display: none; }
+.card .karkassa { list-style: none; margin: 0; padding: 0; } .karkassa li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 2px; font-size: 14.5px; } .karkassa .summe { border-top: 2px solid rgba(255,255,255,.2); margin-top: 3px; font-size: 16px; font-weight: 800; }
+.punkte { display: flex; gap: 5px; margin: 6px 0 4px; } .punkte i { width: 24px; height: 8px; border-radius: 5px; background: rgba(255,255,255,.2); } .punkte i.an { background: #ffd84a; }
+.karroll h3 small { font-weight: 500; opacity: .8; margin-left: 5px; }
+@media (orientation: portrait) { .kar:has(.zurueck) { height: 100%; max-height: 800px; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .overlay.gelaende .card.kar { display: grid; grid-template-columns: 1fr minmax(270px, 36%); grid-template-rows: auto 1fr; gap: 8px; width: 100%; }
+  .gelaende .karorte { grid-column: 1; grid-row: 1 / 3; } .gelaende .karkopf { grid-column: 2; grid-row: 1; } .gelaende .karfuss { grid-column: 2; grid-row: 2; align-self: end; }
+  .gelaende .karkopf b { font-size: 15.5px; } .gelaende .karkopf .wap { width: 36px; height: 36px; font-size: 21px; } .ort { min-height: 36px; font-size: 14px; } .ort::before { top: -56px; }
+}
+
+/* Peter 27.12.2026: „Und räum die menüs auf“ – Pause mit vier Dingen, alles Übrige in den Einstellungen als Liste „Name … Wert“ */
+.pausekarte { width: min(400px, 100%); } .row.zwei { flex-wrap: nowrap; } .row.zwei .btn { flex: 1; padding: 0 10px; }
+.card.einst, .card.freund { display: flex; flex-direction: column; overflow: hidden; } .einroll { overflow-y: auto; min-height: 0; padding: 0 7px 22px; touch-action: pan-y; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.einroll h3 { margin: 16px 0 6px; font-size: 14px; opacity: .85; } .einroll .tonbox { margin-top: 0; }
+.einliste { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px; }
+.einzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 14px; border: 0; border-radius: 13px; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 15.5px; text-align: left; touch-action: pan-y; }
+.einzeile i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .einzeile b { color: #ffe27a; font-weight: 700; text-align: right; }
+.einst .row.stick .btn { flex: 1; } .farbtitel[hidden] { display: none; } .einroll .small:empty { display: none; }
+@media (orientation: landscape) and (max-height: 540px) { .card.start-simpel { width: min(620px, 100%); } .card.start-simpel h1 { font-size: 28px; } .card.start-simpel .sub { margin-bottom: 6px; } .start-simpel .btn.big { min-height: 54px; } }
+.ort:has(em) { padding-right: 21px; } .werteliste { display: flex; flex-wrap: wrap; gap: 3px 12px; opacity: .9; } .werteliste span { white-space: nowrap; } .werteliste i { display: inline-block; width: 22px; height: 6px; border-radius: 6px; background: #7ee08f; vertical-align: middle; }

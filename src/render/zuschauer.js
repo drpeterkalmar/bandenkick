@@ -11,6 +11,7 @@ import { ALT_ZAHL, zuschauerPlaetze, sichtbarkeit } from './zuschauer_plaetze.js
 export const FANS = ['Sports_Male_02', 'Female_Adult_12', 'Male_Adult_10', 'Sports_Female_02', 'Sports_Male_04', 'Sports_Male_03'];
 // n9: Kuscheltiere als Zuschauer (Satz aus loadAvatarAssets: A.satz); größere Zellen – Hasenohren, Elefantenohren
 export const FANS_KUSCHEL = ['Teddy', 'Panda', 'Katze', 'Fuchs', 'Elefant', 'Hase'];
+export const FANS_ALLE = [...FANS_KUSCHEL, 'Loewe', 'Pinguin']; // Atlas ab 0.38; die Plätze am Feld nutzen weiter die ersten sechs
 export const ZELLE = { menschen: [0.95, 1.95], kuscheltiere: [1.2, 2.3] };
 // Posen je Geschlecht: [Clip, Zeit-Anteil], Blick (1 vorn, −1 hinten) – Zeitpunkte aus Prüfbildern gewählt
 // (tests/deko_atlas.py): Hände zusammen/auseinander, Jubel mit erhobenem Arm bzw. Fäusten oben
@@ -121,7 +122,7 @@ export class Zuschauer {
     g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
     const pos = new Float32Array(n * 3), a = new Float32Array(n * 4), b = new Float32Array(n * 4);
     spots.forEach((s, i) => {
-      pos.set([s.x, 0, s.z], i * 3);
+      pos.set([s.x, s.y || 0, s.z], i * 3);
       const face = Math.atan2(-s.x * 0.8, -s.z); // Blick ungefähr zur Feldmitte
       let who = Math.floor(rnd() * atlas.rows);
       if (atlas.reihum) who = (i * 5 + 2) % atlas.rows; // n9: Tiere reihum – jede Gruppe hat fünf verschiedene (Zufallsfolge bleibt gleich)

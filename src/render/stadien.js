@@ -3,6 +3,7 @@
 // nie zu sehen → das Thema steckt in Platzfarbe, Boden, Licht und Partikeln; Himmel und große Bauten sieht man im Menü, im Kameraflug
 // vor dem Anpfiff (Stadien.flug) und in der Wiederholung.
 // Der Park wird nicht abgebaut, sondern über Kamera-Ebenen (Layer 31) unsichtbar: kulisse.js und umgebung.js schalten visible je Bild selbst.
+import { ausbauBauen, tribuenenPlaetze } from './ausbau.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from './stimmung.js';
@@ -11,7 +12,7 @@ const PI2 = Math.PI * 2, AUS = 31;
 const PARK = new Set(['umgebung', 'o3_himmel', 'o3_baumring', 'o3_hecke', 'o3_blumen', 'o3_laternen', 'o3_laternenlicht', 'o3_laternenhof']);
 
 // Sammelt gefärbte Teile zu einem Netz (1 Draw-Call)
-class Bau {
+export class Bau {
   constructor() { this.t = []; }
   teil(geo, farbe, x, y, z, { s = 1, sx = s, sy = s, sz = s, rx = 0, ry = 0, rz = 0, oben = null } = {}) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone(), c = new THREE.Color(farbe), c2 = oben == null ? c : new THREE.Color(oben);
@@ -24,8 +25,8 @@ class Bau {
   }
   netz(mat, name) { if (!this.t.length) return null; const m = new THREE.Mesh(mergeGeometries(this.t), mat); m.name = name; m.matrixAutoUpdate = false; return m; }
 }
-const kugel = new THREE.SphereGeometry(1, 14, 10), klein = new THREE.SphereGeometry(1, 8, 6), kegel = new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), kasten = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-const rohr = new THREE.CylinderGeometry(1, 1, 1, 10).translate(0, 0.5, 0), brocken = new THREE.IcosahedronGeometry(1, 0), pyramide = new THREE.ConeGeometry(1, 1, 4).translate(0, 0.5, 0), ring = new THREE.TorusGeometry(1, 0.28, 8, 16);
+export const kugel = new THREE.SphereGeometry(1, 14, 10), klein = new THREE.SphereGeometry(1, 8, 6), kegel = new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), kasten = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+export const rohr = new THREE.CylinderGeometry(1, 1, 1, 10).translate(0, 0.5, 0), brocken = new THREE.IcosahedronGeometry(1, 0), pyramide = new THREE.ConeGeometry(1, 1, 4).translate(0, 0.5, 0), ring = new THREE.TorusGeometry(1, 0.28, 8, 16);
 
 // Nahtlose Bodenkachel (24 m): Flecken aus mehreren Farben, dazu Zeichnung je Stadion. mal(g, ppm, kachel, R)
 function bodenTextur(grund, flecken, mal = null, seed = 5) {
@@ -278,6 +279,19 @@ export class Stadien {
     if (this.deko && this.deko.schoen && this.deko.schoen.blaetter) setz(this.deko.schoen.blaetter.mesh);
   }
 
+  // Heimstadion der Karriere: bau = { tribuene, licht, imbiss } oder null, besuch 0…1 → true, wenn sich etwas geändert hat
+  ausbau(bau, besuch = 1) {
+    const key = bau ? [bau.tribuene, bau.licht, bau.imbiss, besuch.toFixed(2)].join() : ''; if (key === this.bauKey) return false;
+    this.bauKey = key; if (this.bauten) { this.scene.remove(this.bauten); this.bauten.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.bauten = null; }
+    if (this.deko) this.deko.setPlaetze(bau ? tribuenenPlaetze(this.deko.plaetze0, this.cage, bau, besuch) : null);
+    if (bau && bau.tribuene + bau.licht + bau.imbiss > 0) {
+      const g = this.bauten = new THREE.Group(), b = new Bau(), L = new Bau(); g.name = 'ausbau'; ausbauBauen(b, L, { kasten, rohr, kugel }, this.cage, bau);
+      for (const m of [b.netz(new THREE.MeshLambertMaterial({ vertexColors: true }), 'ausbau_bauten'), L.netz(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 'ausbau_licht')]) if (m) g.add(m);
+      this.scene.add(g);
+    }
+    return true;
+  }
+
   // Stadion wechseln; das vorige wird freigegeben (iPhone-Speicher)
   zeige(id) {
     if (!BAU[id]) id = 'park';
@@ -290,7 +304,7 @@ export class Stadien {
   }
 
   bauen(S) {
-    const gruppe = new THREE.Group(), R = mulberry32(77), sitze = (this.deko && this.deko.plaetze) || []; gruppe.name = 'stadion';
+    const gruppe = new THREE.Group(), R = mulberry32(77), sitze = (this.deko && (this.deko.plaetze0 || this.deko.plaetze)) || []; gruppe.name = 'stadion';
     const frei = (x, z) => !(Math.abs(x) < 15.2 && Math.abs(z) < 9.4) && !sitze.some((s) => Math.hypot(s.x - x, s.z - z) < 1.3);
     gruppe.add(himmel(S.himmel));
     // Boden: Fläche oder Insel (Eisscholle, Dach) über Wasser bzw. Tiefe
@@ -337,7 +351,7 @@ export class Stadien {
   }
 
   // Kameraflug vor dem Anpfiff: zeigt das Stadion, endet in der Spielkamera; Tippen überspringt ihn
-  flugStart(dauer = 2.6) { if (this.akt && !this.reduce) { this.flugT = 0; this.flugD = dauer; return true; } return false; }
+  flugStart(dauer = 2.6) { if ((this.akt || this.bauten) && !this.reduce) { this.flugT = 0; this.flugD = dauer; return true; } return false; }
   flugAus() { const l = this.flugT >= 0; this.flugT = -1; return l; }
   flug(dt, hoch) { // → { pos, look } oder null, wenn fertig
     if (this.flugT < 0) return null;

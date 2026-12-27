@@ -9,6 +9,7 @@ import { Ball } from './ball.js';
 import { Player, EMPTY_INPUT } from './player.js';
 import { buildCage, goalSide, outOfCage } from './world.js';
 import { Rules } from './rules.js';
+import { werteSetzen } from './werte.js';
 import { Bots, keeperLevel } from './bots.js';
 import { ndStart, ndStep, ndBot } from './nachdrall.js';
 import { newGestures, stepGestures, gestureView } from '../input/gesture.js';
@@ -54,6 +55,7 @@ export class Game {
       this.human = opts.human ?? 0;  // gesteuerter Spieler (−1: nur Bots)
       this.switchT = 9;
       this.rules = new Rules(this);
+      this.stammTor = -1; // Karriere: Platz 0 ist der aufgestellte Tormann (rules.updateKeepers)
       this.bots = opts.bots === false || (cdef && this.players.length < 2) ? null : new Bots(this, (cdef && cdef.botLevel) || (opts.botLevel ?? params.botLevel), opts.botLevels, cdef ? null : opts.stile, opts.torLevels);
       if (cdef) { // Training/Challenge: eigene Welt, keine Uhr, kein Anstoß, Mensch fest (Orange 0)
         // Nacht 2d: eigene Tormann-Stufe je Übung (Elfmeter: der schnellere Tormann von Nacht 2d würde aus 6 m jeden
@@ -67,6 +69,7 @@ export class Game {
         this.challenge.bots = this.bots;
         this.challengeGoal = false;
       } else {
+        if (opts.werte && params.kaderWerte > 0) { werteSetzen(this, opts.werte); if (params.kaderTor > 0) this.stammTor = 0; } // Peter 27.12.: Kader der Karriere
         this.rules.firstKickoff = opts.kickoffTeam ?? 0;
         this.rules.kickoff(this.rules.firstKickoff);
         // n2: Sonderregeln (Stern, Regel-Karten, Aufholen) nur im echten Spiel (main.js), nicht in Tests/Training
@@ -255,7 +258,7 @@ export class Game {
       if (e.type !== 'kick' || e.kind !== 'shot' || e.player == null || e._nd) continue;
       e._nd = true;
       const pl = this.players[e.player], hum = e.player === this.human, inp = hum ? ins[this.human] : null;
-      const L = !hum && this.bots ? this.bots.L[pl.team] : null;
+      const L = !hum && this.bots ? this.bots.Lv(pl) : null;
       const bot = hum ? null : ndBot(this, pl, e, L ? (L.nachdrall || 0) * this.P.nachdrallBot : 0);
       if (!hum && !bot) { this.nd = null; continue; }
       this.nd = ndStart(this, e, inp ? [inp.mx || 0, inp.mz || 0] : null, bot);

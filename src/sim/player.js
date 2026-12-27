@@ -33,6 +33,8 @@ export class Player {
   constructor(P, id = 0, team = 0) {
     this.P = P; this.id = id; this.team = team;
     this.gbLauf = 1;              // W2012 Gold-Boost: Tempo-/Antritts-Faktor (Sonderregeln.gbFaktor, je Takt in step gesetzt)
+    this.schwF = 1; this.schwT = -1; // Karriere: Schwung aus einem genauen Zuspiel (Faktor aufs Lauftempo, bis zu dieser Spielzeit)
+    this.wt = null;               // Karriere: Faktoren aus den Werten des Tiers (werte.js), null = ohne Kader
     this.x = 0; this.z = 0; this.vx = 0; this.vz = 0;
     this.hx = 1; this.hz = 0;     // Laufrichtung
     this.face = 0;                // Blickrichtung (rad, 0 = +x)
@@ -158,6 +160,7 @@ export class Player {
   step(dt, inp, game) {
     const P = this.P, ball = game.ball, t = game.t;
     this.gbLauf = game.sonder ? game.sonder.gbFaktor(this.team, 'lauf') : 1; // W2012: geheimer Gold-Boost (sonst 1)
+    if (this.wt) this.gbLauf *= this.wt.lauf * (game.t < this.schwT ? this.schwF : 1);
     this.touchCd -= dt; this.mitT -= dt; this.kickT += dt; this.touchT += dt; this.clearT += dt; this.plantT += dt; this.techT += dt;
     this.blick = 0; // Peter 02.12. (W1): Torwartblick – 0 aus, 1 Blick ins Feld, 2 Ausnahme (Ball hinter ihm, Fuß); gesetzt unten
     // Sprung (Kopfball, Absprung beim Fallrückzieher): Füße über dem Boden
@@ -890,7 +893,10 @@ export class Player {
   afterTouch(game, cd, rel) {
     // Peter 26.12.: erster Kontakt eines Passes vom Mitspieler → der Ball bleibt annahmeFest s am Fuß (annahmeHalten)
     const lt = game.lastTouch >= 0 ? game.players[game.lastTouch] : null;
-    if (this.P.annahmeFest > 0 && game.match && lt && lt.id !== this.id && lt.team === this.team && !this.slide && !this.fall) this.annT = this.P.annahmeFest;
+    if (this.P.annahmeFest > 0 && game.match && lt && lt.id !== this.id && lt.team === this.team && !this.slide && !this.fall) {
+      this.annT = this.P.annahmeFest * (lt.wt ? lt.wt.fuss : 1); // (Karriere: genaue Pässe kommen besser in den Fuß …)
+      if (lt.wt && lt.wt.schwung > 1) { this.schwF = lt.wt.schwung; this.schwT = game.t + 2; } // (… und geben dem Mitspieler 2 s Schwung)
+    }
     if (game.passPlan && (game.passPlan.from !== this.id || game.t > game.passPlan.t - 0.2)) game.passPlan = null; // Pass angekommen/abgefangen
     this.touchCd = cd;
     this.lastTouchT = game.t;
@@ -1143,7 +1149,7 @@ export class Player {
       const s = seg(o.x, o.z);
       if (s.d < 0.45 && (!opp || s.t < opp.s.t)) opp = { o, s };
     }
-    const ballHit = bs && bs.d < 0.35;
+    const ballHit = bs && bs.d < 0.35 * (this.wt ? this.wt.reich : 1);
     // (n14 schirm: der Körper des abschirmenden Führenden ist eher zuerst dran – Ball zählt nur bis tackleBall − 0,2·(schirm − 1) m hinter ihm)
     const tB = P.abschirmen ? Math.max(0.1, P.tackleBall - 0.2 * Math.max(0, P.schirm - 1)) : P.tackleBall;
     if (ballHit && (!opp || bs.t <= opp.s.t + tB)) {
@@ -1175,7 +1181,7 @@ export class Player {
       const [ofx, ofz] = o.footPoint();
       const schirmt = P.abschirmen && P.schirm > 1 && game.lastTouch === o.id && game.t - o.lastTouchT <= P.schirmT * 1.5 && b.held < 0 && b.p.y < 0.5 &&
         Math.hypot(b.p.x - ofx, b.p.z - ofz) <= P.schirmNah && o.hand.mode === 'none' && !o.air && !o.fall;
-      if (schirmt && game.rng.next() < Math.min(0.9, P.schirmKoerper * (P.schirm - 1))) {
+      if (schirmt && game.rng.next() < Math.min(0.9, P.schirmKoerper * (P.schirm - 1) * (o.wt ? o.wt.schirm : 1))) {
         o.stumbleT = 0.15; o.tech = 'stolpern'; o.techT = 0;
         game.events.push({ type: 'tackle', phase: 'hit', result: 'schirm', player: this.id, human: game.human === this.id, victim: o.id, x: o.x, z: o.z });
         return;
@@ -1353,6 +1359,7 @@ export class Player {
     if (rel > P.ctrlRel) noiseDeg += (rel - P.ctrlRel) * 0.8;
     // W2012: Gold-Boost für Schüsse und Befreiungen/Abschläge (Pässe unverändert)
     if (game.sonder && pd.kind !== 'pass') { speed *= game.sonder.gbFaktor(this.team, 'schuss'); noiseDeg *= game.sonder.gbFaktor(this.team, 'ziel'); }
+    if (this.wt && game.human === this.id) { if (pd.kind === 'pass') noiseDeg *= this.wt.pass; else { speed *= this.wt.wucht; noiseDeg *= this.wt.ziel; } }
     const e = noiseDeg * DEG * rng.gauss();
     const c = Math.cos(e), s = Math.sin(e);
     [dx, dz] = [dx * c - dz * s, dx * s + dz * c];

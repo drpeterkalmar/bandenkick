@@ -166,7 +166,8 @@ export function bildRechteck(p, zelle, s) {
   let tx = s.cam[0] - p.x, tz = s.cam[2] - p.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
   const rx = tz * hw, rz = -tx * hw;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [ex, ey, ez] of [[p.x - rx, 0, p.z - rz], [p.x + rx, 0, p.z + rz], [p.x - rx, H, p.z - rz], [p.x + rx, H, p.z + rz]]) {
+  const y0p = p.y || 0; // (Tribüne: Füße auf der Stufe)
+  for (const [ex, ey, ez] of [[p.x - rx, y0p, p.z - rz], [p.x + rx, y0p, p.z + rz], [p.x - rx, y0p + H, p.z - rz], [p.x + rx, y0p + H, p.z + rz]]) {
     const cw = m[3] * ex + m[7] * ey + m[11] * ez + m[15];
     if (cw < 0.05) return null;
     const X = ((m[0] * ex + m[4] * ey + m[8] * ez + m[12]) / cw + 1) / 2 * s.w, Y = (1 - (m[1] * ex + m[5] * ey + m[9] * ez + m[13]) / cw) / 2 * s.h;

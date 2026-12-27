@@ -85,19 +85,20 @@ export class Rules {
   }
 
   // ---------- „Letzte Hand“ mit Hysterese ----------
+  // Karriere (Peter 27.12.): der aufgestellte Tormann (g.stammTor) hat kaderTor m Vorsprung, damit auch wirklich er im Tor steht
   updateKeepers(dt, force = false) {
-    const g = this.g;
+    const g = this.g, ld = (p) => this.lineDist(p) - (p.id === g.stammTor ? g.P.kaderTor : 0);
     for (let team = 0; team < 2; team++) {
       const pls = g.players.filter((p) => p.team === team);
       if (!pls.length) { this.keeper[team] = -1; continue; }
       let best = pls[0];
-      for (const p of pls) if (this.lineDist(p) < this.lineDist(best)) best = p;
+      for (const p of pls) if (ld(p) < ld(best)) best = p;
       const cur = g.players[this.keeper[team]];
       if (force || !cur || cur.team !== team) { this.keeper[team] = best.id; this.chal[team] = { id: -1, t: 0 }; continue; }
       // Hält oder hechtet der Tormann, bleibt er es
       if (cur.hand.mode !== 'none' || g.ball.held === cur.id) { this.chal[team] = { id: -1, t: 0 }; continue; }
       const c = this.chal[team];
-      if (best.id !== cur.id && this.lineDist(cur) - this.lineDist(best) >= g.P.keeperDist) {
+      if (best.id !== cur.id && ld(cur) - ld(best) >= g.P.keeperDist) {
         if (c.id === best.id) c.t += dt; else { c.id = best.id; c.t = dt; }
         if (c.t >= g.P.keeperT - 1e-9) {
           this.keeper[team] = best.id; this.chal[team] = { id: -1, t: 0 };

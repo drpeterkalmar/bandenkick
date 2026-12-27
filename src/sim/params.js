@@ -754,6 +754,16 @@ export const DEFAULTS = {
   // Peter 27.12.2026: „Keine Parade bei den Highlights anzeigen die innerhalb der nächsten Sekunden doch zu einem Tor führt“ (diktiert: „dich“) –
   // fällt höchstens hlTorT s nach der (letzten) Parade eines Clips ein Tor auf derselben Seite, kommt der Clip weg                 [?hlTorT=0 = 0.36.0]
   hlTorT: 6,
+
+  // Peter 27.12. („Karriere checke ich nicht ich spiele eine spiel und dann steht nächstes spiel? Wo training, Management? Stadion? Sponsoren?
+  // Transfers? Usw“, freigegeben: „Du stellst auf und merkst den Unterschied im Spiel“): Werte der eigenen Tiere wirken im Karrierespiel
+  // (werte.js; 40 = Startniveau, spielt wie ohne Karriere). kaderLauf/kaderSchuss = Zuschlag auf Tempo/Schusstempo bei Wert 100, kaderTor = so
+  // viele Meter darf der aufgestellte Tormann weiter vorne stehen als ein Mitspieler und bleibt es, kaderPass = so viel
+  // länger klebt ein gutes Zuspiel dem Mitspieler am Fuß, kaderTempo = so viel langsamer spielt ein schwacher
+  // Passgeber, kaderLesen = so viele s später lesen die Gegner den Pass eines
+  // Meisterpassers (beim schwachen Passgeber früher), kaderSchwung = so viel schneller läuft ein Mitspieler 2 s nach dem Pass eines
+  // Meisterpassers      [?kaderWerte=0 = alle Tiere gleich]
+  kaderWerte: 1, kaderLauf: 0.16, kaderSchuss: 0.18, kaderPass: 1.2, kaderTempo: 0.9, kaderLesen: 1, kaderSchwung: 0.25, kaderTor: 6,
   // Peter 25.12.2026: „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“ – jedes Tor hinterlässt vor dem Tor Spuren,
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
   // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]

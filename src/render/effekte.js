@@ -213,7 +213,7 @@ export class Blitzlichter {
     const n = spots.length, pos = new Float32Array(n * 3), ph = new Float32Array(n), rnd = mulberry32(2024);
     spots.forEach((s, i) => {
       const l = Math.hypot(s.x, s.z) || 1;
-      pos.set([s.x - s.x / l * 0.25 + (rnd() - 0.5) * 0.2, (s.kid ? 1.0 : 1.45) + rnd() * 0.15, s.z - s.z / l * 0.25 + (rnd() - 0.5) * 0.2], i * 3);
+      pos.set([s.x - s.x / l * 0.25 + (rnd() - 0.5) * 0.2, (s.y || 0) + (s.kid ? 1.0 : 1.45) + rnd() * 0.15, s.z - s.z / l * 0.25 + (rnd() - 0.5) * 0.2], i * 3);
       ph[i] = rnd() * 100;
     });
     const g = new THREE.BufferGeometry();

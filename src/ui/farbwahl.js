@@ -1,4 +1,4 @@
-// Wunsch 09.12.2026 (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Wahl der Teamfarben am Startbild und im Pause-Menü.
+// Wunsch 09.12.2026 (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Wahl der Teamfarben, seit 27.12. unter „ändern“ (Freundschaftsspiel) und in den Einstellungen.
 // Je Karte zwei Reihen großer Farbpunkte (48 px, ohne Lesen bedienbar): „Meine Farbe“ und „Gegner“, dazu je ein Punkt 🎲 (Zufall).
 // Gegner-Punkte, die mit der eigenen Farbe schlecht zu unterscheiden sind, sind ausgegraut und durchgestrichen (Paar-Prüfung in
 // src/render/teamfarben.js); wählt man eine eigene Farbe, die den bisherigen Gegner ausschließt, springt der Gegner auf eine passende.
@@ -32,13 +32,7 @@ const STIL = `
 .fw-hinweis { font-size: 12px; opacity: .75; min-height: 14px; }
 .fw-hinweis:empty { display: none; }
 .card .sub .paar b { white-space: nowrap; }
-/* Startbild quer am Handy: Farbwahl rechts neben Titel und Knöpfen (passt ohne Rollen in 390 px Höhe) */
-@media (orientation: landscape) and (max-height: 540px) {
-  .card.start-simpel.mitfarben { width: min(680px, 100%); display: grid; grid-template-columns: minmax(240px, 1fr) auto; column-gap: 22px; align-items: center; }
-  .card.start-simpel.mitfarben > * { grid-column: 1; }
-  .card.start-simpel.mitfarben > .fw { grid-column: 2; grid-row: 1 / span 6; max-width: 282px; margin: 0; }
-  .card.start-simpel.mitfarben .sub { margin-bottom: 10px; }
-}
+.fw-punkte { padding: 6px; margin: -6px 0; } /* Platz für den gelben Ring */
 `;
 
 const titel = { mein: 'Meine Farbe', gegner: 'Gegner' };
@@ -46,7 +40,7 @@ const titel = { mein: 'Meine Farbe', gegner: 'Gegner' };
 export function buildFarbwahl(ziele, cb) {
   if (!document.getElementById('farbwahl-stil')) { const st = document.createElement('style'); st.id = 'farbwahl-stil'; st.textContent = STIL; document.head.append(st); }
   const boxen = [];
-  for (const { karte, vor, pause } of ziele) {
+  for (const { karte, vor, pause, paar } of ziele) { // paar = Element für „Orange gegen Blau“ (Startbild)
     if (!karte) continue;
     const box = document.createElement('div'); box.className = 'fw';
     box.innerHTML = ['mein', 'gegner'].map((s) => `<div class="fw-reihe" data-seite="${s}"><span class="fw-lbl">${titel[s]}</span><div class="fw-punkte">` +
@@ -54,7 +48,6 @@ export function buildFarbwahl(ziele, cb) {
       `<button type="button" class="fw-p fw-z" data-fw="${s}" data-id="${ZUFALL}" aria-label="${titel[s]}: Zufall" title="Zufall"><span>🎲</span></button></div></div>`).join('') +
       (pause ? '<div class="fw-hinweis"></div>' : '');
     karte.insertBefore(box, vor && vor.parentNode === karte ? vor : null);
-    if (!pause) karte.classList.add('mitfarben');
     box.addEventListener('click', (e) => {
       const b = e.target.closest('.fw-p');
       if (!b || b.disabled) return;
@@ -65,20 +58,19 @@ export function buildFarbwahl(ziele, cb) {
       } else w.gegner = id;
       cb.setze(w);
     });
-    boxen.push({ box, karte, pause, hinweis: box.querySelector('.fw-hinweis') });
+    boxen.push({ box, karte, pause, paar, hinweis: box.querySelector('.fw-hinweis') });
   }
   const api = {
     // Punkte markieren, unzulässige Gegner ausgrauen; Startbild: „Orange gegen Blau“ der Wahl; Pause: Hinweis, wenn erst das nächste
     // Spiel die Wahl zeigt (laeuft = ein Spiel läuft mit der Paarung AKTIV)
     zeige(w, laeuft = false) {
-      for (const { box, karte, pause, hinweis } of boxen) {
+      for (const { box, pause, paar, hinweis } of boxen) {
         for (const b of box.querySelectorAll('.fw-p')) {
           const s = b.dataset.fw, id = b.dataset.id, an = w[s] === id;
           b.classList.toggle('an', an); b.setAttribute('aria-pressed', an ? 'true' : 'false');
           b.disabled = s === 'gegner' && id !== ZUFALL && w.mein !== ZUFALL && !paarOk(w.mein, id);
         }
         if (!pause) {
-          const paar = karte.querySelector('.sub .paar');
           const nm = (id) => { const f = farbe(id); return f ? `<b style="color:${f.fahne};text-shadow:${f.kontur || 'none'}">${f.name}</b>` : '<b>🎲 Zufall</b>'; };
           if (paar) paar.innerHTML = `${nm(w.mein)} gegen ${nm(w.gegner)}`;
         }

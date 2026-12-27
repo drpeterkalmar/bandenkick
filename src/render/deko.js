@@ -3,7 +3,7 @@
 // Bilder = alles pausiert). ?deko=0 erzeugt nichts davon.
 import { buildUmgebung } from './umgebung.js';
 import * as THREE from 'three';
-import { spectatorBake, Zuschauer, zuschauerAufstellung } from './zuschauer.js';
+import { spectatorBake, Zuschauer, zuschauerAufstellung, FANS_ALLE } from './zuschauer.js';
 import { Konfetti, BallSpur, Rutschspuren, Blitzlichter } from './effekte.js';
 import { nightEnvironment, poolTexture, Flutlicht, SpielerSchatten, MAST_H } from './abend.js';
 import { OPTIK, INSEL_ALT, INSEL_NEU, inselBox, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from './optik.js';
@@ -29,7 +29,7 @@ export class Deko {
     const aa = !!quality.aa;
     // Wunsch 09.12. (Peter: „Und mehr Zuschauer“): Plätze für Zuschauer, Boden (Trampelstellen, Schatten) und Blitzlichter
     this.cage = cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 };
-    this.plaetze = zuschauerAufstellung(zuschauer, this.cage, nah); this.spar = spar; this.jubel = jubel; // Peter 13.12.: Jubler-Anteil
+    this.plaetze = zuschauerAufstellung(zuschauer, this.cage, nah); this.plaetze0 = this.plaetze; this.spar = spar; this.jubel = jubel; // Peter 13.12.: Jubler-Anteil
     this.env = buildUmgebung({ aa, sunDir, spots: this.plaetze });
     scene.add(this.env.group);
     this.timing.umgebung = performance.now() - t0;
@@ -207,11 +207,22 @@ export class Deko {
     }
     return s;
   }
+  // Karriere: andere Aufstellung (Tribünen, mehr oder weniger Besuch); null = wieder die übliche
+  setPlaetze(p) {
+    p = p || this.plaetze0; if (p === this.plaetze) return; this.plaetze = p;
+    const alt = this.blitze, neu = this.blitze = new Blitzlichter(p); this.scene.remove(alt.points); alt.points.geometry.dispose(); alt.mat.dispose(); neu.t = alt.t; this.scene.add(neu.points); freeze(neu.points);
+    if (this.fans) {
+      const f = this.fans; this.scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mat.dispose();
+      this.fans = new Zuschauer(this.atlas, { aa: !!this.quality.aa, calm: this.reduce, spots: p, jubel: this.jubel }); this.fans.mat.uniforms.uAppear.value = f.mat.uniforms.uAppear.value; this.fans.mat.uniforms.uLight.value.copy(f.mat.uniforms.uLight.value);
+      this.scene.add(this.fans.mesh); freeze(this.fans.mesh);
+    }
+    this._fanZahl();
+  }
   _stepFans() {
     const j = this._fanJob;
     if (j.state === 'wait' && ++j.frames >= 3) {
       const t0 = performance.now();
-      j.bake = spectatorBake(this._A, j.renderer, this.scene);
+      j.bake = spectatorBake(this._A, j.renderer, this.scene, undefined, this._A.satz === 'kuscheltiere' ? FANS_ALLE : null); // (alle acht Tiere: fürs Vereinsgelände der Karriere)
       j.state = 'compile';
       j.bake.prepare().then(() => { j.state = 'render'; j.c = 0; });
       this.timing.zuschauerStart = performance.now() - t0;

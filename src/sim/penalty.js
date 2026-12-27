@@ -167,7 +167,7 @@ export class PenaltyVersuch {
       this.plan = r < d ? { art: 'distanz', dist: 5.5 + 2.5 * R.next() } : r < u ? { art: 'umspielen', seite: R.next() < 0.5 ? -1 : 1, ab: 2.2 + 1.0 * R.next(), weit: 1.5 + 0.6 * R.next() } : r < h ? { art: 'heber', fehler: clamp(0.15 * R.gauss(), -0.25, 0.25) } : { art: 'direkt' };
       this.plan.z0 = (R.next() - 0.5) * 2.6; // Anlauf-Spur: so weit seitlich erreicht er 6,5 m vor dem Tor
     }
-    const A = this.plan, L = B.L[pl.team];
+    const A = this.plan, L = B.Lv(pl);
     // Richtung zum Punkt (tx, tz), höchstens 0,6 rad neben der Richtung zum Ball (sonst läuft er vom Ball weg)
     const lenke = (tx, tz, m) => {
       let a = Math.atan2(tz - pl.z, tx - pl.x);

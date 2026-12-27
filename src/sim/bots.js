@@ -79,6 +79,7 @@ export class Bots {
     this.taktik = stile && (stile[0] || stile[1]) ? new Taktik(stile) : null; // null = Spiel wie ohne Stile (bitgleich)
     this.L = [lv(0), lv(1)];
     this.K = [0, 1].map((t) => keeperLevel(game.P, torLevels ? torLevels[t] : levels ? levels[t] : level, 0, 4));
+    this.Lp = this.Kp = null; // Karriere (Peter 27.12.): Werte je Tier (werte.js), sonst gilt die Stufe der Mannschaft
     this.humanBrain = { shotSeen: -1, diveUsed: false, catchRoll: 1, throwAt: -1, idleT: 0, posErr: 0 };
     this.px = new Float32Array(NP); this.py = new Float32Array(NP); this.pz = new Float32Array(NP);
     this.auf = null; // Aufbau nach dem Anstoß (Peter 26.12.)
@@ -92,6 +93,9 @@ export class Bots {
     this.bank = bankRatio(game.P, game.cage, 0);
     this.stats = { shots: 0, passes: 0, chips: 0, banks: 0, selfWall: 0, clears: 0, dives: 0, throws: 0, air: 0, tackles: 0 };
   }
+
+  Lv(pl) { return (this.Lp && this.Lp[pl.id]) || this.L[pl.team]; }
+  Kv(pl) { return (this.Kp && this.Kp[pl.id]) || this.K[pl.team]; }
 
   // ---------- einmal je Takt: Vorhersage, Zeit zum Ball, Ballbesitz, Rollen ----------
   update() {
@@ -107,9 +111,10 @@ export class Bots {
       this.oldT = g.t; this.oldTeam = kk.team;
     }
     const alt = this.oldX && this.oldTeam != null && b.held < 0 && g.lastTouch >= 0 && g.players[g.lastTouch].team === this.oldTeam ? g.t - this.oldT : 99;
+    const kw = alt < 99 ? g.players[g.lastTouch].wt : null; // Karriere (Peter 27.12.): den Pass eines guten Passgebers lesen die Gegner später
     for (const p of g.players) {
-      const L = this.L[p.team];
-      this.ttb[p.id] = p.team !== this.oldTeam && alt < L.react * P.passLesen && p.id !== g.rules.keeper[p.team]
+      const L = this.Lv(p);
+      this.ttb[p.id] = p.team !== this.oldTeam && alt < L.react * P.passLesen + (kw ? P.kaderLesen * kw.lese : 0) && p.id !== g.rules.keeper[p.team]
         ? this.timeToBall(p, L, this.oldX, this.oldY, this.oldZ, Math.min(NP - 1, Math.round(alt / PDT)))
         : this.timeToBall(p, L);
     }
@@ -251,11 +256,11 @@ export class Bots {
 
   // ---------- Eingabe je Bot ----------
   input(i) {
-    const g = this.g, pl = g.players[i], br = this.brain[i], inp = this.inp[i], L = this.L[pl.team];
+    const g = this.g, pl = g.players[i], br = this.brain[i], inp = this.inp[i], L = this.Lv(pl);
     inp.pass = false; inp.shootHeld = false; inp.shootRelease = false; inp.dive = false; inp.throw = false; inp.punt = false;
     inp.hand = false; inp.autoCatch = false; inp.sprint = false; inp.aim = false; inp.speedCap = this.tempo(L);
     pl.block = 0; // n7 E1: Blocken setzt nur die Tormann-Logik, jeden Takt neu
-    const K = g.sonder ? g.sonder.gbTorwart(this.K[pl.team], pl.team) : this.K[pl.team]; // W2012: Gold-Boost des Gegners
+    const K = g.sonder ? g.sonder.gbTorwart(this.Kv(pl), pl.team) : this.Kv(pl); // W2012: Gold-Boost des Gegners
     inp.catchSkill = K.catchSkill; inp.fumble = br.catchRoll < K.fumble;
     inp.diveReach = K.diveReach; inp.catchRel = K.catchRel; inp.tip = K.tip; inp.reachMul = K.reach;
     const phase = g.rules.phase;
@@ -1318,11 +1323,11 @@ export class Bots {
     const stick = Math.hypot(hin.mx || 0, hin.mz || 0) > 0.12;
     const busy = stick || hin.throw || hin.punt || hin.passDown || hin.shotDown;
     br.idleT = b.held === pl.id && !busy ? br.idleT + 1 / 120 : 0;
-    const L = this.L[pl.team];
+    const L = this.Lv(pl), H = (pl.wt && pl.wt.hk) || HUMAN_KEEPER; if (K === HUMAN_KEEPER) K = H; // (Karriere: Tormann-Wert des Tiers)
     if (g.sonder) K = g.sonder.gbTorwart(K, pl.team); // W2012: Stellungsspiel/Reaktion gegen den Gold-Boost (Hände unverändert)
     this.keeper(pl, br, out, L, K, true);
-    out.catchSkill = HUMAN_KEEPER.catchSkill; out.fumble = br.catchRoll < HUMAN_KEEPER.fumble;
-    out.diveReach = 1; out.catchRel = null; out.tip = 0; out.reachMul = 1;
+    out.catchSkill = H.catchSkill; out.fumble = br.catchRoll < H.fumble;
+    out.diveReach = H.diveReach; out.catchRel = null; out.tip = 0; out.reachMul = H.reach;
     if (hin.throw || hin.punt) { out.aimX = hin.aimX; out.aimZ = hin.aimZ; out.power = hin.power; }
     if (stick) {
       out.mx = hin.mx; out.mz = hin.mz; out.sprint = hin.sprint; out.speedCap = 0;

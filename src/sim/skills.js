@@ -46,7 +46,7 @@ export const FREI_KEYS = Object.keys(FREI);
 function quote(game, pl) {
   const P = game.P;
   if (game.human === pl.id) return P.skillQuote;
-  const L = game.bots && game.bots.L ? game.bots.L[pl.team] : null, sk = L ? L.skill : 1.15;
+  const L = game.bots && game.bots.L ? (game.bots.Lp && game.bots.Lp[pl.id]) || game.bots.L[pl.team] : null, sk = L ? L.skill : 1.15;
   return sk >= 1.4 ? 0.6 : sk >= 1.1 ? 0.5 : 0.4;
 }
 

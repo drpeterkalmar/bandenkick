@@ -28,9 +28,9 @@ const segDist = (px, pz, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, 
 // n8 Etappe 2: bild = 'hoch' | 'quer' – das Kind zeigt im BILD auf den Mitspieler (echte Spielkamera, Daumen-Fehler im Bild), der
 // Stick geht wie im Spiel auf den Boden (P.stickBild: 1 = bildschirmtreu, 0 = Bodenachsen wie bis n8 E1); ohne bild: Welt-Richtung.
 // move 'dreh' (n8): steht, Blick in beliebige Richtung – Pässe zur Seite und nach hinten (bei 'steh' blickt er immer zum Empfänger).
-export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', bild = null } = {}) {
+export function onePass(P, seed, { move = 'steh', gest = 'tipp', thumb = 'los', bild = null, werte = null } = {}) { // werte: Karriere-Kader (27.12.)
   const R = new Rng('lage' + seed);
-  const g = new Game(P, 'pp' + seed, { match: true, human: 1, botLevel: 2 });
+  const g = new Game(P, 'pp' + seed, { match: true, human: 1, botLevel: 2, ...(werte ? { werte } : null) });
   g.rules.phase = 'play'; g.rules.phaseT = 5;
   const hx = g.cage.hx, hz = g.cage.hz;
   const me = g.players[1], mates = [g.players[0], g.players[2]], opps = g.players.slice(3);

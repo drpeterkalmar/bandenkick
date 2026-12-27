@@ -1,26 +1,19 @@
-// Karriere: Ligen, Auf- und Abstieg, Champions League, Training (Peter 26.12.2026). Reine Rechenlogik ohne DOM.
+// Karriere: Ligen, Auf- und Abstieg, Champions League (Peter 26.12.2026), Kader, Training, Geld (27.12.2026, kader.js und verein.js).
+// Reine Rechenlogik ohne DOM.
 // Der Spielstand k ist ein einfaches JSON-Objekt. Fremde Spiele werden gewürfelt; der Würfel hängt nur an seed, Saison und Paarung,
 // ein neu geladener Spielstand ergibt also dieselben Ergebnisse.
 import { VEREINE, EUROPA, KRAWALL, LIGEN, CL, ICH, WAPPEN, vereinVon } from './vereine.js';
 import { STILE } from '../sim/taktik.js';
 import { stadionVon } from '../stadien.js';
+import * as T from './kader.js';
+import * as V from './verein.js';
+import { wuerfel } from './kader.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
 // Saison: L = Ligaspiel, C = Champions-League-Gruppe, H/F = Halbfinale/Finale, K = Krawallspiel (Zerstörung, freiwillig)
 export const KALENDER = ['L', 'L', 'C', 'L', 'K', 'L', 'C', 'L', 'L', 'C', 'L', 'H', 'F'];
-export const TRAINING = {
-  feld: { name: 'Feldspieler', icon: '👟', satz: 'Mitspieler laufen und passen besser' },
-  tor: { name: 'Tormann', icon: '🧤', satz: 'Hält mehr' },
-};
-export const T_MIN = 1, T_MAX = 4, T_SCHRITT = 0.5;
-
 const klon = (o) => JSON.parse(JSON.stringify(o));
-function wuerfel(...teile) { // Zufallsgenerator aus Text (FNV-1a + mulberry32)
-  let h = 2166136261;
-  for (const c of teile.join('|')) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
-  return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 function poisson(l, r) { const g = Math.exp(-l); let n = 0, p = r(); while (p > g && n < 12) { n++; p *= r(); } return n; }
 
 // Jeder gegen jeden, einmal (Kreisverfahren) → Runden mit [heim, gast]
@@ -34,8 +27,10 @@ export function spielplan(ids) {
   return runden;
 }
 
-export const training = (k) => (k.feld + k.tor) / 2;
-export const staerke = (k, id) => (id === ICH ? training(k) : vereinVon(id).staerke);
+// Stärke der eigenen Elf auf der Stufen-Skala 0…4 (20 Punkte = 0, 40 = Leicht, 100 = Weltklasse)
+export const mannschaft = (k, pro = 3) => k.elf.slice(0, pro).map((id) => T.tier(k, id)).filter(Boolean);
+export const elfNote = (k, pro = 3) => { const m = mannschaft(k, pro); return m.length ? m.reduce((a, x, i) => a + (i ? T.feldNote(x) : T.torNote(x)) * T.frischeFaktor(x), 0) / m.length : 0; };
+export const staerke = (k, id) => (id === ICH ? Math.max(0, Math.min(4, (elfNote(k) - 20) / 20)) : vereinVon(id).staerke);
 export const name = (k, id) => (id === ICH ? k.verein.name : vereinVon(id).name);
 export const wappen = (k, id) => (id === ICH ? k.verein.wappen : vereinVon(id).icon);
 const heimStadion = (k, id) => { const s = stadionVon(id === ICH ? k.stadion : vereinVon(id).stadion); return s.fertig ? s.id : 'park'; };
@@ -71,11 +66,25 @@ function saisonStart(k) {
 }
 
 export function neueKarriere({ name: n = '', wappen: w = WAPPEN[0], stil = 'ausgewogen' } = {}, seed = String(Date.now())) {
-  const k = { v: 1, seed, saison: 1, verein: { name: String(n).trim().slice(0, 22) || 'FC Kuschelbär', wappen: WAPPEN.includes(w) ? w : WAPPEN[0] },
-    stil: STILE[stil] ? stil : 'ausgewogen', stadion: 'park', feld: 1, tor: 1, sterne: 0,
+  const k = { v: 2, seed, saison: 1, verein: { name: String(n).trim().slice(0, 22) || 'FC Kuschelbär', wappen: WAPPEN.includes(w) ? w : WAPPEN[0] },
+    stil: STILE[stil] ? stil : 'ausgewogen', stadion: 'park',
     ligen: [[ICH, ...VEREINE.slice(0, 7).map((x) => x.id)], VEREINE.slice(7, 15).map((x) => x.id), VEREINE.slice(15).map((x) => x.id)],
     clQuali: false, titel: [], album: ['park'], bilanz: [0, 0, 0] };
-  return saisonStart(k);
+  vereinStart(k); saisonStart(k); V.marktNeu(k);
+  return k;
+}
+function vereinStart(k, feld = 1, tor = 1, geld = V.START_GELD) { // alles, was seit 0.38 dazugehört
+  Object.assign(k, { geld, kader: T.startKader(k.seed, feld, tor), elf: [], naechsteId: 6, bau: { tribuene: 0, licht: 0, imbiss: 0 }, sponsor: null, markt: [], anfrage: null, form: [], tagNr: 0, trainiert: false });
+  T.elfRichten(k);
+}
+// Spielstand bis 0.37 (v 1: Sterne und zwei Trainingsbalken) übernehmen: Verein, Liga, Tabellen und Titel bleiben, Sterne werden Taler,
+// der Trainingsstand steckt in den Werten der Tiere
+export function uebernehmen(k) {
+  if (!k || k.v !== 1) return k;
+  const n = klon(k), z = (x) => Math.max(1, Math.min(4, +x || 1));
+  vereinStart(n, z(k.feld), z(k.tor), V.START_GELD + Math.max(0, Math.min(200, +k.sterne || 0)) * 25);
+  delete n.feld; delete n.tor; delete n.sterne; n.v = 2; n.umgezogen = true; V.marktNeu(n);
+  return n;
 }
 
 function gueltigePos(k) { // Termine überspringen, die es für mich nicht gibt
@@ -128,22 +137,36 @@ export function eintragen(k, r) {
     k.cl.stand = sieger === 0 ? 'sieg' : 'aus'; k.cl.sieger = sieger === 0 ? ICH : s.gegner;
     if (sieger === 0) k.titel.push({ saison: k.saison, was: 'cl' });
   } else k.krawall = sieger === 0;
-  const sterne = (sieger === 0 ? 3 : sieger < 0 ? 2 : 1) + (s.art === 'F' && sieger === 0 ? 5 : s.art === 'K' && sieger === 0 ? 2 : 0);
-  k.sterne += sterne; k.bilanz[sieger === 0 ? 0 : sieger < 0 ? 1 : 2]++;
+  k.form = [...k.form, sieger === 0 ? 1 : sieger < 0 ? 0 : -1].slice(-3);
+  const zeilen = V.abrechnen(k, s, sieger), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
+  k.bilanz[sieger === 0 ? 0 : sieger < 0 ? 1 : 2]++;
   if (!k.album.includes(s.stadion)) k.album.push(s.stadion);
-  k.pos++; gueltigePos(k);
-  return { sterne, sieg: sieger === 0, spiel: s };
+  const rz = wuerfel(k.seed, k.saison, k.tagNr, 'folgen'), da = k.elf.slice(0, r.pro || 3);
+  const folgen = k.kader.map((x) => T.spieltagFolgen(x, da.includes(x.id), rz)).filter(Boolean);
+  k.pos++; gueltigePos(k); naechsterTag(k);
+  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, zuschauer: voll, sieg: sieger === 0, spiel: s };
 }
+function naechsterTag(k) { k.tagNr++; k.trainiert = false; V.marktNeu(k); }
 
-// Das Krawallspiel ist freiwillig
-export function auslassen(k) { if (gueltigePos(k) !== 'K') return false; k.pos++; gueltigePos(k); return true; }
+// Das Krawallspiel ist freiwillig; wer auslässt, hat einen Ruhetag
+export function auslassen(k) { if (gueltigePos(k) !== 'K') return false; k.kader.forEach((x) => { x.frische = Math.min(100, x.frische + 28); }); k.pos++; gueltigePos(k); naechsterTag(k); return true; }
 
-export const trainingKosten = (k, was) => (k[was] >= T_MAX ? null : Math.round(4 + (k[was] - T_MIN) * 4));
-export function trainieren(k, was) {
-  const p = TRAINING[was] ? trainingKosten(k, was) : null;
-  if (p == null || k.sterne < p) return false;
-  k.sterne -= p; k[was] = Math.min(T_MAX, k[was] + T_SCHRITT);
-  return true;
+// Eine Einheit je Spieltag für höchstens drei Tiere → Liste { id, wert, plus } oder null
+export function trainieren(k, einheit, ids) {
+  const l = [...new Set(ids)].map((id) => T.tier(k, id)).filter(Boolean).slice(0, T.T_TIERE);
+  if (k.trainiert || !T.EINHEITEN[einheit] || !l.length || !naechstes(k)) return null;
+  k.trainiert = einheit;
+  return l.map((x) => T.trainiere(x, einheit));
+}
+// Vorschlag des Co-Trainers: Müde ausruhen, sonst üben, was am meisten bringt
+export function trainingVorschlag(k) {
+  const m = k.elf.slice(0, 3).map((id) => T.tier(k, id)).filter(Boolean), matt = k.kader.filter((x) => x.frische < 60).sort((a, b) => a.frische - b.frische);
+  if (matt.length >= 2) return { einheit: 'pause', ids: matt.slice(0, T.T_TIERE).map((x) => x.id) };
+  const pool = [...m, ...k.kader.filter((x) => !m.includes(x))]; let best = null;
+  for (const [id, e] of Object.entries(T.EINHEITEN)) { if (!e.wert) continue;
+    const l = pool.filter((x) => (e.wert === 'tor') === (x.id === k.elf[0]) && x.frische >= 50).map((x) => [x.id, T.zuwachs(x, e.wert) * (m.includes(x) ? 1 : 0.7) * (1.4 - x.w[e.wert] / 100)]).sort((a, b) => b[1] - a[1]).slice(0, T.T_TIERE), sum = l.reduce((a, x) => a + x[1], 0);
+    if (l.length && (!best || sum > best.sum)) best = { sum, einheit: id, ids: l.map((x) => x[0]) }; }
+  return best && best.sum > 0.5 ? { einheit: best.einheit, ids: best.ids } : { einheit: 'pause', ids: k.kader.slice().sort((a, b) => a.frische - b.frische).slice(0, 3).map((x) => x.id) };
 }
 
 // Saison abrechnen und die nächste beginnen → { platz, liga, neu: 'auf'|'ab'|'bleibt', meister, cl }
@@ -159,18 +182,24 @@ export function saisonAbschluss(k) {
   }
   k.ligen = neu;
   const cl = k.cl ? { stand: k.cl.stand, sieger: k.cl.sieger } : null, saison = k.saison;
-  k.saison++; saisonStart(k);
-  return { saison, platz, liga: alt, neu: k.liga > alt ? 'auf' : k.liga < alt ? 'ab' : 'bleibt', meister: tab.map((t) => t[0]), cl, clQuali: !!k.cl };
+  const zeilen = V.saisonGeld(k, platz, alt === 2 ? platz <= CL_PLAETZE : platz <= AUF, !!cl && cl.stand === 'sieg');
+  const vorher = new Map(k.kader.map((x) => [x.id, T.note(x)])); k.kader.forEach(T.aelter);
+  k.sponsor = null; k.saison++; saisonStart(k); k.trainiert = false; V.marktNeu(k);
+  const gewachsen = k.kader.map((x) => ({ id: x.id, plus: T.note(x) - vorher.get(x.id) })).filter((x) => x.plus > 0);
+  return { zeilen, gewachsen, saison, platz, liga: alt, neu: k.liga > alt ? 'auf' : k.liga < alt ? 'ab' : 'bleibt', meister: tab.map((t) => t[0]), cl, clQuali: !!k.cl };
 }
 
 export function pruefe(k) { // brauchbarer Spielstand?
   try {
-    if (!k || k.v !== 1 || !k.verein || !Array.isArray(k.ligen) || k.ligen.length !== 3) return false;
+    if (!k || k.v !== 2 || !k.verein || !Array.isArray(k.ligen) || k.ligen.length !== 3) return false;
     const alle = k.ligen.flat();
     if (alle.length !== 24 || new Set(alle).size !== 24 || !alle.includes(ICH) || !alle.every((id) => id === ICH || vereinVon(id))) return false;
+    if (!Array.isArray(k.kader) || k.kader.length < T.ELF || k.kader.length > T.KADER_MAX || !k.kader.every(T.tierOk) || new Set(k.kader.map((x) => x.id)).size !== k.kader.length) return false;
+    if (!Array.isArray(k.elf) || k.elf.length !== T.ELF || !k.elf.every((id) => T.tier(k, id)) || new Set(k.elf).size !== T.ELF) return false;
+    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form)) return false;
     naechstes(klon(k)); ligaTabelle(k);
     return true;
   } catch (_) { return false; }
 }
-export function laden(speicher) { try { const k = JSON.parse(speicher.getItem(KARRIERE_KEY) || 'null'); return pruefe(k) ? k : null; } catch (_) { return null; } }
+export function laden(speicher) { try { const k = uebernehmen(JSON.parse(speicher.getItem(KARRIERE_KEY) || 'null')); return pruefe(k) ? k : null; } catch (_) { return null; } }
 export function speichern(speicher, k) { try { speicher.setItem(KARRIERE_KEY, JSON.stringify(k)); return true; } catch (_) { return false; } }

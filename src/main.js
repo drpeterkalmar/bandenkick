@@ -2,6 +2,7 @@
 // Standard: 4 gegen 4 mit Bots (Mensch = Orange, Mannschaft 0), wählbar 3 gegen 3 (?spieler=3, Pause-Menü). „Training (allein)“ bzw. ?solo=1: Nacht-1-Modus.
 import * as THREE from 'three';
 import * as Wahl from './spielwahl.js';
+import { Gelaende } from './render/gelaende.js';
 import { KarriereUi } from './ui/karriere_ui.js';
 import { stadionBasis, stadionSetzen, stadionVon } from './stadien.js';
 import { Stadien } from './render/stadien.js';
@@ -108,7 +109,8 @@ const SUNSET_H = [16.6, 17.4, 18.1, 19.9, 20.6, 21.0, 20.9, 20.3, 19.3, 18.3, 16
 let lichtPref = ['tag', 'abend', 'auto'].includes(qs.get('licht')) ? qs.get('licht') : (localStorage.getItem('bk_licht') || 'auto');
 const autoLicht = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h >= SUNSET_H[d.getMonth()] - 0.4 || h < 6.5 ? 'abend' : 'tag'; };
 let kulissen = null; // Stadien (render/stadien.js); jedes außer dem Park bringt sein eigenes Licht mit
-const lichtMode = () => (kulissen && kulissen.lichtFest) || (lichtPref === 'auto' ? autoLicht() : lichtPref);
+let heimAbend = false, lichtIst = ''; // Karriere: Heimspiel unter eigenem Flutlicht
+const lichtMode = () => (kulissen && kulissen.lichtFest) || (lichtPref === 'auto' ? (heimAbend ? 'abend' : autoLicht()) : lichtPref);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // n4 Qualitäts-Autopilot (Audit #2, render/grafik.js): ?autopilot=0 = alte Automatik (nur abwärts), ?q= = feste Stufe.
 // Startstufe: ?q= > zuletzt gefahrene Stufe dieses Geräts > Touch 1 / Desktop 2. ?schattenkam=0 = Schattenkarte über den
@@ -190,7 +192,7 @@ const newGame = () => {
   if (solo) return new Game(P, seed);
   gegnerStil = STILE[qs.get('stil')] ? qs.get('stil') : qs.has('play') ? null : Wahl.stilWuerfeln(w.stil, gegnerStil);
   return new Game(P, seed, { match: true, human: 1, botLevel: qs.has('bots') ? P.botLevel : w.stufe, stile: gegnerStil ? [(plan && plan.eigenerStil) || null, gegnerStil] : null, sonder: true,
-    ...(plan && plan.eigene && !qs.has('bots') ? { botLevels: [plan.eigene.feld, w.stufe], torLevels: [plan.eigene.tor, w.stufe] } : null) }); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
+    ...(plan && plan.werte && !qs.has('bots') ? { werte: plan.werte, botLevels: [plan.eigeneStufe, w.stufe], torLevels: [plan.eigeneStufe, w.stufe] } : null) }); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
 };
 let game = newGame();
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
@@ -225,13 +227,16 @@ function mischeTeams() {
   const n = proTeam();
   if (figNach) {
     const R = n > 3 ? SAETZE.kuscheltiere.roster4 : SAETZE.kuscheltiere.roster;
-    const alle = mischeBesetzung(R, besetzungsRng(qs.get('seed'), matchNr++), ZUFALLSTEAMS), h = alle.length / 2;
+    let alle = mischeBesetzung(R, besetzungsRng(qs.get('seed'), matchNr++), ZUFALLSTEAMS); const h = alle.length / 2;
+    if (plan && plan.tiere && game.match && !game.challenge) { const mein = plan.tiere.slice(0, h), rest = mischeBesetzung(SAETZE.kuscheltiere.roster4, besetzungsRng(qs.get('seed'), matchNr), ZUFALLSTEAMS).filter((x) => !mein.includes(x)); alle = [...mein, ...rest.slice(0, h)]; } // Karriere: die aufgestellten Tiere
     figTeam = [alle.slice(0, h).map((x) => figNach[x]), alle.slice(h).map((x) => figNach[x])];
     figRest = Object.values(figNach).filter((f) => !figTeam[0].includes(f) && !figTeam[1].includes(f));
   }
   ordneFiguren(n);
 }
-const anzeigeName = (pl, gross = false) => (besetzung && pl ? tierName(besetzung, pl.id, { gross, du: pl.id === game.human }) : null);
+// Karriere (Peter 27.12.): eigene Tiere heißen wie im Kader
+const rufname = (i) => (plan && plan.rufnamen && game.match && !game.challenge && i < figPro ? plan.rufnamen[i] : null);
+const anzeigeName = (pl, gross = false) => { const r = pl && besetzung && rufname(pl.id); if (r) return (gross ? r.toUpperCase() : r) + (pl.id === game.human ? (gross ? ' (DU)' : ' (du)') : ''); return besetzung && pl ? tierName(besetzung, pl.id, { gross, du: pl.id === game.human }) : null; };
 const G = window.__game = {
   ready: false, frames: 0, build: BUILD, P, quality, errors: window.__errors,
   get game() { return game; },
@@ -252,10 +257,11 @@ let mode = 'load';
 function setMode(m) {
   mode = m;
   document.body.dataset.mode = m;
-  const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help, freund: hud.freund, karriere: hud.karriere }[m];
+  const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help, freund: hud.freund, karriere: hud.karriere, einst: hud.einst }[m];
   hud.show(card || null);
   if (m === 'menu') hud.gegnerZeile(freund);
-  if (m === 'pause') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
+  if (m === 'pause') hud.menu.querySelector('[data-act="title"]').textContent = plan && game && game.match && !game.challenge ? 'Zum Verein' : 'Startbild';
+  if (m === 'einst' || m === 'freund') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
 const records = {};
@@ -270,8 +276,11 @@ let actionStufe = !P.zeitlupe ? 'aus' : qa != null ? (qa === '0' || qa === 'aus'
   : ACTION_STUFEN.includes(localStorage.getItem('bk_action174')) ? localStorage.getItem('bk_action174') : 'aus';
 // Peter 13.12. („Zeitlupe aus dem Spiel heraus … abschalten“): neuer Schlüssel bk_action174 → wer „Selten/Oft“ gewählt hatte, ist wieder auf Aus
 const aktion = new ActionRegie(actionStufe);
-const slowBtn = hud.menu.querySelector('[data-act="slowmo"]');
-const slowLabel = () => { slowBtn.textContent = '🎬 Action-Momente: ' + { aus: 'Aus', selten: 'Selten', oft: 'Oft' }[actionStufe]; };
+// Zeile in den Einstellungen: links der Name, rechts der Wert (vorgelesen und in Tests „Name: Wert“)
+const zeile = (b, name, wert) => { b.innerHTML = `<span>${name}<i>: </i></span><b>${wert}</b>`; };
+let einstBack = 'menu';
+const slowBtn = hud.einst.querySelector('[data-act="slowmo"]');
+const slowLabel = () => { zeile(slowBtn, 'Zeitlupe im Spiel', { aus: 'aus', selten: 'selten', oft: 'oft' }[actionStufe]); };
 slowLabel();
 // Tor-Wiederholung (Nacht 2d): im Pause-Menü, ?replay=0. n6: Art Fan-Edit / Klassisch (ruhige TV-Wiederholung wie n5) / Aus,
 // ?edit=0 = Klassisch, ?edit=1 = Fan-Edit. n13 (Peter 07.11.: „Fancam default aus“): Standard Klassisch, und die Fan-Cam hinter dem
@@ -282,15 +291,15 @@ const qfan = qs.get('fancam') ?? qs.get('edit');
 let replayArt = !P.replay ? 'aus' : qfan === '0' ? 'klassisch' : qfan === '1' ? 'edit'
   : REPLAY_ARTEN.includes(localStorage.getItem('bk_replay_art13')) ? localStorage.getItem('bk_replay_art13') : localStorage.getItem('bk_replay') === '0' ? 'aus' : 'klassisch';
 let replayOn = replayArt !== 'aus';
-const replayBtn = hud.menu.querySelector('[data-act="replay"]');
-const replayLabel = () => { replayBtn.textContent = 'Tor-Wiederholung: ' + { edit: 'mit Fan-Cam', klassisch: 'Normal', aus: 'Aus' }[replayArt]; };
+const replayBtn = hud.einst.querySelector('[data-act="replay"]');
+const replayLabel = () => { zeile(replayBtn, 'Tor-Wiederholung', { edit: 'mit Fan-Cam', klassisch: 'normal', aus: 'aus' }[replayArt]); };
 replayLabel();
 // n6 Verträglichkeit: „Blitze reduzieren“ (localStorage bk_blitze, Standard nach Systemeinstellung „Bewegung reduzieren“,
 // ?blitze=sanft|voll): Flashes → sanftes Aufhellen, kein RGB-Zucken, weniger Wackler
 let blitzeSanft = qs.has('blitze') ? qs.get('blitze') === 'sanft' : localStorage.getItem('bk_blitze') ? localStorage.getItem('bk_blitze') === '1' : reduceMotion;
-const blitzBtn = hud.menu.querySelector('[data-act="blitze"]');
-const tonBtn = (a) => hud.menu.querySelector(`[data-act="${a}"]`);
-const tonZeilen = Object.fromEntries([...hud.menu.querySelectorAll('.tonregler')].map((box) => [box.dataset.ton, { box, schiene: box.querySelector('.schiene'), regler: box.querySelector('input'), zahl: box.querySelector('b') }]));
+const blitzBtn = hud.einst.querySelector('[data-act="blitze"]');
+const tonBtn = (a) => hud.tonbox.querySelector(`[data-act="${a}"]`);
+const tonZeilen = Object.fromEntries([...hud.tonbox.querySelectorAll('.tonregler')].map((box) => [box.dataset.ton, { box, schiene: box.querySelector('.schiene'), regler: box.querySelector('input'), zahl: box.querySelector('b') }]));
 for (const [a, { schiene, regler }] of Object.entries(tonZeilen)) { // Tippen oder Ziehen irgendwo auf der Leiste (am iPhone nähme der Browser-Regler nur den Knopf selbst)
   let finger = null, vorher = 0; const setze = (p) => { sound.laut(a, p); tonLabel(); };
   const ziehe = (e) => { const r = schiene.getBoundingClientRect(), k = 14; setze(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left - k) / (r.width - 2 * k))) * 20) * 5); };
@@ -304,15 +313,15 @@ const tonLabel = () => { // Peter 23.12.: Ton
     const p = sound.lautZeigen(a); z.box.classList.toggle('stumm', !p); z.box.style.setProperty('--p', p / 100); z.regler.value = p; z.zahl.textContent = p ? `${p} %` : 'aus';
   }
   tonBtn('lied').textContent = sound.lied && sound.musikAn ? `Nächstes Lied (${sound.lied.stil}: ${sound.lied.titel})` : 'Nächstes Lied';
-  hud.menu.querySelector('.tonbox').hidden = !sound.an;
+  hud.tonbox.hidden = !sound.an;
 };
 sound.onLied = tonLabel; tonLabel();
-const blitzLabel = () => { blitzBtn.textContent = 'Blitze reduzieren: ' + (blitzeSanft ? 'an' : 'aus'); };
+const blitzLabel = () => { zeile(blitzBtn, 'Blitze reduzieren', blitzeSanft ? 'an' : 'aus'); };
 blitzLabel();
 // n6 „Clip im Hochformat“: Fan-Edit auf Querformat-Bildschirmen als 9:16-Ausschnitt (localStorage bk_cliphoch, ?clip=hoch|quer)
 let clipHoch = qs.has('clip') ? qs.get('clip') === 'hoch' : localStorage.getItem('bk_cliphoch') === '1';
-const clipBtn = hud.menu.querySelector('[data-act="cliphoch"]');
-const clipLabel = () => { clipBtn.textContent = 'Clip im Hochformat: ' + (clipHoch ? 'an' : 'aus'); };
+const clipBtn = hud.einst.querySelector('[data-act="cliphoch"]');
+const clipLabel = () => { zeile(clipBtn, 'Clip im Hochformat', clipHoch ? 'an' : 'aus'); };
 clipLabel();
 // n11 Ein-Knopf-Kick: Schalter im Pause-Menü, seit Peter 13.11. Standard an (?einknopf=0 = zwei Knöpfe). An: der Schuss-Knopf ist
 // der Kick (Schuss oder Pass nach Lage), der Pass-Knopf verschwindet. Neuer Speicher-Schlüssel bk_einknopf2, damit ein früher
@@ -320,20 +329,20 @@ clipLabel();
 // n15 E1 (Peter 14.11.: „der eine kick button ist die einzige option (kein passknopf mehr)“): mit ?kickimmer=1 (Standard) gibt es keinen
 // Pass-Knopf und keinen Menü-Schalter mehr; ?einknopf=0 bleibt nur als versteckter Test-Regler, ein gespeichertes „aus“ zählt nicht mehr
 if (!qs.has('einknopf') && !P.kickimmer) { const s = localStorage.getItem('bk_einknopf2'); if (s === '0') P.einknopf = 0; else if (s === '1') P.einknopf = 1; }
-const einBtn = hud.menu.querySelector('[data-act="einknopf"]');
-const einLabel = () => { einBtn.textContent = 'Ein Kick-Knopf: ' + (P.einknopf ? 'an' : 'aus'); einBtn.style.display = P.autotech && !P.kickimmer ? '' : 'none'; hud.setEinknopf(!!P.einknopf && !!P.autotech); input.einKick = !!(P.kickimmer && P.einknopf && P.autotech); };
+const einBtn = hud.einst.querySelector('[data-act="einknopf"]');
+const einLabel = () => { zeile(einBtn, 'Ein Kick-Knopf', P.einknopf ? 'an' : 'aus'); einBtn.style.display = P.autotech && !P.kickimmer ? '' : 'none'; hud.setEinknopf(!!P.einknopf && !!P.autotech); input.einKick = !!(P.kickimmer && P.einknopf && P.autotech); };
 einLabel();
 // n15 E6: Einfach-Modus (Pause-Menü, localStorage bk_easy, ?easy=1; Standard aus)
 if (!qs.has('easy')) P.easy = localStorage.getItem('bk_easy') === '1' ? 1 : 0;
-const easyBtn = hud.menu.querySelector('[data-act="easy"]');
-const easyLabel = () => { easyBtn.textContent = 'Einfach: ' + (P.easy ? 'an' : 'aus'); };
+const easyBtn = hud.einst.querySelector('[data-act="easy"]');
+const easyLabel = () => { zeile(easyBtn, 'Einfacher Modus', P.easy ? 'an' : 'aus'); };
 easyLabel();
 // Peter 02.12. („optional drei Feldspieler“): Spieler je Mannschaft – Pause-Menü (bk_spieler) und Unterzeile des Startbildschirms;
 // die Wahl gilt ab dem nächsten Spiel (P.perTeam liest erst der nächste new Game)
 function spielerLabel() {
   const n = P.perTeam, laeuft = game && game.match && !game.challenge ? proTeam() : n;
-  const btn = hud.menu.querySelector('[data-act="spieler"]');
-  if (btn) btn.textContent = `Spieler: ${n} gegen ${n}` + (laeuft !== n ? ' (ab dem nächsten Spiel)' : '');
+  const btn = hud.einst.querySelector('[data-act="spieler"]');
+  if (btn) zeile(btn, 'Spieler', `${n} gegen ${n}` + (laeuft !== n ? ' (ab dem nächsten Spiel)' : ''));
   const sub = hud.start.querySelector('.anzahl'); if (sub) sub.textContent = `${n} gegen ${n}`;
 }
 spielerLabel();
@@ -344,8 +353,7 @@ spielerLabel();
 // src/render/teamfarben.js. Übungen nehmen die gewählte eigene Farbe.
 const FARBWAHL = qs.get('farbwahl') !== '0';
 let farbWahl = FARBWAHL ? wahlAusUrl(qs.get('farben')) || wahlLaden(localStorage) : { mein: STANDARD[0], gegner: STANDARD[1] }, farbNr = 0;
-const farbUi = FARBWAHL ? buildFarbwahl([{ karte: hud.start.querySelector('.card'), vor: hud.start.querySelector('.card .row') },
-  { karte: hud.menu.querySelector('.card'), vor: [...hud.menu.querySelectorAll('.card .row')].find((r) => r.querySelector('[data-act="trainmenu"]')), pause: true }],
+const farbUi = FARBWAHL ? buildFarbwahl([{ karte: hud.freund.querySelector('.farbplatz'), paar: hud.start.querySelector('.sub .paar') }, { karte: hud.einst.querySelector('.farbplatz'), pause: true }],
 { wahl: () => farbWahl, setze: (w) => { farbWahl = w; wahlSpeichern(localStorage, w); farbLabel(); } }) : null;
 function farbLabel() { if (farbUi) farbUi.zeige(farbWahl, !!(game && game.match && !game.challenge && mode !== 'menu')); }
 function farbenNeuesSpiel() {
@@ -360,8 +368,9 @@ Object.assign(G, {
   farben: () => ({ aktiv: [...AKTIV], namen: [...TEAM_NAMES], leib: [...TEAM_COLORS], wahl: { ...farbWahl }, an: FARBWAHL, ui: farbUi ? farbUi.zustand() : null }),
   farbWahl(w) { farbWahl = { ...farbWahl, ...w }; wahlSpeichern(localStorage, farbWahl); farbLabel(); return { ...farbWahl }; },
 });
-const lichtBtn = hud.menu.querySelector('[data-act="licht"]');
-function lichtLabel() { if (lichtBtn) lichtBtn.textContent = 'Licht: ' + (lichtPref === 'auto' ? `automatisch (${lichtMode() === 'abend' ? 'Abend' : 'Tag'})` : lichtPref === 'abend' ? 'Abend' : 'Tag'); }
+for (const e of hud.root.querySelectorAll('.farbtitel')) e.hidden = !FARBWAHL;
+const lichtBtn = hud.einst.querySelector('[data-act="licht"]');
+function lichtLabel() { if (lichtBtn) zeile(lichtBtn, 'Licht', lichtPref === 'auto' ? `automatisch (${lichtMode() === 'abend' ? 'Abend' : 'Tag'})` : lichtPref === 'abend' ? 'Abend' : 'Tag'); }
 let helpBack = 'menu', helpThen = null;
 // Steuerungskarte beim ersten Start (danach über ☰ / Startbildschirm)
 function withHelp(then) {
@@ -388,11 +397,21 @@ function leaveChallenge() {
 }
 // Spiel mit festen Vorgaben starten (Karriere, Sonderspiele); zurück zum Freundschaftsspiel über den Startbildschirm
 function spielStarten(p) { leaveChallenge(); plan = p; setSolo(false); startPlay(true); }
-const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere') });
-Object.assign(G, { spielStarten, spielPlan: () => plan, stadion: () => stadion, karriere: kar });
+const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere'), pro: () => P.perTeam });
+// Peter 27.12.: Vereinsgelände (render/gelaende.js) statt Spielfeld, solange das Startbild der Karriere offen ist
+let gelaende = null, gelT = 0;
+function gelaendeBild(now) {
+  if (!gelaende) gelaende = new Gelaende({ schatten: quality.shadows, ruhig: reduceMotion });
+  if (deko && deko._fanJob) deko._stepFans();
+  const k = kar.k, el = kar.box.querySelector('.karorte'); if (!el) return false;
+  gelaende.setze({ bau: k.bau, tiere: k.kader.map((x) => x.art), atlas: (deko && deko.atlas) || null });
+  kar.platziere(gelaende.zeichne(renderer, Math.min(0.1, now - gelT), el.getBoundingClientRect(), innerWidth, innerHeight)); gelT = now;
+  return true;
+}
+Object.assign(G, { spielStarten, spielPlan: () => plan, stadion: () => stadion, karriere: kar, gelaende: () => gelaende });
 function lastShotLine() {
   const k = me() && me().lastKick;
-  const el = hud.menu.querySelector('.lastshot');
+  const el = hud.einst.querySelector('.lastshot');
   if (!k || k.kind === 'pass') { el.textContent = ''; return; }
   const q = k.q != null ? ` · Lage q ${k.q.toFixed(2).replace('.', ',')} (${k.q > 0.75 ? 'gut' : k.q > 0.45 ? 'mittel' : 'schlecht'})` : '';
   el.textContent = `Letzter Schuss: ${techName(k.tech)} · ${Math.round(k.speed * 3.6)} km/h${q}${k.timing != null ? ` · Timing ${Math.round(k.timing * 100)} %` : ''}`;
@@ -400,6 +419,7 @@ function lastShotLine() {
 let creditsBack = 'menu';
 // Licht Tag/Abend: Deko (Himmel, Flutlicht …) und n4 Kino-Look (Farbkorrektur, Bloom-Schwelle) und Kontaktschatten
 function setLicht(m) {
+  lichtIst = m;
   if (deko) deko.setLicht(m);
   kinoLicht(kino, m);
   if (G.o3) optik3Licht(G.o3, m);
@@ -407,7 +427,12 @@ function setLicht(m) {
   if (kulissen) kulissen.licht();
 }
 // Kulisse passend zum laufenden Spiel (oder zur Auswahl im Menü) zeigen
-function stadionBild(id = stadion) { if (kulissen && kulissen.zeige(id)) { setLicht(lichtMode()); lichtLabel(); } }
+function stadionBild(id = stadion) {
+  if (!kulissen) return;
+  const heim = plan && plan.ausbau && game && game.match && !game.challenge ? plan : null; heimAbend = !!(heim && heim.abend);
+  const neu = kulissen.zeige(id), bau = kulissen.ausbau(heim ? heim.ausbau : null, heim ? heim.besuch : 1);
+  if (neu || bau || lichtMode() !== lichtIst) { setLicht(lichtMode()); lichtLabel(); }
+}
 // Kameraflug vor dem Anpfiff: die Spielkamera sieht fast nur den Platz, hier sieht man das Stadion. Tippen oder Taste überspringt ihn
 function flugEnde() { if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
 function flugBild(dt) {
@@ -459,6 +484,9 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'resume') setMode('play');
   if (a === 'credits') { creditsBack = mode; setMode('credits'); }
   if (a === 'back') setMode(creditsBack);
+  if (a === 'einst') { einstBack = mode; setMode('einst'); }
+  if (a === 'einstzu') setMode(einstBack);
+  if (a === 'title' && mode === 'pause' && plan && game.match && !game.challenge) { if (rp.dir) endReplay(); kar.oeffnen(); return; } // Karriere: zurück zum Verein, das Spiel zählt nicht
   if (a === 'title') { leaveChallenge(); setMode('menu'); }
   if (a === 'newgame' && plan && game.rules && game.rules.phase === 'end') { if (rp.dir) endReplay(); document.body.classList.remove('tordesspiels', 'spielende'); kar.oeffnen(); return; }
   if (a === 'newgame') { if (!challengeId && window.bkNeu && window.bkNeu()) return; if (challengeId) startChallenge(challengeId); else startPlay(true); }
@@ -482,7 +510,7 @@ function startPlay(fresh = false) {
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (wer in welcher Farbe spielt; bis 0.36.0 „Du bist Elefant“)
   if (fresh && besetzung && ZUFALLSTEAMS && game.match) {
-    const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map(anzeigeTier).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
+    const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map((x, i) => (t === 0 && rufname(i)) || anzeigeTier(x)).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
     if (P.teamText) hud.flash('Dein Team', `<span class="tz t${ich}">${TEAM_NAMES[ich]}: ${tiere(ich)}</span><span class="tz">gegen ${TEAM_NAMES[1 - ich]}: ${tiere(1 - ich)}</span>${stil}`, 2.8);
     else hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
   }
@@ -494,7 +522,7 @@ addEventListener('keydown', () => { if (mode === 'play') flugEnde(); });
 const me = () => game.players[Math.max(0, game.human)];
 {
   const f = (v, d = 2) => v.toFixed(d).replace('.', ',');
-  hud.menu.querySelector('.physics').innerHTML =
+  hud.einst.querySelector('.physics').innerHTML =
     `Feld ${f(P.fieldL, 0)} × ${f(P.fieldW, 0)} m · Bande ${f(P.boardH, 1)} m · ${P.roof ? `Dachnetz ${f(P.roofH, 1)} m` : `ohne Dach, Netz bis ${f(P.netTop, 1)} m`} · Torraum ${f(P.torraum, 1)} m<br>` +
     `Kunstrasen nach FIFA Quality Pro: Abprall 0,72 m · schräg 52 % · Rollen 6,0 m<br>` +
     `${P.sprintfrei ? `Lauftempo ${f(P.vRun, 1)} m/s (kein Sprint)` : `Sprint ${f(P.vSprint, 1)} m/s`} · Wende: Kurve ${f(P.aLat, 0)} m/s², Stemmschritt ${f(P.aPlant, 0)} m/s²${P.zack ? '' : ' (altes Modell)'} · Schuss bis ${Math.round(P.shotMax * P.wucht * 3.6)} km/h (Wucht ${f(P.wucht, 1)}) · Bots Stufe ${P.botLevel} · ${f(P.dauer, 0)} min je Halbzeit · Version ${BUILD}`;
@@ -763,7 +791,7 @@ function handleEvents(ev) {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
       if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
-      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen }); }
+      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, pro: proTeam() }); }
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });
@@ -986,6 +1014,7 @@ function frame() {
   if (!G.ready) return;
   // Deko: Menüs und Karten (Szene läuft nur als Hintergrund) mit halber Bildrate – spart Akku und Wärme
   if (DEKO && mode !== 'play' && !rp.dir) { halfRate = !halfRate; if (halfRate) { G.frames++; return; } }
+  if (mode === 'karriere' && kar.gelaendeAn() && gelaendeBild(t0 / 1000)) { last = t0 / 1000; G.frames++; return; }
   if (kino) renderer.info.reset();
   const now = t0 / 1000;
   const dt = Math.min(0.1, now - last); last = now;
