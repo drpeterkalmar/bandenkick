@@ -35,7 +35,8 @@ export const KADER_MAX = 8, ELF = 4; // ELF: Tor + drei Feldplätze; bei 3 gegen
 export const feldNote = (s) => 0.28 * s.w.tempo + 0.26 * s.w.schuss + 0.24 * s.w.pass + 0.22 * s.w.zwei;
 export const torNote = (s) => 0.8 * s.w.tor + 0.1 * s.w.tempo + 0.1 * s.w.zwei;
 export const istTormann = (s) => torNote(s) > feldNote(s);
-export const note = (s) => Math.round(Math.max(feldNote(s), torNote(s)));
+export const note = (s) => Math.round(Math.max(feldNote(s), torNote(s))); // Gesamtstärke 1–99 auf dem besten Platz
+export const platzNote = (s, platz) => Math.round(platz ? feldNote(s) : torNote(s)); // Gesamtstärke genau dort: Platz 0 = Tor, sonst Feld
 // Müde Tiere bringen weniger: bei 0 % Frische fehlt ein Viertel
 export const frischeFaktor = (s) => 0.75 + 0.25 * s.frische / 100;
 export const muede = (s) => s.frische < 50;

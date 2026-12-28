@@ -132,6 +132,7 @@ export class KarriereUi {
       <div class="karorte">${Object.entries(ORTE).map(([id, [i, n]]) => `<button class="ort" data-act="kar" data-k="ort" data-id="${id}"><span>${i}</span>${n}${t && t[0] === id ? '<em aria-label="hier ist jetzt etwas zu tun">!</em>' : o[id] ? '<u aria-label="hier gibt es etwas zu tun"></u>' : ''}</button>`).join('')}</div>
       <div class="karfuss">${t ? `<button class="kartipp" data-act="kar" data-k="ort" data-id="${t[0]}"><span>💡</span>${esc(t[1])}<i>›</i></button>` : ''}
         <div class="karnaechst${s.zerst ? ' krawall' : ''}"><span class="wap">${g.icon}</span><div><small>${esc(s.titel)}, ${s.zerst ? 'freiwillig' : s.heim ? 'daheim' : 'auswärts'}</small><b>${esc(g.name)}</b><small>${st.icon} ${st.name} · ${stadionVon(s.stadion).icon} ${stadionVon(s.stadion).name}</small></div><button class="btn sec tab" data-act="kar" data-k="ort" data-id="tabelle">📋<small>Tabelle</small></button></div>
+        <div class="staerken" aria-label="Stärke der Mannschaften">${[[k.verein.wappen, k.verein.name, K.elfStaerke(k, this.pro())], [g.icon, g.name, K.gegnerStaerke(s)]].map(([i, n, v]) => `<span aria-label="${esc(n)} ${v}"><i>${i}</i><b>${v}</b></span>`).join('<small>Stärke</small>')}</div>
         <div class="chance" aria-label="Chance, wenn deine Tiere allein spielen">${chanceBalken(K.spielChance(k, this.pro()))}<small>wenn deine Tiere allein spielen</small></div>
         <div class="row">${knopf('anpfiff', 'Selbst spielen')}${s.art === 'K' ? knopf('auslassen', 'Auslassen', { art: 'sec' }) : ''}<button class="btn sec" data-act="title">Menü</button></div>
         <div class="row simreihe">${knopf('zuschauen', '👀 Zuschauen', { art: 'sec' })}${knopf('schnell', '⚡ Schnell-Ergebnis', { art: 'sec' })}</div></div>`;
@@ -139,7 +140,9 @@ export class KarriereUi {
   // Schilder an die Gebäude setzen; orte = { id: [x, y] } in Bildpunkten (render/gelaende.js)
   platziere(orte) {
     const s = JSON.stringify(orte); if (s === this._ort) return; this._ort = s;
-    for (const e of this.box.querySelectorAll('.karorte .ort')) { const p = orte[e.dataset.id]; if (p) { e.style.left = p[0] + 'px'; e.style.top = p[1] + 'px'; } }
+    const feld = this.box.querySelector('.karorte'), br = feld ? feld.clientWidth : 0;
+    for (const e of this.box.querySelectorAll('.karorte .ort')) { const p = orte[e.dataset.id], h = e.offsetWidth / 2; if (p) { e.style.left = Math.max(h, Math.min(br - h, p[0])) + 'px'; // auf schmalen Handys nicht über den Rand
+      e.style.top = p[1] + 'px'; } }
     const r = this.box.querySelector('.karorte'); if (r) r.classList.add('fest');
   }
 
@@ -150,14 +153,16 @@ export class KarriereUi {
 
   // ---------- Bausteine für ein Tier ----------
   werte(s, nur = null) { return `<span class="tw">${T.WERT_IDS.map((n) => { const v = Math.round(s.w[n]); return `<i class="${v >= 65 ? 'gut' : v >= 45 ? 'mitt' : ''}${n === nur ? ' an' : ''}" title="${T.WERTE[n].name}">${T.WERTE[n].icon}<b>${v}</b></i>`; }).join('')}</span>`; }
+  // Gesamtstärke als große Zahl; platz = null: bester Platz des Tiers, sonst genau dieser (0 = Tor)
+  gesamt(s, platz = null) { const tor = platz == null ? T.istTormann(s) : platz === 0, v = platz == null ? T.note(s) : T.platzNote(s, platz); return `<span class="gesamt${v >= 65 ? ' gut' : ''}" title="Gesamtstärke ${tor ? 'im Tor' : 'am Feld'}"><b>${v}</b><small>${tor ? 'Tor' : 'Feld'}</small></span>`; }
   frisch(s) { return `<span class="tf${T.muede(s) ? ' matt' : ''}"><span><i style="width:${Math.round(s.frische)}%"></i></span>${T.muede(s) ? '<small>müde</small>' : ''}</span>`; }
   rolle(s) { const p = this.k.elf.indexOf(s.id); return p === 0 ? 'im Tor' : p > 0 && p < this.pro() ? 'am Feld' : 'Bank'; }
   luft(s) { const l = s.talent - T.note(s); return s.alter < 21 && l >= 20 ? '🌱 großes Talent' : l >= 10 ? 'kann noch wachsen' : 'fast ausgelernt'; }
-  zeile(s, { k = '', an = false, unter = '', rechts = '', nur = null, frisch = true } = {}) {
+  zeile(s, { k = '', an = false, unter = '', rechts = '', nur = null, frisch = true, platz = null } = {}) {
     const a = k ? `button class="tier${an ? ' an' : ''}" data-act="kar" data-k="${k}" data-id="${s.id}" aria-pressed="${an}"` : 'div class="tier"';
-    return `<${a}><span class="tk"><span class="fi">${T.ARTEN[s.art].icon}</span><span class="tn"><b>${esc(s.name)}</b><small>${unter}</small></span>${an ? '<span class="da">✓</span>' : ''}${rechts}</span>${this.werte(s, nur)}${frisch ? this.frisch(s) : ''}</${k ? 'button' : 'div'}>`;
+    return `<${a}><span class="tk"><span class="fi">${T.ARTEN[s.art].icon}</span>${this.gesamt(s, platz)}<span class="tn"><b>${esc(s.name)}</b>${frisch ? `<small>${unter}</small>` : ''}</span>${an ? '<span class="da">✓</span>' : ''}${rechts}</span>${frisch ? '' : `<small class="tunter">${unter}</small>`}${this.werte(s, nur)}${frisch ? this.frisch(s) : ''}</${k ? 'button' : 'div'}>`;
   }
-  legende(balken = true) { return `<p class="small werteliste">${T.WERT_IDS.map((n) => `<span>${T.WERTE[n].icon} ${T.WERTE[n].name}</span>`).join('')}${balken ? '<span><i></i> ausgeruht</span>' : ''}</p>`; }
+  legende(balken = true) { return `<p class="small werteliste"><span>Große Zahl: Gesamtstärke</span>${T.WERT_IDS.map((n) => `<span>${T.WERTE[n].icon} ${T.WERTE[n].name}</span>`).join('')}${balken ? '<span><i></i> ausgeruht</span>' : ''}</p>`; }
 
   // ---------- Trainingsplatz ----------
   training() {
@@ -174,11 +179,11 @@ export class KarriereUi {
 
   // ---------- Kabine: Aufstellung und Spielstil ----------
   kabine() {
-    const k = this.k, pro = this.pro(), pl = k.elf.map((id) => T.tier(k, id)), auf = pl[this.platz];
-    return `${this.legende()}<h3>Aufstellung</h3><div class="karelf">${pl.slice(0, pro).map((s, i) => `<button class="${i === this.platz ? 'an' : ''}" data-act="kar" data-k="platz" data-id="${i}" aria-pressed="${i === this.platz}"><small>${i ? 'Feld' : '🧤 Tor'}</small><span class="wap">${T.ARTEN[s.art].icon}</span><b>${esc(s.name)}</b>${this.frisch(s)}</button>`).join('')}</div>
+    const k = this.k, pro = this.pro(), pl = k.elf.map((id) => T.tier(k, id)), auf = pl[this.platz], st = K.elfStaerke(k, pro), voll = K.elfAusgeruht(k, pro);
+    return `${this.legende()}<h3>Aufstellung</h3><p class="elfstark">Mannschaftsstärke <b>${st}</b>${voll > st ? `<small>ausgeruht ${voll}</small>` : ''}</p><div class="karelf">${pl.slice(0, pro).map((s, i) => `<button class="${i === this.platz ? 'an' : ''}" data-act="kar" data-k="platz" data-id="${i}" aria-pressed="${i === this.platz}"><small>${i ? 'Feld' : '🧤 Tor'}</small><span class="wap">${T.ARTEN[s.art].icon}</span><b>${esc(s.name)}</b><strong>${T.platzNote(s, i)}</strong>${this.frisch(s)}</button>`).join('')}</div>
       <p class="small">Platz antippen, dann unten das Tier dafür. Müde Tiere laufen langsamer und treffen schlechter.</p>
       <div class="row">${knopf('beste', 'Beste Aufstellung', { art: 'sec' })}</div>
-      <h3>Wer spielt ${this.platz ? 'hier am Feld' : 'im Tor'}?</h3>${k.kader.slice().sort((a, b) => (this.platz ? T.feldNote(b) - T.feldNote(a) : T.torNote(b) - T.torNote(a))).map((s) => this.zeile(s, { k: 'rein', an: s === auf, nur: this.platz ? null : 'tor', unter: `${this.rolle(s)}, ${s.alter} Jahre<br>${this.luft(s)}` })).join('')}
+      <h3>Wer spielt ${this.platz ? 'hier am Feld' : 'im Tor'}?</h3>${k.kader.slice().sort((a, b) => (this.platz ? T.feldNote(b) - T.feldNote(a) : T.torNote(b) - T.torNote(a))).map((s) => this.zeile(s, { k: 'rein', an: s === auf, nur: this.platz ? null : 'tor', platz: this.platz, unter: `${this.rolle(s)}, ${s.alter} Jahre<br>${this.luft(s)}` })).join('')}
       <h3>Spielstil</h3><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => chip('stil', id, s.icon, kachelName(s.name), id === k.stil)).join('')}</div><p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p>`;
   }
 
@@ -187,10 +192,10 @@ export class KarriereUi {
   // ---------- Transfermarkt ----------
   markt() {
     const k = this.k, voll = k.kader.length >= T.KADER_MAX, a = k.anfrage, as = a && T.tier(k, a.id), av = a && vereinVon(a.verein);
-    return `${as ? `<div class="karspiel"><small>Anfrage</small><p>${av.icon} ${esc(av.name)} bietet <b>${taler(a.preis)}</b> für ${T.ARTEN[as.art].icon} ${esc(as.name)}.</p><div class="row">${knopf('anfrage', 'Verkaufen', { id: 'ja' })}${knopf('anfrage', 'Behalten', { id: 'nein', art: 'sec' })}</div></div>` : ''}
-      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre<br>${this.luft(s)}${k.kader.some((x) => x.art === s.art) ? `<br>${T.ARTEN[s.art].name} habt ihr schon` : ''}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${this.preis(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
+    return `${as ? `<div class="karspiel"><small>Anfrage</small><p>${av.icon} ${esc(av.name)} bietet <b>${taler(a.preis)}</b> für ${T.ARTEN[as.art].icon} ${esc(as.name)} (Stärke\u00a0${T.note(as)}).</p><div class="row">${knopf('anfrage', 'Verkaufen', { id: 'ja' })}${knopf('anfrage', 'Behalten', { id: 'nein', art: 'sec' })}</div></div>` : ''}
+      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre · ${this.luft(s)}${k.kader.some((x) => x.art === s.art) ? ` · ${T.ARTEN[s.art].name} habt ihr schon` : ''}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${this.preis(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
       <p class="small">Nach jedem Spiel kommen neue Tiere. In der Mannschaft kann jede Tierart nur einmal spielen.</p>
-      <h3>Dein Kader <small>${k.kader.length} von ${T.KADER_MAX}</small></h3>${k.kader.map((s) => { const geht = T.entbehrlich(k, s.id); return this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre<br>${this.rolle(s)}, ${this.luft(s)}`, rechts: knopf('verkaufen', !geht ? 'Bleibt' : this.verkauf === s.id ? 'Sicher?' : `Verkaufen<small>+${taler(V.verkaufsPreis(s))}</small>`, { id: s.id, aus: !geht, art: 'preis sec' }) }); }).join('')}
+      <h3>Dein Kader <small>${k.kader.length} von ${T.KADER_MAX}</small></h3>${k.kader.map((s) => { const geht = T.entbehrlich(k, s.id); return this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre · ${this.rolle(s)} · ${this.luft(s)}`, rechts: knopf('verkaufen', !geht ? 'Bleibt' : this.verkauf === s.id ? 'Sicher?' : `Verkaufen<small>+${taler(V.verkaufsPreis(s))}</small>`, { id: s.id, aus: !geht, art: 'preis sec' }) }); }).join('')}
       <p class="small">Vier verschiedene Tierarten müssen immer bleiben.</p>`;
   }
 

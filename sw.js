@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'e520c29f14';
+const VERSION = 'efed80322b';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -179,7 +179,7 @@ const HASH = {
 "assets/tex/turf_color.jpg": "782f5047f3f58b05",
 "assets/tex/turf_normal.jpg": "5fa3171f979cfd71",
 "assets/ton/effekte.mp3": "bda565523dc7ebe6",
-"css/style.css": "865bab54c8c6ad43",
+"css/style.css": "63a54479d9bcad04",
 "icons/apple-touch-icon.png": "b392ce55d9af6db2",
 "icons/icon-192.png": "ff6cdf5b6d829cef",
 "icons/icon-512.png": "f7ddcd11eccfb36c",
@@ -195,12 +195,12 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
-"src/build.js": "16442fd8000ca0f8",
+"src/build.js": "816f7e3b0f69b262",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "c2d6ea595e82346d",
-"src/karriere/kader.js": "75f539406512f30e",
-"src/karriere/karriere.js": "f47275383e2ebaa3",
+"src/karriere/kader.js": "9168b15b800ec3df",
+"src/karriere/karriere.js": "27f1de266e65eb07",
 "src/karriere/tv.js": "4019e6cc19a6ebe3",
 "src/karriere/verein.js": "2ec489709e55a745",
 "src/karriere/vereine.js": "082fae7dc415921b",
@@ -293,7 +293,7 @@ const HASH = {
 "src/stadien.js": "610cd04122ce9d7f",
 "src/ui/farbwahl.js": "281ec43bf6e183e2",
 "src/ui/hud.js": "27a98bd8b5b53b3a",
-"src/ui/karriere_ui.js": "20b0e6f72b8ea420",
+"src/ui/karriere_ui.js": "fabc122a885f0d2c",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
 "src/ui/torliste.js": "e85431d56fb8c7af",
 "src/ui/zuschau.js": "d3597abbb3e5e2ac",

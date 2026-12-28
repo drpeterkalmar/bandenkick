@@ -152,6 +152,11 @@ export function eintragen(k, r) {
 }
 // ---------- Siegchance, Zuschauen, Schnell-Ergebnis (Peter 28.12.2026) ----------
 export const eigeneStufe = (k, pro = 3) => Math.max(0, Math.min(4, (elfNote(k, pro) - 20) / 20));
+// Mannschaftsstärke zum Anzeigen (Peter 28.12.2026: „gesamtstärke jedes spielers (durchschnitt)“), gleiche Skala wie die Tiere und wie die
+// Stufen in chance.js: Schnitt der Aufstellung samt Müdigkeit; beim Gegner die Stufe, mit der er wirklich spielt (Leicht 40 … Weltklasse 99)
+export const elfStaerke = (k, pro = 3) => Math.round(elfNote(k, pro));
+export const elfAusgeruht = (k, pro = 3) => { const m = mannschaft(k, pro); return m.length ? Math.round(m.reduce((a, x, i) => a + (i ? T.feldNote(x) : T.torNote(x)), 0) / m.length) : 0; };
+export const gegnerStaerke = (s) => Math.min(99, 20 + 20 * s.stufe);
 export const spielRaten = (k, s, pro) => raten({ eigen: eigeneStufe(k, pro), stufe: s.stufe, pro, heim: s.heim, stil: s.stil, eigenerStil: k.stil, stadion: s.stadion });
 export const spielChance = (k, pro = 3) => { const s = naechstes(k); return s ? chance({ raten: spielRaten(k, s, pro), penalty: !!s.penalty }) : null; };
 // Wer trifft? Gewichtet nach Schuss, der Tormann fast nie; beim Gegner null (nur der Verein wird genannt)

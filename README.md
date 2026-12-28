@@ -512,6 +512,12 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Gesamtstärke (Version 0.41.0)** – Peter 28.12.: „bandenkick wäre eine gesamtstärke jedes spielers (durchschnitt) interessant“:
+  - Jedes Tier zeigt eine große Zahl von 1 bis 99 (Kabine, Training, Transfers, Kaufanfragen). Feldtiere: Tempo, Schuss, Pass, Zweikampf, der
+    Tormann-Wert zählt nicht mit. Tormann: 80 % Tormann-Wert. In der Kabine gilt die Zahl für den gewählten Platz.
+  - Kabine: Mannschaftsstärke mit Müdigkeit, daneben der Wert ausgeruht. Spielkarte: beide Mannschaften im Vergleich.
+  - Reine Anzeige aus derselben Rechnung wie Marktwert und Siegchance (`note`, `platzNote`, `elfStaerke`), am Spiel ändert sich nichts.
+  - Spielkarte quer enger gesetzt, damit alle Knöpfe auch auf niedrigen Handys im Bild sind. Tests `staerke`, `tests/staerke_bilder.py`.
 - **Ligaspiele simulieren (Version 0.40.0)** – Peter 28.12.: „Bandenkick liga spiele simulieren mit gewinnwahrwcheinlichkeit entweder
   quicksim oder langsamere sim mit Möglichkeit ins spiel einund auszusteigen“:
   - Spielkarte im Verein: Chance auf Sieg, Remis, Niederlage (Aufstellung, Müdigkeit, Gegner, Heimvorteil) und drei Wege: „Selbst spielen“,
