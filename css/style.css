@@ -435,7 +435,7 @@ body[data-mode="menu"] .hud-top, body[data-mode="freund"] .hud-top, body[data-mo
 .kar { display: flex; flex-direction: column; max-height: 100%; }
 @media (orientation: portrait) { .kar:has(.karreiter) { height: 100%; max-height: 760px; } }
 /* Spieltexte (Aufstellung, Trick, Abpfiff) nicht durch die Karten scheinen lassen */
-body[data-mode="menu"] .banner, body[data-mode="freund"] .banner, body[data-mode="karriere"] .banner, body[data-mode="menu"] .trickname, body[data-mode="freund"] .trickname, body[data-mode="karriere"] .trickname,
+body[data-mode="pause"] .banner, body[data-mode="menu"] .banner, body[data-mode="freund"] .banner, body[data-mode="karriere"] .banner, body[data-mode="menu"] .trickname, body[data-mode="freund"] .trickname, body[data-mode="karriere"] .trickname,
 body[data-mode="menu"] .comic, body[data-mode="freund"] .comic, body[data-mode="karriere"] .comic, body[data-mode="karriere"] .endbtn, body[data-mode="karriere"] .tds { visibility: hidden; }
 .karroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; padding: 0 2px 8px; touch-action: pan-y; }
 .karroll button { touch-action: pan-y; }
@@ -554,3 +554,24 @@ body.flug #touch, body.flug .hud-top { opacity: 0; transition: opacity .3s; }
 .einst .row.stick .btn { flex: 1; } .farbtitel[hidden] { display: none; } .einroll .small:empty { display: none; }
 @media (orientation: landscape) and (max-height: 540px) { .card.pausekarte { width: min(700px, 100%); padding-top: 9px; padding-bottom: 9px; } .pausekarte .row { margin-top: 5px; } .pausekarte h2 + .row { margin-top: 0; } .pausekarte h2 { display: none; } .tonbox { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .card.start-simpel { width: min(620px, 100%); } .card.start-simpel h1 { font-size: 28px; } .card.start-simpel .sub { margin-bottom: 6px; } .start-simpel .btn.big { min-height: 54px; } }
 .ort:has(em) { padding-right: 21px; } .werteliste { display: flex; flex-wrap: wrap; gap: 3px 12px; opacity: .9; } .werteliste span { white-space: nowrap; } .werteliste i { display: inline-block; width: 22px; height: 6px; border-radius: 6px; background: #7ee08f; vertical-align: middle; }
+
+/* Peter 28.12.2026: Siegchance, Zuschauen und Schnell-Ergebnis in der Karriere */
+.chtext { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; line-height: 1.2; } .chtext b, .karnaechst .chtext b { display: inline; font-size: inherit; font-weight: 800; white-space: nowrap; }
+.chtext .s { color: #8ff0a4; } .chtext .r { color: #fff3c4; } .chtext .n { color: #ffb39d; }
+.chbalken { display: flex; gap: 2px; height: 8px; margin-top: 5px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,.35); } .chbalken i { flex: 0 1 0; transition: flex-grow .4s; } .chbalken .s { background: #58d68d; } .chbalken .r { background: #ffe08a; } .chbalken .n { background: #ff7b6b; }
+.chance { padding: 6px 4px 0; } .chance > small { display: block; margin-top: 4px; font-size: 12px; opacity: .8; }
+.card .torfolge { list-style: none; margin: 0; padding: 0; } .card .torfolge li { display: flex; align-items: center; gap: 10px; margin: 0; padding: 5px 10px; border-radius: 10px; border-left: 4px solid #ff7b6b; font-size: 14.5px; } .card .torfolge li.ich { border-left-color: #58d68d; background: rgba(255,255,255,.06); }
+.torfolge small { width: 34px; opacity: .85; font-variant-numeric: tabular-nums; } .torfolge b { width: 48px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; } .torfolge span { flex: 1; min-width: 0; } .torfolge em { font-style: normal; font-size: 12.5px; color: #ffd84a; white-space: nowrap; }
+.zchance, .zleiste, #ui .zab { display: none; }
+body.zuschau .zchance:not(:empty) { display: block; position: absolute; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 66px); width: min(330px, calc(100vw - 24px)); box-sizing: border-box; padding: 7px 12px 9px; border-radius: 12px; background: rgba(8,20,14,.66); }
+body.zuschau .zleiste { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; position: absolute; left: calc(env(safe-area-inset-left, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.ztempo { display: flex; border-radius: 15px; overflow: hidden; background: rgba(8,20,14,.72); } .ztempo button { min-width: 50px; min-height: 48px; border: 0; background: none; color: #fff; font-size: 17px; font-weight: 800; } .ztempo button.an { background: #fff3c4; color: #1a1a1a; }
+.zknopf { min-height: 48px; padding: 0 15px; border: 0; border-radius: 15px; background: rgba(8,20,14,.72); color: #fff; font-size: 15.5px; font-weight: 800; white-space: nowrap; } .zknopf.haupt { background: #ffd84a; color: #1a1a1a; }
+body.zfest .zknopf { display: none; }
+body.zselbst #ui .zab { display: grid; width: auto; padding: 0 12px; font-size: 14.5px; font-weight: 700; color: #fff; }
+body.zselbst .iconbtn[aria-label="Menü"] { order: 1; } /* „Abgeben“ steht links vom Menü */
+body.hoch #ui .zab { position: absolute; right: 0; top: 56px; } /* unter dem Menü, damit Namen und Uhr in einer Zeile bleiben */
+body.zuschau #touch, body.zuschau .kickinfo { display: none; }
+body.flug .zchance, body.flug .zleiste, body.flug #ui .zab, body.spielende .zleiste, body.spielende .zchance { display: none !important; }
+@media (orientation: landscape) and (max-height: 540px) { body.zuschau .zchance:not(:empty) { top: calc(env(safe-area-inset-top, 0px) + 8px); left: 54%; width: 290px; } body.zuschau .banner { top: 38%; } }
+.simreihe .btn { flex: 1 1 0; padding: 0 6px; font-size: 15px; white-space: nowrap; }

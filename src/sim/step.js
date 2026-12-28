@@ -432,6 +432,21 @@ export class Game {
     if (best !== me) this.setHuman(best.id);
   }
 
+  // Karriere (Peter 28.12.2026: „Möglichkeit ins spiel ein und auszusteigen“): Steuerung übernehmen (an) oder den Bots überlassen.
+  // Beim Zuschauen ist das Spiel fair: keine Aufholhilfen, eine gerade laufende endet sofort
+  steuern(an) {
+    if (!this.match || this.challenge || !this.bots || an === this.human >= 0) return false;
+    const b = this.ball.p, S = this.sonder; this.fair = !an;
+    for (const p of this.players) if (p.id === this.human) { p.pending = null; p.charging = false; p.charge = 0; }
+    this.recvHold = this.recvLatch = null; this.passTo = -1; this.switchT = 9; this.gest = newGestures(); this.sr = null;
+    if (an) {
+      const l = this.players.filter((p) => p.team === 0), nah = (p) => Math.hypot(b.x - p.x, b.z - p.z);
+      const id = this.ball.held >= 0 && this.players[this.ball.held].team === 0 ? this.ball.held : l.reduce((a, p) => (nah(p) < nah(a) ? p : a)).id;
+      const p = this.players[id]; p.pending = null; p.charging = false; p.charge = 0; this.human = id;
+    } else { this.human = -1; if (S && S.baseL) { S.aufholStufe = 0; this.bots.L[1] = S.baseL; this.bots.K[1] = S.baseK; } }
+    return true;
+  }
+
   setHuman(id) {
     if (id === this.human) return;
     const old = this.players[this.human];

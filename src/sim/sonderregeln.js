@@ -71,7 +71,7 @@ export class Sonderregeln {
     return von + (P.goldBoostHz2 - von) * u;
   }
   goldBoost() {
-    const g = this.g, P = this.P, R = g.rules, soll = P.goldBoost ? this.gbSoll() : 0;
+    const g = this.g, P = this.P, R = g.rules, soll = P.goldBoost && !g.fair ? this.gbSoll() : 0; // (fair: beim Zuschauen in der Karriere, Peter 28.12.2026)
     let ziel = -1;
     if (soll > 0 && !R.golden && !R.pen && R.phase !== 'end') {
       const d = g.score[0] - g.score[1];

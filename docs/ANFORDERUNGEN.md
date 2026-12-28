@@ -31,3 +31,5 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A24 | Training mit Sternen, Reiter unter der Spielkarte (eigene Zutat zu A16) | 0.36 | ersetzt durch A19 | – |
 | A25 | „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten durch online-Zuschauerabos generieren“ (27.12., freigegeben mit „Ja“) | 0.39 | gilt | `karriere`, `tests/tv_bilder.py` |
 | A26 | Kamera als vierter Ausbau, im Spiel sichtbar; Preis wählbar; je Spiel etwa die Hälfte eines Heimspiels (Vorschlag zu A25, freigegeben 27.12.) | 0.39 | gilt | `karriere`, `tests/ausbau_bilder.py`, `tests/tv_bilder.py` |
+| A27 | „Bandenkick liga spiele simulieren mit gewinnwahrwcheinlichkeit entweder quicksim oder langsamere sim mit Möglichkeit ins spiel einund auszusteigen“ (28.12., freigegeben mit „Ja“) | 0.40 | gilt | `ligasim`, `tests/ligasim_bilder.py` |
+| A28 | Prozente an echte Computerspiele angeglichen; beim Zuschauen keine Aufholhilfe; Taler, Abos, Müdigkeit und Tabelle zählen in allen drei Varianten gleich (Zusage zu A27) | 0.40 | gilt | `ligasim`, `tests/node/ligasim_kontrolle.mjs` |

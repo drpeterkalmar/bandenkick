@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'c6fea859e6';
+const VERSION = 'e520c29f14';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -49,6 +49,7 @@ const ASSETS = [
   'src/build.js',
   'src/input/gesture.js',
   'src/input/input.js',
+  'src/karriere/chance.js',
   'src/karriere/kader.js',
   'src/karriere/karriere.js',
   'src/karriere/tv.js',
@@ -145,7 +146,8 @@ const ASSETS = [
   'src/ui/hud.js',
   'src/ui/karriere_ui.js',
   'src/ui/penalty_anzeige.js',
-  'src/ui/torliste.js'
+  'src/ui/torliste.js',
+  'src/ui/zuschau.js'
 ];
 // Peter 22.12.: am iPhone blieb 0.18.0 hängen. addAll lud alle Dateien in einem Stück; ging die App vorher zu, begann alles von vorne.
 // Jetzt Datei für Datei: schon Geladenes und Unverändertes aus der alten Version bleibt (Prüfsumme), nur der Rest kommt übers Netz.
@@ -177,7 +179,7 @@ const HASH = {
 "assets/tex/turf_color.jpg": "782f5047f3f58b05",
 "assets/tex/turf_normal.jpg": "5fa3171f979cfd71",
 "assets/ton/effekte.mp3": "bda565523dc7ebe6",
-"css/style.css": "73fa73e5f135214d",
+"css/style.css": "865bab54c8c6ad43",
 "icons/apple-touch-icon.png": "b392ce55d9af6db2",
 "icons/icon-192.png": "ff6cdf5b6d829cef",
 "icons/icon-512.png": "f7ddcd11eccfb36c",
@@ -193,15 +195,16 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
-"src/build.js": "f7d6ed7a61021029",
+"src/build.js": "16442fd8000ca0f8",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
+"src/karriere/chance.js": "c2d6ea595e82346d",
 "src/karriere/kader.js": "75f539406512f30e",
-"src/karriere/karriere.js": "e9763c29b78b549e",
+"src/karriere/karriere.js": "f47275383e2ebaa3",
 "src/karriere/tv.js": "4019e6cc19a6ebe3",
 "src/karriere/verein.js": "2ec489709e55a745",
 "src/karriere/vereine.js": "082fae7dc415921b",
-"src/main.js": "11ce306918262780",
+"src/main.js": "52ba9d3eff27fcb3",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
@@ -275,9 +278,9 @@ const HASH = {
 "src/sim/shot.js": "0654ce3cf0734248",
 "src/sim/siegtanz.js": "cfff7c69f15b5d55",
 "src/sim/skills.js": "0341c8758054145a",
-"src/sim/sonderregeln.js": "bde11345c5e97ec3",
+"src/sim/sonderregeln.js": "0f8dfd098f7bb4bc",
 "src/sim/spektakel.js": "e9b791605aad6014",
-"src/sim/step.js": "0728e52fec775680",
+"src/sim/step.js": "e334d3f94e996602",
 "src/sim/taktik.js": "12acfecbed9e0d81",
 "src/sim/technique.js": "dccc56b9ae0006f0",
 "src/sim/torwucht.js": "663935b397854ddf",
@@ -289,10 +292,11 @@ const HASH = {
 "src/spielwahl.js": "9a542fb642bfa0f5",
 "src/stadien.js": "610cd04122ce9d7f",
 "src/ui/farbwahl.js": "281ec43bf6e183e2",
-"src/ui/hud.js": "0c1c1a1cd0d28174",
-"src/ui/karriere_ui.js": "b20d3f3a65f43252",
+"src/ui/hud.js": "27a98bd8b5b53b3a",
+"src/ui/karriere_ui.js": "20b0e6f72b8ea420",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
 "src/ui/torliste.js": "e85431d56fb8c7af",
+"src/ui/zuschau.js": "d3597abbb3e5e2ac",
 "./": "3568d53dd701ca56"
 };
 const summe = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()))].slice(0, 8).map((x) => x.toString(16).padStart(2, '0')).join('');

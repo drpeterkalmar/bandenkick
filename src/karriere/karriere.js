@@ -9,6 +9,7 @@ import * as T from './kader.js';
 import * as V from './verein.js';
 import * as TV from './tv.js';
 import { wuerfel } from './kader.js';
+import { raten, chance, auswuerfeln } from './chance.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
@@ -149,6 +150,24 @@ export function eintragen(k, r) {
   k.pos++; gueltigePos(k); naechsterTag(k);
   return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, spiel: s };
 }
+// ---------- Siegchance, Zuschauen, Schnell-Ergebnis (Peter 28.12.2026) ----------
+export const eigeneStufe = (k, pro = 3) => Math.max(0, Math.min(4, (elfNote(k, pro) - 20) / 20));
+export const spielRaten = (k, s, pro) => raten({ eigen: eigeneStufe(k, pro), stufe: s.stufe, pro, heim: s.heim, stil: s.stil, eigenerStil: k.stil, stadion: s.stadion });
+export const spielChance = (k, pro = 3) => { const s = naechstes(k); return s ? chance({ raten: spielRaten(k, s, pro), penalty: !!s.penalty }) : null; };
+// Wer trifft? Gewichtet nach Schuss, der Tormann fast nie; beim Gegner null (nur der Verein wird genannt)
+const schuetzeVon = (k, pro) => (team, r) => {
+  if (team) return null;
+  const g = mannschaft(k, pro).map((x, i) => [x.name, (i ? 1 : 0.04) * (10 + x.w.schuss)]); let z = r() * g.reduce((a, x) => a + x[1], 0);
+  for (const [n, w] of g) if ((z -= w) <= 0) return n;
+  return g.length ? g[g.length - 1][0] : null;
+};
+// Ergebnis (ab = { stand, rest } oder ganzes Spiel) → r für eintragen(). Der Würfel hängt nur am Spieltag: neu laden ändert nichts
+export function schnell(k, pro = 3, ab = null) {
+  const s = naechstes(k); if (!s) return null;
+  const r = ab ? wuerfel(k.seed, k.saison, k.tagNr, 'rest', ab.stand.join(':'), Math.round(ab.rest)) : wuerfel(k.seed, k.saison, k.tagNr, 'schnell');
+  return { ...auswuerfeln({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, schuetze: schuetzeVon(k, pro), ...(ab || {}) }, r), pro };
+}
+
 function naechsterTag(k) { k.tagNr++; k.trainiert = false; V.marktNeu(k); }
 
 // Das Krawallspiel ist freiwillig; wer auslässt, hat einen Ruhetag

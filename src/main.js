@@ -15,6 +15,8 @@ import { autoShot } from './sim/akro.js';
 import { planAir } from './sim/air.js';
 import { planPass } from './sim/pass.js';
 import { predictBall } from './sim/kickplan.js';
+import { ZuschauLeiste } from './ui/zuschau.js';
+import { SPIELZEIT } from './karriere/chance.js';
 import { techName, CHALLENGES, challengeDef } from './sim/challenges.js';
 import { TrainingProps, AimMarkers } from './render/training.js';
 import { createRenderer, loadEnvironment, makeSky, makeSun, dirFromUV, sonnenSchatten, schattenExt } from './render/scene.js';
@@ -191,11 +193,36 @@ const newGame = () => {
   if (challengeId) return new Game(P, seed + '_' + challengeId + '_' + (Date.now() % 1000), { challenge: challengeId });
   if (solo) return new Game(P, seed);
   gegnerStil = STILE[qs.get('stil')] ? qs.get('stil') : qs.has('play') ? null : Wahl.stilWuerfeln(w.stil, gegnerStil);
-  return new Game(P, seed, { match: true, human: 1, botLevel: qs.has('bots') ? P.botLevel : w.stufe, stile: gegnerStil ? [(plan && plan.eigenerStil) || null, gegnerStil] : null, sonder: true,
+  const g = new Game(P, seed, { match: true, human: spiel && plan && plan.zuschauen ? -1 : 1, botLevel: qs.has('bots') ? P.botLevel : w.stufe, stile: gegnerStil ? [(plan && plan.eigenerStil) || null, gegnerStil] : null, sonder: true,
     ...(plan && plan.werte && !qs.has('bots') ? { werte: plan.werte, botLevels: [plan.eigeneStufe, w.stufe], torLevels: [plan.eigeneStufe, w.stufe] } : null) }); // n2: Sonderregeln (Stern, Regel-Karten, Aufholen)
+  if (g.human < 0) g.fair = true; // Zuschauen (Peter 28.12.): ohne Aufholhilfen
+  return g;
 };
 let game = newGame();
+// Zuschauen, Übernehmen, Abgeben, Rest simulieren im Karrierespiel (Peter 28.12.2026). Ist ein Mensch am Ball, läuft alles in normalem Tempo
+const zs = { tempo: 1, t: 0, chance: null, stand: '' };
+const karSpiel = () => !!(plan && plan.rest && game.match && !game.challenge && !solo);
+const zuschauen = () => karSpiel() && game.human < 0;
+const zTempo = () => (zuschauen() ? zs.tempo : 1);
+const zFest = () => !!(game.rules.pen || game.rules.golden || game.rules.phase === 'end'); // Penalty-Schießen und Abpfiff: kein Wechsel mehr
+const zRest = () => { const R = game.rules, ganz = 2 * R.halfLen; return { stand: [...game.score], rest: Math.max(0, ganz - R.clock) * SPIELZEIT / ganz }; };
+const torFolge = () => game.rules.goals.map((x) => ({ t: x.t * SPIELZEIT / (2 * game.rules.halfLen), team: x.team, pts: x.pts, wer: x.team === 0 && !x.own && x.scorer >= 0 ? rufname(x.scorer) : null }));
+function zuschauBild(dt) {
+  const art = mode !== 'play' || rp.dir || hlLaeuft() || !karSpiel() ? '' : zuschauen() ? 'zu' : 'selbst';
+  if (art === 'zu' && !zFest()) {
+    const st = game.score.join(':'); zs.t -= dt;
+    if (zs.t <= 0 || st !== zs.stand || !zs.chance) { zs.t = 0.5; zs.stand = st; zs.chance = plan.chance(zRest()); }
+  } else zs.chance = null;
+  zLeiste.zeige(art, zs.tempo, zs.chance, zFest());
+}
+function restSimulieren() {
+  if (!karSpiel() || zFest()) return;
+  const p = plan, vorher = torFolge(), r = p.rest(zRest()); if (!r) return;
+  if (rp.dir) endReplay(); rp.wait = -1; rp.hl = null; rp.hlFang = null; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  p.onEnde({ ...r, folge: [...vorher, ...r.folge] }); kar.oeffnen();
+}
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
+const zLeiste = new ZuschauLeiste(hud);
 const input = new Input(hud);
 input.sprintfrei = !!P.sprintfrei;
 const sound = new Sound({ an: qs.get('ton') !== '0', speicher: localStorage }); // Peter 23.12.: Musik + Effekte (src/audio/sound.js) [?ton=0]
@@ -261,6 +288,7 @@ function setMode(m) {
   hud.show(card || null);
   if (m === 'menu') hud.gegnerZeile(freund);
   if (m === 'pause') hud.menu.querySelector('[data-act="title"]').textContent = plan && game && game.match && !game.challenge ? 'Zum Verein' : 'Startbild';
+  if (m === 'pause') hud.menu.querySelector('.zpause').hidden = !karSpiel() || zFest();
   if (m === 'einst' || m === 'freund') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
@@ -448,6 +476,9 @@ hud.root.addEventListener('click', (e) => {
   const a = b.dataset.act;
   if (a === 'play') { plan = null; leaveChallenge(); setSolo(urlSolo); withHelp(() => startPlay(true)); }
   if (a === 'karriere') kar.oeffnen();
+  if (a === 'ztempo') { zs.tempo = +b.dataset.id; return; }
+  if (a === 'zrein' || a === 'zraus') { if (karSpiel() && !zFest() && game.steuern(a === 'zrein')) { edgeQ.length = 0; btnLvl.pass = btnLvl.shot = false; } return; }
+  if (a === 'zrest') { restSimulieren(); return; }
   if (a === 'kar') { kar.klick(b.dataset); return; }
   if (a === 'freund') { hud.buildFreund(freund); setMode('freund'); }
   if (a === 'fstufe' || a === 'fstil' || a === 'fstadion' || a === 'fzerst') {
@@ -765,7 +796,7 @@ function handleEvents(ev) {
       if (P.nachKnall && game.match && !game.challenge) { resetPrev(); if (GLATT) for (const f of figs) if (f.schnitt) f.schnitt(); gcam.sofort = true; } // Peter 25.12.: harter Schnitt zum Anstoß
     } else if (e.type === 'goal') {
       const wv = R && P.nachKnall ? wuchtVon(e, P) : null, nach = wv && wv.gross ? nachKnallDauer(wv.druck, P) : 0; // s draufbleiben
-      if (R && replayOn && rp.rec && rp.recGame === game && game.players.length === rp.rec.n) {
+      if (R && replayOn && zTempo() === 1 && rp.rec && rp.recGame === game && game.players.length === rp.rec.n) {
         rp.goal = { ...e, t: game.t - DT }; rp.wait = replayArt === 'edit' ? Math.max(P.replayDelay, EDIT_DELAY) : P.replayDelay; rp.bisT = nach ? game.t + nach : -1;
         // n6: Endbild-Varianten der Wiederholung jetzt übersetzen (im Live-Jubel), nicht mitten im Clip
         if (kino && kino.vorwaermen) { const d = { k: 1 }, w = { len: 0.05 }; G.vorgewaermt = kino.vorwaermen(replayArt === 'edit' ? [{ edit: 1 }, { edit: 1, dof: d }, { edit: 1, whip: w }, { edit: 1, dof: d, whip: w }] : [{ dof: d }]); }
@@ -786,16 +817,16 @@ function handleEvents(ev) {
       if (P.meldungen) hud.flash('Aus', R ? 'Abwurf' : 'Ball kommt zurück', 1.2);
     } else if (e.type === 'halftime') {
       hud.flash('Halbzeit', `${TEAM_NAMES[0]} ${e.score[0]} : ${e.score[1]} ${TEAM_NAMES[1]}${e.seitenwechsel ? ' · Seitenwechsel' : ''}`, 2.8); // W2: Unterzeile
-      if (R && P.highlights) rp.hl = { art: 'halbzeit', i: -1, warte: 1.2, folge: null, game }; // schönste Tore der 1. Halbzeit
+      if (R && P.highlights && zTempo() === 1) rp.hl = { art: 'halbzeit', i: -1, warte: 1.2, folge: null, game }; // schönste Tore der 1. Halbzeit
     } else if (e.type === 'golden') {
       hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
       if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
-      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, pro: proTeam() }); }
+      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, pro: proTeam(), folge: plan.rest ? torFolge() : null }); }
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
-      if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, 6000); }
+      if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, zTempo() > 1 ? 2500 : 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });
-      if (R && P.highlights) rp.hl = { art: 'ende', i: -1, warte: R.golden && P.torDruck ? 3.6 : 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
+      if (R && P.highlights && zTempo() === 1) rp.hl = { art: 'ende', i: -1, warte: R.golden && P.torDruck ? 3.6 : 2.0, folge: null, game }; // schönste Tore des Spiels, danach der Knopf
       else if (rp.besterClip && rp.besterClip.game === game) document.body.classList.add('tordesspiels'); // n6: „Tor des Spiels“ ansehen
       const abpfiff = (dauer) => hud.flash('Abpfiff', e.winner < 0 ? `Unentschieden ${e.score[0]} : ${e.score[1]}` : `${TEAM_NAMES[e.winner]} gewinnt ${e.score[0]} : ${e.score[1]}`, dauer);
       // Peter 25.12.: Golden Goal – erst die Explosion zeigen, dann das Ergebnis
@@ -1042,14 +1073,14 @@ function frame() {
   const b = game.ball;
   const tS = performance.now();
   if (mode === 'play' && !frozen && !rp.dir && !hlLaeuft() && !(kulissen && kulissen.flugT >= 0)) {
-    acc += dt * slowScale(dt);
+    const zt = zTempo(), maxS = zt > 1 ? 48 : 24; acc += dt * slowScale(dt) * zt;
     let first = true, steps = 0;
     // Knopf-Flanken mit echtem Zeitstempel auf die Takte dieses Bildes verteilen (Tipp-Dauer unabhängig von der
     // Bildrate); Test-Eingaben (Spielzeit) kommen als Pegel dazu
     edgeQ.push(...raw.edges); edgeQ.sort((a, b) => a.t - b.t);
     const nowR = performance.now() / 1000; // Ereignis-Zeitbasis (rAF-Zeit liegt vor den Handlern dieses Bildes)
-    const nSteps = Math.min(24, Math.floor(acc / DT)), testPass = !!raw.testPass, testShot = !!raw.testShot;
-    while (acc >= DT && steps < 24) {
+    const nSteps = Math.min(maxS, Math.floor(acc / DT)), testPass = !!raw.testPass, testShot = !!raw.testShot;
+    while (acc >= DT && steps < maxS) {
       resetPrev();
       const tStep = lastFrameT + (steps + 1) / Math.max(1, nSteps) * (nowR - lastFrameT);
       const pulse = { pass: false, shot: false };
@@ -1063,7 +1094,7 @@ function frame() {
       const wi = G.scriptFn ? G.scriptFn(game, game.challenge) : worldInput(raw); // Tests: Skript-Spieler (Challenges)
       if (!first) { wi.switch = false; wi.throw = false; wi.punt = false; wi.dive = false; }
       const ins = [];
-      ins[Math.max(0, game.human)] = wi;
+      if (!zuschauen()) ins[Math.max(0, game.human)] = wi;
       const evs = game.step(ins);
       handleEvents(evs);
       recordReplay(evs);
@@ -1072,7 +1103,7 @@ function frame() {
       acc -= DT; steps++;
       if (G.freezeFn && G.freezeFn(game)) { frozen = true; G.freezeFn = null; acc = 0; break; } // Tests: im richtigen Takt anhalten
     }
-    if (steps >= 24) acc = 0;
+    if (steps >= maxS) acc = 0;
   } else { resetPrev(); acc = 0; edgeQ.length = 0; btnLvl.pass = input.lvl.pass; btnLvl.shot = input.lvl.shot; }
   sound.tick(dt, game, mode === 'play', !!rp.dir);
   lastFrameT = performance.now() / 1000;
@@ -1124,7 +1155,8 @@ function frame() {
   if (kontakt) kontakt.update(bx, by, bz);
   perf.av.push(performance.now() - tA); if (perf.av.length > 240) perf.av.shift();
   const pl = me();
-  const px = prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
+  const nurBall = zuschauen(); // Zuschauen: die Kamera folgt dem Ball statt einem Spieler
+  const px = nurBall ? bx : prev.px[pl.id] + (pl.x - prev.px[pl.id]) * a, pz = nurBall ? bz : prev.pz[pl.id] + (pl.z - prev.pz[pl.id]) * a;
   flugBild(dt);
   gcam.blick = game.seite || 1; // W2: Hochformat-Kamera dreht mit dem Seitenwechsel (Mannschaft 0 spielt im Bild weiter nach oben)
   { const E = wucht.game === game && !rp.dir && !reduceMotion ? wucht.eff : null, al = E ? game.t - E.t : 9, halt = P.nachKnall && jubelPhase() ? nachKnallDauer((E && E.druck) || 1, P) + 0.3 : 0; // Peter 25.12.: große Explosion – Kamera fährt kurz zurück
@@ -1147,7 +1179,7 @@ function frame() {
   if (G.o3) optik3Update(G.o3, dt, { cam: gcam.cam, modus: gcam.mode, pxK, inGame: (mode === 'play' || mode === 'pause') && !rf && !gcam.override });
   if (kulissen && kulissen.akt) kulissen.update(dt, { still: frozen || mode === 'pause', px: renderer.domElement.height * pxK / (2 * Math.tan(gcam.cam.fov * Math.PI / 360)) });
   if (sonderBild) sonderBild.update(dt, game.sonder ? game.sonder.view() : null, ballMesh.position, (mode === 'play' || mode === 'pause') && !rf && !am.an, pxK);
-  hud.tick(dt);
+  hud.tick(dt); zuschauBild(dt);
   const touchUI = document.body.classList.contains('touch');
   const km = keeperMode();
   hud.setKeeperMode(km, !P.autoTorwart || !!game.challenge);

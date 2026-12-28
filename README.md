@@ -512,6 +512,16 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Ligaspiele simulieren (Version 0.40.0)** – Peter 28.12.: „Bandenkick liga spiele simulieren mit gewinnwahrwcheinlichkeit entweder
+  quicksim oder langsamere sim mit Möglichkeit ins spiel einund auszusteigen“:
+  - Spielkarte im Verein: Chance auf Sieg, Remis, Niederlage (Aufstellung, Müdigkeit, Gegner, Heimvorteil) und drei Wege: „Selbst spielen“,
+    „Zuschauen“, „Schnell-Ergebnis“ (mit Torfolge und Torschützen, neu laden ändert nichts).
+  - Zuschauen: die Tiere spielen allein bei 1-, 2- oder 4-fachem Tempo, die Chance läuft mit. „Übernehmen“, „Abgeben“ und „Rest simulieren“
+    jederzeit; beim Selbstspielen läuft es in normalem Tempo. Ohne Aufholhilfen (`game.fair`).
+  - Rechnung in `src/karriere/chance.js`, Trefferraten an Computerspiele angepasst (`tests/node/ligasim_probe.mjs`, `ligasim_fit.py`), Gegenprobe
+    mit gemischten Vereinen in `ligasim_kontrolle.mjs`. 400 Spiele, an die nicht angepasst wurde:
+    Sieg erwartet 51,3 %, echt 54,3 % (Zufall ±2,5); angezeigt 60–80 % → 77 % gewonnen, 20–40 % → 34 %.
+  - Freundschaftsspiele sind nicht berührt, ein Verein aus 0.37 bis 0.39 bleibt erhalten. Tests `ligasim`, `tests/ligasim_bilder.py`.
 - **Tier-TV: Online-Abos (Version 0.39.0)** – Peter 27.12.: „Der Verein könnte Einkommen zusätzlich zu Sponsoren und Eintrittskarten
   durch online-Zuschauerabos generieren“:
   - Vierter Ausbau im Stadion: Handy am Stativ → drei Kameras → Übertragungswagen (höchstens 60/190/480 Abos). Im Heimspiel neben dem Tor zu
