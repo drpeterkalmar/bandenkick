@@ -28,7 +28,7 @@ with sync_playwright() as pw, Server(ROOT) as srv:
     ende = """(t)=>{const g=__game.game;g.score[0]=t[0];g.score[1]=t[1];g.rules.phase='play';g.rules.half=2;g.rules.clock=2*g.rules.halfLen-0.02}"""
     klick('[data-k="anpfiff"]'); s.pg.wait_for_timeout(1200)
     v = s.ev("()=>{const b=__game.game.bots;return {modus:document.body.dataset.mode,stil:b.taktik.stil,druck:__game.P.torDruck,pen:__game.P.penalty,stand:document.querySelector('.score').textContent}}"); print(v)
-    pruef('Eigener Stil und Vereinsnamen im Spiel, keine Zerstörung', v['modus'] == 'play' and v['stil'][0] == 'tikitaka' and v['druck'] == 0 and v['pen'] == 0 and 'Kaibären' in v['stand'], v['stand']); bild('e_spiel')
+    pruef('Eigener Stil und Vereinsnamen im Spiel, keine Zerstörung, Penaltys statt Remis (A31)', v['modus'] == 'play' and v['stil'][0] == 'tikitaka' and v['druck'] == 0 and v['pen'] == 1 and 'Kaibären' in v['stand'], v['stand']); bild('e_spiel')
     v = s.ev("()=>{const k=__game.karriere.k,g=__game.game;return {elf:k.elf.map(i=>k.kader.find(x=>x.id===i).art),spiel:g.players.filter(p=>p.team===0).map(p=>!!p.wt),gegner:g.players.filter(p=>p.team===1).map(p=>!!p.wt)}}"); pruef('Eigene Tiere spielen mit ihren Werten, Gegner ohne', all(v['spiel']) and not any(v['gegner']), str(v))
     s.ev(ende, [3, 1]); s.pg.wait_for_function("()=>__game.karriere.sicht==='ergebnis'", timeout=90000)
     s.pg.wait_for_function("()=>document.body.classList.contains('spielende')", timeout=120000); pruef('Endknopf heißt Weiter', s.ev("()=>document.querySelector('.endbtn').textContent") == 'Weiter'); klick('.endbtn'); bild('f_ergebnis')

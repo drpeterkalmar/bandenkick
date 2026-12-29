@@ -14,7 +14,7 @@ import { AIR_POSE } from '../sim/technique.js';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
 import { zweiKnochen, bodenHub, kickGewicht, kickZiel, KICK_AN } from './ik.js';
-import { kontaktTeil, zielFuerTeil, begrenzeZiel, GRENZEN_RABONA } from './gelenke.js';
+import { kontaktTeil, teilPunkt, zielFuerTeil, begrenzeZiel, GRENZEN_RABONA } from './gelenke.js';
 import { AKRO2 } from '../sim/technique.js';
 import { rabonaPunkt } from '../sim/rabona.js';
 // W1712: Körperteil der Akrobatik-Kontakte laut Tabelle (AKRO2.teil: Spann, Ferse, Sohle, Innenseite, Außenrist, Knie) – bis 0.17.7 traf die
@@ -30,6 +30,7 @@ const spezialTeil = (tech) => {
 const OHNE_FUSS = new Set(['kopf', 'brust', 'oberschenkel']);
 export const fussKontakt = (tech) => !OHNE_FUSS.has(kontaktTeil(tech || ''));
 import { federKrit, federKritVek } from './glatt.js';
+import { trickFuesse, trickPose } from './trickbild.js';
 
 // Wunsch 09.12. (Peter: „Und mehr Teamfarben wählbar oder zufall.“): Leibchenfarben und Namen der laufenden Paarung kommen aus
 // src/render/teamfarben.js (eine Stelle; Standard Orange / Blau). TEAM_COLORS/TEAM_NAMES sind dort lebende Felder.
@@ -91,6 +92,7 @@ const W_AUS_HOCH = 50; // hohe Bälle (Kopfball, Flugkopfball): schneller, sonst
 const W_AUS = 22;    // Ausfallschritt zum Ball (Körper folgt dem Treffpunkt, ~0,1 s)
 const W_IK = 30;     // Fuß-IK beim Ballkontakt: Versatz zum Ball über eine Feder (Dribbel-Kontakte folgen im 0,3-s-Takt) …
 const IK_MAX = 0.35; // … und höchstens 0,35 m weit: weiter in 2–3 Bildern zum Ball zu greifen ist selbst ein Sprung
+const KOPF_R = 0.2, AUSFALL_MAX = 0.6; // Peter 29.12.: Kopfmitte ↔ Fell; Ausfallschritt zum Ball beim Kick
 const IK_MAX_SPEZIAL = 1.0; // W1712
 const IK_MAX_LUFT = 0.6; // n11: Luftball (Volley, Fallrückzieher, Salto-Hacke) – die Pose bringt das Bein nur grob hin
 const IKZ = [0, 0, 0];
@@ -776,10 +778,15 @@ export class Avatar {
     // n4: Ballkontakt merken (kickT springt auf ~0) → Ziel für die Fuß-IK des Schussbeins
     // n5 Wiederholung: Kontakt steht bevor (st.kickBald aus der Aufzeichnung) → Ziel ist der Ball beim Kontakt, der Fuß greift
     // schon vorher hin; danach klingt die IK vom vollen Gewicht aus (this.vorKick)
-    const kb = this.glatt ? st.kickBald || this.spezialVorgriff(pl, st) : null;
+    const kl = st.ballKontakt || null; // Peter 29.12.: live wartet der gezeichnete Ball am Kontaktpunkt (ballbild.js), bis das Körperteil dort ist
+    const kb = this.glatt ? st.kickBald || kl || this.spezialVorgriff(pl, st) : null;
+    this.vorDauer = (kb && kb.dauer) || 0.12;
+    if (!kb) this.vorW = 0;
+    else { const u = Math.max(0, Math.min(1, 1 - kb.dt / this.vorDauer)); this.vorW = kl ? Math.max(this.vorW || 0, u) : u; } // (nach dem Vorgriff eines Luftballs nicht noch einmal von vorn)
+    this.kontaktLive = !!(kb && kb.live);
     this.kickVor = kb ? kb.dt : null;
     if (kb) {
-      this.kickPunkt = [kb.x, kb.y, kb.z]; this.kickVon = [st.x, 0, st.z]; this.kickFussVor = kb.fuss; this.vorKick = true;
+      this.kickPunkt = [kb.x, kb.y, kb.z]; this.kickVon = [st.x, 0, st.z]; this.kickFussVor = kl && this.vorKick ? this.kickFussVor : kl && this.tpGl && this.tpW > 0.3 && this.techBein ? (this.techBein === 'R' ? 1 : -1) : kb.fuss; this.vorKick = true;
       this.kontaktT = (st.t ?? 0) + kb.dt; this.kickWeit = !(kb.rate < 0.5); // Echtzeit: Reichweite begrenzt wie im Spiel
     } else if (kt < this.ktPrev - 1e-4 && kt < 0.05 && st.ball && !sofort && !this.vorKick) { this.kickPunkt = [st.ball[0], st.ball[1], st.ball[2]]; this.kickVon = [st.x, 0, st.z]; this.kickTech = pl.tech || ''; }
     if (kb) this.kickTech = kb.tech || pl.tech || '';
@@ -788,7 +795,7 @@ export class Avatar {
     if (this.vorKick && !kb && this.seitKontakt > 0.2) this.vorKick = false;
     this.ktPrev = kt;
     // Technik-Pose (Nacht 2b, prozedural bis zu den Mixamo-Clips): Luftball im Anflug, am Boden danach, Kick-Arten
-    const tp = techPose(pl, st.t ?? 0, this.beinF, this.akroPose);
+    const tp = st.trick ? trickPose(st.trick) : techPose(pl, st.t ?? 0, this.beinF, this.akroPose);
     this.tpW = (this.tpW || 0) + ((tp ? 1 : 0) - (this.tpW || 0)) * Math.min(1, ds * (tp ? 14 : 5));
     if (tp && this.glatt) {
       // n5: Ziel-Pose glätten – beim Ballkontakt wechselt z. B. die Luftball-Pose (Bein oben) in die Schuss-Pose (Bein
@@ -957,6 +964,7 @@ export class Avatar {
     if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
     if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt, dt);
     this.tanzLuft = !!(st.tanz && Math.abs(st.tanz.pitch) > 0.6); // im Salto keine Füße zum Boden ziehen
+    if (this.ik && st.trick && !this.vorKick) this.trickIK(st.trick, st.ball); // Peter 29.12.: Fußarbeit am Ball (trickbild.js)
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
   }
@@ -1017,7 +1025,7 @@ export class Avatar {
     // Gewicht: vor dem Kontakt (nur Wiederholung) weich ein, danach vom vollen Gewicht weich aus; sonst Kontakt-Kurve
     const ein = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
     const sp = this.gelenke ? 1 : 0.85; // n11: mit Gelenkgrenzen trifft das Körperteil ganz
-    const kw = !this.kickPunkt || (!this.kopfTritt && !fussKontakt(this.kickTech)) ? 0 : this.kickVor !== null ? sp * ein(1 - this.kickVor / 0.12)
+    const kw = !this.kickPunkt || (!this.kopfTritt && !fussKontakt(this.kickTech)) ? 0 : this.kickVor !== null ? sp * ein(this.vorW)
       : this.vorKick ? (this.seitKontakt < 0.15 ? sp * (1 - ein(Math.max(0, this.seitKontakt) / 0.15)) : 0) : kickGewicht(kt, this.glatt ? KICK_AN : 0, sp);
     const vorher = this.kickVor !== null || this.vorKick; // Ziel bewegt sich schon stetig → ohne Feder (die liefe hinterher)
     const rest = this.glatt && (this.ikOff.L[0] || this.ikOff.L[1] || this.ikOff.L[2] || this.ikOff.R[0] || this.ikOff.R[1] || this.ikOff.R[2]);
@@ -1073,6 +1081,7 @@ export class Avatar {
       T.updateMatrixWorld(true);
       this.ikN++;
     }
+    if (this.kontaktLive) this.kontaktRestSetzen(kickSeite);
     if (t0) this.ikZeit += performance.now() - t0;
   }
 
@@ -1089,15 +1098,24 @@ export class Avatar {
       if (!(Z[0] || Z[1] || Z[2]) && Math.hypot(o[0], o[1], o[2]) < 0.001 && Math.hypot(ov[0], ov[1], ov[2]) < 0.03) { o.fill(0); ov.fill(0); }
     }
     if (!(o[0] || o[1] || o[2])) return;
-    this.root.position.x += o[0]; this.root.position.y += Math.max(0, o[1]); this.root.position.z += o[2];
+    this.root.position.x += o[0]; this.root.position.y += this.vorKick ? o[1] : Math.max(0, o[1]); this.root.position.z += o[2];
     this.root.updateMatrixWorld(true);
   }
   ausfallZiel(kt, Z) {
     if (!this.kickPunkt) return;
-    const kv = this.kickVor, w = kv !== null ? 1 - kv / 0.12 : this.vorKick ? Math.max(0, 1 - this.seitKontakt / 0.15) : kt < 0.15 ? 1 - kt / 0.15 : 0;
+    const kv = this.kickVor, w = kv !== null ? (this.kontaktLive ? ease(this.vorW) : this.vorW) : this.vorKick ? Math.max(0, 1 - this.seitKontakt / 0.15) : kt < 0.15 ? 1 - kt / 0.15 : 0;
     if (w <= 0) return;
     const [T, C, F] = this.bein.R;
     if (!this.beinL) { IK.a.setFromMatrixPosition(T.matrixWorld); IK.b.setFromMatrixPosition(C.matrixWorld); IK.c.setFromMatrixPosition(F.matrixWorld); this.beinL = IK.a.distanceTo(IK.b) + IK.b.distanceTo(IK.c); }
+    if (this.vorKick) { // Peter 29.12.: Körperteil genau zum Ball – Kopf/Brust über den ganzen Körper, sonst Hüfte ↔ Knöchel-Ziel in Beinlänge
+      const P = this.kickPunkt, n = kontaktTeil(this.kickTech), oben = n === 'kopf' ? ['Bip01_Head', KOPF_R] : n === 'brust' ? ['Bip01_Neck', 0.22] : n === 'oberschenkel' ? ['Bip01_R_Calf', 0.12] : null;
+      let q = P, r;
+      if (oben) { IK.a.setFromMatrixPosition(this.bones[oben[0]].matrixWorld); r = oben[1] + BALL_R - 0.02; }
+      else { const s = this.kickFussVor > 0 ? 'R' : 'L'; IK.a.setFromMatrixPosition(this.bein[s][0].matrixWorld); q = this.kickZielTeil(s, this.ruhe); r = this.beinL * 0.96; }
+      const x = q[0] - IK.a.x, y = q[1] - IK.a.y, z = q[2] - IK.a.z, l = Math.hypot(x, y, z) || 1, m = Math.min(AUSFALL_MAX, Math.max(0, l - r)) * w / l;
+      Z[0] = x * m; Z[1] = (oben ? Math.max(-0.12, y * m) : Math.max(0, y * m)); Z[2] = z * m;
+      return;
+    }
     IK.a.setFromMatrixPosition(T.matrixWorld);
     const dx = this.kickPunkt[0] - IK.a.x, dy = this.kickPunkt[1] - IK.a.y, dz = this.kickPunkt[2] - IK.a.z, d = Math.hypot(dx, dy, dz);
     const need = Math.min(0.2, Math.max(0, d - (this.beinL + BALL_R + 0.04)));
@@ -1227,6 +1245,27 @@ export class Avatar {
     const o = this._vg || (this._vg = {});
     o.dt = dtc; o.x = a.cx; o.y = a.cy; o.z = a.cz; o.tech = a.tech; o.fuss = a.foot || pl.kickFoot; o.rate = 1;
     return o;
+  }
+  // Peter 29.12.: Tricks – Spielfuß an den Ball, der andere steht am Boden (der Laufschritt höbe ihn sonst an, die Figur schwebte)
+  trickIK(T, ball) {
+    const Z = trickFuesse(T, ball), g = { R: 0, L: 0 }, boden = this.ruhe.knoechel;
+    for (const z of Z) g[z[0]] = z[4] / Math.max(0.01, T.w);
+    for (const [s, x, y, z, w] of Z) { const c = IK.c.setFromMatrixPosition(this.bein[s][2].matrixWorld); this.beinAuf(s, c.x + (x - c.x) * w, Math.max(boden, c.y + (y - c.y) * w), c.z + (z - c.z) * w); }
+    for (const s of ['R', 'L']) { // Standbein: unter die Hüfte und auf den Boden, soweit der andere Fuß am Ball ist
+      const w = T.w * Math.max(0, g[s === 'R' ? 'L' : 'R'] - g[s]); if (w < 0.02) continue;
+      const h = IK.a.setFromMatrixPosition(this.bein[s][0].matrixWorld), hx = h.x, hz = h.z, c = IK.c.setFromMatrixPosition(this.bein[s][2].matrixWorld);
+      this.beinAuf(s, c.x + (hx - c.x) * 0.7 * w, c.y + (boden - c.y) * w, c.z + (hz - c.z) * 0.7 * w);
+    }
+  }
+  // Peter 29.12.: was nach Ausfallschritt und Fuß-IK noch zwischen Körperteil und Balloberfläche fehlt (Vektor), rückt der gezeichnete Ball
+  kontaktRestSetzen(s) {
+    const n = this.akroPose ? spezialTeil(this.kickTech) : kontaktTeil(this.kickTech), P = this.kickPunkt, [, C, F] = this.bein[s]; let p, r = 0;
+    if (n === 'kopf') { p = IK.a.setFromMatrixPosition(this.bones.Bip01_Head.matrixWorld).toArray(); r = KOPF_R; }
+    else if (n === 'brust') { p = IK.a.setFromMatrixPosition(this.bones.Bip01_Neck.matrixWorld).toArray(); r = 0.22; }
+    else if (n === 'knie' || n === 'oberschenkel') { p = IK.a.setFromMatrixPosition(C.matrixWorld).toArray(); r = 0.05; }
+    else p = teilPunkt(IK.a.setFromMatrixPosition(F.matrixWorld).toArray(), n, this.koerperAchsen(), s === 'R' ? 1 : -1);
+    const x = p[0] - P[0], y = p[1] - P[1], z = p[2] - P[2], l = Math.hypot(x, y, z) || 1, m = Math.max(0, l - r - BALL_R) * this.vorW / l, o = this.kontaktRest || (this.kontaktRest = [0, 0, 0]);
+    o[0] = x * m; o[1] = y * m; o[2] = z * m;
   }
   // n11: Körperachsen (Welt) aus root + tilt: vorn, oben, rechts (Becken-Rahmen für die Gelenkgrenzen)
   koerperAchsen() {

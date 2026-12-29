@@ -170,7 +170,7 @@ export class Sonderregeln {
     if (this.bande && c >= this.bande.bis) { this.bande = null; ev.push({ type: 'regelende', id: 'bande' }); }
     for (let t = 0; t < 2; t++) if (this.bonus[t] && c >= this.bonus[t].bis) { this.bonus[t] = null; ev.push({ type: 'sternende', team: t }); }
     // Bonus-Stern
-    if (!this.stern && c >= this.sternNext) {
+    if (!this.stern && c >= this.sternNext && !(R.golden && R.verl)) {
       // (W2: vor dem Tor, auf das Orange spielt – nach dem Seitenwechsel die andere Hälfte, um 180° gedreht: · seite)
       const hx = g.cage.hx, hz = g.cage.hz, s = g.seite;
       const x = s * hx * (0.15 + 0.35 * this.rng.next()), z = s * (hz - 2.5) * 0.7 * (2 * this.rng.next() - 1);

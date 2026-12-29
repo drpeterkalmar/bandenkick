@@ -371,7 +371,7 @@ export function buildHud(root, canvas) {
     // Spielstand mit Uhr: rest = Restzeit der Halbzeit (s), half 1|2, golden
     // regel (n2): Zeile mit laufenden Sonderregeln (Goldener Ball, Bandentor ×2, Stern-Bonus) – leer = keine Zeile
     setMatch(sc, rest, half, golden, end, endText = '', regel = '') {
-      const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
+      const t = end ? 'Abpfiff' + (endText ? ' · ' + endText : '') : golden === 'verl' ? `Verlängerung · ${clock(Math.max(0, rest))}` : golden ? 'Golden Goal' : `${half}. Halbzeit · ${clock(Math.max(0, rest))}`;
       const html = `<span class="t0">${TEAM_NAMES[0]}</span> ${sc[0]} : ${sc[1]} <span class="t1">${TEAM_NAMES[1]}</span><small>${t}</small>${regel && !end ? `<em class="regel">${regel}</em>` : ''}`;
       if (html !== lastScore) { score.innerHTML = html; lastScore = html; lastStatus = ''; document.body.classList.toggle('regelzeile', !!regel && !end); }
     },
@@ -407,6 +407,7 @@ export function buildHud(root, canvas) {
       const kmh = Math.round(k.speed * 3.6);
       const names = { vollspann: 'Vollspann', innenrist: 'Innenrist', aussenrist: 'Außenrist', innen: 'Innenseite', aussen: 'Außenrist', ferse: 'Hacke', chip: 'Chip',
         volley: 'Volley', dropkick: 'Dropkick', seitfall: 'Seitfallzieher', fallrueck: 'Fallrückzieher', kopf: 'Kopfball', flugkopf: 'Flugkopfball', megaferse: 'Megaferse', lupfer: 'Lupfer', jongl: 'Jongliertrick', rabona: 'Rabona' };
+      if (k.kurz) { kick.textContent = `${kmh} km/h`; kick.classList.add('on'); kickT = 2; return; } // Peter 29.12.: „die Tricks müssen auch nicht beschrieben werden“
       const parts = [`${names[k.tech] || k.name || (k.kind === 'pass' ? 'Pass' : 'Schuss')} ${kmh} km/h`]; // (n15: neue Techniken über k.name)
       if (k.kind === 'shot') {
         if (Math.abs(k.sideRps) >= 1) parts.push(`Effet ${Math.abs(k.sideRps).toFixed(1).replace('.', ',')} U/s`);

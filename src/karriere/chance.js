@@ -2,7 +2,7 @@
 // oder langsamere sim mit Möglichkeit ins spiel ein und auszusteigen“). Reine Rechenlogik ohne DOM und ohne Spielphysik.
 // Modell: Treffer beider Mannschaften fallen zufällig mit fester Rate (Poisson); im Goldenen Ball (letzte GOLD_ZEIT Sekunden) zählt jeder
 // Treffer doppelt. Die Raten M sind an echte Computerspiele angepasst (tests/node/ligasim_probe.mjs, tests/node/ligasim_fit.py).
-export const SPIELZEIT = 180, GOLD_ZEIT = 30;
+export const SPIELZEIT = 180, GOLD_ZEIT = 30, VERL = 30; // VERL = Verlängerung in s, das erste Tor entscheidet (Peter 28.12.2026: „keine Remis“)
 
 // ln(Treffer je Spiel), Reihenfolge [eigene Treffer, Treffer des Gegners]: Tabelle über die eigene Stufe + Tabelle über die des Gegners
 // + q·(eigene−2)·(Gegner−2) + Zuschläge. Automatisch eingetragen von tests/node/ligasim_fit.py --schreiben, nicht von Hand ändern
@@ -31,13 +31,18 @@ function punkte(rate, rest) {
   for (let i = 0, a = Math.exp(-l1); i <= MAX; a *= l1 / ++i) for (let j = 0, b = Math.exp(-l2); i + 2 * j <= MAX; b *= l2 / ++j) p[i + 2 * j] += a * b;
   return p;
 }
-// Penalty-Schießen: fast ein Münzwurf, der Stärkere ist leicht im Vorteil
-export const penaltyChance = (r) => klemme(0.5 + 0.06 * Math.log(r[0] / r[1]), 0.35, 0.65);
+// Penalty-Schießen: angeglichen an 1.080 gespielte Schießen (9 Paarungen, tests/node/verl_probe.mjs, 29.12.2026)
+export const penaltyChance = (r) => klemme(1 / (1 + Math.exp(0.35 - 0.75 * Math.log(r[0] / r[1]))), 0.12, 0.85);
 
-// Chance ab dem Spielstand → { sieg, remis, nieder } (Summe 1). rest = Sekunden bis zum Abpfiff, penalty = Gleichstand wird ausgeschossen
-export function chance({ raten: r, stand = [0, 0], rest = SPIELZEIT, penalty = false }) {
+// Verlängerung über sek Sekunden → [ich treffe zuerst, der Gegner trifft zuerst, kein Tor]
+export function verlaengerung(r, sek) { const l = r[0] + r[1], kein = Math.exp(-l * Math.max(0, sek) / SPIELZEIT); return [(1 - kein) * r[0] / l, (1 - kein) * r[1] / l, kein]; }
+
+// Chance ab dem Spielstand → { sieg, remis, nieder } (Summe 1). rest = Sekunden bis zum Abpfiff, verl = Sekunden Verlängerung bei Gleichstand
+// (läuft sie schon: rest 0 und verl = was davon übrig ist), penalty = Gleichstand wird danach ausgeschossen
+export function chance({ raten: r, stand = [0, 0], rest = SPIELZEIT, penalty = false, verl = 0 }) {
   const a = punkte(r[0], Math.max(0, rest)), b = punkte(r[1], Math.max(0, rest)), d0 = stand[0] - stand[1]; let sieg = 0, remis = 0, nieder = 0;
   for (let i = 0; i <= MAX; i++) for (let j = 0; j <= MAX; j++) { const p = a[i] * b[j], d = d0 + i - j; if (d > 0) sieg += p; else if (d < 0) nieder += p; else remis += p; }
+  if (verl > 0) { const [a1, b1, kein] = verlaengerung(r, verl); sieg += remis * a1; nieder += remis * b1; remis *= kein; }
   if (penalty) { const q = penaltyChance(r); sieg += remis * q; nieder += remis * (1 - q); remis = 0; }
   const s = sieg + remis + nieder; return { sieg: sieg / s, remis: remis / s, nieder: nieder / s };
 }
@@ -48,14 +53,20 @@ export function prozent(c) {
   return { sieg: g[0], remis: g[1], nieder: g[2] };
 }
 
-// Spiel (oder den Rest davon) auswürfeln → { tore, folge: [{ t, team, pts, wer }], sieger, pen }. r = Zufall 0…1, schuetze(team, r) → Name|null
-export function auswuerfeln({ raten: rt, stand = [0, 0], rest = SPIELZEIT, penalty = false, schuetze = () => null }, r) {
+// Spiel (oder den Rest davon) auswürfeln → { tore, folge: [{ t, team, pts, wer }], sieger, pen, nv } (nv = in der Verlängerung entschieden). r = Zufall 0…1, schuetze(team, r) → Name|null
+export function auswuerfeln({ raten: rt, stand = [0, 0], rest = SPIELZEIT, penalty = false, verl = 0, schuetze = () => null }, r) {
   const tore = [...stand], folge = [];
   for (let team = 0; team < 2; team++) for (let t = SPIELZEIT - rest; ;) {
     t += -Math.log(1 - r()) * SPIELZEIT / rt[team]; if (!(t < SPIELZEIT)) break;
     folge.push({ t, team, pts: t >= SPIELZEIT - GOLD_ZEIT ? 2 : 1, wer: schuetze(team, r) });
   }
   folge.sort((a, b) => a.t - b.t); for (const f of folge) tore[f.team] += f.pts;
+  let nv = false;
+  if (verl > 0 && tore[0] === tore[1]) {
+    const [a, b] = verlaengerung(rt, verl), w = r();
+    if (w < a + b) { const team = w < a ? 0 : 1, l = (rt[0] + rt[1]) / SPIELZEIT; nv = true; tore[team]++;
+      folge.push({ t: SPIELZEIT + VERL - verl - Math.log(1 - r() * (1 - Math.exp(-l * verl))) / l, team, pts: 1, wer: schuetze(team, r) }); }
+  }
   const gleich = tore[0] === tore[1], pen = gleich && !!penalty;
-  return { tore, folge, sieger: pen ? (r() < penaltyChance(rt) ? 0 : 1) : gleich ? -1 : tore[0] > tore[1] ? 0 : 1, pen };
+  return { tore, folge, sieger: pen ? (r() < penaltyChance(rt) ? 0 : 1) : gleich ? -1 : tore[0] > tore[1] ? 0 : 1, pen, nv };
 }

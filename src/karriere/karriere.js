@@ -9,7 +9,7 @@ import * as T from './kader.js';
 import * as V from './verein.js';
 import * as TV from './tv.js';
 import { wuerfel } from './kader.js';
-import { raten, chance, auswuerfeln } from './chance.js';
+import { raten, chance, auswuerfeln, VERL } from './chance.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
@@ -37,19 +37,24 @@ export const name = (k, id) => (id === ICH ? k.verein.name : vereinVon(id).name)
 export const wappen = (k, id) => (id === ICH ? k.verein.wappen : vereinVon(id).icon);
 const heimStadion = (k, id) => { const s = stadionVon(id === ICH ? k.stadion : vereinVon(id).stadion); return s.fertig ? s.id : 'park'; };
 
-function simuliere(k, a, b, wo, entscheiden = false) {
+// Spielzeile: [heim, gast, Tore heim, Tore gast] und bei knappem Ausgang (Peter 28.12.2026: „keine Remis […] ein Sieg bringt dann nur 2 Punkte
+// und für den Verlierer 1 Punkt ähnlich zum Hockey“) dazu 'V' (Verlängerung) oder 'P', Sieger 0|1 (Penalty-Schießen, der Stand bleibt gleich).
+// Remis aus Spielständen bis 0.41 haben kein Zeichen und zählen weiter je 1 Punkt.
+export const siegerVon = (s) => (s[4] === 'P' ? s[s[5]] : s[2] > s[3] ? s[0] : s[2] < s[3] ? s[1] : null);
+function simuliere(k, a, b, wo) {
   const r = wuerfel(k.seed, k.saison, wo, a, b), d = staerke(k, a) - staerke(k, b), m = (x) => Math.max(0.4, Math.min(6, x));
   const t = [poisson(m(2.6 + 0.8 * d), r), poisson(m(2.4 - 0.8 * d), r)];
-  if (entscheiden && t[0] === t[1]) t[r() < 0.5 + 0.08 * d ? 0 : 1]++;
-  return [a, b, t[0], t[1]];
+  if (t[0] !== t[1]) return [a, b, t[0], t[1]];
+  const w = r() < 0.5 + 0.08 * d ? 0 : 1; if (r() >= 0.7) return [a, b, t[0], t[1], 'P', w]; // rund 7 von 10 entscheidet schon die Verlängerung
+  t[w]++; return [a, b, t[0], t[1], 'V'];
 }
 
 export function tabelle(ids, spiele, k) {
-  const z = new Map(ids.map((id) => [id, { id, sp: 0, s: 0, u: 0, n: 0, tore: 0, gegen: 0, pkt: 0 }]));
-  for (const [a, b, ta, tb] of spiele) for (const [id, x, y] of [[a, ta, tb], [b, tb, ta]]) {
+  const z = new Map(ids.map((id) => [id, { id, sp: 0, s: 0, u: 0, n: 0, sk: 0, nk: 0, tore: 0, gegen: 0, pkt: 0 }]));
+  for (const sp of spiele) { const [a, b, ta, tb, knapp] = sp, w = siegerVon(sp); for (const [id, x, y] of [[a, ta, tb], [b, tb, ta]]) {
     const e = z.get(id); e.sp++; e.tore += x; e.gegen += y;
-    if (x > y) { e.s++; e.pkt += 3; } else if (x === y) { e.u++; e.pkt++; } else e.n++;
-  }
+    if (w === id) { e.s++; e.pkt += knapp ? 2 : 3; if (knapp) e.sk++; } else if (w === null) { e.u++; e.pkt++; } else { e.n++; if (knapp) { e.nk++; e.pkt++; } }
+  } }
   return [...z.values()].sort((p, q) => q.pkt - p.pkt || (q.tore - q.gegen) - (p.tore - p.gegen) || q.tore - p.tore || name(k, p.id).localeCompare(name(k, q.id), 'de'));
 }
 export const ligaTabelle = (k, liga = k.liga) => tabelle(k.ligen[liga], k.spiele[liga], k);
@@ -103,30 +108,31 @@ function gueltigePos(k) { // Termine überspringen, die es für mich nicht gibt
 export function naechstes(k) {
   const art = gueltigePos(k);
   if (!art) return null;
-  let paar, titel, penalty = 0;
+  let paar, titel;
   if (art === 'L') { paar = spielplan(k.ligen[k.liga])[k.tag].find((p) => p.includes(ICH)); titel = `${LIGEN[k.liga].name}, ${k.tag + 1}. Spieltag`; }
   else if (art === 'C') { paar = spielplan(k.cl.a)[k.cl.tag].find((p) => p.includes(ICH)); titel = `${CL.name}, ${k.cl.tag + 1}. Gruppenspiel`; }
-  else if (art === 'H') { paar = [ICH, k.cl.halb]; titel = `${CL.name}, Halbfinale`; penalty = 1; }
-  else if (art === 'F') { paar = [k.cl.finale, ICH]; titel = `${CL.name}, Finale`; penalty = 1; }
-  else { paar = [ICH, KRAWALL.id]; titel = 'Krawallspiel'; penalty = 1; }
+  else if (art === 'H') { paar = [ICH, k.cl.halb]; titel = `${CL.name}, Halbfinale`; }
+  else if (art === 'F') { paar = [k.cl.finale, ICH]; titel = `${CL.name}, Finale`; }
+  else { paar = [ICH, KRAWALL.id]; titel = 'Krawallspiel'; }
   const heim = paar[0] === ICH, gegner = heim ? paar[1] : paar[0], g = vereinVon(gegner);
   const st = art === 'K' ? k.liga + 1 : g.staerke;
-  return { art, gegner, heim, titel, penalty, stufe: Math.max(0, Math.min(4, Math.round(st))), stil: g.stil, stadion: heimStadion(k, paar[0]), zerst: art === 'K' };
+  return { art, gegner, heim, titel, penalty: 1, verl: VERL, stufe: Math.max(0, Math.min(4, Math.round(st))), stil: g.stil, stadion: heimStadion(k, paar[0]), zerst: art === 'K' };
 }
 
 function clWeiter(k) { // Gruppe fertig: Halbfinale über Kreuz
-  const a = clTabelle(k, 'a').map((x) => x.id), b = clTabelle(k, 'b').map((x) => x.id), platz = a.indexOf(ICH), sieg = (s) => (s[2] > s[3] ? s[0] : s[1]);
-  if (platz === 0) { k.cl.stand = 'halb'; k.cl.halb = b[1]; k.cl.finale = sieg(simuliere(k, b[0], a[1], 'cl-halb', true)); }
-  else if (platz === 1) { k.cl.stand = 'halb'; k.cl.halb = b[0]; k.cl.finale = sieg(simuliere(k, a[0], b[1], 'cl-halb', true)); }
-  else { k.cl.stand = 'aus'; k.cl.sieger = sieg(simuliere(k, sieg(simuliere(k, a[0], b[1], 'cl-halb', true)), sieg(simuliere(k, b[0], a[1], 'cl-halb', true)), 'cl-finale', true)); }
+  const a = clTabelle(k, 'a').map((x) => x.id), b = clTabelle(k, 'b').map((x) => x.id), platz = a.indexOf(ICH), sieg = siegerVon;
+  if (platz === 0) { k.cl.stand = 'halb'; k.cl.halb = b[1]; k.cl.finale = sieg(simuliere(k, b[0], a[1], 'cl-halb')); }
+  else if (platz === 1) { k.cl.stand = 'halb'; k.cl.halb = b[0]; k.cl.finale = sieg(simuliere(k, a[0], b[1], 'cl-halb')); }
+  else { k.cl.stand = 'aus'; k.cl.sieger = sieg(simuliere(k, sieg(simuliere(k, a[0], b[1], 'cl-halb')), sieg(simuliere(k, b[0], a[1], 'cl-halb')), 'cl-finale')); }
 }
 
-// Ergebnis des eigenen Spiels eintragen: r = { tore: [ich, gegner], sieger: 0 ich | 1 gegner | -1 } → { sterne, sieg, text }
+// Ergebnis des eigenen Spiels eintragen: r = { tore: [ich, gegner], sieger: 0 ich | 1 gegner, nv: in der Verlängerung, pen: im Penalty-Schießen }
 export function eintragen(k, r) {
   const s = naechstes(k);
   if (!s) return null;
   const [ich, er] = r.tore, sieger = r.sieger === 0 || r.sieger === 1 ? r.sieger : ich > er ? 0 : ich < er ? 1 : -1;
-  const zeile = s.heim ? [ICH, s.gegner, ich, er] : [s.gegner, ICH, er, ich];
+  const knapp = sieger < 0 ? '' : r.pen || ich === er ? 'P' : r.nv ? 'V' : '', eng = knapp && sieger === 1; // eng = knapp verloren: Prämie, Fans und Form wie früher beim Remis
+  const zeile = [...(s.heim ? [ICH, s.gegner, ich, er] : [s.gegner, ICH, er, ich]), ...(knapp === 'P' ? ['P', s.heim ? sieger : 1 - sieger] : knapp ? [knapp] : [])];
   if (s.art === 'L') {
     k.ligen.forEach((ids, l) => { for (const [a, b] of spielplan(ids)[k.tag]) k.spiele[l].push(l === k.liga && (a === ICH || b === ICH) ? zeile : simuliere(k, a, b, 'liga' + k.tag)); });
     k.tag++;
@@ -135,20 +141,20 @@ export function eintragen(k, r) {
     if (++k.cl.tag === 3) clWeiter(k);
   } else if (s.art === 'H') {
     if (sieger === 0) k.cl.stand = 'finale';
-    else { k.cl.stand = 'aus'; const f = simuliere(k, s.gegner, k.cl.finale, 'cl-finale', true); k.cl.sieger = f[2] > f[3] ? f[0] : f[1]; }
+    else { k.cl.stand = 'aus'; k.cl.sieger = siegerVon(simuliere(k, s.gegner, k.cl.finale, 'cl-finale')); }
   } else if (s.art === 'F') {
     k.cl.stand = sieger === 0 ? 'sieg' : 'aus'; k.cl.sieger = sieger === 0 ? ICH : s.gegner;
     if (sieger === 0) k.titel.push({ saison: k.saison, was: 'cl' });
   } else k.krawall = sieger === 0;
-  k.form = [...k.form, sieger === 0 ? 1 : sieger < 0 ? 0 : -1].slice(-3);
-  const zeilen = V.abrechnen(k, s, sieger), tv = TV.tvSpieltag(k, s, sieger, ich), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
+  k.form = [...k.form, sieger === 0 ? 1 : sieger < 0 || eng ? 0 : -1].slice(-3);
+  const zeilen = V.abrechnen(k, s, sieger, eng), tv = TV.tvSpieltag(k, s, eng ? -1 : sieger, ich), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
   if (tv && tv.betrag > 0) { zeilen.push({ icon: '📺', text: `${tv.abos} Abos bei Tier-TV`, betrag: tv.betrag }); k.geld += tv.betrag; }
   k.bilanz[sieger === 0 ? 0 : sieger < 0 ? 1 : 2]++;
   if (!k.album.includes(s.stadion)) k.album.push(s.stadion);
   const rz = wuerfel(k.seed, k.saison, k.tagNr, 'folgen'), da = k.elf.slice(0, r.pro || 3);
   const folgen = k.kader.map((x) => T.spieltagFolgen(x, da.includes(x.id), rz)).filter(Boolean);
   k.pos++; gueltigePos(k); naechsterTag(k);
-  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, spiel: s };
+  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, knapp, punkte: s.art === 'L' || s.art === 'C' ? (sieger === 0 ? (knapp ? 2 : 3) : sieger < 0 || eng ? 1 : 0) : null, spiel: s };
 }
 // ---------- Siegchance, Zuschauen, Schnell-Ergebnis (Peter 28.12.2026) ----------
 export const eigeneStufe = (k, pro = 3) => Math.max(0, Math.min(4, (elfNote(k, pro) - 20) / 20));
@@ -158,7 +164,7 @@ export const elfStaerke = (k, pro = 3) => Math.round(elfNote(k, pro));
 export const elfAusgeruht = (k, pro = 3) => { const m = mannschaft(k, pro); return m.length ? Math.round(m.reduce((a, x, i) => a + (i ? T.feldNote(x) : T.torNote(x)), 0) / m.length) : 0; };
 export const gegnerStaerke = (s) => Math.min(99, 20 + 20 * s.stufe);
 export const spielRaten = (k, s, pro) => raten({ eigen: eigeneStufe(k, pro), stufe: s.stufe, pro, heim: s.heim, stil: s.stil, eigenerStil: k.stil, stadion: s.stadion });
-export const spielChance = (k, pro = 3) => { const s = naechstes(k); return s ? chance({ raten: spielRaten(k, s, pro), penalty: !!s.penalty }) : null; };
+export const spielChance = (k, pro = 3) => { const s = naechstes(k); return s ? chance({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, verl: s.verl }) : null; };
 // Wer trifft? Gewichtet nach Schuss, der Tormann fast nie; beim Gegner null (nur der Verein wird genannt)
 const schuetzeVon = (k, pro) => (team, r) => {
   if (team) return null;
@@ -169,8 +175,8 @@ const schuetzeVon = (k, pro) => (team, r) => {
 // Ergebnis (ab = { stand, rest } oder ganzes Spiel) → r für eintragen(). Der Würfel hängt nur am Spieltag: neu laden ändert nichts
 export function schnell(k, pro = 3, ab = null) {
   const s = naechstes(k); if (!s) return null;
-  const r = ab ? wuerfel(k.seed, k.saison, k.tagNr, 'rest', ab.stand.join(':'), Math.round(ab.rest)) : wuerfel(k.seed, k.saison, k.tagNr, 'schnell');
-  return { ...auswuerfeln({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, schuetze: schuetzeVon(k, pro), ...(ab || {}) }, r), pro };
+  const r = ab ? wuerfel(k.seed, k.saison, k.tagNr, 'rest', ab.stand.join(':'), Math.round(ab.rest), ...(ab.verl == null ? [] : ['verl', Math.round(ab.verl)])) : wuerfel(k.seed, k.saison, k.tagNr, 'schnell');
+  return { ...auswuerfeln({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, verl: s.verl, schuetze: schuetzeVon(k, pro), ...(ab || {}) }, r), pro };
 }
 
 function naechsterTag(k) { k.tagNr++; k.trainiert = false; V.marktNeu(k); }

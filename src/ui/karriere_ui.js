@@ -87,7 +87,7 @@ export class KarriereUi {
     const g = vereinVon(s.gegner), elf = k.elf.map((id) => T.tier(k, id));
     const pro = this.pro(), rt = K.spielRaten(k, s, pro), werte = elf.map(T.imSpiel), plus = zuschauen ? (s.heim ? 20 : -20) * HEIM : 0; // Heimvorteil steckt in der Chance, also auch im Spiel ohne dich
     if (plus) for (const w of werte) for (const n of T.WERT_IDS) w[n] = Math.max(1, Math.min(99, w[n] + plus));
-    this.starten({ zuschauen, chance: (ab) => chance({ raten: rt, penalty: !!s.penalty, ...ab }), rest: (ab) => K.schnell(k, pro, ab), stufe: s.stufe, stil: s.stil, stadion: s.stadion, zerst: s.zerst, penalty: s.penalty, titel: s.titel,
+    this.starten({ zuschauen, chance: (ab) => chance({ raten: rt, penalty: !!s.penalty, verl: s.verl, ...ab }), rest: (ab) => K.schnell(k, pro, ab), stufe: s.stufe, stil: s.stil, stadion: s.stadion, zerst: s.zerst, penalty: s.penalty, verl: s.verl, titel: s.titel,
       eigenerStil: k.stil, eigeneStufe: K.staerke(k, ICH), werte, tiere: elf.map((x) => x.art), rufnamen: elf.map((x) => x.name),
       namen: [kurz(k.verein.wappen, k.verein.name), kurz(g.icon, g.name)],
       ausbau: s.heim ? { ...k.bau } : null, besuch: s.heim ? V.zuschauer(k, s.art) / V.PLAETZE[k.bau.tribuene] : 1, abend: s.heim && k.bau.licht > 0,
@@ -224,7 +224,7 @@ export class KarriereUi {
       : `<p class="small">Du kannst einen Vertrag wählen, er gilt die ganze Saison.</p>${V.sponsorAngebote(k).map((a) => `<div class="kartrain"><span class="fi">${a.icon}</span><div><b>${esc(a.name)}</b><small>${esc(a.satz)}</small><small>${this.vertrag(a)}</small></div>${knopf('sponsor', 'Nehmen', { id: a.art })}</div>`).join('')}`}
       ${this.tierTv()}
       <h3>Titel</h3>${k.titel.length ? `<ul class="kartitel">${k.titel.map((t) => `<li>${TITEL[t.was][0]} ${TITEL[t.was][1]} <small>Saison ${t.saison}</small></li>`).join('')}</ul>` : '<p>Noch keiner. Das ändert sich!</p>'}
-      <p class="small">Bilanz: ${k.bilanz[0]} Siege, ${k.bilanz[1]} Unentschieden, ${k.bilanz[2]} Niederlagen.</p>
+      <p class="small">Bilanz: ${k.bilanz[0]} Siege, ${k.bilanz[1] ? `${k.bilanz[1]} Unentschieden, ` : ''}${k.bilanz[2]} Niederlagen.</p>
       <div class="row">${knopf('weg', this.weg ? 'Wirklich alles löschen?' : 'Karriere neu beginnen', { art: 'sec' })}</div>`;
   }
 
@@ -237,7 +237,8 @@ export class KarriereUi {
     const k = this.k, l = k.liga;
     const cl = k.cl ? `<h3>${CL.icon} ${CL.name}</h3>${k.cl.stand === 'gruppe' || k.cl.tag < 3 ? this.tafel(K.clTabelle(k), 2, 0) : `<p>${this.clStand()}</p>`}` : '';
     return `${cl}<h3>${LIGEN[l].icon} ${LIGEN[l].name}</h3>${this.tafel(K.ligaTabelle(k), l < 2 ? K.AUF : K.CL_PLAETZE, l > 0 ? K.AB : 0)}
-      <p class="small">🟢 ${l < 2 ? `Die ersten ${K.AUF} steigen auf.` : `Die ersten ${K.CL_PLAETZE} spielen nächste Saison Champions League.`}${l > 0 ? ` 🔴 Die letzten ${K.AB} steigen ab.` : ''}</p>`;
+      <p class="small">🟢 ${l < 2 ? `Die ersten ${K.AUF} steigen auf.` : `Die ersten ${K.CL_PLAETZE} spielen nächste Saison Champions League.`}${l > 0 ? ` 🔴 Die letzten ${K.AB} steigen ab.` : ''}</p>
+      <p class="small">Sieg 3 Punkte. Entscheidet erst Verlängerung oder Penalty-Schießen: Sieger 2, Verlierer 1.</p>`;
   }
   clStand() {
     const c = this.k.cl, n = (id) => `${K.wappen(this.k, id)} ${esc(K.name(this.k, id))}`;
@@ -254,7 +255,7 @@ export class KarriereUi {
   ergebnis() {
     const k = this.k, e = this.letztes, g = vereinVon(e.spiel.gegner), s = e.r.sieger, f = e.folgen.map((x) => [T.tier(k, x.id), x]).filter((x) => x[0]);
     return `<h2>${s === 0 ? 'Gewonnen! 🎉' : s === 1 ? 'Verloren' : 'Unentschieden'}</h2><div class="karroll"><div class="karspiel"><small>${esc(e.spiel.titel)}</small>
-      <div class="karduell"><div><span class="wap${s === 0 ? ' hupf' : ''}">${k.verein.wappen}</span><b>${esc(k.verein.name)}</b></div><i class="stand">${e.r.tore[0]} : ${e.r.tore[1]}${e.r.pen ? '<small>nach Penaltys</small>' : ''}</i><div><span class="wap${s === 1 ? ' hupf' : ''}">${g.icon}</span><b>${esc(g.name)}</b></div></div></div>
+      <div class="karduell"><div><span class="wap${s === 0 ? ' hupf' : ''}">${k.verein.wappen}</span><b>${esc(k.verein.name)}</b></div><i class="stand">${e.r.tore[0]} : ${e.r.tore[1]}${e.knapp ? `<small>n. ${e.knapp}.</small>` : ''}</i><div><span class="wap${s === 1 ? ' hupf' : ''}">${g.icon}</span><b>${esc(g.name)}</b></div></div>${e.knapp ? `<p class="small">${e.knapp === 'V' ? 'In der Verlängerung' : 'Im Penalty-Schießen'} ${e.sieg ? 'gewonnen' : 'verloren'}${e.punkte == null ? '' : `: ${e.punkte} ${e.punkte === 1 ? 'Punkt' : 'Punkte'} für euch`}</p>` : ''}</div>
       ${this.torfolge(e)}
       <h3>In die Vereinskasse</h3>${this.kassa(e.zeilen)}${e.tv && (e.tv.plus || e.tv.minus) ? `<p class="small">📺 Tier-TV: ${[e.tv.plus ? `${e.tv.plus} neue Abos` : '', e.tv.minus ? `${e.tv.minus} gekündigt` : ''].filter(Boolean).join(', ')}</p>` : ''}
       ${f.length ? `<h3>Dazugelernt</h3><p>${f.map(([x, y]) => `${T.ARTEN[x.art].icon} ${esc(x.name)} ${T.WERTE[y.wert].icon} +${komma(y.plus)}`).join('<br>')}</p>` : ''}

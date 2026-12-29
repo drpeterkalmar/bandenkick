@@ -67,7 +67,7 @@ ok('Alle fünf Stufen und alle sechs Stile kommen vor', STUFEN.every((s) => alle
 
 // Krawallspiel = Zerstörung, sonst nie; Liga darf unentschieden enden, K.-o.-Spiele nicht
 { const k = K.neueKarriere({}, 'z'), arten = {}; k.clQuali = true; k.ligen = [k.ligen[0].slice(), k.ligen[1], k.ligen[2]]; const x = []; while (K.naechstes(k)) { const s = K.naechstes(k); x.push(s); arten[s.art] = 1; K.eintragen(k, { tore: [3, 1], sieger: 0 }); }
-  ok('Zerstörung nur im Krawallspiel, Penaltys nur dort und in K.-o.-Spielen', x.filter((s) => s.zerst).length === 1 && x.every((s) => s.zerst === (s.art === 'K') && !!s.penalty === ['K', 'H', 'F'].includes(s.art)), Object.keys(arten).join('')); }
+  ok('Zerstörung nur im Krawallspiel; Verlängerung und Penaltys überall (Peter 28.12.: keine Remis)', x.filter((s) => s.zerst).length === 1 && x.every((s) => s.zerst === (s.art === 'K') && s.penalty === 1 && s.verl === 30), Object.keys(arten).join('')); }
 
 // Speichern: gleicher Stand → gleiche Ergebnisse; Müll wird abgelehnt
 { const m = new Map(), sp = { getItem: (a) => m.get(a) ?? null, setItem: (a, b) => m.set(a, b) }, k = K.neueKarriere({ name: 'S' }, 'q');

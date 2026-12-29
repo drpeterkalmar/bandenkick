@@ -19,6 +19,7 @@ export class Rules {
     this.phaseT = 0;
     this.kickoffTeam = 0;
     this.golden = false;                // Golden-Goal-Verlängerung läuft
+    this.verl = 0;                      // begrenzte Verlängerung (P.verlZeit): Länge in s, bleibt nach ihrem Ende gesetzt
     this.lastTouchTeam = -1;
     this.lastPlay = -1;                 // letzter absichtlicher Ballkontakt (Schuss, Pass, Fangen …), keine Parade
     this.lastDeflect = -1;              // Spieler, dessen Parade der letzte Kontakt war (sonst -1)
@@ -487,7 +488,7 @@ export class Rules {
     const g = this.g;
     const team = side * this.g.vor(0) > 0 ? 0 : 1;   // Ball im Tor, auf das Mannschaft 0 spielt → Mannschaft 0 trifft
     // n2 Sonderregeln (nur im echten Spiel): Stern-Bonus, Goldener Ball, Bandentor → 2 Punkte
-    const wert = g.sonder ? g.sonder.punkte(team) : null, pts = wert ? wert.pts : 1;
+    const wert = g.sonder && !(this.golden && this.verl) ? g.sonder.punkte(team) : null, pts = wert ? wert.pts : 1;
     g.score[team] += pts;
     let scorer = g.lastTouch;
     // Tormann war nur mit Fingerspitzen/Händen dran und der Ball ging trotzdem rein → Tor für den Schützen
@@ -565,9 +566,15 @@ export class Rules {
         if (this.wechsel) { g.seite = -g.seite; if (g.sonder && g.sonder.seitenwechsel) g.sonder.seitenwechsel(); }
         g.events.push({ type: 'halftime', score: [...g.score], seitenwechsel: this.wechsel, seite: g.seite });
       } else if (!this.golden && this.half === 2 && this.clock >= end) {
-        if (P.golden && g.score[0] === g.score[1]) { this.golden = true; g.events.push({ type: 'golden' }); }
+        if (P.verlZeit > 0 && !this.verl && g.score[0] === g.score[1]) { // Peter 28.12.: Verlängerung mit Anstoß (Los), das erste Tor entscheidet
+          this.golden = true; this.verl = P.verlZeit; g.events.push({ type: 'golden', verl: this.verl });
+          const S = g.sonder; if (S) { S.stern = S.gold = S.bande = null; S.bonus = [null, null]; } // keine Doppeltore mehr
+          this.kickoff(g.rng.next() < 0.5 ? 0 : 1);
+        } else if (P.golden && g.score[0] === g.score[1]) { this.golden = true; g.events.push({ type: 'golden' }); }
         else if (P.penalty && g.score[0] === g.score[1]) this.startPenalty(); // Wunsch 09.12. (?penalty=0 = Unentschieden wie bisher)
         else this.finish();
+      } else if (this.golden && this.verl && this.clock >= end + this.verl) { // kein Tor in der Verlängerung
+        this.golden = false; if (P.penalty) this.startPenalty(); else this.finish();
       }
     } else if (this.phase === 'goal' && this.phaseT >= Math.max(P.celebrateT, g.jubelT || 0)) {
       if (this.golden) return;
@@ -597,6 +604,6 @@ export class Rules {
   }
 
   snapshot() {
-    return { phase: this.phase, clock: this.clock, half: this.half, keeper: [...this.keeper], golden: this.golden, winner: this.winner, energy: [...this.energy], pen: this.pen ? this.pen.snapshot() : null };
+    return { phase: this.phase, clock: this.clock, half: this.half, keeper: [...this.keeper], golden: this.golden, ...(this.verl ? { verl: this.verl } : null), winner: this.winner, energy: [...this.energy], pen: this.pen ? this.pen.snapshot() : null };
   }
 }

@@ -423,6 +423,7 @@ export const DEFAULTS = {
   spielerring: 1,
   // Peter 22.11.: „die großen aber unnötigen Meldungen zB GRÄTSCHE bitte abstellen“ – im laufenden Spiel kein großes Banner mehr für
   // Grätsche, „Kein freier Pass“, Aus, Gefangen, Rückpass. Tor, Halbzeit, Golden Goal, Abpfiff und Trainings-Meldungen bleiben. 1 = alt [?meldungen=1]
+  trickname: 0,           // Peter 29.12.: „die Tricks müssen auch nicht beschrieben werden“ – kein Trick- und Techniktext [?trickname=1]
   meldungen: 0,
   // Peter 22.11.: „wenn der Ball sehr hoch in der Luft ist bitte einen kleinen weißen Punkt am Feld anzeigen wo er hinfallen wird“ –
   // ab einer Scheitelhöhe von landeH m zeigt ein kleiner weißer Punkt den ersten Aufsetzer (Ballvorhersage im Käfig), bis der Ball
@@ -837,6 +838,9 @@ export const DEFAULTS = {
   // von der Mittellinie gegen den Tormann, erst penRunden Runden, dann paarweise bis zur Entscheidung, nach penMax Runden das Los.
   // ?golden=1 hat Vorrang. Die Tore zählen nicht zum Spielstand. Übungen `penalty` und `tw_penalty` mit demselben Versuch.
   penalty: 1,             // 0 = Unentschieden wie bisher                                          [?penalty=0 = alt]
+  // Peter 28.12.2026: „Ich würde keine Remis machen […] 30s Verlängerung und dann penalty schießen […] ähnlich zum Hockey“: Verlängerung vor dem
+  // Penalty-Schießen, das erste Tor entscheidet. Die Karriere setzt 30 (karriere.js VERL), Freundschaftsspiele bleiben ohne   [?verlZeit=30]
+  verlZeit: 0,            // s Verlängerung bei Gleichstand nach der 2. Halbzeit
   penRunden: 3,           // Runden (je Mannschaft ein Versuch), danach Sudden Death
   penMax: 12,             // höchstens so viele Runden, dann entscheidet der Zufallsgenerator des Spiels
   penZeit: 8,             // s je Versuch ab der Freigabe

@@ -57,10 +57,10 @@ export function verkaufen(k, id) { const s = tier(k, id); return s && entbehrlic
 export function anfrageAntwort(k, ja) { const a = k.anfrage; if (!a) return false; if (ja && entbehrlich(k, a.id)) return weg(k, a.id, a.preis); k.anfrage = null; return true; }
 
 // ---------- Abrechnung nach einem Spiel: s = Spiel aus naechstes(k), sieger 0 ich | 1 gegner | −1 → Zeilen fürs Kassabuch ----------
-export function abrechnen(k, s, sieger) {
+export function abrechnen(k, s, sieger, eng = false) { // eng = erst in Verlängerung oder Penalty-Schießen verloren
   const z = [], f = LIGA_K[k.liga] * ({ C: 1.6, H: 2.2, F: 3 }[s.art] || 1), plus = (icon, text, betrag) => { betrag = Math.round(betrag); if (betrag > 0) z.push({ icon, text, betrag }); };
   if (s.heim) { const n = zuschauer(k, s.art); plus('🎟️', `${n} Zuschauer`, n); plus('🥨', BAU.imbiss.stufen[k.bau.imbiss], n * JE_KOPF[k.bau.imbiss]); } else plus('🚌', 'Anteil vom Auswärtsspiel', 25 * f);
-  plus('⚽', sieger === 0 ? 'Siegprämie' : sieger < 0 ? 'Prämie fürs Unentschieden' : 'Trostpreis', (sieger === 0 ? 40 : sieger < 0 ? 22 : 12) * f);
+  plus('⚽', sieger === 0 ? 'Siegprämie' : eng ? 'Prämie fürs knappe Spiel' : sieger < 0 ? 'Prämie fürs Unentschieden' : 'Trostpreis', (sieger === 0 ? 40 : sieger < 0 || eng ? 22 : 12) * f);
   if (s.art === 'K' && sieger === 0) plus('💥', 'Krawall-Preisgeld', 120 * LIGA_K[k.liga]);
   if (k.sponsor) plus(k.sponsor.icon, k.sponsor.name, k.sponsor.tag + (sieger === 0 ? k.sponsor.sieg : 0));
   k.geld += z.reduce((a, x) => a + x.betrag, 0);

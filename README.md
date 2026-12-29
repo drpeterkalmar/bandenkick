@@ -512,6 +512,15 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Kein Remis, Ballkontakt, Tricks (Version 0.42.0)** – Peter 28./29.12.: „Ich würde keine Remis machen“, „schau dass die Spielfiguren
+  auch wirklich den Ball berühren“, „ich sehe manche Tricks noch nicht ausgeführt, die Tricks müssen auch nicht beschrieben werden“:
+  - Karriere: bei Gleichstand 30 s Verlängerung (erstes Tor entscheidet), dann Penalty-Schießen. Punkte 3 / 2 / 1 / 0, auch für die anderen
+    Vereine und die Champions-League-Gruppe. Alte Remis behalten je 1 Punkt. Im Penalty-Schießen halten beide Tormänner gleich gut.
+  - Ballkontakt (`src/render/ballbild.js`): der gezeichnete Ball wartet 0,05 s am Kontaktpunkt, Körper und Bein greifen hin, den Rest rückt der
+    Ball. Nur Bild. `tests/node/kontakt_probe.mjs`: Schussfuß über 10 cm daneben 88 % → rund 5 % (3–7 % je Lauf, auch bei 30 Bildern/s).
+  - Tricks (`src/render/trickbild.js`): zehn Tricks mit eigener Fußarbeit am Ball, mindestens 0,6 s. Die eigene Figur spielt reihum alle.
+    Trick- und Techniktexte aus (`?trickname=1` = an), beim Schuss bleibt nur das Tempo.
+  - Abschalten zum Vergleich: `?ballKontakt=0`, `?trickBild=0`. Tests `verl`, `kontakt`, `tests/kontakt_bilder.py`.
 - **Gesamtstärke (Version 0.41.0)** – Peter 28.12.: „bandenkick wäre eine gesamtstärke jedes spielers (durchschnitt) interessant“:
   - Jedes Tier zeigt eine große Zahl von 1 bis 99 (Kabine, Training, Transfers, Kaufanfragen). Feldtiere: Tempo, Schuss, Pass, Zweikampf, der
     Tormann-Wert zählt nicht mit. Tormann: 80 % Tormann-Wert. In der Kabine gilt die Zahl für den gewählten Platz.

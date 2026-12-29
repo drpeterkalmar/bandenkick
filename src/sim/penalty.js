@@ -341,7 +341,12 @@ export class PenaltySchiessen {
     const n = this.versuche.filter((v) => v.team === team).length, folge = this.folge[team];
     // Tormann-Stufe der Bots im Penalty (penTormann); schießt der Mensch, die (leichtere) Stufe penTormannMensch
     const P = g.P, stufe = team === this.mensch && P.penTormannMensch > 0 ? P.penTormannMensch : P.penTormann;
-    if (g.bots && stufe > 0) g.bots.K[1 - team] = keeperLevel(P, stufe);
+    if (g.bots && stufe > 0) {
+      const kp = this.tormaenner[1 - team]; g.bots.K[1 - team] = keeperLevel(P, stufe);
+      // Karriere (Peter 28.12.2026, keine Remis mehr): die Werte des eigenen Tiers gingen vor, nur der Gegner bekam die feste Stufe. Beim Zuschauen
+      // gewann die eigene Mannschaft dadurch nur 4 von 120 Penalty-Schießen. Jetzt halten beide Tormänner gleich gut, wie im Freundschaftsspiel
+      if (g.bots.Kp && g.bots.Kp[kp]) g.bots.Kp[kp] = g.bots.K[1 - team];
+    }
     this.v = new PenaltyVersuch(g, { team, schuetze: folge[n % folge.length], tormann: this.tormaenner[1 - team], runde: st.runde, nr: this.versuche.length + 1, mensch: this.mensch, tormaenner: this.tormaenner });
   }
 

@@ -25,11 +25,11 @@ const pz = (c) => { const p = C.prozent(c); return `${p.sieg}/${p.remis}/${p.nie
   ok('Abgepfiffen = sicher', c([3, 2], 0).sieg === 1 && c([2, 3], 0).nieder === 1 && c([2, 2], 0).remis === 1);
   const p = c([2, 2], 0, { penalty: true }); ok('Mit Penalty-Schießen gibt es kein Remis', p.remis === 0 && Math.abs(p.sieg + p.nieder - 1) < 1e-9); }
 { let schief = 0; // Würfel und Prozent gehören zusammen (vom Anpfiff und mitten im Spiel)
-  for (const [e, s, ab] of [[1, 1, {}], [2.4, 1.6, {}], [1, 2, { stand: [2, 1], rest: 70 }], [2, 2, { stand: [1, 1], rest: 25, penalty: true }]]) {
+  for (const [e, s, ab] of [[1, 1, {}], [2.4, 1.6, {}], [1, 2, { stand: [2, 1], rest: 70 }], [2, 2, { stand: [1, 1], rest: 25, penalty: true }], [1.4, 2, { penalty: true, verl: 30 }], [3, 2, { stand: [2, 2], rest: 0, verl: 12, penalty: true }]]) {
     const rt = C.raten({ eigen: e, stufe: s }), c = C.chance({ raten: rt, ...ab }), r = T.wuerfel('t', e, s), n = 20000, z = [0, 0, 0];
     for (let i = 0; i < n; i++) z[C.auswuerfeln({ raten: rt, ...ab }, r).sieger + 1]++;
     schief = Math.max(schief, Math.abs(z[1] / n - c.sieg), Math.abs(z[0] / n - c.remis), Math.abs(z[2] / n - c.nieder)); }
-  ok('Schnell-Ergebnis trifft genau die angezeigten Prozent (80.000 Würfe)', schief < 0.015, `größte Abweichung ${(schief * 100).toFixed(1)} Punkte`); }
+  ok('Schnell-Ergebnis trifft genau die angezeigten Prozent (120.000 Würfe)', schief < 0.015, `größte Abweichung ${(schief * 100).toFixed(1)} Punkte`); }
 
 // ---------- Karriere ----------
 { const k = alt(); ok('Verein aus 0.39 wird übernommen', !!k && K.pruefe(k) !== false, k && `${k.verein.name}, Saison ${k.saison}`);
@@ -41,8 +41,8 @@ const pz = (c) => { const p = C.prozent(c); return `${p.sieg}/${p.remis}/${p.nie
 { let falsch = [], n = 0, namen = new Set();
   for (let i = 0; i < 12; i++) { const k = K.neueKarriere({ name: 'S' + i }, 'sim' + i); let s;
     while ((s = K.naechstes(k))) { const r = K.schnell(k, 4), t = [0, 0]; n++;
-      r.folge.forEach((f, j) => { t[f.team] += f.pts; if (j && f.t < r.folge[j - 1].t || f.t < 0 || f.t >= 180) falsch.push('Zeit'); if (f.team === 0) { namen.add(f.wer); if (!k.elf.some((id) => T.tier(k, id).name === f.wer)) falsch.push('Schütze ' + f.wer); } });
-      if (t.join() !== r.tore.join()) falsch.push('Summe'); if (s.penalty ? r.sieger < 0 : (r.sieger < 0) !== (t[0] === t[1])) falsch.push('Sieger');
+      r.folge.forEach((f, j) => { t[f.team] += f.pts; if (j && f.t < r.folge[j - 1].t || f.t < 0 || f.t >= (r.nv && j === r.folge.length - 1 ? 210 : 180)) falsch.push('Zeit'); if (f.team === 0) { namen.add(f.wer); if (!k.elf.some((id) => T.tier(k, id).name === f.wer)) falsch.push('Schütze ' + f.wer); } });
+      if (t.join() !== r.tore.join()) falsch.push('Summe'); if (r.sieger < 0 || r.pen !== (t[0] === t[1]) || (r.nv && Math.abs(t[0] - t[1]) !== 1)) falsch.push('Sieger');
       const vor = k.geld, e = K.eintragen(k, r); if (k.geld !== vor + e.geld) falsch.push('Kassa'); if (!K.pruefe(k)) falsch.push('Spielstand'); } }
   ok(`${n} Schnell-Ergebnisse: Torfolge, Schützen, Sieger, Kassa stimmen`, !falsch.length, falsch.slice(0, 3).join()); }
 { const r = { tore: [4, 2], sieger: 0, pro: 4 }, f = (x) => { const k = alt(); K.eintragen(k, { ...r, ...x }); return JSON.stringify(k); };
