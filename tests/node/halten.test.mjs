@@ -1,6 +1,7 @@
 // Nacht 2e (Peter 03.10.): Tormann hält den Ball nicht mehr so lange. Bot-Spiele (Stufe 2, je 2 × 4 min) vorher/nachher:
 // Haltezeit je Ballbesitz des Tormanns (Median ≤ 1,2 s, spätestens nach ~2 s weg), keine Zwangsabwürfe, Anteil
 // abgefangener Abwürfe nicht höher als vorher (?halten=0 = Nacht 2d). Aufruf: node tests/node/halten.test.mjs (HALTEN_N=6)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { holdProbe } from './keeper_hold_probe.mjs';
 import { report } from './report.mjs';

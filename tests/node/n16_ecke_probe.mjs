@@ -1,6 +1,7 @@
 // n16 Nachtrag 1 B (Peter 21.11.: „aus der Ecke eher flanken als schießen“): Schüsse im Bot-Selbstspiel nach sichtbarem Torwinkel
 // (Öffnung zwischen den Pfosten vom Ball aus) und Abstand zur Grundlinie, Tor binnen 3 s; Pässe aus der Eckzone und was danach kommt.
 // Aufruf: node tests/node/n16_ecke_probe.mjs [Spiele=8] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { eckZone, torWinkel } from '../../src/sim/akro.js';
 import { pathToFileURL } from 'node:url';

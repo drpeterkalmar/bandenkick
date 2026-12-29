@@ -2,6 +2,7 @@
 // Parser-Regeln im 120-Hz-Takt, 1000 Zufalls-Gesten (jeder erste Druck genau ein Ergebnis), dazu im Spiel: Tipp →
 // Ballkontakt im Mittel ≤ 0,2 s beim Führen, Tipp/Doppeltipp auf Pass und Schuss, Halten wie Tipp, Schuss-Stärke nach
 // Entfernung, ?laden=1 = alte Lade-Grammatik. Aufruf: node tests/node/tap.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { newGestures, stepGestures, TAP_CFG } from '../../src/input/gesture.js';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

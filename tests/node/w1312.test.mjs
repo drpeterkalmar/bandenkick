@@ -1,6 +1,7 @@
 // Peter 13.12.2026: (1) „Die 2 sek Schusssperre für den Gegenspieler nach Torwartabspiel funktioniert auch noch nicht.“ (?tormannSperre=0)
 // (2) „Ball Kontrolle geht noch immer sehr schlecht, wenn ich mit dem Ball stehen bleibe rollt er mir einfach von den Füßen weg.“ (?ballStopp=0)
 // Messungen: sperre_luecke_probe.mjs (Selbstspiel), ballstopp_probe.mjs (Lauf, dann Stick los). Aufruf: node tests/node/w1312.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { luecke } from './sperre_luecke_probe.mjs';

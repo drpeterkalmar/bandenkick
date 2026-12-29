@@ -4,6 +4,7 @@
 // Sprint, bei scharfen Richtungswechseln und mit Gegner < 1 m; gilt für alle Spieler. Aufruf: node tests/node/magnet.test.mjs
 // n15 E10 (Nachtrag 2): die Magnet-Mechanik wird ohne die E10-Zusätze geprüft (größere Reichweite, Magnet lässt bei Wende weniger los –
 // das misst tests/node/n15_annahme_probe.mjs); Peters Standard magnet 3 / luft 1.1 (16.11., Nachtrag 3/4) gilt
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 globalThis.BK_BASIS ??= 'ballfuehrung=0';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

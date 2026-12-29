@@ -4,6 +4,7 @@
 // auf den Füßen): Winkel Blick ↔ Richtung „weg vom eigenen Tor“ (Rücken zum Feld = > 90°), Zustand player.blick (1 Blick ins
 // Feld, 2 Ausnahme), Bewegung relativ zum Blick (vorwärts / seitlich / rückwärts, Tempo).
 // Aufruf: node tests/node/torwartblick_probe.mjs [Spiele=6] [Query] [Seed-Start=1]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { DT } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

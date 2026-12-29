@@ -1,6 +1,7 @@
 // Banane und Flanke (Nacht 2c, ?banane=, ?flanke=): Tabelle vorher/nachher mit echter Ballphysik (curve_probe.mjs).
 // Banane ≥ 95 % des Vollspann-Tempos, Kurve bleibt; Flanke 14–28° statt 25–45°, Flugzeit etwa −30 %, Scheitel unter dem
 // Dachnetz, landet beim Mitspieler; kurzer Chip bleibt steil. Aufruf: node tests/node/curve.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { curveTable, crossTable } from './curve_probe.mjs';
 import { report } from './report.mjs';

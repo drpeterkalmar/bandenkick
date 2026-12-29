@@ -3,6 +3,7 @@
 //  (2) Seitentausch: mit „dreh“ startet das Spiel mit getauschten Seiten (game.seite = −1); die Prüfsumme wird über die um 180° gedrehten
 //      Koordinaten gebildet. Ist sie gleich der ohne „dreh“, hängt nichts im Spiel heimlich an „Mannschaft 0 spielt nach +x“.
 // Aufruf: node tests/node/richtung_probe.mjs [seed] [qs] [dreh]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { createHash } from 'node:crypto';

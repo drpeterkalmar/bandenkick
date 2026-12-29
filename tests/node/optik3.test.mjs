@@ -1,4 +1,5 @@
 // Optik 3: Schalter, Stil-Vorgaben und Fehlertoleranz der Teile. node tests/node/optik3.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { OPTIK3, STIL, optik3Flag, optik3Bauen, optik3Licht, optik3Update } from '../../src/render3/index.js';
 import { optikFlags, OPTIK_TEILE } from '../../src/render/optik.js';
 let ok = 0, n = 0; const t = (name, c, info = '') => { n++; if (c) ok++; else console.log('FEHLER', name, info); };

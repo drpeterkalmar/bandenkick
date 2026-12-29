@@ -5,6 +5,7 @@
 // nach einem Rückpass des eigenen Mitspielers (Kick Richtung eigenes Tor, zum Tormann oder nah am Torraum, ohne Kopfball,
 // ohne Berührung/Abpraller am Gegner dazwischen) mit den Händen nimmt.
 // Aufruf: node tests/node/keeper_hold_probe.mjs [Spiele] ["qs"]   z. B. node tests/node/keeper_hold_probe.mjs 8 "halten=0&rueckpass=1"
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

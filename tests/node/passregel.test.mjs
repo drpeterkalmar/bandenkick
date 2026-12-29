@@ -3,6 +3,7 @@
 // anspielbar sind – dadurch war er ab 5f4cbdf rot (laufend 86 → 73 %, Empfänger 96 → 84 %). Hier: gleiche Probe mit Regel;
 // erlaubte Empfänger müssen die Grenzen aus passsystem.test.mjs erreichen, verbotene dürfen nicht angespielt werden.
 // Aufruf: node tests/node/passregel.test.mjs (PASS_PROBE_N=200, etwa 1 Minute)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { runProbe, summarize } from './pass_probe.mjs';
 import { report } from './report.mjs';
 process.env.BK_BASIS = 'akro=0'; // wie passsystem.test.mjs, aber mit Vorwärts-Regel

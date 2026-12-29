@@ -2,6 +2,7 @@
 // (Mensch und Bots), ein Stick Richtung eigenes Tor spielt nie aufs eigene Tor; spielt ein Mitspieler dem Tormann den Ball
 // absichtlich zu, nimmt er ihn nicht mit den Händen (Hinweis einmal, kein Freistoß); nach einem Gegner-Kontakt wieder.
 // 6 Bot-Spiele: 0 Rückpässe, 0 Hand-Aufnahmen nach Rückpass. ?rueckpass=1 = alt. Aufruf: node tests/node/rueckpass.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

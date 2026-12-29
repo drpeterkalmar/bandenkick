@@ -5,6 +5,7 @@
 //  - selfplay(qs, n): Bots Stufe 2 gegen 2: Schüsse, Tore, Tore je Schuss, Hechtsprünge je Spiel, schnellster Schuss,
 //    Ball außerhalb des Käfigs (Tunneln), Zahlenfehler – wie Hermes' vorschau_probe.mjs (briefs/bandenkick-n2d)
 // Aufruf: node tests/node/wucht_probe.mjs [table|selfplay] [Query] [Spiele=4]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

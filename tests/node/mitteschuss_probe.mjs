@@ -4,6 +4,7 @@
 //  botSpiele():  Bot-Spiele; zählt je Abspiel/Schuss, wo der Ball lag, als der Bot sich entschied (Player.kickAt) und beim Tritt – Abspiele
 //                zum Mitspieler aus der Mittelzone (Ball bei Entscheidung UND Tritt in der Zone), Schüsse aus der Mittelzone, Tore, Hänger
 // Aufruf: node tests/node/mitteschuss_probe.mjs [Spiele je Variante = 6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

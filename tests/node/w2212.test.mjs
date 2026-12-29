@@ -1,5 +1,6 @@
 // W2212 (Peter 22.12.2026): beide Mannschaften laufen von Anfang an gleich schnell (botTempo), im Goldenen Ball ist die hinten liegende
 // Mannschaft deutlich schneller (goldBoostLauf 0,3) – egal welche. Aufruf: node tests/node/w2212.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { goldStart } from './w2012_goldboost_probe.mjs';

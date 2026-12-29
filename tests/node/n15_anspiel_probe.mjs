@@ -1,6 +1,7 @@
 // n15 E9: Tormann-Bälle im Bot-Selbstspiel. Je gehaltenem Ball (Tormann hat ihn in der Hand, bis zum Abwurf/Abschlag): stand beim
 // Abwurf ein Mitspieler vorn (jenseits der Mittellinie)? Erreicht der Abwurf einen Mitspieler (nächste Berührung eigenes Team)?
 // Konter-Tore (Tor des Teams ≤ 8 s nach dem Abwurf). Aufruf: node tests/node/n15_anspiel_probe.mjs [Spiele=8] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

@@ -4,6 +4,7 @@
 // sonst) und ob es ein „harmloser Roller aufs Tor“ war (vom Boden, ≥ 5 m vor dem Tor, ≤ 12 m/s, flach bis 12°, Richtung ins Tor).
 // Aufruf: node tests/node/keeper_probe.mjs [Spiele je Stufe=20] [Query, z. B. "tormann=2"] [Stufen=1,2,3]
 // Mit KEEPER_ONLY=1 spielt Mannschaft 1 mit Feldspielern auf Stufe 2 und nur ihr Tormann hat Stufe K.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { keeperLevel } from '../../src/sim/bots.js';

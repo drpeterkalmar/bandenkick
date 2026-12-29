@@ -3,6 +3,7 @@
 // führt den Ball ≤ 1 m am Fuß, Angriff von vorn/seitlich), Ballgewinne durch seine Grätsche (eigenes Team berührt binnen 1,5 s als
 // Nächstes), Grätschen der Mitspieler-Bots und der Gegner-Bots.
 // Aufruf: node tests/node/graetsch_probe.mjs [Spiele=12] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

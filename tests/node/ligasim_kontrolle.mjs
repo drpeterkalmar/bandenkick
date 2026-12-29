@@ -1,5 +1,6 @@
 // Gegenprobe zur Siegchance (Peter 28.12.2026): echte Karriere-Vereine (gemischte Tiere, müde, eigener Stil) gegen echte Gegner mit Stil und Stadion,
 // also Spiele, an die nicht angepasst wurde. Aufruf: node ligasim_kontrolle.mjs <von> <bis>  → je Zeile { stufe, chance-Eingaben, tore }
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';
 import { stadionBasis, stadionSetzen } from '../../src/stadien.js';

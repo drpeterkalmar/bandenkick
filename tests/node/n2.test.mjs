@@ -1,6 +1,7 @@
 // Spielspaß n2 (Peter 28.11.2026: „alles umsetzen“): Sonderregeln – Bonus-Stern (?stern), Regel-Karten (?regelkarten),
 // Aufholen (?aufholen), Trickname-Platz (?trickplatz). Regler und Wirkung im Kleinen; Selbstspiel-Messung: n2_probe.mjs.
 // Aufruf: node tests/node/n2.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { LEVELS } from '../../src/sim/bots.js';

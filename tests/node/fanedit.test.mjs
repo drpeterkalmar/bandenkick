@@ -8,6 +8,7 @@
 //    Netzeinschlag, Clip 6–10 s,
 //  - Kameras endlich sind und der Spielzustand unverändert bleibt.
 // Aufruf: node tests/node/fanedit.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { createHash } from 'node:crypto';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

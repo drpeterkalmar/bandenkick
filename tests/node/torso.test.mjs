@@ -8,6 +8,7 @@
 // (tests/node/leibchen_durch.mjs) in den häufigen Posen nicht mehr als bei 0.16.x. Feinschliff 10.12.: glatte Ränder (leibchen_rand.mjs),
 // Innenseite kaum sichtbar (leibchen_innen_probe.mjs), Durchstechen in Lauf, Schuss, Jubel und Hecht je Gegend gegen 0.16.x.
 // Aufruf: node tests/node/torso.test.mjs          KT_NEU=assets/kuscheltiere_r055 misst stattdessen den Vorrats-Satz (rumpf 0,55)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync } from 'node:fs';
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';

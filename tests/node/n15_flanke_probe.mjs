@@ -1,5 +1,6 @@
 // n15 E7: Flanken (hoher Pass von außen in den Strafraum) – Scheitel, Ankunftshöhe, Zeitreserve der Gegner in festen Lagen, ?flankehoch=1 = n14.
 // Aufruf: node tests/node/n15_flanke_probe.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { bestLob } from '../../src/sim/hochpass.js';

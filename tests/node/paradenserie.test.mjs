@@ -1,5 +1,6 @@
 // Peter 26.12.2026: „Mehrere aufeinanderfolgende Paraden als 1 Highlight abspielen“, „Und auch paraden und pfosten“.
 // Aufruf: node tests/node/paradenserie.test.mjs [Zahl der Bot-Spiele]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera } from '../../src/sim/replay.js';

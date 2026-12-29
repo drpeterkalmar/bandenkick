@@ -1,5 +1,6 @@
 // n15 E6: Einfach-Modus gegen Standard, gleiche Seeds. (a) Skript-Mensch wie einknopf_probe (führt Richtung Tor, drückt nach 0,4–1,5 s am Ball);
 // (b) „ohne Knopf“: derselbe Spieler drückt nie. Gemessen: Tore : Gegentore, Pässe, abgefangen. Aufruf: node tests/node/n15_easy_probe.mjs [Spiele=8]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spiele } from './einknopf_probe.mjs';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

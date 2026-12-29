@@ -1,5 +1,6 @@
 // Selbstspiel: Bots gegen Bots im Zeitraffer (ohne Grafik). Findet Hänger (Ball eingeklemmt/liegt fest,
 // Bots laufen im Kreis, Ball zu lange in der Hand) und zählt Tore, Schüsse, Pässe, Paraden.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

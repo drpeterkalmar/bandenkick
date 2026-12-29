@@ -1,6 +1,7 @@
 // Aufholboost in ganzen Spielen (Peter 26.12.2026: „auch aufholboost in der ersten hz. Der ki gegner tut mir schon leid“). Mensch-Ersatz auf Orange
 // (Daumen zum Ball bzw. zum Tor, Pass/Schuss wie passannahme_probe.mjs), gegen Bots der Stufe LV; je Spiel Stand zur Pause und am Ende.
 // ORANGE=3: starke Mitspieler = überlegener Mensch wie Peter. Aufruf: node tests/node/aufhol_probe.mjs "<qs>" <stufe> <seedVon> <seedBis>
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

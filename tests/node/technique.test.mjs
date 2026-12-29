@@ -1,6 +1,7 @@
 // Technik-Wahl-Tabellen (src/sim/technique.js) inkl. Grenzfälle, dazu die Wahl im echten Spiel (Pass-/Schuss-Planer):
 // Pass Innenseite/Außenrist/Hacke, Schuss Innen-/Außenrist je Lage links/rechts vom Tor und Bein, Luftball
 // Volley/Dropkick/Seitfallzieher/Fallrückzieher/Kopfball je Höhe und Lage. Aufruf: node tests/node/technique.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { passTechnique, shotTechnique, airTechnique, airScores } from '../../src/sim/technique.js';

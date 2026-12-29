@@ -1,6 +1,7 @@
 // Peter 11.12.2026: „Dribbeltricks werden trotz Ankündigung nicht immer durchgeführt“ – je angekündigtem Trick (Ereignis 'skill'):
 // lief er bis zum Ende, wurde er abgebrochen (Grund) oder war er misslungen (ok=false, Name trotzdem angezeigt)?
 // Aufruf: node tests/node/trick_probe.mjs [Spiele=2] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

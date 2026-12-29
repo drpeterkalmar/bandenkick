@@ -3,6 +3,7 @@
 // Grundlinie, seitlich außerhalb des Torraums |z| > torraum + mitteExtra), übernimmt kurz „der Mensch“ diesen Spieler und drückt den
 // Kick-Knopf (wie die Eingabe: einKnopfArt → pending, kickimmer). Gezählt wird, was wirklich gespielt wird (Kick-Ereignis: Schuss/Pass).
 // Aufruf: node tests/node/nebentor_probe.mjs [Spiele=2] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { einKnopfArt } from '../../src/sim/akro.js';
 import { attackGoalX } from '../../src/sim/shot.js';

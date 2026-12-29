@@ -2,6 +2,7 @@
 // n13: wieder im Standard-Käfig (ohne Dach, mit Gummiwänden über dem Netz – der Ball bleibt drin wie früher mit Dach).
 // Schüsse in die Ecken bleiben im Käfig (Bande, Ecknetz, Fuge), Spieler bleiben vor der Schräge, Bot-Spiel (Ballkontakte in
 // den Ecken, eingeklemmt, Hänger). Aufruf: node tests/node/eckschraege.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

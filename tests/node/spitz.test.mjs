@@ -2,6 +2,7 @@
 // du den Winkel zum Tor als Grund zum Flanken verwenden.“ → spitzer Winkel (vorwaerts.js spitzZone, ?spitzflanke=0 = Stand 0.17.2): Kick-Knopf
 // flankt dort wie in der Ecke, auch innerhalb der Torraum-Breite und aus der Luft. Messung: spitz_probe.mjs (Bot-Selbstspiel, Mensch drückt Kick).
 // Aufruf: node tests/node/spitz.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt, flankZone } from '../../src/sim/akro.js';

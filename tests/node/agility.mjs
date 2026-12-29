@@ -4,6 +4,7 @@
 // – 80 % Tempo in neuer Richtung, Tiefpunkt des Tempos,
 // – Überschießen: größter Weg in der alten Richtung, bevor die Richtung erreicht ist.
 // Feld 60 × 40 m (Bande weit weg). Optional mit Ball am Fuß (Ballführung).
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

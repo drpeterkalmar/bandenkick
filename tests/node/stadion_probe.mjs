@@ -1,6 +1,7 @@
 // Bot-Spiele je Stadion (Peter 26.12.2026: „unter Wasser oder im Weltraum mit entsprechender Physik“): bleibt das Spiel mit anderer
 // Schwerkraft, Luft und Reibung spielbar? Aufruf: node tests/node/stadion_probe.mjs <stadion> [von=1] [bis=4] [stufe=2]
 //   tore/schuesse/paesse je Spiel · hoch = Zeitanteil Ball über 1,5 m (%) · hMax größte Ballhöhe (m) · roll = Weg eines 8-m/s-Passes (m)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { pathToFileURL } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

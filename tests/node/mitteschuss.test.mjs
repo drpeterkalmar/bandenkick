@@ -7,6 +7,7 @@
 //  - Bots: aus der Zone kein Abspiel zum Mitspieler mehr (gezählt am Ort der Entscheidung), Tore und Hänger im Rahmen,
 //  - Übungen bleiben unberührt, ?mitteschuss=0 = Basis-Stand (Prüfsumme).
 // Aufruf: node tests/node/mitteschuss.test.mjs [Bot-Spiele je Variante = 6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { mitteZone, einKnopfArt } from '../../src/sim/akro.js';

@@ -1,6 +1,7 @@
 // W2212 (Peter 22.12.2026): Tempo-Probe – wie schnell laufen Mensch, Mitspieler und Gegner wirklich, vor und im Goldenen Ball?
 // Mensch-Ersatz wie w2012 (`einfach`), Höchsttempo = 99-%-Wert der Feldspieler im laufenden Spiel; dazu Tore je Mannschaft.
 // Aufruf: node tests/node/w2212_tempo_probe.mjs [query] [Seeds=6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einfach, goldStart } from './w2012_goldboost_probe.mjs';

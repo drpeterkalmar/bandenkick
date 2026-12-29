@@ -12,6 +12,7 @@
 // „rückwärts“ = der Ball läuft danach entgegen der Laufrichtung oder liegt 0,5 s später hinter dem Empfänger; „mitgenommen“ = 0,5 s danach liegt der Ball vor dem Empfänger (0,2–2,5 m in Laufrichtung) und kein Gegner war dran.
 // Dazu Bot-Selbstspiel: alle angekommenen Pässe, bei denen der Empfänger lief (≥ 1,5 m/s), Anteil rückwärts.
 // Aufruf: node tests/node/n12_probe.mjs ["Query"] [Szenen je Variante=60] [Bot-Spiele=0]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

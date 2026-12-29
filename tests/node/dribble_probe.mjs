@@ -2,6 +2,7 @@
 // Ballverlust beim Führen: ein Spieler hat den Ball zuletzt mit einem Führ-Kontakt (touch, kein Pass/Schuss) berührt,
 // und als Nächstes kommt ein Gegner an den Ball (Kontakt, Kick, Fangen, Grätsche) – ohne dass er ihn vorher abspielt.
 // Aufruf: node tests/node/dribble_probe.mjs [Spiele=20] [Query, z. B. "magnet=0"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { playChallenge, makeScript } from './scripts.mjs';

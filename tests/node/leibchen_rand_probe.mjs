@@ -3,6 +3,7 @@
 // Hecht); je Zelle größte Abweichung der Randpunkte von der glatten Kurve in mm (Mittel der zwei Zeitpunkte 40/69 → der schlimmere),
 // dazu der größte Gewichtssprung zwischen benachbarten Randpunkten.
 // Aufruf: node tests/node/leibchen_rand_probe.mjs [ordner …] [--tiere=Teddy,Fuchs] [--rms]   (Standard: assets/kuscheltiere_n16 assets/kuscheltiere)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');

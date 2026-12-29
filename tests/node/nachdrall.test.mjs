@@ -1,6 +1,7 @@
 // n7 Vorlagen E2 (Nachdrall nach dem Schuss): reine Funktionen (Abkling-Gewichte, Stick relativ zur Schussrichtung),
 // gleicher Schuss mit/ohne Nachdrall (seitlicher Versatz nach 15 m, Höhe), Stick beim Kontakt zählt nicht, Regler aus,
 // Bot-Spiel (Torquote mit/ohne, Hänger). Aufruf: node tests/node/nachdrall.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

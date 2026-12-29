@@ -1,6 +1,7 @@
 // Nacht 2e: Pässe im Bot-Spiel (alle Bots, Stufe 2): Anteil der Pässe zu einem Mitspieler, die beim Empfänger ankommen
 // (er berührt den Ball als Erster), abgefangen, anderer Mitspieler (auch der Passgeber selbst), niemand (4 s).
 // Aufruf: node tests/node/botpass_probe.mjs [Spiele] ["qs"]   z. B. "passfix=0"
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

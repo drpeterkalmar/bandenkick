@@ -1,4 +1,5 @@
 // Peter 25.12.2026: „zunehmend größerer Schaden am Boden bis zur Kraterbildung“ und „der Aufholboost soll allmählich steigernd schon ab Hz2 beginnen“
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { torGroesse } from '../../src/sim/torwucht.js';

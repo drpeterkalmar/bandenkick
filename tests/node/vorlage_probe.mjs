@@ -3,6 +3,7 @@
 // (Ball kam vom Mitspieler, vom Gegner oder war frei): Wie weit ist der Ball höchstens vom Fuß weg, wer hat ihn in den nächsten 1,2 s,
 // und schießt der Mensch ihn direkt aufs Tor?
 // Aufruf: node tests/node/vorlage_probe.mjs "<qs>" [stufe=2] [von=1] [bis=8]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

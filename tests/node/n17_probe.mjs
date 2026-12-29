@@ -1,4 +1,5 @@
 // Peter 22.11.2026: Mittelfeld-Flanke (?mfflanke), Lauf vors Tor (?vorstoss). Aufruf: node tests/node/n17_probe.mjs [Spiele=6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

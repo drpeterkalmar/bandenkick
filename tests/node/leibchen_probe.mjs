@@ -2,6 +2,7 @@
 // quer (8,4 m hoch, 13 m seitlich) und hoch (13,8 m hoch hinter dem Tor), dazu Anteil an der sichtbaren Figur und das Rückennummer-Feld.
 // Rechnung: tests/node/leibchen_flaeche.mjs. Aufruf: node tests/node/leibchen_probe.mjs [ordner …] [--tiere=Teddy,Fuchs]
 //   Standard: assets/kuscheltiere_n16 (?tierform=3, Bezug = 100 %) und assets/kuscheltiere (Standard)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');

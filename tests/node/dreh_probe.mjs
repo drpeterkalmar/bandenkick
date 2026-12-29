@@ -12,6 +12,7 @@
 // face + π ist in Gleitkomma nicht exakt – cos/sin des gedrehten Winkels weichen um 1–4 ulp ab (a1: Takt 172, Ball 1e-15 nach dem
 // Dribbeln). Dieses Rauschen in Weltachsen wächst (Chaos) und kippt irgendwann eine Entscheidung, die genau auf einer Schwelle liegt
 // (z. B. Lauftempo genau mitnahmeV = 1,5 m/s, Drehung um genau 180°). Das ist richtungsneutral; geprüft mit „statistik“.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 

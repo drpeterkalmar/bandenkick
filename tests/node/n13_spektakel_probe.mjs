@@ -1,6 +1,7 @@
 // n13 Spektakel-Probe: Szenen mit Ball am Fuß, Schuss-Tipp in verschiedenen Winkeln zum Tor, Tormann im Tor (Stufe 2).
 // Misst je Art (Jonglier-Fallrückzieher, Megaferse, normaler Schuss im Kegel, Drehung) Torquote, gehalten, daneben.
 // node tests/node/n13_spektakel_probe.mjs [Szenen=200] [Query]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { Rng } from '../../src/sim/rng.js';

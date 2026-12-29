@@ -2,6 +2,7 @@
 // von Team 0 ist game.human, gesteuert von der Bot-KI – Wahrscheinlichkeiten, Kick-Vorrang und HUD wie beim Menschen). Gemessen: Ballbesitz-
 // dauer (erste bis letzte eigene Berührung bzw. bis ein anderer berührt), Anteil der Ballbesitze mit Trick, Tricks je Minute, Trickdauer,
 // frei/unter Druck, Erfolg, Ballverlust ≤ 1 s nach dem Trick, Tore. Aufruf: node tests/node/n16_dribbel_probe.mjs [Spiele=3] ["qs" …]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

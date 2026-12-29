@@ -1,4 +1,5 @@
 // Stufen, Stile, Freundschaftsspiel und Stadien (Peter 26.12.2026). Schnelle Prüfungen; ganze Spiele misst stil_probe.mjs / stadion_probe.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { STUFEN, STILE, NEUTRAL, Taktik, stilWerte } from '../../src/sim/taktik.js';

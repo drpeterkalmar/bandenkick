@@ -2,6 +2,7 @@
 // Nur in der Gold-Zeit, nur für die Mannschaft mit weniger Toren, 0 bei Gleichstand, Wechsel nach Führungswechsel, aus in Training/
 // Penalty, sanft (kein Ruck), geheim (Ansicht nur mit ?goldBoostZeigen=1). Wirkung im Spiel: w2012_goldboost_probe.mjs (Bericht).
 // Aufruf: node tests/node/w2012.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { goldStart, VOR } from './w2012_goldboost_probe.mjs';

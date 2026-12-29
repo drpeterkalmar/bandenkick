@@ -1,6 +1,7 @@
 // Peter 11.12.2026: (1) Schusssperre nach Abstoß (?abstossSchuss), (2) letztes Viertel seitlich des Tors eher Flanke (Eckzone neu),
 // (3) angesagte freie Dribbeltricks laufen zu Ende (?dribbelAbbruch). Messungen: w1112_probe.mjs, trick_mensch_probe.mjs, trick_probe.mjs.
 // Aufruf: node tests/node/w1112.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt, eckZone } from '../../src/sim/akro.js';

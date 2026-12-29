@@ -10,6 +10,7 @@
 // gewählter Empfänger = gemeint, Winkel Vorschau ↔ Abflug (mit und ohne Streuung), kleinster Abstand Ball ↔ Gemeinter,
 // Bandenpass, Freiraum-Pass, Passweg frei (kein Gegner ≤ 1,5 m am Weg, Empfänger ≥ 1,5 m frei).
 // Aufruf: node tests/node/pass_probe.mjs [N je Variante] ["qs"]   z. B. node tests/node/pass_probe.mjs 200 "passfix=0"
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

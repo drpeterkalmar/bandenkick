@@ -7,6 +7,7 @@
 //  4) Zusammenlegen (technique.js SPEZIAL_ZUSAMMEN) + je Technik ein Erkennungsmerkmal (SPEZIAL_POSE)
 //  5) Selbstspiel (2 Spiele): kein zusammengelegter Spezialkick aufs Tor, keine Wiederholung derselben Spezialtechnik beim selben Spieler
 // Aufruf: node tests/node/w1712.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { messeAlle, SPEZIAL } from './w1712_posen.mjs';
 import { haeufigkeit } from './w1712_haeufig_probe.mjs';

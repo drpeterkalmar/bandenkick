@@ -1,6 +1,7 @@
 // Torwart (Nacht 2c): Auto-Torwart des Menschen (fängt und hechtet ohne Knöpfe, Stick gewinnt, Abwurf nach 1 s (Nacht 2e; vorher 2 s) ohne
 // Eingabe bzw. sofort auf den Pass-Knopf) und schwächere CPU-Tormänner (Stufen monoton, Tore aus Platzierung und
 // Tempo, harmlose Roller ≤ 5 %). Aufruf: node tests/node/keeper.test.mjs  (KEEPER_N = Spiele je Stufe, Standard 24)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

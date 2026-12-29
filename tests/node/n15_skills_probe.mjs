@@ -1,5 +1,6 @@
 // n15 E4: Skill-Moves im Bot-Selbstspiel – Versuche je Spiel, Erfolgsquote, behält der Ausweichende den Ball (≥ 1 s keine Gegner-Berührung),
 // Ballverluste beim Führen (dribble_probe) und Tore, ?skills=0 zum Vergleich. Aufruf: node tests/node/n15_skills_probe.mjs [Spiele=8]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { dribbleLosses } from './dribble_probe.mjs';
 import { pathToFileURL } from 'node:url';

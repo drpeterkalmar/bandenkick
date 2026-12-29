@@ -1,5 +1,6 @@
 // n10 (Peter 02.11.2026: „mehr ballmagnet, schärfere Pässe“): Ballmagnet 2,4 (enger vor den Fuß, schärferes Abschirmen) und
 // Pass-Tempo 13,5 m/s gegen 0.7.0 (?magnet=1.8&pass=10.5). Gleiche Seeds vorher/nachher. Aufruf: node tests/node/n10.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { passScharf } from '../../src/sim/kickplan.js';
 import { runProbe as botProbe, summary } from './n7_probe.mjs';

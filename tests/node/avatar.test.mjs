@@ -2,6 +2,7 @@
 // Audit #8 – Begrenzungskugel reicht in allen Posen (jede Ecke der Figur liegt in der Kugel, mit der three.js je Bild prüft),
 // Figuren außerhalb des Bildes animieren nur jedes 2. Bild (Zeit sammelt sich, Lage jedes Bild).
 // Aufruf: node tests/node/avatar.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 
 const { ladeAvatare } = await import('./avatar_node.mjs');

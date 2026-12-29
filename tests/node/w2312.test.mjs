@@ -1,5 +1,6 @@
 // Peter 23.12.2026: 1) Torwart liegt nach der Parade kürzer, 2) Tore ab 100 km/h: Loch im Netz, ab 120 kleine Explosion (Einschlag live und
 // aus der Aufzeichnung gleich), 3) Highlights: alle Tore und alle Paraden in Spielreihenfolge, bestes Tor zuletzt.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector } from '../../src/sim/replay.js';

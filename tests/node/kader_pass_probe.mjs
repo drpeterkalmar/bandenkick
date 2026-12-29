@@ -1,5 +1,6 @@
 // Messung: Was bringt der Pass-Wert beim selbst gesteuerten Tier? (Peter 27.12., Karriere: „du merkst den Unterschied im Spiel“)
 // Dieselben Lagen und Daumenfehler je Wert, nur der Pass-Wert ändert sich. Aufruf: node kader_pass_probe.mjs <Wert|ohne> [N] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { onePass } from './pass_probe.mjs';
 const v = process.argv[2], N = +(process.argv[3] || 300), P = makeParams(process.argv[4] || '');

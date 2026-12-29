@@ -3,6 +3,7 @@
 // Ball nie länger als P.holdMax (Nacht 2e: 3 s) in der Hand, Tore fallen, beide Mannschaften treffen. SELFPLAY_N=20 für kurze Läufe.
 // SELFPLAY_SPEICHER=tests/out/selfplay.jsonl: schreibt jedes fertige Spiel weg und macht nach einem Abbruch dort weiter (200 Spiele dauern
 // am Mac gut eine Stunde). Nach Code-Änderungen eine neue Datei nehmen, sonst zählen alte Spiele mit.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { existsSync, readFileSync, appendFileSync } from 'node:fs';
 import { playGame } from './selfplay.mjs';
 import { report } from './report.mjs';

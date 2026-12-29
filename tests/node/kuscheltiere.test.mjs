@@ -3,6 +3,7 @@
 // Begrenzungskugel reicht in allen Posen, liegend nicht im Rasen, Ohren/Schwanz wackeln ohne Aufsummieren, Leibchen mit
 // Rückennummer, Ladegröße höchstens +30 % gegenüber den Menschen, Menschen-Satz unverändert ladbar.
 // Aufruf: node tests/node/kuscheltiere.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { statSync, readdirSync } from 'node:fs';
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';

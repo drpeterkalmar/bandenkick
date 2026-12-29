@@ -1,5 +1,6 @@
 // Peter 25.12.2026: Druckwelle der Torexplosion – ab der zweiten Halbzeit fliegen die Spieler zunehmend weg, beim Goldenen Ball am weitesten und das Tor
 // zerlegt es; niemand durch Bande oder Boden, live = Wiederholung, Simulation unverändert.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';

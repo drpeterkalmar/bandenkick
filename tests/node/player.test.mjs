@@ -1,5 +1,6 @@
 // Platzhalter-Spieler: Laufwerte, Wendekreis, Ballführung ohne Klebeball, Hilfe gibt deutliche Eingaben
 // sofort frei, Pass und Schuss. Aufruf: node tests/node/player.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { report } from './report.mjs';

@@ -1,5 +1,6 @@
 // Messung für die Siegchance der Karriere (Peter 28.12.2026: „liga spiele simulieren mit gewinnwahrscheinlichkeit“): nur Bots, Bedingungen wie im
 // Karrierespiel beim Zuschauen (Werte je Tier, Stile, Stadion, ohne Aufholhilfen). Aufruf: node ligasim_probe.mjs <eigenerWert> <stufe> <von> <bis> [stadion] [eigenerStil] [stil] [qs]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';
 import { stadionBasis, stadionSetzen } from '../../src/stadien.js';

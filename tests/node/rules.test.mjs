@@ -1,6 +1,7 @@
 // Regeln 3 gegen 3: „letzte Hand“ (hinterster Spieler, Hysterese 0,5 m / 0,3 s), Torraum (Halbkreis 3 m,
 // ?torraum=), Hände nur dort, Ball in der Hand max. P.holdMax (Nacht 2e: 3 s, vorher 6 s), niemand darf angreifen, Hechtsprung, Schnellstart
 // nach Tor bzw. ?anstoss=1, Spielzeit 2 × dauer, Golden Goal. Aufruf: node tests/node/rules.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

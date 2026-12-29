@@ -10,6 +10,7 @@
 //                        des Spielers (≤ 1,6 s): Schuss | Flanke (hoher Pass) | Bande | anderes (flacher Pass, Klären …) | keine;
 //                        bei Pässen Treffpunkt nach vorne (vorwaerts.js nachVorne) und abgefangen (nächste Berührung durch den Gegner).
 // Aufruf: node tests/node/vorwaerts_probe.mjs [Spiele je Stand = 6] [Drücke je Stand = 648] [Größen = 3,4]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

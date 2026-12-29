@@ -10,6 +10,7 @@
 //  8) Suche: außer der Palette kein festes „Orange“/„Blau“ bzw. ff6a13/1f6fff/ff8a3d/5d9bff/6aa3ff in Spieltexten und Farben
 //     (Kommentare und die Trainings-Hütchen ausgenommen; Bandenwerbung hat keine dieser Farben)
 // Aufruf: node tests/node/teamfarben.test.mjs   (≈ 1 s)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

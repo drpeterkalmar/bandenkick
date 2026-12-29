@@ -1,6 +1,7 @@
 // n7 Vorlagen E4 (Kinder-Steuerung): Stick-Ruhe (Zittern geglättet, größere Richtungswechsel und Kehrtwenden sofort, Zielen mit
 // dem ungefilterten Stick) und Wechsel-Glättung (nach dem Spielerwechsel halb Schwung, in 0,3 s ganz Stick); Kinderhand-Führen
 // mit/ohne. Aufruf: node tests/node/kinderstick.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

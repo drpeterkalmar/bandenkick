@@ -4,6 +4,7 @@
 //  - Pass hoch (Doppeltipp) zu einem Mitspieler in 6 / 9 / 12 / 15 m (steht, Flanke in den Torraum bzw. Chip): Abflug,
 //    Abflugwinkel, Flugzeit bis zur Landung, Scheitel.
 // Aufruf: node tests/node/curve_probe.mjs ["banane=0&flanke=0"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { planShot } from '../../src/sim/shot.js';

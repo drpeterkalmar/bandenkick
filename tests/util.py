@@ -1,5 +1,6 @@
 # Test-Helfer (Vorlage: Stuntbahn): eingebauter HTTP-Server (Thread, endet mit dem Skript), Playwright mit
 # Pixel-7-Emulation hoch/quer bzw. Desktop, WebGL über die GPU (ANGLE/Metal), Fehler-Sammlung, Screenshots.
+import testplatz  # zuerst: hängt den Lauf am Server in den gedeckelten Testplatz ein
 import os, sys, time, json, threading, socket, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright

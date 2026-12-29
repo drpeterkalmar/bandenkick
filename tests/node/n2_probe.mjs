@@ -4,6 +4,7 @@
 // je Variante N Spiele à 150 s Spielzeit (eine lange Halbzeit, damit die Halbzeitpause nicht zählt – Karten wie im 2-min-Spiel
 // zeitlich verteilt). Ausgabe: mittlere Tordifferenz Blau−Orange, Anteil Spiele mit ≤ 2 Toren Unterschied, Sterne, Karten.
 // Aufruf: node tests/node/n2_probe.mjs [N=12] [query-zusatz]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

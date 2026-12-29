@@ -2,6 +2,7 @@
 // Echtes Spiel mit Bots; der gesteuerte Spieler drückt NIE den Kick-Knopf, sondern läuft mit dem Ball nach vorn und weicht dem
 // nächsten Gegner aus (Daumen: 0,2 s Verzögerung, zittrig). Gemessen je Ballbesitz: Haltezeit, Raumgewinn, wodurch er endet.
 // Aufruf: node tests/node/ballhalten_probe.mjs ["qs" ...]   (HALT_N = Spiele, Standard 16)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

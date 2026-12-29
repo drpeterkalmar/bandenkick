@@ -3,6 +3,7 @@
 // Chips, Flanken und Kopfbälle unverändert; Ziel-Löser trifft; harter Ball über der Fang-Grenze wird nur abgewehrt
 // (plausibler Abpraller); Selbstspiel (Stufe 2 gegen 2): kein Ball draußen, keine Zahlenfehler, Hechtsprünge je Spiel,
 // Tore im Fenster. Aufruf: node tests/node/wucht.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

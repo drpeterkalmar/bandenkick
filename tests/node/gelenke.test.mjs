@@ -4,6 +4,7 @@
 //     der Grenze, Knie nie nach vorn durchgedrückt
 //  2) Figuren (alle 6 Kuscheltiere): Kontaktbild je Technik – Abstand Ball ↔ Körperteil (an den Knochen-Weltpunkten) ≤ Ballradius
 //     + 3 cm, Gelenke der Figur in der Grenze. Aufruf: node tests/node/gelenke.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';
 import { GELENK_GRENZEN as G, KONTAKT_TEIL, kontaktTeil, zielFuerTeil, begrenzeZiel, beinWinkel, teilPunkt } from '../../src/render/gelenke.js';

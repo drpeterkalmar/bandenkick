@@ -1,5 +1,6 @@
 // Kader im Spiel (Peter 27.12.2026, freigegeben mit „Ja“: „Tiere mit Namen und eigenen Werten für Tempo, Schuss, Pass, Zweikampf und
 // Tormann. Du stellst auf und merkst den Unterschied im Spiel.“) – mit Standardreglern, ganze Spiele und gesteuerte Pässe.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';
 import { faktoren } from '../../src/sim/werte.js';

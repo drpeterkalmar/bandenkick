@@ -6,6 +6,7 @@
 //    Gegner-Schuss bzw. Gegentor; Anteil hoher Pässe, Ankunftshöhe
 //  - Tore/Spiel, Schüsse/Spiel, Tormann-Paraden/Spiel, Ball außerhalb/NaN
 // Aufruf: node tests/node/n11_probe.mjs ["Query"] [Spiele=80] [Prozesse=6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { makeParams } from '../../src/sim/params.js';
 import { Ball } from '../../src/sim/ball.js';

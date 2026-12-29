@@ -1,4 +1,5 @@
 // Doppelte Reglernamen in params.js überschreiben sich still (26.12.2026: ein zweites mitnahmeV änderte unbemerkt die Mitnahme von Laufpässen)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync } from 'node:fs';
 const zeilen = readFileSync(new URL('../../src/sim/params.js', import.meta.url), 'utf8').split('\n');
 let objekt = null, tiefe = 0, zaehl = {}; const doppelt = []; let n = 0;

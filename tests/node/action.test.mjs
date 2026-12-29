@@ -2,6 +2,7 @@
 // reduzieren“), Häufigkeit in ganzen Bot-Spielen je Stufe (selten/oft), Abkühlzeit ≥ 8 s, Sicherheitsregel (Gegner am Ball
 // vor dem eigenen Tor → kein Moment) und: die Regie liest nur – die Simulation bleibt gleich.
 // Aufruf: node tests/node/action.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { createHash } from 'node:crypto';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

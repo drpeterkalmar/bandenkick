@@ -1,5 +1,6 @@
 // n16 (Peter 21.11.2026): Nachtrag 1 – Marker aus (?marker), Eckflanke (?eckflanke), sicherer Abstoß (?abstoss); Dribbeltricks (?dribbel).
 // Regler und Wirkung im Kleinen; Messungen: n16_*_probe.mjs (N16_BERICHT.md). Aufruf: node tests/node/n16.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt, eckZone, torWinkel } from '../../src/sim/akro.js';

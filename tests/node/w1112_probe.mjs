@@ -2,6 +2,7 @@
 // Bot-Selbstspiel: Kicks aus dem letzten Viertel seitlich des Tors (≤ 6 m vor der Grundlinie, |z| > 3 m = außerhalb mitteZone) nach
 // Schuss/Pass, Tore binnen 3,5 s danach; Schüsse des Gegners während Abstoß-Schutz + Sperre, Gegentore ≤ 6 s nach einem Abstoß.
 // Aufruf: node tests/node/w1112_probe.mjs [Spiele=3] ["qs"]   (qs „alt“ = Stand 0.17.0)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { attackGoalX } from '../../src/sim/shot.js';
 import { pathToFileURL } from 'node:url';

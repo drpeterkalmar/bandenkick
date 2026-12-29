@@ -6,6 +6,7 @@
 // Je Lauf eine JSON-Zeile (an eine Datei angehängt, damit lange Messungen in kurzen Teilen laufen können).
 // Aufruf: node tests/node/w2012_goldboost_probe.mjs <stand z. B. 0:2> <bot|mensch> <alt|neu> <seedVon> <seedBis> [datei] [query]
 //   alt = ?goldBoost=0 (Stand 0.17.9), neu = Standardwerte; query hängt weitere Regler an (Feinjustieren)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { appendFileSync } from 'node:fs';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

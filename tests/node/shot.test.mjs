@@ -1,6 +1,7 @@
 // Schuss (Nacht 2b): Ziel automatisch im Tor, Qualität q aus der Lage (monoton), Trefferquote aus guter Lage,
 // schlechte Lage langsamer und zentraler, Ecke nach Tormann und Stick, Vollspann/Innenrist/Außenrist, Kurve um den
 // Tormann. Aufruf: node tests/node/shot.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

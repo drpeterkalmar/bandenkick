@@ -1,5 +1,6 @@
 // n15 E5: Häufigkeit der Luft-/Akrobatik-Kontakte im Bot-Selbstspiel (je Spiel verschiedene neue Techniken, Summe je Technik, Tore danach),
 // ?akro2=0 zum Vergleich. Aufruf: node tests/node/n15_akro_probe.mjs [Spiele=6] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { AKRO2 } from '../../src/sim/technique.js';
 import { pathToFileURL } from 'node:url';

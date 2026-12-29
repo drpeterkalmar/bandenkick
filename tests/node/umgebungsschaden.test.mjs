@@ -1,4 +1,5 @@
 // Peter 25.12.2026: Bäume und Vereinsheim fallen bei den großen Explosionen gegen Ende; größere Fläche des Spielfeldes beschädigt.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { trifft, brocken, reichweite, AB_GROSS } from '../../src/sim/umgebungsschaden.js';
 import { feldschaden, einschlag } from '../../src/sim/bodenschaden.js';
 import { makeParams } from '../../src/sim/params.js';

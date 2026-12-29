@@ -4,6 +4,7 @@
 // Boden (P.stickBild). Je Pass gemessen: Winkel Stick ↔ Abspielrichtung, ob dort (±30°) ein Mitspieler war, Art (Mitspieler,
 // Bande, freier Raum, Rückpass-Umweg), wer als Nächster am Ball ist (der Gemeinte, anderer Mitspieler, Gegner, niemand in 3 s).
 // Aufruf: node tests/node/passspiel_probe.mjs [Spiele=8] ["qs"] [hoch|quer]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

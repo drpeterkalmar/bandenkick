@@ -1,5 +1,6 @@
 // Aerodynamik-Prüfungen: Drag-Crisis (Hong & Asai 2014), Magnus-Kurve (Asai et al. 2007 / Goff & Carré),
 // Flatterball-Streuung (Kick-Roboter von Hong & Asai 2014), Determinismus. Aufruf: node tests/node/aero.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { flight } from '../../src/sim/lab.js';
 import { cdNoSpin, cdOf, clOf, spForCl, reynolds } from '../../src/sim/aero.js';

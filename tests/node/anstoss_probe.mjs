@@ -1,6 +1,7 @@
 // Peter 26.12.2026: „Die Mittelauflage klappt für den Gegner nicht gut. Die meiste Zeit laufe ich mit der Schusstaste hin und nehme ihm gleich
 // den Ball ab“ – nur der Anstoß von Blau: der Mensch (Orange) läuft vom ersten Takt an zum Ball und drückt Schuss.
 // Aufruf: node tests/node/anstoss_probe.mjs "<qs>" [stufe=2] [anzahl=60] [art=lauf|warte]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { fileURLToPath } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

@@ -4,6 +4,7 @@
 // Anstoß-Aufstellung gedreht, Stern vor dem blauen Tor, Aufzeichnung kennt die Seite, Dreh-Probe ohne diskrete Abweichung,
 // Prüfsumme mit ?seitenwechsel=0 wie der Basis-Stand, 20 Bot-Spiele mit Wechsel ohne Hänger (Tore je Mannschaft und Halbzeit).
 // Aufruf: node tests/node/seitenwechsel.test.mjs   (dauert gut 2 min – die 20 Bot-Spiele)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

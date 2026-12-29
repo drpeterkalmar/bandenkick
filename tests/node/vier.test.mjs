@@ -11,6 +11,7 @@
 //  - die zwei neuen Kuscheltiere (Löwe warm/Orange, Pinguin kühl/Blau) an den echten Bewegungen wie tests/node/kuscheltiere.test.mjs,
 //    Dreiecke und Zeichenaufrufe der Figuren 6 gegen 8.
 // Aufruf: node tests/node/vier.test.mjs [Bot-Spiele je Modus = 6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { statSync, readFileSync } from 'node:fs';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

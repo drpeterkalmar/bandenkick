@@ -1,4 +1,5 @@
 // Peter 23.12.2026 abends: Torexplosionen wachsen mit der Spielzeit, am größten bei Führungswechsel und Goldenem Ball; live = Wiederholung; reine Optik.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder } from '../../src/sim/replay.js';

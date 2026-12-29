@@ -1,5 +1,6 @@
 // n7: Skript-Mensch dribbelt gegen einen Stufe-2-Verteidiger (Haltedauer, Ballverluste je Minute am Ball, Erfolg).
 // Aufruf: node tests/node/hold_probe.mjs [Query] [Seeds=20]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { humanHold } from './n7_probe.mjs';
 const qs = process.argv[2] || '', n = +(process.argv[3] || 20);
 const r = humanHold(qs, n);

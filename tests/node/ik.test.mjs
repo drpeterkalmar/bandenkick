@@ -1,6 +1,7 @@
 // n4 Fuß-IK (Audit #5), Teil 1 ohne Figur: Zwei-Knochen-Löser (Ziel erreicht, Knochenlängen bleiben, Knie in der
 // Beugeebene bzw. zum Pol, unerreichbar → gestreckt in Zielrichtung), Quaternion-Helfer gegen three.js, Regeln für Boden
 // und Ballkontakt. Teil 2 (echte Skelette) steht in avatar.test.mjs. Aufruf: node tests/node/ik.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { zweiKnochen, knoechelNach, knieNach, quatAchse, quatMul, quatDreh, bodenHub, kickGewicht, kickZiel, KICK_T } from '../../src/render/ik.js';
 await import('./three_hook.mjs');

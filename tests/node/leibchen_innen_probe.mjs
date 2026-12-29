@@ -5,6 +5,7 @@
 // die Figur, Höhen −15°, 0°, 15°, 33° (Spielkamera quer), 50° (hoch), je Pose (Stand, Lauf, Jubel, Hecht, Schuss) der echten Avatar-Klasse.
 // 0 % heißt: Das Material könnte einseitig sein, ohne dass Löcher entstehen.
 // Aufruf: node tests/node/leibchen_innen_probe.mjs [ordner …] [--tiere=Teddy]   (Standard: assets/kuscheltiere_n16 assets/kuscheltiere)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');

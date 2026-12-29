@@ -1,5 +1,6 @@
 // W1: Vergleichsmessung Torwartblick an / aus (gleiche Seeds, Bot-Selbstspiel Stufe 2 gegen 2, 2 × 4 min). Ergebnis als JSON nach
 // tests/out/torwartblick_messung.json (für den Bericht und torwartblick.test.mjs). Aufruf: node tests/node/torwartblick_messung.mjs [Spiele=30] [Seed-Start=1]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { serie, kurz } from './torwartblick_probe.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

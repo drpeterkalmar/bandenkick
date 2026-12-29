@@ -1,5 +1,6 @@
 // n14 Etappe 3 (Peter 13.11.: „Ballmagnet zum ballabschirmen verstärken“): Mensch führt den Ball gegen Verteidiger + Tormann (wie n7_probe
 // humanHold, 30 Seeds × 90 s) und zählt, WIE er ihn verliert (Grätsche Ball/Körper, Tormann, Kontakt). Aufruf: node tests/node/n14_halten_probe.mjs ["Query"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

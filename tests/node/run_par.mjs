@@ -1,5 +1,6 @@
 // Wie run_all.mjs, aber mehrere Testdateien gleichzeitig (n7: schneller Durchlauf während der Arbeit). Aufruf:
 // node tests/node/run_par.mjs [Prozesse=4] [Datei …]   – ohne Dateien alle aus run_all.mjs; Ausgabe je Datei unter tests/out/par/
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spawn } from 'node:child_process';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -2,6 +2,7 @@
 // (0,5 s rutschen + 0,6 s am Boden), Ergebnis (Ball zuerst: Pass zum Mitspieler / Schuss aufs Tor / klären; Gegner
 // zuerst: Ball springt frei, Gegner stolpert), ?graetsche=0, Bots grätschen je Stufe, Selbstspiel ohne Hänger.
 // Aufruf: node tests/node/tackle.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

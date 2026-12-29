@@ -2,6 +2,7 @@
 // (assets/kuscheltiere) gegen die Proportionen von 0.7.0 (assets/kuscheltiere_n9, ?tierform=0). Prüft Kopf-Volumen, Arm- und
 // Beinlänge, Sohle, liegend nicht tiefer im Rasen, Tatzen gleiten beim Laufen nicht mehr als vorher, Kopfball erreicht den
 // Ball (Hüpfer), Ball in den Pfoten des Tormanns, Regler. Aufruf: node tests/node/tierform.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';
 

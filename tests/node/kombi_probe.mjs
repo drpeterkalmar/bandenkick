@@ -1,5 +1,6 @@
 // Kombi-Probe (Wunsch 02.12.): Bot-Spiele mit allem zusammen – Torwartblick, Seitenwechsel, wahlweise 4 gegen 4.
 // Zählt Hänger, Numerik-Fehler, Tore je Halbzeit-Richtung. Aufruf: node tests/node/kombi_probe.mjs [Spiele] [qs]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 const N = +(process.argv[2] || 10), qs = process.argv[3] || '';
 let stuck = 0, faults = 0, tore = 0, offen = 0; const liste = [];

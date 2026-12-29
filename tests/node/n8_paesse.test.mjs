@@ -3,6 +3,7 @@
 // Ball nicht im selben Takt weg), Bots lesen Pässe mit Reaktionszeit, Empfänger-Treue (Steuerung springt nach dem Pass nicht zum
 // Passgeber zurück), Richtungstreue (Rückpass-/Banden-Umweg ohne Mitspieler höchstens passTreue° neben dem Stick). Gemessen gegen
 // den Stand n8 Etappe 1 (alle Regler aus). Aufruf: node tests/node/n8_paesse.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

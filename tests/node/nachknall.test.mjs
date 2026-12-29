@@ -1,4 +1,5 @@
 // Peter 25.12.2026 abends: länger auf der Explosion bleiben (auch in der Wiederholung), niemand gleitet zurück, Publikum dicht hinter dem Tor.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector } from '../../src/sim/replay.js';

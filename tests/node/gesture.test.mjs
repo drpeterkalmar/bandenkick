@@ -1,6 +1,7 @@
 // Gesten-Grammatik (src/input/gesture.js): Halten, Tipp + Halten, Einzeltipp, zu später zweiter Druck,
 // Knopf-Wechsel mitten in der Geste, kein Zusatz-Delay für „Standard“. Im 120-Hz-Takt wie im Spiel.
 // Aufruf: node tests/node/gesture.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { newGestures, stepGestures, gestureView, GESTURE_CFG } from '../../src/input/gesture.js';
 import { report } from './report.mjs';
 

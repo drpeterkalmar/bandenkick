@@ -1,4 +1,5 @@
 // Messung: Wirkung der Werte im Karrierespiel (Peter 27.12.). Aufruf: node kader_probe.mjs [Spiele] ; Bots spielen beide Seiten.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';
 const N = +(process.argv[2] || 12), alle = (v) => ({ tempo: v, schuss: v, pass: v, zwei: v, tor: v });

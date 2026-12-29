@@ -3,6 +3,7 @@
 // Fuß; nach Fall-/Seitfallzieher ~0,8 s am Boden; Kopfball mit Sprung; deutliche Stick-Eingabe bricht ab (≤ 0,3 s).
 // Aufruf: node tests/node/air.test.mjs
 // n15 E5: die Stationen prüfen die klassischen Luft-Techniken – ohne die 22 neuen Kontakte (die prüfen n15_akro_probe/n15_akro_bilder)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 globalThis.BK_BASIS ??= 'akro2=0';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

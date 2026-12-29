@@ -1,5 +1,6 @@
 // W2012: Wirkung der Gold-Boost-Regler einzeln messen – Orange dauerhaft geboostet (w = 1), Bot gegen Bot, sec s Spielzeit ab Anstoß
 // (ohne Goldenen Ball, Tore zählen einfach). Ausgabe: Tore Orange/Blau je Minute. Aufruf: node … <seedVon> <seedBis> <sec> [query]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 const [von = 1, bis = 4, sec = 60, qs = ''] = process.argv.slice(2);

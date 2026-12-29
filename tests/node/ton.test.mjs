@@ -1,4 +1,5 @@
 // Peter 23.12.2026: Ton. Dateien da und genannt, Schleifen passen, jedes Spielereignis klingt ohne Fehler, Stimmen begrenzt, vor dem Tippen kein Kontext.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';

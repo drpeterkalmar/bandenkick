@@ -1,4 +1,5 @@
 // Alle Node-Tests nacheinander; Exit-Code 1, wenn einer rot ist. Aufruf: npm test
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,5 +1,6 @@
 // Figuren Stufe 5 (Peter 23.12.: „und mach die spielfiguren schöner und ihre bewegungen besser“): Augen mit Iris und Lidschlag, Fell-Hülle,
 // lebendige Bewegungen (Federn, Neigen, Blick zum Ball). Reine Optik. Aufruf: node tests/node/figur5.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const NAMEN = ['Teddy', 'Fuchs', 'Katze', 'Hase', 'Panda', 'Elefant', 'Loewe', 'Pinguin'];

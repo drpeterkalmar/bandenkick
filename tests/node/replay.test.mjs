@@ -2,6 +2,7 @@
 // Torschützen vor dem Tor), Ablauf (Zeitlupe am Kontakt und in der Fan-Cam, ≤ 7 s), Überspringen, und vor allem: die
 // Wiederholung ändert den Spielzustand nicht (Hash davor = danach, das Spiel läuft danach genauso weiter wie ohne).
 // Aufruf: node tests/node/replay.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { createHash } from 'node:crypto';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

@@ -6,6 +6,7 @@
 //    ≥ 2 m näher am gegnerischen Tor), Bandenpässe in Randlage (Passgeber oder Empfänger ≤ 3 m an der Längsbande), Luftball-
 //    Schüsse und -Tore je Technik (Kopfball, Flugkopf, Fallrückzieher, Seitfallzieher, Salto)
 // Aufruf: node tests/node/n14_probe.mjs ["Query"] [Spiele=48] [Prozesse=6]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { measureGame, emptyStats as n7Empty, merge as n7Merge, summary as n7Summary } from './n7_probe.mjs';
 import { n11Hook, summary as n11Summary, physik } from './n11_probe.mjs';
 import { fork } from 'node:child_process';

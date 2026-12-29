@@ -3,6 +3,7 @@
 // typischen Abläufen (Antritt/Stopp, Jubel-Ende, Tormann Hocke/Hechtsprung/Aufstehen, Dribbel-Kontakte, Technik-Wechsel)
 // gegenüber n4 (?glatt=0). Wiederholung an 6 echten Bot-Toren: Kamera-Ruck (zweite Ableitung von Lage und Blickrichtung,
 // Schnitte ausgenommen), Tempo-Sprünge, kürzester Abschnitt, Länge. Aufruf: node tests/node/fluessig.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';

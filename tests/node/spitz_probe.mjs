@@ -4,6 +4,7 @@
 // ≥ 50°), übernimmt kurz „der Mensch“ diesen Spieler und drückt den Kick-Knopf (wie nebentor_probe). Gezählt wird, was wirklich gespielt
 // wird. Getrennt: innerhalb der Torraum-Breite (|z| ≤ torraum, bisher „Mitte = immer Schuss“) und außerhalb.
 // Aufruf: node tests/node/spitz_probe.mjs [Spiele=2] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { einKnopfArt } from '../../src/sim/akro.js';
 import { attackGoalX } from '../../src/sim/shot.js';

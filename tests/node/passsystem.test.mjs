@@ -3,6 +3,7 @@
 // oder gehalten) – siehe tests/node/pass_probe.mjs. Ziele (Passweg beim Abspiel frei): stehend ≥ 90 %, laufend ≥ 85 %,
 // Sprint ≥ 80 % beim gemeinten Mitspieler; Empfänger = gemeint ≥ 90 %; Abflug = Vorschau (ohne Streuung ≤ 3°); deutlich
 // besser als ?passfix=0. Dazu Bot-Pässe im Bot-Spiel. Aufruf: node tests/node/passsystem.test.mjs (PASS_PROBE_N=200)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { runProbe, summarize } from './pass_probe.mjs';
 import { botPassProbe } from './botpass_probe.mjs';
 import { report } from './report.mjs';

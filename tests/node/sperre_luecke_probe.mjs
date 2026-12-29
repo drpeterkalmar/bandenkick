@@ -2,6 +2,7 @@
 // Bot-Selbstspiel: jeder Torschuss wird gegen das letzte Abspiel des gegnerischen Tormanns gelegt (Abwurf/Abschlag aus der Hand
 // ODER Kick mit dem Fuß). Gezählt: Schüsse ≤ fenster s danach, getrennt nach Art des Abspiels und ob die Sperre griff.
 // Aufruf: node tests/node/sperre_luecke_probe.mjs [Spiele=3] ["qs"] [fenster=4]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

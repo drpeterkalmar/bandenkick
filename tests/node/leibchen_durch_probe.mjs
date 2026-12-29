@@ -1,6 +1,7 @@
 // Wunsch 09.12.2026 T (langes Leibchen): Durchdringungen am Leibchen je Tier und Pose (tests/node/leibchen_durch.mjs) – Fell oder
 // Tormann-Handschuh außen auf dem Stoff, wo der Stoff es decken müsste. Je Pose vier Zeitpunkte (Gangzyklus), gezählt der schlimmste; dazu die Ruhepose (GLB, ungestellt).
 // Aufruf: node tests/node/leibchen_durch_probe.mjs [ordner …] [--tiere=Teddy]   (Standard: assets/kuscheltiere_s4 assets/kuscheltiere)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');

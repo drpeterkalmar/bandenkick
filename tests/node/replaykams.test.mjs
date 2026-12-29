@@ -1,6 +1,7 @@
 // Peter 22.12.2026: wechselnde Kameraperspektiven in der Tor-Wiederholung (src/sim/replaykams.js). Echte Bot-Spiele, jede Wiederholung
 // komplett mit Kamera-Feder abgespielt (60 Bilder/s), hoch und quer: Ball im Bild, kein Zeitfehler, Wechsel von Tor zu Tor.
 // Aufruf: node tests/node/replaykams.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, ReplayDirector, ReplayKamera, findContact } from '../../src/sim/replay.js';

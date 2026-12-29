@@ -1,6 +1,7 @@
 // n13 (Peter 07.11.2026): Gummiwände ohne Dach, Spielgefühl (Replay-Zoom, Fan-Cam/Action aus, Magnet, Schwerkraft),
 // Zufallsteams + Tiernamen. Aufruf: node tests/node/n13.test.mjs
 // n14: prüft das Verhalten dieser Etappe auf dem Stand 0.10.0 – alle n14-Regler aus (ausdrückliche Werte gewinnen)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { N14_AUS } from '../../src/sim/params.js';
 // 02.12. (Seitenwechsel, Torwart im Torraum): Mess-Basis ohne beide – die Bot-Probe (n7_probe.mjs) rechnet „vorwärts“ fest nach
 // Mannschaft (fwd, Tor bei ±x) und wertet zweite Halbzeiten nach dem Wechsel falsch aus (Hochpässe 0,79 statt 0,92–0,95, Bot-Pässe

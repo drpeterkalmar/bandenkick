@@ -2,6 +2,7 @@
 // 7–11 m vor dem Tor, der Tormann stellt sich 1,2 s lang selbst hin, dann ein Schuss 14–22 m/s in eine Ecke
 // (seitlich 0,5–1,3 m, flach oder hoch). Zählt Tore / gefangen / abgewehrt.
 // Aufruf: node tests/node/keeper_series.mjs [Schüsse=120] [Stufen=1,2,3] [Query]   (SPEED=30-40: andere Tempi, SPITZ=1: spitzer Winkel)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

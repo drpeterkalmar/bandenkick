@@ -1,6 +1,7 @@
 // n16 Nachtrag 1 C (Peter 21.11.: Torabstoß/Abwurf/Abschlag darf nicht abgefangen werden): im Bot-Selbstspiel jeden Abwurf/Abschlag
 // des Tormanns verfolgen – wer berührt den Ball als Nächster (Mitspieler = angekommen, Gegner = abgefangen)? Dazu: Ballverlust binnen 3 s
 // nach der Annahme, Tore. Aufruf: node tests/node/n16_abstoss_probe.mjs [Spiele=4] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

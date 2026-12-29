@@ -8,6 +8,7 @@
 //   rueck      Zeit vom Ballverlust bis zur Rückeroberung (s, Median)
 //   schnell    Anteil der Tore binnen 6 s nach der Balleroberung (%)
 //   bande      Bandenpässe je Spiel (beide Mannschaften, Zähler der Bots)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { pathToFileURL } from 'node:url';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

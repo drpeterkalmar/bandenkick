@@ -2,6 +2,7 @@
 // ihm nach hinten ab“): Der laufende Empfänger legt den Ball mit der ersten Berührung in seine Laufrichtung vor. Gleiche Szenen und
 // Seeds mit ?mitnahme=0 (Annahme wie 0.9.0). Aufruf: node tests/node/n12.test.mjs
 // n14: prüft das Verhalten dieser Etappe auf dem Stand 0.10.0 – alle n14-Regler aus (ausdrückliche Werte gewinnen)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { N14_AUS } from '../../src/sim/params.js';
 process.env.BK_BASIS = N14_AUS + '&ballfuehrung=0&vorwaerts=0&annahmeFest=0&empfLauf=0'; // (26.12.: neue Annahme aus, sie prüft w2612k) // (Umgebung: gilt auch in den Mess-Prozessen; n15: Annahme wie vor E10 – die prüft n15_annahme_probe)
 import { makeParams, AKRO0 } from '../../src/sim/params.js';

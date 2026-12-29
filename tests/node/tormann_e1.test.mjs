@@ -1,6 +1,7 @@
 // n7 Vorlagen E1 (Tormann): Müdigkeit (Energie, Fanggrenze, Aufstehen), Winkelhalbierende, Herauslaufen 1 gegen 1 mit Blocken,
 // Heber-Stolpern – reine Funktionen und kurze Szenen, dazu das Bot-Spiel (Energie-Minimum, Nachschuss-Tore, Hechter).
 // Aufruf: node tests/node/tormann_e1.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

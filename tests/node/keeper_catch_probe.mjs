@@ -2,6 +2,7 @@
 // erster Torwartkontakt bzw. Tor nach einem Schuss je Schusstempo – alle Schüsse und nur direkte (nicht von Bande, Pfosten,
 // Netz oder einem Spieler abgefälscht). Dazu Fangquote langsamer Bälle (< 45 km/h an den Händen).
 // Aufruf: node tests/node/keeper_catch_probe.mjs "<query>" 12
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { pathToFileURL } from 'node:url';

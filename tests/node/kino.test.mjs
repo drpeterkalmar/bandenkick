@@ -2,6 +2,7 @@
 // Tag/Abend (Farbkorrektur, Bloom nur auf Leuchtendes), URL-Regler, Tiefenschärfe nur im Replay, Kontaktschatten (Größe,
 // Ausrichtung in Blickrichtung, Verblassen beim Springen) und der KinoLook aus dem Grafik-Kern mit Bandenkick-Presets.
 // Das Bild selbst (Shader) prüft erst der Heavy-Job im Browser. Aufruf: node tests/node/kino.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { BK_PRESETS, BK_GRADES, lichtLook, kinoOptionen, kinoStufe, replayDof, kontaktFigur, kontaktBall } from '../../src/render/kino_logik.js';
 

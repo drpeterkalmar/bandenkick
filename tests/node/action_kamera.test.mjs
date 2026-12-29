@@ -1,5 +1,6 @@
 // Peter 26.12.2026: „Während der action monente sieht man den torschuss nicht …“ – ist im Flug das Tor mit im Bild? Echte Kamera (render/camera.js)
 // in ganzen Bot-Spielen, quer und hoch, je Schuss-Moment. Aufruf: node tests/node/action_kamera.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { register } from 'node:module';
 register('./three_resolve.mjs', import.meta.url);
 const THREE = await import('three');

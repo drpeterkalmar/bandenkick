@@ -2,6 +2,7 @@
 // Mensch führt den Ball lauf s (gehen/laufen oder Sprint) in eine Richtung, dann Stick los. Gemessen: Abstand Ball–Fuß (Fußpunkt) und
 // Balltempo 0,3/0,5/1/2 s nach dem Loslassen, größter Abstand, Ballverlust (Ball > 1,5 m vom Fuß). Ohne Gegner (Feld leer).
 // Aufruf: node tests/node/ballstopp_probe.mjs ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

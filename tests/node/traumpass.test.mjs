@@ -2,6 +2,7 @@
 // n13: wieder im Standard-Käfig (ohne Dach, mit Gummiwänden über dem Netz – der Ball bleibt drin wie früher mit Dach).
 // Direktabnahme-Bonus (Qualität, Tempo), Lauf des Passgebers, Bot-Spiel mit Messgrößen aus dem Datenblatt.
 // Aufruf: node tests/node/traumpass.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams, N14_AUS, N15_AUS } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { perfektWertung, perfektPass } from '../../src/sim/perfekt.js';

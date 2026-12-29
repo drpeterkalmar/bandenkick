@@ -3,6 +3,7 @@
 // Ballgewinn, Tore/Spiel, Bot-Pässe kommen an/abgefangen. Dribbel-Parcours (Skript, Kinderhand), Kinderhand-Führen gegen einen
 // Bot. Pass-Probe (echte Gesten): kommt an, abgefangen, Abspieltempo, Ballzeit bis zum Mitspieler, Annahme gelingt.
 // Aufruf: node tests/node/n10_probe.mjs ["Query"] [Spiele=80] [Pässe je Variante=200] [Prozesse=4]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { runProbe as botProbe, summary } from './n7_probe.mjs';
 import { runProbe as passProbe, summarize } from './pass_probe.mjs';
 import { parcours, kidDribble } from './dribble_probe.mjs';

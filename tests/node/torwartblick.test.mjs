@@ -5,6 +5,7 @@
 // 4) Bot-Spiele (Kegel, Gangarten), 5) Figur: der stehende Fuß gleitet beim Seitschritt/Rückwärtsgehen nicht (Gangart der Figur),
 // 6) Gegentore/Fangquote aus der Vergleichsmessung (tests/node/torwartblick_messung.mjs, 30 Spiele je Variante, falls vorhanden).
 // Aufruf: node tests/node/torwartblick.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

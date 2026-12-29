@@ -14,6 +14,7 @@
 //  Flanke zum Mitspieler, Flanke in den Raum, Bande nach vorne, dann der Schuss; Szenen, Aufteilung nach Zone gegen Teil K wie gebaut
 //  (?vorZone=0&vorSicher=0.15), Abfangquote je Größe nicht über dem Stand ohne Regel.
 // Aufruf: node tests/node/vorwaerts.test.mjs [Bot-Spiele je Stand = 6] [Drücke je Stand und Größe = 648]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt } from '../../src/sim/akro.js';

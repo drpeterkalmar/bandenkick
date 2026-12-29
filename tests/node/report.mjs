@@ -1,4 +1,5 @@
 // Gemeinsame Ausgabe der Node-Tests: Markdown-Tabelle (für den Bericht) + JSON unter tests/out/.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

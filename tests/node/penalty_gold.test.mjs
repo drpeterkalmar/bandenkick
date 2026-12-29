@@ -1,6 +1,7 @@
 // Peter 26.12.2026: „Beim Penalty Schießen verdeckt die Anzeige das Spielfeld, zusätzlich sollte ein Treffer auch golden Ball Explosionen verursachen“
 // Prüft: Treffer = Stärke eines Tors mit Goldenem Ball, danach penPauseTor s Pause; ohne Treffer bleibt die kurze Pause; Ausgang des Schießens
 // gleich wie mit ?penGold=0 (reine Optik + Pause). Aufruf: node tests/node/penalty_gold.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { wuchtVon } from '../../src/sim/torwucht.js';

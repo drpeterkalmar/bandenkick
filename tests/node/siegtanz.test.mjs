@@ -1,4 +1,5 @@
 // Peter 26.12.2026: „Die Gewinner könnten noch ein paar Siegestänze machen“. Aufruf: node tests/node/siegtanz.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { TAENZE, NAMEN, TANZ_DAUER, tanzFolge, tanzPose, aufstellung, tanzKamera } from '../../src/sim/siegtanz.js';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';

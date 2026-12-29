@@ -1,6 +1,7 @@
 // n15 (Peter 14.–16.11.2026): ein Kick-Knopf, der immer auslöst, kein Torschuss aus der eigenen Hälfte, Megaferse ohne Einblendung + Schuss-
 // Zeitlupe, Skill-Moves, Akrobatik-/Kampfsport-Kontakte, Einfach-Modus, Effet/Flanken, Anspielstation, Ballführung, kluge Grätsche –
 // Regler (N15_AUS = 6416fb8) und Wirkung im Kleinen. Die großen Messungen: n15_*_probe.mjs (siehe N15_BERICHT.md). Aufruf: node tests/node/n15.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams, N15_AUS } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

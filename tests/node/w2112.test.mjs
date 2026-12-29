@@ -1,5 +1,6 @@
 // W2112 (Peter 21.12.2026: „Bandenkick brauch dringend Rabona flanken und Torschüsse 😄“): Auswahlregel, Anteile, Schalter, Ablauf, Pose.
 // Aufruf: node tests/node/w2112.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { ablaufBoden, vergleich, lage } from './w2112_posen.mjs';
 import { rabonaZaehlen } from './w2112_probe.mjs';

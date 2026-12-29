@@ -5,6 +5,7 @@
 // mittlerer Abstand der Feldspieler untereinander, kleinster Abstand zweier Mitspieler, Rollen der Bots.
 // Aufruf: node tests/node/vier_probe.mjs [Spiele=30] [qs='dauer=2'] [ab=1]  → misst qs + '&spieler=3' und qs + '&spieler=4'
 //   (ab = erster Seed). Ergebnis zusätzlich als JSON in tests/out/vier_probe.json.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { DT } from '../../src/sim/step.js';
 import { mkdirSync, writeFileSync } from 'node:fs';

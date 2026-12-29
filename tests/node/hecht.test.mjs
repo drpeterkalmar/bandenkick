@@ -2,6 +2,7 @@
 // Prüft an allen Kuscheltier-Figuren: beim Hechtsprung (Flug und am Boden) zeigt der Kopf zur Hechtseite und nie ins eigene Tor,
 // für beide Tore, beide Seiten und schrägen Blick (Torwartblick ±0,8 rad). Gegenprobe ?hechtfeld=0: alter Stand kippte zur Gegenseite.
 // Aufruf: node tests/node/hecht.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';
 

@@ -1,5 +1,6 @@
 // n15 E2: Torschüsse aus der eigenen Hälfte im Bot-Selbstspiel (alle Spieler) und Fänge des Tormanns aus Distanz (Schuss ≥ 12 m vor
 // dem Tor). Zusätzlich Tore, Befreiungsschläge, Ecken-Schüsse. Aufruf: node tests/node/n15_haelfte_probe.mjs [Spiele=12] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

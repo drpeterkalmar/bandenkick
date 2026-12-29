@@ -1,5 +1,6 @@
 // Peters Wünsche vom 26.12.2026 mittags: Pässe annehmen und mitnehmen (Mensch und Gegner), Explosion der letzten 15 s („ähnlich castle bravo“),
 // große Explosionen im Training, Publikum fliegt am Anfang kaum. Aufruf: node tests/node/w2612k.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { anstoss } from './anstoss_probe.mjs';
 import { vorlage } from './vorlage_probe.mjs';
 import { endphase, feldschaden, flammen, brandherde, uhrBei } from '../../src/sim/bodenschaden.js';

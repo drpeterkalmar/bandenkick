@@ -3,6 +3,7 @@
 // Ganze Spiele mit Bots (3 gegen 3, ?spieler=4 = 4 gegen 4); der Mensch spielt mit einem Daumen, der nach dem Pass weiter dorthin zeigt, wo er hinwill (Tor, mit Zittern und
 // Verzögerung), nicht zum Ball. Je Pass: Wer berührt den Ball zuerst, womit, und hat der Empfänger ihn 0,7 s später noch?
 // Aufruf: node tests/node/passannahme_probe.mjs ["qs" ...]   (PA_N = Spiele, Standard 8; PA_DAUMEN = tor|halten|los|ball)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

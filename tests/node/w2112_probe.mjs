@@ -2,6 +2,7 @@
 // -Torschüsse vor (Anteil an den passenden Lagen, je Spiel), Tore je Spiel, Hänger. Spielt je Seed ein ganzes Spiel wie w1712_haeufig_probe.mjs.
 //         node tests/node/w2112_probe.mjs mensch [Spiele=4] ["qs"] [seed0=970]   (Kick-Knopf-Drücke in Bot-Spielen)
 // Aufruf: node tests/node/w2112_probe.mjs [Spiele=6] ["qs"] [seed0=2100]   → letzte Zeile JSON
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { einKnopfArt } from '../../src/sim/akro.js';
 import { pathToFileURL } from 'node:url';

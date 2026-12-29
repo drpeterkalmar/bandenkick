@@ -4,6 +4,7 @@
 //    Kein Ruck beim Absprung (größter Blicksprung je Takt am Absprung). Gegenprobe ?drehfix=0.
 // 2) Wiederholung: alle Techniken, die die Sim setzt, kommen aus der Aufzeichnung gleich zurück (bis 0.17.7 fehlten die n13/n15-Kontakte).
 // Aufruf: node tests/node/drehkick.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { DT } from '../../src/sim/step.js';
 import { report } from './report.mjs';

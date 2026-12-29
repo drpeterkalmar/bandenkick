@@ -1,5 +1,6 @@
 // Käfig: Bande, Ballfangnetz, Dachnetz, Tore. Der Ball bleibt immer im Käfig (mit Dach).
 // Aufruf: node tests/node/cage.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { Rng } from '../../src/sim/rng.js';

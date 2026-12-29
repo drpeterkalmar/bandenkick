@@ -4,6 +4,7 @@
 // hoch / beim Gegner / weit) und ob binnen 1,5 s ein Ballkontakt (Kick, Luftball, Jongliertrick), Kopfball oder eine Grätsche des
 // gesteuerten Spielers (auch nach einem Wechsel) folgt. Nicht gezählt (begründet): Ball in der Hand, Spiel ruht (Tor, Aus, Anstoß).
 // Aufruf: node tests/node/n15_kick_probe.mjs [Drücke=300] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

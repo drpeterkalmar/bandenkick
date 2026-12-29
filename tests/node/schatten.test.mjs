@@ -2,6 +2,7 @@
 // (Spielkamera hoch und quer, Tag-Sonne und Abend-Flutlicht), Kante kleiner als der ganze Käfig, Texel-Raster beim
 // Mitbewegen (kein Flimmern), Hysterese. Geprüft gegen die echte three.js-Schattenmatrix (DirectionalLight.shadow).
 // Das Bild (Schärfe, Akne, Kanten am Rand) prüft der Heavy-Job. Aufruf: node tests/node/schatten.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { lichtAchsen, bildFlaeche, schattenAusschnitt, imAusschnitt, randPunkte } from '../../src/render/schatten.js';
 import { makeParams } from '../../src/sim/params.js';

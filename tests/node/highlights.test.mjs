@@ -3,6 +3,7 @@
 // Halbzeiten: Kopie der Aufzeichnung je Tor wie im Spiel (EDIT_DELAY s nach dem Tor), jeder Highlight-Clip läuft als Fan-Edit
 // aus seiner Kopie durch. Wunsch 09.12. (mehr Highlights, jedes Tor behalten): hier mit den Alt-Schaltern ?hlHalb=2&hlEnde=3&hlSpeicher=0
 // (Ablauf bis 08.12.); die neuen Werte prüft tests/node/torliste.test.mjs. Aufruf: node tests/node/highlights.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ReplayRecorder, findContact } from '../../src/sim/replay.js';

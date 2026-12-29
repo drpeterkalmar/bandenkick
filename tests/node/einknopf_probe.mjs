@@ -3,6 +3,7 @@
 // Ball Richtung Tor und tippt nach 0,4–1,5 s: mit zwei Knöpfen Schuss (≤ 9 m vor dem Tor, Tor grob vorn) bzw. Pass (Stick auf einen
 // Mitspieler, Daumen-Fehler σ 8°); mit einem Knopf immer den Kick-Knopf (Schuss-Knopf, Stick genauso). Gemessen je Tipp: Pass
 // abgefangen, daraus binnen 8 s Gegentor; Schüsse, Tore. Aufruf: node tests/node/einknopf_probe.mjs [Spiele=8] ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

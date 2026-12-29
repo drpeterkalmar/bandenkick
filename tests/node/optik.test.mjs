@@ -1,4 +1,5 @@
 // Optik 2: Schalter und Stufenwerte. node tests/node/optik.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { optikFlags, OPTIK_TEILE, INSEL_ALT, INSEL_NEU, inselGLSL, inselHell, SONNE_NEU, OPTIK, inselBox, FLUT_KREUZ, FLUT_MAST, FLUT_LICHT, FLUT_UMGEBUNG } from '../../src/render/optik.js';
 import { stufenWerte } from '../../src/render/grafik.js';
 

@@ -2,6 +2,7 @@
 // Spieler zu (Ankunft 0,4–1,55 m Höhe, Spieler steht oder läuft, Stick zum Ball bzw. los); sauber angenommen = binnen 1,2 s eigener
 // Kontakt und 1 s danach liegt der Ball ≤ 1,2 m vor ihm. Führen: kidDribble (Richtungswechsel bis ±70°, mit Bot-Gegner), Parcours-Zeit.
 // Aufruf: node tests/node/n15_annahme_probe.mjs ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

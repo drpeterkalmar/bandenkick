@@ -1,4 +1,5 @@
 // Karriere (Peter 26.12.2026): Spielplan, Tabellen, Auf-/Abstieg, Champions League, Training, Speichern. Ohne Spielphysik, läuft in Sekunden.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import * as K from '../../src/karriere/karriere.js';
 import { VEREINE, EUROPA, KRAWALL, ICH, vereinVon } from '../../src/karriere/vereine.js';
 import * as T from '../../src/karriere/kader.js';

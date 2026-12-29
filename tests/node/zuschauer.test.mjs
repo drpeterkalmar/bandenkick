@@ -3,6 +3,7 @@
 // Spielstand und Menüknopf, kein Zuschauer verdeckt das Feld) und die Schalter ?zuschauerZahl= / ?bandeDeck=.
 // Peter 13.12. („Bitte auch mehr jubelnde Zuschauertiere“): 110 Zuschauer, 85 % Jubler (?zuschauerZahl=72&zuschauerJubel=0.55 = 0.17.5).
 // Aufruf: node tests/node/zuschauer.test.mjs   (Ausgabe als Tabelle, JSON unter tests/out/zuschauer.json)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 await import('./three_hook.mjs');
 const THREE = await import('three');

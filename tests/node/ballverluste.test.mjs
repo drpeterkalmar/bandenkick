@@ -1,5 +1,6 @@
 // Enge Ballmitnahme (Peter 26.12.2026: „Die gegner legen sich beim ersten Ballkontakt den Ball soweit vor …“): Die Bots dürfen den Ball dadurch
 // insgesamt nicht öfter verlieren als mit der alten Vorlage. Aufruf: node tests/node/ballverluste.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { ballVerluste } from './dribble_probe.mjs';
 import { report } from './report.mjs';
 const neu = ballVerluste(''), alt = ballVerluste('mitnahmeEng=0'), a = neu.verluste / neu.minutes, b = alt.verluste / alt.minutes;

@@ -1,6 +1,7 @@
 // W1712 (Peter 17.12.: „Die Bandenkick Spezialkicks aufs Tor sehen sich teilweise recht ähnlich“): Häufigkeit je Luft-/Akrobatik-Technik
 // bei Torschüssen im Bot-Selbstspiel, dazu wie oft derselbe Spieler dieselbe Spezialtechnik zweimal hintereinander nimmt.
 // Aufruf: node tests/node/w1712_haeufig_probe.mjs [Spiele=20] ["qs"] [seed0=1700]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { AKRO2 } from '../../src/sim/technique.js';
 import { pathToFileURL } from 'node:url';

@@ -1,5 +1,6 @@
 // Siegchance, Schnell-Ergebnis, Zuschauen mit Ein- und Ausstieg (Peter 28.12.2026: „liga spiele simulieren mit gewinnwahrscheinlichkeit
 // entweder quicksim oder langsamere sim mit Möglichkeit ins spiel ein und auszusteigen“)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync } from 'node:fs';
 import * as C from '../../src/karriere/chance.js';
 import * as K from '../../src/karriere/karriere.js';

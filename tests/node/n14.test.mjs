@@ -1,5 +1,6 @@
 // n14 (Peter 13.11.2026): Pässe höher und schneller, Passknopf in den freien Raum, Abschirmen, härtere Luftbälle, mehr Effet,
 // kürzerer Torso, weitere Replays – Regler (je 0.10.0 wiederherstellbar) und Wirkung im Kleinen. Aufruf: node tests/node/n14.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams, N14_AUS } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { report } from './report.mjs';

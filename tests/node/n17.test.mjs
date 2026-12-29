@@ -1,5 +1,6 @@
 // n17 (Peter 22.11.2026): Meldungen aus (?meldungen), Landepunkt (?landepunkt), Mittelfeld-Flanke (?mfflanke), Lauf vors Tor (?vorstoss).
 // Regler und Wirkung im Kleinen; Messung im Selbstspiel: n17_probe.mjs. Aufruf: node tests/node/n17.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { einKnopfArt } from '../../src/sim/akro.js';

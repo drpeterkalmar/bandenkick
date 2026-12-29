@@ -1,6 +1,7 @@
 // Peter 13.12.2026 (zweiter Schwung): (1) „Bitte auch mehr jubelnde Zuschauertiere“ (?zuschauerZahl=72&zuschauerJubel=0.55; Plätze und
 // Jubler im Detail: zuschauer.test.mjs), (2) „Und die zeitanzeige neben goldener Ball ausblenden“ (?goldZeit=1).
 // Aufruf: node tests/node/w1312b.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 await import('./three_hook.mjs');
 const { makeParams } = await import('../../src/sim/params.js');
 const { regelZeile } = await import('../../src/render/sonder.js');

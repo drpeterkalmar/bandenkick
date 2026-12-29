@@ -1,6 +1,7 @@
 // Peter 11.12.2026: freier Dribbeltrick des Menschen – angekündigt vs. zu Ende geführt, wenn ein Gegner herankommt.
 // Mensch läuft mit Ball, ein Gegner kommt aus d m (2,6 … 4,4 m, verschiedene Winkel) auf ihn zu, Rest weit weg.
 // Aufruf: node tests/node/trick_mensch_probe.mjs ["qs"]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

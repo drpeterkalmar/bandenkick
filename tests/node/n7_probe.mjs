@@ -5,6 +5,7 @@
 // dribble_probe.mjs), Ballbesitz am Fuß, Grätschen (Treffer, Ballgewinn), lange Dribblings, Ball in den Ecken.
 // Aufruf: node tests/node/n7_probe.mjs [Spiele=12] [Query] [Mix: alle | st2 | 13] [Prozesse=6]
 //   alle = Stufen reihum wie keeper_catch_probe.mjs (Seeds 1001 …), st2 = Stufe 2 gegen 2 (Seeds 1 …), 13 = Stufe 1 gegen 3
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { DT, Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';

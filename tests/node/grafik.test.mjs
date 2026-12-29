@@ -3,6 +3,7 @@
 // schwaches regelt schnell herunter (Renderskala zuerst), CPU-gebundenes überspringt die Renderskala, kein Pendeln,
 // feste Stufe/Start-Logik/Gerätespeicher/Kurzmessung. Das echte Verhalten im Browser prüft der Heavy-Job
 // (tests/test_autoq.py, perf_gate Szene spiel_auto). Aufruf: node tests/node/grafik.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { GrafikSteuerung, stufenWerte, skalaBereich, startStufe, startSkala, ladeStufe, merkeStufe, SKALA_DIREKT, DPR_CAP } from '../../src/render/grafik.js';
 import { BK_PRESETS } from '../../src/render/kino_logik.js';

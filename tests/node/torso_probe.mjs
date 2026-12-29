@@ -1,5 +1,6 @@
 // Wunsch 09.12. T (Rumpf halb so lang): grobe Durchdringungs-Probe Pfote ↔ Bein/Bauch je Tier und Pose (Knochen-Abstände minus
 // Plüsch-Radien; > 0 = Pfote steckt so tief im Bein bzw. Bauch). Aufruf: node tests/node/torso_probe.mjs [ordner_alt] [ordner_neu]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { spieler } from './avatar_spieler.mjs';
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');

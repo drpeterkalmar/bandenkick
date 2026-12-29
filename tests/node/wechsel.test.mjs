@@ -3,6 +3,7 @@
 // switchT), nach dem eigenen Pass sofort zum Empfänger, beim Ball in der Hand des eigenen Tormanns zum Tormann. Dazu ganze
 // Spiele mit einem Skript-Menschen (läuft zum Ball, führt, passt), der nie wechselt. Tastatur C/Tab (inp.switch) bleibt.
 // Aufruf: node tests/node/wechsel.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

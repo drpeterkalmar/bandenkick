@@ -1,6 +1,7 @@
 // Training/Challenges (Nacht 2b) headless: jede Challenge endet (untätig und mit Skript-Spieler), der Skript-Spieler
 // holt Sterne, Sterne/Bestwert-Logik, Ballmaschine trifft mit echter Physik (ohne Tormann), Torwand zählt nur die
 // leuchtende Scheibe, Dribbel-Parcours bestraft verpasste Tore. Aufruf: node tests/node/challenge.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

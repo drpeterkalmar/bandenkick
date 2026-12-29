@@ -11,6 +11,7 @@
 //  8. Zusammenspiel mit Teil K (vorwaerts): im Penalty-Schießen kein Pass, Kick-Knopf des Schützen schießt auch seitlich/zurück, der
 //     Bot-Schütze spielt mit und ohne ?vorwaerts=0 gleich (dazu in 5.: 0 Pässe mit dem Skript-Schützen)
 // Aufruf: node tests/node/penalty.test.mjs   (PEN_SEEDS = Seeds Bot gegen Bot, Standard 200)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

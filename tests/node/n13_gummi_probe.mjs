@@ -2,6 +2,7 @@
 // Zählt Aus-Bälle (Torwartball), davon direkt aus einem Abwurf/Abschlag des Tormanns (kein anderer Kontakt dazwischen),
 // Unterbrechungen je Minute (Aus + Tore), Gummi-Abpraller, Tore/Schuss und höchste Ballhöhe.
 // node tests/node/n13_gummi_probe.mjs [Spiele=8] [Zusatz-Query]
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

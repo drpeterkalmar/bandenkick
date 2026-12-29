@@ -3,6 +3,7 @@
 // darüber abgeklatscht (Körperbälle bis fangKoerperMax ab und zu gefangen), Abpraller seitlich/schräg nach vorn mit 25–40 %
 // des Tempos, nie ins eigene Tor, hohe Bälle gefaustet; ?fangMax=0 = alt. Dazu das Messwerkzeug keeper_catch_probe.mjs
 // (Bot-Spiele). Aufruf: node tests/node/fanggrenze.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

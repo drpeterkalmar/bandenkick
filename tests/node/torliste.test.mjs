@@ -9,6 +9,7 @@
 //     Tor hat einen Clip, Liste = rules.goals, Stand = Spielstand, Eigentor eines echten Spiels, Szenen füllen auf; Speicher je Clip; Dauer
 //     der Folge mit 4 und 6 Clips (TV-Wiederholung und Fan-Edit laufen aus ihrer Kopie durch); drei Spiele hintereinander: kein Anwachsen
 // Aufruf: node tests/node/torliste.test.mjs   (≈ 25 s)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import { makeParams } from '../../src/sim/params.js';

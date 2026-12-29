@@ -1,5 +1,6 @@
 // Gesamtstärke (Peter 28.12.2026: „eine gesamtstärke jedes spielers (durchschnitt) interessant“, freigegeben mit „bauen“): Die angezeigten
 // Zahlen kommen aus derselben Rechnung wie Marktwert, Aufstellung und Siegchance. Ohne Spielphysik, läuft in Sekunden.
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { readFileSync } from 'node:fs';
 import * as K from '../../src/karriere/karriere.js';
 import * as T from '../../src/karriere/kader.js';

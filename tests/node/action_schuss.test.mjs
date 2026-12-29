@@ -1,6 +1,7 @@
 // Peter 26.12.2026: „Während der action monente sieht man den torschuss nicht sondern nur eine zeitlupe kurz vor der ballberührung des schützen.“
 // Prüft in ganzen Bot-Spielen: jeder Schuss-Moment zeigt Anlauf, Kontakt und den Flug bis zum Tor/zur Parade; die Uhr läuft stetig vorwärts, das
 // Bild kommt weich zurück, die Simulation bleibt gleich; ?actionSchuss=0 = 0.31. Aufruf: node tests/node/action_schuss.test.mjs
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { ActionRegie, verlaufSchuss, schussAus, SCHUSS } from '../../src/sim/action.js';

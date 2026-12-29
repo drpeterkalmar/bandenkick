@@ -1,4 +1,5 @@
 // Peter 23.12.: „eine gute Mitnahme bzw Ballführung fehlt, momentan ist fast nur tiki taka möglich“ (?fuehrung=, params.js).
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

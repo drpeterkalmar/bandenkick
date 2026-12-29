@@ -4,6 +4,7 @@
 //   Tore/Spiel, Passquote (Pass zu einem Mitspieler → nächste Berührung durch einen Mitspieler)
 //   torseitig      Anteil der Zeit mit Gegner am Ball, in der der Decker näher am eigenen Tor steht als sein nächster freier Gegner
 // Aufruf: node tests/node/deckung_probe.mjs [Spiele=3] [dauer=1] ["qs"]  (vergleichen mit qs "deckung=0")
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { playGame } from './selfplay.mjs';
 import { pathToFileURL } from 'node:url';
 

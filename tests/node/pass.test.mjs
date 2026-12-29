@@ -1,6 +1,7 @@
 // Pass (Nacht 2b): in den Laufweg (500 Zufallslagen flach + 500 hoch, über die echte Geste und die echte Physik),
 // Empfänger im Kegel ±35°, Bandenpass, freier Raum, Stärke aus der Haltedauer. Aufruf: node tests/node/pass.test.mjs
 // (PASS_N=100 für kurze Läufe)
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game, DT } from '../../src/sim/step.js';
 import { EMPTY_INPUT } from '../../src/sim/player.js';

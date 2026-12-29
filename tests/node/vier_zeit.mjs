@@ -1,5 +1,6 @@
 // Hilfsmessung (W3): Rechenzeit der Simulation je Takt, 3 gegen 3 und 4 gegen 4 abwechselnd (CPU-Zeit des Prozesses, nicht Wanduhr –
 // unabhängig von anderer Last am Rechner). Aufruf: node tests/node/vier_zeit.mjs [Spiele je Modus = 3] [qs = 'dauer=1']
+import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
 const n = +(process.argv[2] || 3), qs = process.argv[3] || 'dauer=1';
