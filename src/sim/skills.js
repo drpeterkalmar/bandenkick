@@ -50,14 +50,6 @@ function quote(game, pl) {
   return sk >= 1.4 ? 0.6 : sk >= 1.1 ? 0.5 : 0.4;
 }
 
-// Peter 29.12.2026 („ich sehe manche Tricks noch nicht ausgeführt“): der Mensch spielt reihum alle Tricks, erst dann wiederholt sich einer. Derselbe
-// eine Zufallswurf wie bisher; Bots wählen wie bisher (ihre Spiele bleiben bitgleich)
-function waehle(game, pl, pool, w) {
-  if (game.human !== pl.id) return pool[Math.floor(w * pool.length) % pool.length];
-  const Z = game.trickZahl || (game.trickZahl = {}), min = Math.min(...pool.map((k) => Z[k] || 0)), rest = pool.filter((k) => (Z[k] || 0) === min);
-  const id = rest[Math.floor(w * rest.length) % rest.length]; Z[id] = min + 1; return id;
-}
-
 // Droht ein Angriff? → { o, art: 'graetsche'|'frontal' } | null
 export function bedrohung(game, pl) {
   const b = game.ball;
@@ -99,7 +91,7 @@ export function skillCheck(game, pl) {
   const r = game.rng;
   if (r.next() > (game.human === pl.id ? P.skillChance : P.skillBot)) return false;
   const pool = SKILL_KEYS.filter((k) => SKILLS[k].gegen.includes(th.art));
-  const id = waehle(game, pl, pool, r.next());
+  const id = pool[Math.floor(r.next() * pool.length) % pool.length];
   const ok = r.next() < quote(game, pl);
   starte(game, pl, id, th, ok);
   return true;
@@ -122,7 +114,7 @@ function dribbelFrei(game, pl) {
   const r = game.rng;
   if (r.next() >= Math.min(1, (mensch ? P.dribbelMensch : P.dribbelBot) * P.dribbel)) return false;
   if (nah < P.dribbelFrei) return false; // Gegner schon (fast) im Zweikampf: dafür sind die Ausweich-Tricks da
-  const id = FREI[globalThis.BK_TRICK_NUR] ? globalThis.BK_TRICK_NUR : waehle(game, pl, FREI_KEYS, r.next()), F = FREI[id]; // (BK_TRICK_NUR: Tests/Fotos)
+  const id = FREI[globalThis.BK_TRICK_NUR] ? globalThis.BK_TRICK_NUR : FREI_KEYS[Math.floor(r.next() * FREI_KEYS.length) % FREI_KEYS.length], F = FREI[id]; // (BK_TRICK_NUR: Tests/Fotos)
   const quer = r.next() < 0.5 ? -1 : 1;
   pl.skill2 = { id, t: 0, dur: F.dur, ok: true, frei: true, seite: quer, yaw: 0 };
   pl.skillDur = F.dur; pl.tech = 'skill_' + id; pl.techT = 0;

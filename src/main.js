@@ -55,7 +55,6 @@ import { TEAM_COLORS, AKTIV, STANDARD, setzeTeamFarben, paarFuerSpiel, farbRng, 
 import { buildFarbwahl } from './ui/farbwahl.js';
 import { ReplayFx } from './render/replayfx.js';
 import { BUILD } from './build.js';
-import { BallBild } from './render/ballbild.js';
 import { makeKino, kinoLicht, kinoStufeSetzen, KontaktSchatten } from './render/kino.js';
 import { kinoOptionen, replayDof } from './render/kino_logik.js';
 import { GrafikSteuerung, stufenWerte, skalaBereich, startStufe, startSkala, ladeStufe, merkeStufe } from './render/grafik.js';
@@ -1098,8 +1097,6 @@ function frame() {
       const ins = [];
       if (!zuschauen()) ins[Math.max(0, game.human)] = wi;
       const evs = game.step(ins);
-      if (ballBildSpiel !== game) { ballBildSpiel = game; ballBild.weg(); }
-      ballBild.ereignisse(evs, game);
       handleEvents(evs);
       recordReplay(evs);
       if (!rp.dir && (rp.wait < 0 || aktion.moment)) aktion.pruefe(evs, game); // n6 Action-Moment? (nicht nach einem Tor)
@@ -1125,12 +1122,7 @@ function frame() {
   if (!rf && am.rf && mode === 'play') { rf = am.rf; rp.rate = am.rate; } // n6 Action-Moment: Rückblick
   let bx = prev.bx + (b.p.x - prev.bx) * a, by = prev.by + (b.p.y - prev.by) * a, bz = prev.bz + (b.p.z - prev.bz) * a;
   if (rf) { bx = rf.ball.p.x; by = rf.ball.p.y; bz = rf.ball.p.z; ballMesh.quaternion.set(rf.ball.q[1], rf.ball.q[2], rf.ball.q[3], rf.ball.q[0]); }
-  else {
-    ballMesh.quaternion.set(b.q[1], b.q[2], b.q[3], b.q[0]);
-    if (b.held >= 0 || ballBildSpiel !== game) { ballBildSpiel = game; ballBild.weg(); }
-    const T = ballBild.T; if (T) ballBild.trickLage(prev.px[T.p.id] + (T.p.x - prev.px[T.p.id]) * a, prev.pz[T.p.id] + (T.p.z - prev.pz[T.p.id]) * a);
-    [bx, by, bz] = ballBild.lage([bx, by, bz], game.t - (1 - a) * DT);
-  }
+  else ballMesh.quaternion.set(b.q[1], b.q[2], b.q[3], b.q[0]);
   // n10: Ball in der Hand eines Kindchenschema-Tormanns (kürzere Beine und Arme) tiefer und näher am Körper zeichnen – die Sim
   // trägt ihn in Menschen-Brusthöhe (rules.carry)
   if (!rf && b.held >= 0 && figs[b.held] && figs[b.held].senk && by > 0.6) {
@@ -1727,9 +1719,8 @@ addEventListener('pointerdown', (e) => {
 addEventListener('keydown', (e) => { if (rp.dir && mode === 'play' && e.code !== 'Escape' && rp.dir.real > 0.3) skipReplay(); });
 
 const CULL = { f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere(new THREE.Vector3(), 1.5) };
-let ballBildSpiel = null; const BALLPOS = [0, 0, 0]; // n4: Ball (wie gezeichnet) für die Fuß-IK beim Kontakt
+const BALLPOS = [0, 0, 0]; // n4: Ball (wie gezeichnet) für die Fuß-IK beim Kontakt
 const KICKBALD = [];
-const ballBild = new BallBild(); ballBild.kontaktAn = qs.get('ballKontakt') !== '0'; ballBild.trickAn = qs.get('trickBild') !== '0'; // Peter 29.12.: Körperteil am Ball, Tricks sichtbar (nur Bild)
 // Menschen zeichnen: Position interpoliert, Pose aus dem Sim-Zustand (Blend nach Tempo, Tormann, Jubel)
 function drawPlayers(dt, a, rf = null) {
   const R = game.match ? game.rules : null, b = rf ? rf.ball : game.ball;
@@ -1782,8 +1773,7 @@ function drawPlayers(dt, a, rf = null) {
     if (!rf && tanzAn()) { const k = tanz.platz[pl.id]; special = null; armeHoch = 0; face = Math.atan2(tanz.dz, tanz.dx); /* der Tormann schaut in der Simulation immer zum Ball */ tz = k >= 0 ? tanzPose(tanz.folge, tanz.t, k, tanz.n) : trauerPose(tanz.t, -k); fp = f.tanzPl && Object.getPrototypeOf(f.tanzPl) === pl ? f.tanzPl : (f.tanzPl = Object.create(pl, { jumpY: { value: 0, writable: true }, speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); fp.jumpY = tz.hop; }
     // gelandet: Beine stehen still, auch wenn der Spieler in der Simulation noch ausläuft
     if (lage && lage.ruhe) { fp = f.ruhePl && Object.getPrototypeOf(f.ruhePl) === pl ? f.ruhePl : (f.ruhePl = Object.create(pl, { speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); }
-    f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, tanz: tz, t: rf ? rf.t : game.t, face, kickBald, ballKontakt: rf ? null : ballBild.kontakt(pl.id, game.t - (1 - a) * DT), trick: rf ? null : ballBild.trickVon(pl.id), sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: tz ? tanzBlick(tanz.platz[pl.id] >= 0) : BALLPOS });
-    if (!rf && f.kontaktLive) ballBild.rest(pl.id, f.kontaktRest);
+    f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, tanz: tz, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: tz ? tanzBlick(tanz.platz[pl.id] >= 0) : BALLPOS });
     if (lage) flugPose(f, lage);
     if (pl.id === game.human) meLage = lage;
   }
@@ -2027,7 +2017,6 @@ Object.assign(G, {
   project(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(gcam.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, // n16 Tests: Bildposition
   freezeWhen(src) { G.freezeFn = new Function('g', 'return (' + src + ')'); },
   cam(pos, look) { gcam.override = pos ? { pos, look } : null; },
-  trick() { return ballBild.T; }, kick() { return ballBild.k; }, // Peter 29.12. Tests (tests/kontakt_bilder.py)
   // Tor-Wiederholung (Tests/Fotos): Zustand, sofort starten (letztes Tor), anhalten in Abschnitt/Anteil, überspringen
   replay() { const D = rp.dir; return { art: replayArt, edit: D && D.edit ? { i: D.i, beat: +D.beat.toFixed(3), schnitte: D.schnitte, cam: D.cur.cam, ablauf: D.ablauf, tech: D.tech, kmh: D.kmh, schuetze: D.schuetze, tc: D.tc, ti: D.ti, t: D.t } : null, active: !!D, wait: rp.wait, phase: D ? D.phase : null, frac: D ? D.segFrac() : 0, real: D ? D.real : 0, total: D ? D.realTotal : 0, label: rp.label, held: rp.held, contact: D && D.contact ? { ...D.contact } : null, recCount: rp.rec ? rp.rec.count : 0, segs: D ? D.segs.map((x) => x.name) : [], kams: D ? D.segs.map((x) => x.cam) : [], gut: D ? D.segs.map((x) => x.gut ?? null) : [] }; },
   replayHold(phase = null, frac = 0.5) { rp.hold = phase ? { phase, frac } : null; rp.held = false; },
