@@ -72,8 +72,9 @@ function corner(qs, v = 8) {
 }
 // 5) Bot-Spiel Stufe 2 (20 Spiele): Ballkontakte in den Ecken −30 %, eingeklemmt 0, Hänger 0
 {
+  // 0.49: botSchuss=1, geprüft werden die Ecken – mit mehr (schwächeren) Schüssen sinkt die Quote auch im eckigen Käfig
   // n10: 40 statt 20 Spiele – das Verhältnis streut um ±0,02 (Stand 0.7.0 mit 40 Spielen: 86,5 / 119,9 = 0,72), Grenze 0,73
-  const s = summary(await runProbe('', 40, 'st2', 4)), s0 = summary(await runProbe('eckschraege=0', 40, 'st2', 4));
+  const s = summary(await runProbe('botSchuss=1', 40, 'st2', 4)), s0 = summary(await runProbe('eckschraege=0&botSchuss=1', 40, 'st2', 4));
   // n13: im Standard-Käfig ohne Dach (Gummiwände) gemessen 0,75 – Ziel neu gesetzt: ≤ 0,8 (mit Dach war es ≤ 0,73)
   check('Bot-Spiel: Ballkontakte in den Ecken (2,5 × 2,5 m) je Spiel ÷ eckig', s.cornerTouchesPerGame / s0.cornerTouchesPerGame, 0, 0.8, '×', 0.7, `${s.cornerTouchesPerGame.toFixed(1)} / eckig ${s0.cornerTouchesPerGame.toFixed(1)}`);
   check('… Ball in der Ecke eingeklemmt', s.cornerStuck, 0, 0, '×', 0);
