@@ -60,5 +60,5 @@ export class Spielzahlen {
 export function bericht(z, pro) {
   const er = { schuss: 0, aufs: 0, pass: 0, an: 0, gew: 0 }, zeit = z.besitz[0] + z.besitz[1];
   z.sp.forEach((x, i) => { if (z.team(i) === 1) for (const f of Object.keys(er)) er[f] += x[f]; });
-  return { sp: z.sp.slice(0, pro).map((x) => ({ ...x })), er, besitz: zeit ? z.besitz[0] / zeit : 0.5, tore: z.tore.map((x) => ({ ...x })) };
+  return { sp: z.sp.slice(0, pro).map((x) => ({ ...x })), gsp: z.sp.filter((_, i) => z.team(i) === 1).map((x) => ({ ...x })), er, besitz: zeit ? z.besitz[0] / zeit : 0.5, tore: z.tore.map((x) => ({ ...x })) };
 }

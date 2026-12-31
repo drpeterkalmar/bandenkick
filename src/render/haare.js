@@ -13,7 +13,7 @@ export function kopfForm(pts, augen) {
   const R = (r(V(0, 1, 0)) + r(V(1, 0, 0)) + r(V(-1, 0, 0)) + r(V(0, 0, -1))) / 4;
   return { m, r, augen, R };
 }
-class Bau {
+export class Bau {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   punkt(p, n, c) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.c.push(c.r, c.g, c.b); return this.p.length / 3 - 1; }
   // Schlauch entlang der Punkte, dick(u) = Halbmesser, ton(u) = Helligkeit
@@ -40,7 +40,7 @@ class Bau {
   fertig() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
 }
 // Richtung auf dem Kopf: hoch = Grad über dem Scheitelrand (90 = Scheitel), seite = Grad um die Hochachse (0 = Gesicht, 90 = links)
-const richt = (hoch, seite) => { const h = hoch * Math.PI / 180, s = seite * Math.PI / 180; return V(Math.sin(s) * Math.cos(h), Math.sin(h), Math.cos(s) * Math.cos(h)); };
+export const richt = (hoch, seite) => { const h = hoch * Math.PI / 180, s = seite * Math.PI / 180; return V(Math.sin(s) * Math.cos(h), Math.sin(h), Math.cos(s) * Math.cos(h)); };
 
 export function haarNetz(K, A) {
   const B = new Bau(), r = schluesselRng(A.samen), R = K.R, h = A.haar, auf = (d, plus = 0) => K.m.clone().addScaledVector(d, K.r(d) + plus), z = (a, b) => a + (b - a) * r();

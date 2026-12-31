@@ -64,12 +64,19 @@ const PL = zuschauerAufstellung(P.zuschauerZahl, cage);
   const kids = PL.filter((p) => p.kid).length;
   check('Kinder (kleiner, Größe 0,66)', kids / PL.length, 0.1, 0.3, '', 0.2, `${kids} von ${PL.length}; alt 4 von 20`);
   yes('Kinder kleiner als Erwachsene', PL.every((p) => (p.kid ? p.g === 0.66 : p.g >= 0.93 && p.g <= 1.05)));
-  const arts = [0, 0, 0, 0, 0, 0]; for (const p of PL) arts[p.art]++;
+  const arts = new Array(Z.ARTEN).fill(0); for (const p of PL) arts[p.art]++;
   check('Personen/Tiere gleichmäßig (seltenste / häufigste)', Math.min(...arts) / Math.max(...arts), 0.7, 1, '', 1, arts.join('/'));
   let gleich = 0; for (let i = 0; i < PL.length; i++) for (let j = i + 1; j < PL.length; j++) if (PL[i].art === PL[j].art && Math.hypot(PL[i].x - PL[j].x, PL[i].z - PL[j].z) < 1.2) gleich++;
   check('Nachbarn (< 1,2 m) mit gleicher Person/gleichem Tier', gleich, 0, 2, 'Paare', 0);
   const b = JSON.stringify(zuschauerAufstellung(P.zuschauerZahl, cage)) === JSON.stringify(PL);
   yes('fester Zufallsstrom: zweimal gezogen = gleich', b);
+  // Peter 31.12.2026 („Publikum bitte auch abwechslungsreicher gestalten“): acht Tiere, drei Ausführungen, Fans beider Mannschaften
+  const { Zuschauer, FANS_ALLE } = await import('../../src/render/zuschauer.js'), { KLEIDER } = await import('../../src/render/fanartikel.js');
+  const f = new Zuschauer({ tex: null, cols: 21, rows: 8, varianten: 3, zelle: ZELLE.kuscheltiere }, { spots: PL, jubel: 0.85 }), d = f.mesh.geometry.attributes.iD.array, va = [0, 0, 0], team = [0, 0], bild = new Set(), tor = { l: [0, 0], r: [0, 0] };
+  PL.forEach((p, i) => { va[d[i * 3] / 7]++; team[d[i * 3 + 1]]++; bild.add([p.art, d[i * 3], d[i * 3 + 1]].join()); if (Math.abs(p.x) > 12) tor[p.x < 0 ? 'l' : 'r'][d[i * 3 + 1]]++; });
+  check('verschiedene Zuschauer (Tier × Ausführung × Mannschaft)', bild.size, 40, 48, '', 48); check('ohne Fanartikel', va[0] / PL.length, 0.1, 0.3, '', 0.2, va.join('/'));
+  check('Fans der ersten Mannschaft', team[0] / PL.length, 0.38, 0.62, '', 0.5, team.join('/')); yes('hinter jedem Tor überwiegt eine Mannschaft', tor.l[0] > tor.l[1] * 1.5 && tor.r[1] > tor.r[0] * 1.5, JSON.stringify(tor));
+  yes('jedes Tier hat Kleider für beide Ausführungen, keine zwei gleich', FANS_ALLE.every((x) => KLEIDER[1][x] && KLEIDER[2][x]) && new Set([1, 2].flatMap((v) => FANS_ALLE.map((x) => KLEIDER[v][x].join()))).size >= 14);
   // Anfang der Liste (niedrigste Grafikstufe) rundum verteilt
   const spar = PL.slice(0, P.zuschauerSpar), sz = {}; for (const p of spar) sz[p.zone] = (sz[p.zone] || 0) + 1;
   yes(`niedrigste Stufe: die ersten ${P.zuschauerSpar} decken alle Zonen ab`, Object.keys(sz).length === Object.keys(zonen).length, Object.entries(sz).map(([k, v]) => `${k} ${v}`).join(', '));

@@ -85,9 +85,89 @@ export function gegnerKader(k, id) {
 }
 const zieh = (l, gew, r) => { let z = r() * l.reduce((a, x) => a + gew(x), 0); for (const x of l) if ((z -= gew(x)) <= 0) return x; return l[l.length - 1]; };
 // Wer hat für einen Gegner getroffen und vorgelegt? Hängt nur an der Paarung → [{ wer, vor }] (vor = null: ohne Vorlage)
-export function treffer(k, w, s, id) {
-  const l = gegnerKader(k, id), n = s[0] === id ? s[2] : s[3], r = wuerfel(k.seed, k.saison, 'treffer', w, s[0], s[1], id);
+export function treffer(k, w, s, id, l = gegnerKader(k, id)) {
+  const n = s[0] === id ? s[2] : s[3], e = l.length ? imBuch(k, w, s, id) : null;
+  if (e) { // gegen euch gespielt: die echten Schützen. Doppelt gezählte Tore stehen zweimal da, Eigentore ohne Schützen
+    const t = e.f.filter((x) => x[1] === 1).flatMap((x) => Array.from({ length: x[2] }, () => ({ wer: l[x[3] - 1] || null, vor: l[x[4] - 1] || null, bekannt: x[3] !== 0 })));
+    if (t.length === n && t.every((x) => x.bekannt)) return t;
+  }
+  const r = wuerfel(k.seed, k.saison, 'treffer', w, s[0], s[1], id);
   return Array.from({ length: l.length ? n : 0 }, () => { const wer = zieh(l, (x) => x.tor, r), mit = r() < VORLAGE; const vor = zieh(l.filter((x) => x !== wer), (x) => x.vorl, r); return { wer, vor: mit ? vor : null }; });
+}
+
+// Peter 31.12.2026 („Den Namen der Torschützen der Gegner scheinen nicht auf“): wer vom Gegner am Feld steht, in der Reihenfolge der Plätze (Platz 0 = Tor)
+const ELF = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+export const gegnerElf = (k, id, pro = 3) => { const l = gegnerKader(k, id); return l.length ? ELF[Math.max(1, Math.min(4, pro))].map((i) => l[i]) : []; };
+const imBuch = (k, w, s, id) => ((s[0] === ICH || s[1] === ICH) && k.st ? k.st.spiele.find((x) => x.sa === k.saison && x.g === id && x.art === (typeof w === 'string' ? 'C' : 'L')) || null : null);
+
+// ---------- Spielervergleich aller Vereine (Peter 31.12.2026: „wer die genausten Pässe oder die härtesten Schüsse hat“) ----------
+// Spiele gegen euch: im Spiel gemessen (Buch, gz). Spiele der anderen untereinander: Würfel nach dem Können (Vereinsstärke, Rolle, eigene Begabung)
+const GF = ['pass', 'an', 'schuss', 'aufs', 'par', 'hart', 'top'], GMAX = ['hart', 'top'];
+const ROLLEN_PLUS = [{ pass: -8, schuss: -25, tempo: -12, tor: 0 }, { pass: 2, schuss: -10, tempo: -2, tor: -60 }, { pass: 9, schuss: 0, tempo: 2, tor: -60 }, { pass: -3, schuss: 10, tempo: 6, tor: -60 }];
+export function koennen(k, p, rolle) {
+  const v = ALLE.find((x) => x.id === p.verein), r = wuerfel(k.seed, 'koennen', p.id), basis = 25 + 16 * (v ? v.staerke : 1);
+  return Object.fromEntries(['pass', 'schuss', 'tempo', 'tor'].map((f) => [f, Math.max(3, Math.min(97, basis + ROLLEN_PLUS[rolle][f] + 26 * (r() - 0.5))) / 100]));
+}
+function gegnerZahlen(q, rolle, tore, anteil, r) {
+  const f = rolle ? 1 : 0, x = { pass: anzahl((f ? 5.6 : 1.6) * anteil, r), an: 0, schuss: 0, aufs: 0, par: 0, hart: 0, top: 0 };
+  for (let j = 0; j < x.pass; j++) if (r() < 0.4 + 0.35 * q.pass) x.an++;
+  x.aufs = tore + anzahl((f ? 1.5 : 0.1) * (0.4 + q.schuss) * anteil, r); x.schuss = x.aufs + anzahl((f ? 0.8 : 0.1) * anteil, r);
+  x.par = anzahl((f ? 0.05 : 3.2 + 2.6 * q.tor) * anteil, r); x.hart = x.schuss ? 17 + 10 * q.schuss + 4 * r() : 0; x.top = (f ? 6.4 : 5.4) + 1.8 * q.tempo + 0.5 * r();
+  return x;
+}
+// Werte einer Gegnermannschaft in einem Spiel → [{ p, tore, vorl, pass, …, geg, zu }]; nur, wer am Feld war
+function gegnerSpiel(k, w, s, id, l, qs) {
+  const e = imBuch(k, w, s, id), t = treffer(k, w, s, id, l), gegen = s[0] === id ? s[3] : s[2], r = wuerfel(k.seed, k.saison, 'werte', w, s[0], s[1], id), da = e && e.gz ? ELF[e.gz.length] : ELF[4];
+  return da.map((i, n) => {
+    const p = l[i], tore = t.filter((x) => x.wer === p).length, x = e && e.gz ? Object.fromEntries(GF.map((f, j) => [f, e.gz[n][j]])) : gegnerZahlen(qs[i], i, tore, 1, r);
+    return { p, ...x, tore, vorl: t.filter((y) => y.vor === p).length, geg: i ? 0 : gegen, zu: !i && !gegen ? 1 : 0, tw: i ? 0 : 1, sp: 1 };
+  });
+}
+const WF = ['sp', 'tore', 'vorl', ...GF, 'geg', 'zu', 'tw']; // so stehen die Werte in k.st.ewig (tw = Spiele im Tor)
+const leerWert = () => Object.fromEntries(WF.map((f) => [f, 0]));
+const plusWert = (o, x) => { for (const f of WF) o[f] = GMAX.includes(f) ? Math.max(o[f], x[f] || 0) : o[f] + (x[f] || 0); return o; };
+function gegnerSaison(k, w) { // Map Kennung → { p, …Werte } der laufenden Saison
+  const m = new Map(), mann = new Map();
+  for (const b of (w === 'cl' ? ['a', 'b'] : [w]).map((x) => bewerb(k, x)).filter(Boolean)) for (const s of b.spiele) for (const id of [s[0], s[1]]) {
+    if (id === ICH) continue; if (!mann.has(id)) { const l = gegnerKader(k, id); mann.set(id, [l, l.map((p, i) => koennen(k, p, i))]); }
+    const [l, q] = mann.get(id); for (const x of gegnerSpiel(k, b.w, s, id, l, q)) { if (!m.has(x.p.id)) m.set(x.p.id, leerWert()); plusWert(m.get(x.p.id), x); }
+  }
+  return m;
+}
+// Eure Tiere im Tor: { '3L': { Kennung: [Spiele, Gegentore, zu null, Paraden] } }; wird bei älteren Ständen aus dem Buch aufgebaut
+const TWF = ['tw', 'geg', 'zu', 'par'];
+const twDazu = (tw, key, id, geg, par) => { const s = tw[key] || (tw[key] = {}), l = s[id] || (s[id] = [0, 0, 0, 0]); l[0]++; l[1] += geg; l[2] += geg ? 0 : 1; l[3] += par; };
+const imTor = (k) => { const st = buch(k); if (!st.tw) { st.tw = {}; for (const x of st.spiele) if (x.z[0]) twDazu(st.tw, x.sa + ART[x.art], x.z[0][0], x.e[1], x.z[0][4]); } return st.tw; };
+export function torwartWerte(k, filter = () => true) { // [{ id, name, art, da, tw, geg, zu, par }]
+  const m = new Map(); for (const [key, s] of Object.entries(imTor(k))) if (filter(parseInt(key, 10), key.slice(-1))) for (const [id, l] of Object.entries(s)) { const o = m.get(id) || { tw: 0, geg: 0, zu: 0, par: 0 }; TWF.forEach((f, i) => { o[f] += l[i]; }); m.set(id, o); }
+  return [...m].map(([id, o]) => { const da = tier(k, +id), t = buch(k).tiere[id]; return { id: +id, name: da ? da.name : t ? t.n : '?', art: da ? da.art : t && t.a, da: !!da, ...o }; });
+}
+// w = 0|1|2|'cl'|'alle', zeit = 'saison'|'ewig' → [{ id, name, verein, tier (nur eigene), …WF }]
+export function spielerWerte(k, w, zeit = 'saison') {
+  const ws = w === 'alle' ? [0, 1, 2, 'cl'] : [w], st = buch(k), m = new Map(), liga = new Map(st.chronik.map((c) => [c.sa, c.l])); liga.set(k.saison, k.liga);
+  const rein = (id, x) => plusWert(m.get(id) || m.set(id, leerWert()).get(id), x), sa = (s) => zeit === 'ewig' || s === k.saison;
+  for (const q of ws) {
+    for (const [id, x] of gegnerSaison(k, q)) rein(id, x);
+    if (zeit === 'ewig') for (const [id, l] of Object.entries((st.ewig || {})[q] || {})) rein(id, Object.fromEntries(WF.map((f, i) => [f, l[i]])));
+  }
+  const kader = new Map(), l = [...m].map(([id, x]) => { const v = id.split(':')[0]; if (!kader.has(v)) kader.set(v, gegnerKader(k, v)); const p = kader.get(v).find((y) => y.id === id); return p ? { id, name: p.name, verein: v, ...x } : null; }).filter(Boolean);
+  const mein = (s, a) => sa(s) && ws.some((q) => (q === 'cl' ? a === 'C' : a === 'L' && liga.get(s) === q)), tor = new Map(torwartWerte(k, mein).map((x) => [x.id, x]));
+  for (const t of tierWerte(k, mein)) { const g = tor.get(t.id) || { tw: 0, geg: 0, zu: 0, par: 0 }; l.push({ id: 't' + t.id, name: t.name, verein: ICH, tier: t.id, ...Object.fromEntries(WF.map((f) => [f, t[f] || 0])), ...Object.fromEntries(TWF.map((f) => [f, g[f]])) }); }
+  return l;
+}
+// Rekorde einer Liga über alle Saisonen → { sieg, torreich: { s, sa }, punkte, tore: { id|name, verein, n, sa }, meister: [[id, n]] } (Einträge fehlen, solange es nichts gibt)
+const abstand = (s) => Math.abs(s[2] - s[3]) * 100 + s[2] + s[3], summe = (s) => s[2] + s[3], top = (l, f) => l.reduce((a, s) => (!a || f(s) > f(a) ? s : a), null);
+export function ligaRekorde(k, w) {
+  const c = buch(k).chronik, b = bewerb(k, w), o = {}, best = (n, f, l) => { const x = top(l.filter((y) => y && y.s), (y) => f(y.s)); if (x) o[n] = x; };
+  for (const [n, f] of [['sieg', abstand], ['torreich', summe]]) best(n, f, [...c.map((x) => (x.rk && x.rk[w] ? { s: x.rk[w][n === 'sieg' ? 0 : 1], sa: x.sa } : null)), { s: top(b.spiele, f), sa: k.saison }]);
+  const pkt = top(c.map((x) => ({ id: x.t[w][0][0], n: x.t[w][0][1], sa: x.sa })), (x) => x.n); if (pkt) o.punkte = pkt;
+  const jetzt = spielerWerte(k, w).sort((a, z) => z.tore - a.tore)[0], tj = top([...c.map((x) => (x.tj[w] ? { name: x.tj[w][0], verein: x.tj[w][1], n: x.tj[w][2], sa: x.sa } : null)), jetzt && jetzt.tore ? { name: jetzt.name, verein: jetzt.verein, n: jetzt.tore, sa: k.saison } : null].filter(Boolean), (x) => x.n); if (tj) o.tore = tj;
+  const m = new Map(); for (const x of c) m.set(x.t[w][0][0], (m.get(x.t[w][0][0]) || 0) + 1); o.meister = [...m].sort((a, z) => z[1] - a[1]);
+  return o;
+}
+function ewigDazu(k) { // am Saisonende: Werte der Gegner zu den ewigen legen, danach sind die Ergebnisse weg
+  const st = buch(k), e = st.ewig || (st.ewig = {});
+  for (const w of [0, 1, 2, 'cl']) for (const [id, x] of gegnerSaison(k, w)) { const s = e[w] || (e[w] = {}), alt = s[id] ? Object.fromEntries(WF.map((f, i) => [f, s[id][i]])) : leerWert(), n = plusWert(alt, x); s[id] = WF.map((f) => (GMAX.includes(f) ? eins(n[f]) : n[f])); }
 }
 
 // ---------- Eigene Tiere: Werte je Spiel, Saison und Bewerb (werden seit dieser Version mitgeschrieben) ----------
@@ -152,6 +232,21 @@ export function merken(k, s, r, sieger, knapp) {
     z: elf.map((e, i) => [e.id, Math.round(noten[i] * 10), punkte[i], x[i].vorl, x[i].par]), b: elf[best].id,
     tm: [[sum('schuss'), sum('aufs'), sum('an'), sum('pass'), sum('gew'), bz], [er.schuss, er.aufs, er.an, er.pass, er.gew, 100 - bz]],
     f: folge.map((t, i) => [Math.round(t.t), t.team, t.pts, t.team ? 0 : (elf.find((e) => e.name === t.wer) || { id: 0 }).id, !t.team && vor[i] >= 0 && elf[vor[i]] ? elf[vor[i]].id : 0]) };
+  // Gegner: Schütze und Vorlage (Nummer im Kader + 1, −1 = Eigentor) und die gemessenen Werte jedes Spielers
+  const gk = gegnerKader(k, s.gegner), ge = ELF[Math.max(1, Math.min(4, r.pro || 3))], wg = wuerfel(k.seed, k.saison, k.tagNr, 'gegner');
+  if (gk.length) {
+    const da = ge.map((i) => gk[i]);
+    eintrag.f.forEach((f, i) => {
+      if (!f[1]) return; const t = folge[i]; if (t.own) { f[3] = -1; return; }
+      const wer = da.find((p) => p.name === t.wer) || zieh(da, (p) => p.tor, wg), echt = z && i < ab ? z.tore[i] : null; f[3] = gk.indexOf(wer) + 1;
+      const v = echt ? da[echt.vor - ge.length] : wg() < VORLAGE ? zieh(da.filter((p) => p !== wer), (p) => p.vorl, wg) : null; f[4] = v && v !== wer ? gk.indexOf(v) + 1 : 0;
+    });
+    if (z && z.gsp && z.gsp.length === da.length) eintrag.gz = da.map((p, n) => { // (Rest simuliert: der fehlende Teil kommt aus dem Würfel dazu)
+      const a = z.gsp[n], tore = folge.filter((t, i) => i >= ab && eintrag.f[i][1] && gk[eintrag.f[i][3] - 1] === p).length, b = anteil > 0 || tore ? gegnerZahlen(koennen(k, p, ge[n]), ge[n], tore, anteil, wg) : null;
+      return GF.map((f) => (GMAX.includes(f) ? eins(Math.max(a[f], b ? b[f] : 0)) : a[f] + (b ? b[f] : 0)));
+    });
+  }
+  const tw = imTor(k); if (elf[0]) twDazu(tw, key, elf[0].id, r.tore[1], x[0].par);
   st.spiele.push(eintrag); if (st.spiele.length > SPIELE_MAX) st.spiele.splice(0, st.spiele.length - SPIELE_MAX);
   rekorde(k, st.rek, eintrag, elf, x, punkte);
   return eintrag;
@@ -176,9 +271,10 @@ export function torjaeger(k, w) {
   const m = new Map(), bs = (w === 'cl' ? ['a', 'b'] : [w]).map((x) => bewerb(k, x)).filter(Boolean); let ich = 0;
   for (const b of bs) for (const s of b.spiele) for (const id of [s[0], s[1]]) {
     if (id === ICH) { ich += s[0] === ICH ? s[2] : s[3]; continue; }
-    for (const p of gegnerKader(k, id)) if (!m.has(p.id)) m.set(p.id, { id: p.id, name: p.name, verein: id, rolle: p.rolle, tore: 0, vorl: 0, sp: 0 });
-    for (const p of gegnerKader(k, id)) m.get(p.id).sp++;
-    for (const t of treffer(k, b.w, s, id)) { m.get(t.wer.id).tore++; if (t.vor) m.get(t.vor.id).vorl++; }
+    const l = gegnerKader(k, id), e = imBuch(k, b.w, s, id), da = e && e.gz ? ELF[e.gz.length] : ELF[4];
+    for (const p of l) if (!m.has(p.id)) m.set(p.id, { id: p.id, name: p.name, verein: id, rolle: p.rolle, tore: 0, vorl: 0, sp: 0 });
+    for (const i of da) m.get(l[i].id).sp++;
+    for (const t of treffer(k, b.w, s, id, l)) { if (!t.wer) continue; m.get(t.wer.id).tore++; if (t.vor) m.get(t.vor.id).vorl++; }
   }
   let mit = 0; if (bs.some((b) => b.ids.includes(ICH))) for (const t of tierWerte(k, (sa, a) => sa === k.saison && a === (w === 'cl' ? 'C' : 'L'))) { mit += t.tore; m.set('t' + t.id, { id: 't' + t.id, name: t.name, verein: ICH, tier: t.id, tore: t.tore, vorl: t.vorl, sp: t.sp }); }
   return { liste: [...m.values()].sort((a, b) => b.tore - a.tore || b.vorl - a.vorl || a.sp - b.sp || a.name.localeCompare(b.name, 'de')), ohne: w === 'cl' ? 0 : Math.max(0, ich - mit) };
@@ -195,7 +291,9 @@ export function umbenannt(k, id, alt, neu) {
 export function saisonMerken(k, platz) {
   const st = buch(k);
   st.chronik.push({ sa: k.saison, l: k.liga, p: platz, t: k.ligen.map((_, l) => tabelle(k.ligen[l], k.spiele[l], k).map((x) => [x.id, x.pkt, x.tore, x.gegen, x.s, x.u, x.n])),
-    tj: k.ligen.map((_, l) => { const x = torjaeger(k, l).liste[0]; return x ? [x.name, x.verein, x.tore] : null; }), cl: k.cl ? [k.cl.stand, k.cl.sieger] : null });
+    tj: k.ligen.map((_, l) => { const x = torjaeger(k, l).liste[0]; return x ? [x.name, x.verein, x.tore] : null; }), cl: k.cl ? [k.cl.stand, k.cl.sieger] : null,
+    rk: k.ligen.map((_, l) => [top(k.spiele[l], abstand), top(k.spiele[l], summe)]) }); // höchster Sieg, torreichstes Spiel
+  ewigDazu(k);
   if (st.chronik.length > CHRONIK_MAX) st.chronik.shift();
 }
 // Ewige Tabelle: alle abgeschlossenen Saisonen seit dem ersten Eintrag und die laufende, alle drei Ligen zusammen

@@ -12,6 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { AUGFORM } from '../aussehen.js';
 import { kopfForm, haarNetz } from './haare.js';
+import { hutNetz, schalNetz, handNetz, SCHLUESSEL } from './fanartikel.js';
 import { AIR_POSE } from '../sim/technique.js';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
@@ -334,6 +335,32 @@ function kopfMessen(name, body, bones) { // Kopfform je Tierart einmal in der Ru
   for (let i = 0; i < si.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === ih) w += sw.getComponent(i, k); if (w > 0.6) pts.push(body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld)); }
   const augen = ['Auge_L', 'Auge_R'].map((n) => bones[n] && bones[n].getWorldPosition(new THREE.Vector3())).filter(Boolean);
   const K = { form: pts.length > 20 ? kopfForm(pts, augen) : null, inv: bones.Bip01_Head.matrixWorld.clone().invert() }; _kopf.set(name, K); return K;
+}
+// Zuschauer (31.12.2026): einen frischen Klon wie einen Spieler einfärben und frisieren, dazu Fanartikel. A = aussehen(…) oder null,
+// kleid = [Hut, Schal, Leibchen, Hand]. Gibt zurück, was nach dem Zeichnen weg muss.
+export function fanAnziehen(model, name, A, kleid = []) {
+  const weg = []; let body = null, leib = null; model.updateMatrixWorld(true);
+  model.traverse((o) => { if (o.isSkinnedMesh) { if (o.material.name === 'leibchen') leib = o; else if (!body || /body/.test(o.material.name)) body = o; } });
+  if (!body || !body.material.userData.opts) return weg;
+  const bones = boneMap(model), ix = (n) => body.skeleton.bones.findIndex((b) => b.name === n), c = new THREE.Color(), L = lookWerte(), K = kopfMessen(name, body, bones), kopf = bones.Bip01_Head;
+  const [hut, schal, trikot, hand] = kleid, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'haar' }); weg.push(mat);
+  const an = (g, bone, inv) => { if (!g) return; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.matrix.copy(inv); m.frustumCulled = false; bone.add(m); weg.push(g); }, inv = (b) => b.matrixWorld.clone().invert();
+  const pt = (i) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld), ort = (b) => b.getWorldPosition(new THREE.Vector3());
+  if (A) {
+    body.material = plueschNeu(body.material.userData.opts, L); weg.push(body.material); L.uMass.value = massstab(body); L.uHaupt.value.copy(hauptFarbe(name, body)); L.uAuge.value.set(ix('Auge_L'), ix('Auge_R'));
+    if (A.fell != null) { c.setHex(A.fell); L.uFarbe.value.set(c.r, c.g, c.b, 1); } c.setHex(A.auge); L.uAugF.value.set(c.r, c.g, c.b, 1);
+    if (K.form) an(haarNetz(K.form, A), kopf, K.inv);
+  }
+  if (hut && K.form) an(hutNetz(K.form, hut), kopf, K.inv);
+  if (schal && bones.Bip01_Neck && K.form) { // Halsumfang aus dem Rumpf messen, ohne Kopf und Arme
+    const h = ort(bones.Bip01_Neck), si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, p = []; h.y -= 0.02;
+    for (let i = 0; i < si.count; i += 2) { let w = 0; for (let k = 0; k < 4; k++) if (/Spine|Neck|Pelvis/.test(body.skeleton.bones[si.getComponent(i, k)].name)) w += sw.getComponent(i, k); if (w < 0.6) continue; const q = pt(i); if (Math.abs(q.y - h.y) < 0.06) p.push(q.sub(h)); }
+    const r = (w) => { const d = [Math.sin(w), Math.cos(w)], l = p.filter((q) => q.x * d[0] + q.z * d[1] > 0.85 * Math.hypot(q.x, q.z)).map((q) => Math.hypot(q.x, q.z)); return Math.min(K.form.R * 0.95, Math.max(K.form.R * 0.45, ...l) + 0.012); };
+    const b = bones.Bip01_Spine2 || bones.Bip01_Spine1 || bones.Bip01_Neck; an(schalNetz(h, r, K.form.R * 0.17), b, inv(b));
+  }
+  if (trikot && leib) { leib.visible = true; leib.material = new THREE.MeshStandardMaterial({ color: SCHLUESSEL, roughness: 1, metalness: 0, name: 'leibchen' }); weg.push(leib.material); }
+  if (hand && bones.Bip01_R_Hand) { const b = bones.Bip01_R_Hand, p = ort(b), d = p.clone().sub(ort(bones.Bip01_R_Forearm)).normalize(); an(handNetz(p.clone().addScaledVector(d, 0.06), d, 0.12), b, inv(b)); }
+  return weg;
 }
 const _haupt = new Map();
 function hauptFarbe(name, body) { // häufigste Fellfarbe der Tierart (linear)

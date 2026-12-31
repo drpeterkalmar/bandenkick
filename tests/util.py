@@ -20,6 +20,7 @@ if sys.platform == 'win32': GPU_ARGS[0] = "--use-angle=d3d11"
 GPU_NAME = ('Direct3D', 'D3D11') if sys.platform == 'win32' else ('Metal',)
 SWIFT_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"]
 ARGS = SWIFT_ARGS if os.environ.get('WEBGL') == 'swiftshader' else GPU_ARGS
+GEDULD = 6 if ARGS is SWIFT_ARGS else 1  # Software-Grafik (Server): nur längere Wartezeiten, die Prüfungen bleiben gleich
 # n7: Test-Browser immer stumm (Peter 08.10.: der Mac darf nicht bimmeln) – gilt für alle Skripte, die ARGS nutzen
 for _a in (GPU_ARGS, SWIFT_ARGS):
     if '--mute-audio' not in _a: _a.append('--mute-audio')
@@ -102,14 +103,14 @@ class Session:
         return p
     def frames(self, n=3, timeout=60000):
         f0 = self.ev("window.__game.frames")
-        self.pg.wait_for_function(f"window.__game.frames >= {f0 + n}", timeout=timeout)
+        self.pg.wait_for_function(f"window.__game.frames >= {f0 + n}", timeout=timeout * GEDULD)
     def wait_sim(self, sec, timeout=600000):  # (Software-Grafik: 3 s Spiel ≈ 40 s, unter Last mehr)
         t0 = self.ev("window.__game.game.t")
         self.pg.wait_for_function(f"window.__game.game.t >= {t0 + sec}", timeout=timeout)
     def tap(self, sel):
         el = self.pg.locator(sel).first
-        el.wait_for(state='visible', timeout=20000)
-        el.scroll_into_view_if_needed()  # Karten mit Rollbereich (quer): Knopf erst ins Bild holen
+        el.wait_for(state='visible', timeout=20000 * GEDULD)
+        el.scroll_into_view_if_needed(timeout=30000 * GEDULD)  # Karten mit Rollbereich (quer): Knopf erst ins Bild holen
         box = el.bounding_box()
         try:
             self.pg.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)

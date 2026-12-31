@@ -19,6 +19,7 @@ export const MENUE_R = 19.4;       // m: höchster Abstand von der Platzmitte �
 export const KIND_ANTEIL = 0.2;    // wie bei den alten Plätzen (4 von 20)
 export const FIGUR_BREITE = 0.7;   // Anteil der Atlas-Zelle, den eine Figur in der Breite wirklich füllt (Prüfung Spielstand/Menü)
 export const FIGUR_HOEHE = 0.9;    // … und in der Höhe (die Zelle lässt über erhobenen Armen und Ohren Luft)
+export const ARTEN = 8;            // Tiere im Publikum (Peter 31.12.2026: „abwechslungsreicher“; vorher sechs, ohne Löwe und Pinguin)
 export const SPRUNG = 0.24;        // m höchster Hüpfer beim Torjubel (zuschauer.js Vertex-Shader)
 // Abstand zu Spielstand und Menüknopf in px: wer näher kommt, ist weg; wieder da erst ab HUD_EIN (kein Flackern beim Wackeln
 // der Kamera). Hart statt weich: ein Punktraster-Auflösen am Rand ließ im Hochformat die ganze Reihe hinter dem Tor löchrig
@@ -93,7 +94,7 @@ export function platzFrei(x, z, cage) {
   return true;
 }
 
-// Plätze für n Zuschauer (n > ALT_ZAHL). Gibt [{ x, z, kid, g (Größe), art (Person/Tier, 0…5), zone }] in gemischter Reihenfolge
+// Plätze für n Zuschauer (n > ALT_ZAHL). Gibt [{ x, z, kid, g (Größe), art (Person/Tier, 0…7), zone }] in gemischter Reihenfolge
 // zurück: jeder Anfang der Liste ist rundum verteilt (niedrigste Grafikstufe zeigt nur die ersten zuschauerSpar).
 export function zuschauerPlaetze(n, cage, seed = 912, nah = 1) {
   const R = rng(seed), Z = zonen(cage, nah), ziel = Z.reduce((s, z) => s + z.n, 0), out = [];
@@ -112,7 +113,7 @@ export function zuschauerPlaetze(n, cage, seed = 912, nah = 1) {
   });
   // mischen (Fisher-Yates), dann Kinder, Größe und Person/Tier: Nachbarn (≤ 2 m) möglichst verschieden, insgesamt gleich oft
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-  const zahl = [0, 0, 0, 0, 0, 0];
+  const zahl = new Array(ARTEN).fill(0);
   out.forEach((p, i) => {
     p.kid = i % Math.round(1 / KIND_ANTEIL) === 2 ? 1 : 0;   // jedes fünfte (Reihenfolge ist gemischt) – wie bei den alten Plätzen 4 von 20
     p.g = p.kid ? 0.66 : +(0.93 + R() * 0.12).toFixed(3);
@@ -120,7 +121,7 @@ export function zuschauerPlaetze(n, cage, seed = 912, nah = 1) {
     // oder Menüknopf ausgeblendet, bleibt sonst ein dunkler Fleck ohne Figur stehen
     p.schatten = 0.25;
     let best = 0, bw = Infinity;
-    for (let a = 0; a < 6; a++) {
+    for (let a = 0; a < ARTEN; a++) {
       let w = zahl[a] + R() * 0.5;
       for (let j = 0; j < i; j++) if (out[j].art === a && Math.hypot(out[j].x - p.x, out[j].z - p.z) < 2.0) w += Math.hypot(out[j].x - p.x, out[j].z - p.z) < 1.25 ? 100 : 10; // direkt daneben zählt mehr (Peter 25.12.: dichtere Reihen)
       if (w < bw) { bw = w; best = a; }

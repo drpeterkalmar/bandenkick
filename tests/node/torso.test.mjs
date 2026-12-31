@@ -147,8 +147,8 @@ let inMax = 0, inWo = '', inSchlimm = 0, inSum = 0, inN = 0;
 for (const n of NAMEN) for (const [p, [pl, st]] of Object.entries(IPOSEN)) { const r = innenAnteil(NEU, n, THREE, pl, st); inSum += r.anteil; inN++; if (r.anteil > inMax) { inMax = r.anteil; inWo = `${n} ${p}`; } inSchlimm = Math.max(inSchlimm, r.schlimm); }
 check('Innenseite des Leibchens sichtbar (Mittel über 60 Blickrichtungen, schlimmstes Tier und Pose)', inMax * 100, 0, 1, '%', `${inWo}; schlimmste Einzelrichtung ${f(inSchlimm * 100)} %`);
 check('Innenseite des Leibchens sichtbar, Mittel über Tiere und Posen (0.16.x 0,26 %, vorher 1,4 %)', inSum / inN * 100, 0, 0.4, '%');
-yes('Umschlag: Leibchen-Material mit Innenseite wie außen beleuchtet (avatars.js, nur bei Umschlag)', NAMEN.every((n) => { const av = new Avatar(NEU, n, 0, { shadows: false }); return !!av.bib.geometry.attributes._rand && /I$/.test(av.bib.material.customProgramCacheKey()); })
-  && NAMEN.every((n) => { const av = new Avatar(ALT, n, 0, { shadows: false }); return !av.bib.geometry.attributes._rand && !/I$/.test(av.bib.material.customProgramCacheKey()); }));
+yes('Umschlag: Leibchen-Material mit Innenseite wie außen beleuchtet (avatars.js, nur bei Umschlag)', NAMEN.every((n) => { const av = new Avatar(NEU, n, 0, { shadows: false }); return !!av.bib.geometry.attributes._rand && /I(Ru)?$/.test(av.bib.material.customProgramCacheKey()); })
+  && NAMEN.every((n) => { const av = new Avatar(ALT, n, 0, { shadows: false }); return !av.bib.geometry.attributes._rand && !/I(Ru)?$/.test(av.bib.material.customProgramCacheKey()); }));
 // Durchstechen bei erhobenen Armen (Jubel) und im Hecht, dazu Lauf und Schuss – wie tests/node/leibchen_durch_probe.mjs: je Tier und Pose der
 // schlimmste von vier Zeitpunkten, Summe über die Tiere; vorher (368e632) Jubel Arme 879 / Rumpf 471, Hecht 988 / 422 gegen 0.16.x 213 / 31,
 // 678 / 21

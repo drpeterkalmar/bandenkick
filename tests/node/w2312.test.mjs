@@ -17,7 +17,7 @@ const neu = liegen('', 6), alt = liegen('groundT=0.5', 6);
 ok('Torwart: am Boden höchstens 0,35 s (bis 0.22.0: 0,5 s)', neu <= 0.35 && alt >= 0.49, `neu ${neu.toFixed(2)} s, alt ${alt.toFixed(2)} s`);
 ok('Stufen: 99 → nichts, 100 → Loch, 120 → Explosion, Schalter aus → nichts', [99, 100, 119, 120].map((k) => wuchtStufe(k / 3.6, P)).join() === '0,1,1,2' && wuchtStufe(50, makeParams('torwucht=0')) === 0);
 let harte = 0, treffer = 0, gleich = 0; const st = [0, 0, 0];
-for (let s = 1; s <= 14; s++) {
+for (let s = 1; s <= 30; s++) { // (30 statt 14 Spiele: seit der 1-min-Halbzeit fallen weniger Tore)
   const g = new Game(makeParams('penalty=0'), s, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length);
   let goal = null, live = null;
   while (g.rules.phase !== 'end' && g.t < 400) {

@@ -5,7 +5,7 @@ import * as S from '../../src/karriere/statistik.js';
 import { ICH } from '../../src/karriere/vereine.js';
 import { makeParams } from '../../src/sim/params.js';
 import { Game } from '../../src/sim/step.js';
-import { Spielzahlen, bericht } from '../../src/sim/spielzahlen.js';
+import { Spielzahlen, bericht, neu as neuWert } from '../../src/sim/spielzahlen.js';
 
 let gut = 0, schlecht = 0;
 const ok = (n, b, info = '') => { b ? gut++ : schlecht++; console.log(`${b ? '✅' : '❌'} ${n}${info !== '' ? ' · ' + info : ''}`); };
@@ -53,6 +53,37 @@ const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
   ok('Ewige Tabelle ändert sich beim Saisonwechsel nicht', ewig);
   const m = sum(noten, (x) => x) / noten.length; ok('Noten liegen zwischen 3 und 10, im Schnitt um 6 bis 7,5', noten.every((x) => x >= 3 && x <= 10) && m > 6 && m < 7.5, `Schnitt ${m.toFixed(2)}, stark (ab 7,5) ${(100 * noten.filter((x) => x >= 7.5).length / noten.length).toFixed(0)} %, schwach (unter 5) ${(100 * noten.filter((x) => x < 5).length / noten.length).toFixed(0)} %`);
   ok('Spielstand bleibt klein (fünf Saisonen unter 150 kB)', groesse < 150000, `${Math.round(groesse / 1000)} kB`); }
+
+{ // Spielervergleich, ewige Listen und Torhüter (Peter 31.12.2026)
+  const k = K.neueKarriere({ name: 'Vergleich' }, 'vergleich'); let fz = 0, fe = 0, fw = 0, n = 0; const ewig = new Map();
+  const los = () => { while (K.naechstes(k)) K.eintragen(k, K.schnell(k, 3)); };
+  for (let sa = 0; sa < 4; sa++) {
+    los(); for (const w of [0, 1, 2]) {
+      const l = S.spielerWerte(k, w), tj = S.torjaeger(k, w).liste, b = S.bewerb(k, w); n += l.length;
+      for (const x of l) { const y = tj.find((q) => q.id === x.id); if (!y || y.tore !== x.tore || y.vorl !== x.vorl || y.sp !== x.sp) fz++; if (x.an > x.pass || x.aufs > x.schuss || x.tore > x.aufs && x.tier == null || x.hart > 45 || x.top > 11) fw++; ewig.set(w + x.id, (ewig.get(w + x.id) || 0) + x.tore); }
+      if (sum(l, (x) => x.geg) !== sum(b.spiele, (s) => s[2] + s[3]) || sum(l, (x) => x.tw) !== 2 * b.spiele.length) fe++;
+    }
+    if (JSON.stringify(S.spielerWerte(k, 0)) !== JSON.stringify(S.spielerWerte(k, 0))) fw++;
+    if (sa < 3) K.saisonAbschluss(k);
+  }
+  const e = [0, 1, 2].flatMap((w) => S.spielerWerte(k, w, 'ewig').map((x) => [w + x.id, x.tore])), a = S.spielerWerte(k, 'alle', 'ewig');
+  ok('Spielervergleich stimmt mit der Torjägerliste überein', !fz, `${n} Einträge`); ok('Werte sind möglich und bleiben beim zweiten Ansehen gleich', !fw, fw);
+  ok('Torhüter: Gegentore und Spiele ergeben die ganze Liga', !fe, fe);
+  ok('Ewige Liste = Summe der vier Saisonen je Liga', e.length === ewig.size && e.every(([id, t]) => ewig.get(id) === t), `${e.length} Spieler`);
+  ok('Alle Ligen zusammen: jeder Spieler einmal', new Set(a.map((x) => x.id)).size === a.length && sum(a, (x) => x.tore) >= sum(e, (x) => x[1]));
+  const r = S.ligaRekorde(k, 0); ok('Ewige Ligarekorde vorhanden', r.sieg && r.torreich && r.punkte.n > 0 && r.tore.n > 0 && sum(r.meister, (x) => x[1]) === 3, JSON.stringify(r.tore));
+  const q = l => Math.max(...l) - Math.min(...l), pq = S.spielerWerte(k, 0, 'ewig').filter((x) => x.pass > 40).map((x) => x.an / x.pass); ok('Passquoten unterscheiden sich sichtbar', q(pq) > 0.1, `${Math.min(...pq).toFixed(2)} bis ${Math.max(...pq).toFixed(2)}`);
+  delete k.st.tw; ok('Torhüter werden aus einem älteren Buch aufgebaut', S.torwartWerte(k).reduce((s, x) => s + x.tw, 0) === k.st.spiele.length);
+}
+
+{ // Echte Schützen des Gegners (Peter 31.12.2026: „Den Namen der Torschützen der Gegner scheinen nicht auf“)
+  const k = K.neueKarriere({ name: 'G' }, 'gegner'), s = K.naechstes(k), l = S.gegnerElf(k, s.gegner, 3), W = (o) => ({ ...neuWert(), ...o }), eigen = k.kader.find((x) => x.id === k.elf[1]).name;
+  const folge = [{ t: 5, team: 1, pts: 1, own: false, wer: l[2].name }, { t: 9, team: 1, pts: 2, own: false, wer: l[1].name }, { t: 20, team: 0, pts: 1, own: false, wer: eigen }, { t: 30, team: 1, pts: 1, own: true, wer: null }];
+  const e = K.eintragen(k, { tore: [1, 4], sieger: 1, pro: 3, folge, zahlen: { sp: [W({ geg: 3 }), W({ tore: 1, schuss: 1, aufs: 1 }), W({})], gsp: [W({ par: 2 }), W({ tore: 1, schuss: 2, aufs: 1, hart: 40 }), W({ tore: 1, schuss: 3, aufs: 2, pass: 8, an: 7 })], er: { schuss: 5, aufs: 3, pass: 8, an: 7, gew: 0 }, besitz: 0.5, tore: [{ wer: 5, vor: 4 }, { wer: 4, vor: -1 }, { wer: 1, vor: -1 }, { wer: -1, vor: -1 }] } });
+  const kd = S.gegnerKader(k, s.gegner), f = e.buch.f, w = S.spielerWerte(k, k.liga), x = (p) => w.find((y) => y.id === p.id);
+  ok('Gegnertore: Schütze, Vorlage und Eigentor stehen im Buch', kd[f[0][3] - 1].name === l[2].name && kd[f[0][4] - 1].name === l[1].name && kd[f[1][3] - 1].name === l[1].name && f[1][4] === 0 && f[3][3] === -1, JSON.stringify(f));
+  ok('… und zählen in der Liga mit den gemessenen Werten', x(l[2]).tore === 1 && x(l[2]).an === 7 && x(l[1]).tore === 2 && x(l[1]).hart === 40 && x(l[1]).vorl === 1 && x(l[0]).par === 2 && w.filter((y) => y.verein === s.gegner).length === 3);
+}
 
 { // Alter Spielstand ohne Buch mitten in der Saison
   const k = K.neueKarriere({ name: 'Alt' }, 'alt'); for (let i = 0; i < 4; i++) K.eintragen(k, { tore: [2, 1], sieger: 0 }); delete k.st;

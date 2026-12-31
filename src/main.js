@@ -210,9 +210,9 @@ const zs = { tempo: 1, t: 0, chance: null, stand: '' };
 const karSpiel = () => !!(plan && plan.rest && game.match && !game.challenge && !solo);
 const zuschauen = () => karSpiel() && game.human < 0;
 const zTempo = () => (zuschauen() ? zs.tempo : 1);
-const zFest = () => !!(game.rules.pen || (game.rules.golden && !game.rules.verl) || game.rules.phase === 'end'); // (in der Verlängerung geht der Wechsel noch) Penalty-Schießen und Abpfiff: kein Wechsel mehr
+const zFest = () => !game.rules || !!(game.rules.pen || (game.rules.golden && !game.rules.verl) || game.rules.phase === 'end'); // (in der Verlängerung geht der Wechsel noch) Penalty-Schießen und Abpfiff: kein Wechsel mehr
 const zRest = () => { const R = game.rules, ganz = 2 * R.halfLen; return { stand: [...game.score], rest: Math.max(0, ganz - R.clock) * SPIELZEIT / ganz, ...(R.golden && R.verl ? { verl: Math.max(0, ganz + R.verl - R.clock) } : null) }; };
-const torFolge = () => game.rules.goals.map((x) => ({ t: Math.min(x.t, 2 * game.rules.halfLen) * SPIELZEIT / (2 * game.rules.halfLen) + Math.max(0, x.t - 2 * game.rules.halfLen), team: x.team, pts: x.pts, wer: x.team === 0 && !x.own && x.scorer >= 0 ? rufname(x.scorer) : null }));
+const torFolge = () => game.rules.goals.map((x) => ({ t: Math.min(x.t, 2 * game.rules.halfLen) * SPIELZEIT / (2 * game.rules.halfLen) + Math.max(0, x.t - 2 * game.rules.halfLen), team: x.team, pts: x.pts, own: !!x.own, wer: !x.own && x.scorer >= 0 ? rufname(x.scorer) || (x.team && besetzung ? anzeigeTier(besetzung[x.scorer]) : null) : null }));
 // Statistik (Peter 31.12.2026): zählt nach jedem Simulationsschritt mit, ändert am Spiel nichts
 let zahlen = null;
 const zaehle = (ev) => { if (!karSpiel()) return; if (!zahlen || zahlen.g !== game) zahlen = new Spielzahlen(game); zahlen.schritt(ev); };
@@ -278,7 +278,7 @@ function mischeTeams() {
   ordneFiguren(n);
 }
 // Karriere (Peter 27.12.): eigene Tiere heißen wie im Kader
-const rufname = (i) => (plan && plan.rufnamen && game.match && !game.challenge && i < figPro ? plan.rufnamen[i] : null);
+const rufname = (i) => (plan && plan.rufnamen && game.match && !game.challenge ? (i < figPro ? plan.rufnamen[i] : (plan.gegnerNamen || [])[i - figPro]) || null : null); // (Peter 31.12.2026: auch die Gegner heißen im Spiel wie in der Statistik)
 const anzeigeName = (pl, gross = false) => { const r = pl && besetzung && rufname(pl.id); if (r) return (gross ? r.toUpperCase() : r) + (pl.id === game.human ? (gross ? ' (DU)' : ' (du)') : ''); return besetzung && pl ? tierName(besetzung, pl.id, { gross, du: pl.id === game.human }) : null; };
 const G = window.__game = {
   ready: false, frames: 0, build: BUILD, P, quality, errors: window.__errors,
@@ -559,7 +559,7 @@ function startPlay(fresh = false) {
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (wer in welcher Farbe spielt; bis 0.36.0 „Du bist Elefant“)
   if (fresh && besetzung && ZUFALLSTEAMS && game.match) {
-    const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map((x, i) => (t === 0 && rufname(i)) || anzeigeTier(x)).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
+    const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map((x, i) => rufname(t * figPro + i) || anzeigeTier(x)).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
     if (P.teamText) hud.flash('Dein Team', `<span class="tz t${ich}">${TEAM_NAMES[ich]}: ${tiere(ich)}</span><span class="tz">gegen ${TEAM_NAMES[1 - ich]}: ${tiere(1 - ich)}</span>${stil}`, 2.8);
     else hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
   }
@@ -617,8 +617,12 @@ async function boot() {
   goldRing.position.y = 0.03; goldRing.visible = false; goldRing.renderOrder = 3; goldRing.name = 'traumpass';
   scene.add(goldRing);
   // Peter 22.11.: kleiner weißer Punkt, wo ein sehr hoher Ball aufsetzen wird [?landepunkt=0 = aus]
-  landeDot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
-  landeDot.position.y = 0.025; landeDot.visible = false; landeDot.renderOrder = 3; landeDot.name = 'landepunkt';
+  // 31.12.2026 (Schmetterlingswiese: „weiße Markierungspunkt Nicht von den liegenden Blütenblättern zu unterscheiden“): dunkler Rand und ein Ring, der
+  // sich zuzieht, bis der Ball unten ist
+  landeDot = new THREE.Group(); landeDot.position.y = 0.025; landeDot.visible = false; landeDot.name = 'landepunkt';
+  { const teil = (g, farbe, o, r) => { const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = r; return m; };
+    const ring = new THREE.Group(); ring.name = 'landering'; ring.add(teil(new THREE.RingGeometry(0.33, 0.49, 40), 0x0c1a2e, 0.75, 3), teil(new THREE.RingGeometry(0.37, 0.45, 40), 0xffffff, 0.95, 4));
+    landeDot.add(teil(new THREE.CircleGeometry(0.23, 28), 0x0c1a2e, 0.85, 3), teil(new THREE.CircleGeometry(0.15, 24), 0xffffff, 0.95, 4), ring); landeDot.userData.ring = ring; }
   scene.add(landeDot);
   sonderBild = new SonderBild(scene, { reduceMotion }); // n2: Bonus-Stern, Goldener Ball
   if (A) {
@@ -1840,7 +1844,7 @@ function landePunkt(rf) {
     for (let i = 1; i < s.length; i++) if (s[i].bounce || (s[i].y <= b.r + 0.03 && s[i].vy <= 0)) { hit = s[i]; break; }
     if (hit) landeDot.position.set(hit.x, 0.025, hit.z); else LANDE.an = false;
   }
-  landeDot.visible = LANDE.an;
+  landeDot.visible = LANDE.an; if (LANDE.an) landeDot.userData.ring.scale.setScalar(0.62 + 0.42 * Math.min(4, Math.max(0, b.p.y - 0.3)));
 }
 landePunkt.zustand = () => ({ an: LANDE.an, x: landeDot ? landeDot.position.x : null, z: landeDot ? landeDot.position.z : null, sicht: !!(landeDot && landeDot.visible) });
 // n7 E3: laufender Traumpass (Ball unterwegs zum Empfänger) oder null

@@ -124,7 +124,7 @@ export class Gelaende {
     // Eure Tiere: drei trainieren, die anderen stehen bei den Gebäuden
     const T = L.training, K = L.kabine, M = L.markt, B = L.buero;
     const pl = [[T[0] - 1.7, T[1] + 0.3], [T[0] + 0.2, T[1] + 0.9], [T[0] + 2, T[1] + 0.4], [K[0] - 3.3, K[1] + 2.4], [mitte[0] + 1.7, mitte[1] + 1.2], [B[0] - 2.3, B[1] + 1.5], [M[0] + 0.7, M[1] - 0.5], [mitte[0] - 1.8, mitte[1] + 0.9]];
-    const spots = this.tiere.slice(0, 8).map((a, i) => ({ x: pl[i][0], z: Z0 + pl[i][1], art: Math.max(0, FANS_ALLE.indexOf(a)), g: 1.08 }));
+    const spots = this.tiere.slice(0, 8).map((a, i) => ({ x: pl[i][0], z: Z0 + pl[i][1], art: Math.max(0, FANS_ALLE.indexOf(a)), g: 1.08, va: 0 }));
     for (const s of spots) b.teil(rohr, 0x55923f, s.x, 0.075, s.z - Z0, { sx: 0.52, sy: 0.012, sz: 0.3 });
     if (this.wege) { this.scene.remove(this.wege); this.wege.geometry.dispose(); }
     const w = this.wege = b.netz(this.mat, 'gel_wege'); w.position.z = Z0; w.updateMatrix(); w.receiveShadow = w.castShadow = true; this.scene.add(w);

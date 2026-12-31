@@ -26,9 +26,18 @@ export const LISTEN = {
   pass: ['Pässe', (x) => x.an], passq: ['Passquote', (x) => (x.pass ? x.an / x.pass : 0), (x) => proz(x.an, x.pass)], gew: ['Ballgewinne', (x) => x.gew], meter: ['Laufweg', (x) => x.meter, (x) => `${komma(x.meter / 1000)}\u00a0km`], top: ['Tempo', (x) => x.top, (x) => kmh(x.top)], hart: ['Schusskraft', (x) => x.hart, (x) => kmh(x.hart)],
 };
 
+// Bestenlisten aller Spieler (Ligen → Spieler): quote = Mindestspiele, null = auch der Wert 0 zählt, dann = bei Gleichstand
+const LIGALISTEN = {
+  tore: { name: 'Tore', wert: (x) => x.tore, dann: (x) => x.vorl, info: '⚽ Tore, 🎯 Vorlagen.' }, vorl: { name: 'Vorlagen', wert: (x) => x.vorl, dann: (x) => x.tore, info: '⚽ Tore, 🎯 Vorlagen.' },
+  passq: { name: 'Passquote', kopf: 'Quote', wert: (x) => (x.pass ? x.an / x.pass : 0), zeig: (x) => proz(x.an, x.pass), dann: (x) => x.an, quote: true, info: 'So viele Pässe kommen beim Mitspieler an.' }, pass: { name: 'Pässe', wert: (x) => x.an, info: 'Angekommene Pässe.' },
+  hart: { name: 'Schusskraft', kopf: 'Schuss', wert: (x) => x.hart, zeig: (x) => kmh(x.hart), info: 'Der härteste Schuss.' }, quote: { name: 'Zielgenau', kopf: 'aufs Tor', wert: (x) => (x.schuss ? x.aufs / x.schuss : 0), zeig: (x) => proz(x.aufs, x.schuss), dann: (x) => x.aufs, quote: true, info: 'Anteil der Schüsse, die aufs Tor gehen.' }, schuss: { name: 'Schüsse', wert: (x) => x.schuss },
+  top: { name: 'Tempo', wert: (x) => x.top, zeig: (x) => kmh(x.top), info: 'Der schnellste Lauf.' },
+  tw: { name: 'Torhüter', kopf: 'Tore/Sp', wert: (x) => (x.tw ? -x.geg / x.tw : -99), zeig: (x) => komma(x.geg / x.tw), dann: (x) => x.zu, quote: true, null: true, info: 'Gegentore je Spiel, wenige sind besser.' }, zu: { name: 'Zu null', wert: (x) => x.zu, info: 'Spiele ohne Gegentor.' }, par: { name: 'Paraden', wert: (x) => x.par },
+};
+
 export class StatistikUi {
   constructor(ui) { this.ui = ui; this.neu(); }
-  neu() { this.s = { r: 'liga', w: null, a: 'tab', wo: 'alle', tag: null, v: null, t: null, zeit: 'saison', f: 'schnitt', e: 'tore' }; }
+  neu() { this.s = { r: 'liga', w: null, a: 'tab', wo: 'alle', tag: null, v: null, t: null, zeit: 'saison', f: 'schnitt', e: 'tore', lz: 'saison' }; }
   get k() { return this.ui.k; }
   // Auswahl merken → true, wenn die Seite oben beginnen soll
   setze(id) {
@@ -57,7 +66,7 @@ export class StatistikUi {
   // ---------- Ligen ----------
   liga() {
     const k = this.k, s = this.s, cl = s.w === 'cl', bs = (cl ? ['a', 'b'] : [s.w]).map((x) => S.bewerb(k, x)).filter(Boolean);
-    this.nav = reihe('w', [...LIGEN.map((l, i) => [i, `${l.icon} ${l.name.replace('liga', '')}`]), ...(k.cl ? [['cl', `${CL.icon} CL`]] : [])], s.w, 'gleich') + reihe('a', [['tab', 'Tabelle'], ['tage', 'Spiele'], ['jaeger', 'Torjäger'], ['verlauf', 'Verlauf'], ['zahlen', 'Rekorde']], s.a, 'gleich');
+    this.nav = reihe('w', [...LIGEN.map((l, i) => [i, `${l.icon} ${l.name.replace('liga', '')}`]), ...(k.cl ? [['cl', `${CL.icon} CL`]] : [])], s.w, 'gleich') + reihe('a', [['tab', 'Tabelle'], ['tage', 'Spiele'], ['jaeger', 'Spieler'], ['verlauf', 'Verlauf'], ['zahlen', 'Rekorde']], s.a, 'gleich');
     return (s.a === 'jaeger' ? this.jaeger() : bs.map((b) => `${cl ? `<h3>${b.icon} Gruppe ${b.w.toUpperCase()}</h3>` : ''}${this[s.a](b)}`).join('')) + (cl && s.a === 'tab' ? this.clRest() : '');
   }
   tab(b) {
@@ -72,14 +81,17 @@ export class StatistikUi {
     if (b.w !== 'b') this.nav += reihe('tag', plan.map((_, i) => [i, i + 1]), t, 'tage'); const tore = r[t] ? r[t].reduce((a, s) => a + s[2] + s[3], 0) : 0;
     return `<h3>${t + 1}. Spieltag${r[t] ? ` <small>${tore} Tore</small>` : ' <small>noch nicht gespielt</small>'}</h3><ul class="sspiele">${r[t] ? r[t].map((s) => this.spiel(s)).join('') : plan[t].map(([a, c]) => `<li class="${a === ICH || c === ICH ? 'ich' : ''}"><span>${this.vknopf(a)}</span><b>–</b><span>${this.vknopf(c)}</span></li>`).join('')}</ul>`;
   }
-  jaeger() {
-    const k = this.k, w = this.s.w, { liste, ohne } = S.torjaeger(k, w), l = liste.filter((x) => x.tore + x.vorl > 0), nach = this.s.e === 'vorl' ? l.slice().sort((a, b) => b.vorl - a.vorl || b.tore - a.tore) : l;
-    if (!l.length) return this.leer('Noch kein Tor in diesem Bewerb.');
-    const oben = nach.slice(0, 15), mein = nach.map((x, i) => ({ x, i })).filter(({ x, i }) => x.verein === ICH && i >= 15), z = (x, i) => `<li class="${x.verein === ICH ? 'ich' : ''}"><i>${i + 1}</i><span>${x.tier != null ? `<button class="slink" data-act="kar" data-k="st" data-id="r=tier|t=${x.tier}">${esc(x.name)}</button>` : esc(x.name)}<em>${this.vknopf(x.verein)}</em></span><small>${x.sp}</small><b class="${this.s.e === 'vorl' ? 'blass' : ''}">${x.tore}</b><b class="${this.s.e === 'vorl' ? '' : 'blass'}">${x.vorl}</b></li>`;
-    this.nav += reihe('e', [['tore', 'Tore'], ['vorl', 'Vorlagen']], this.s.e === 'vorl' ? 'vorl' : 'tore', 'klein');
-    return `<ol class="kartab stab zwei"><li class="kopf"><i></i><span>Spieler</span><small>Sp</small><b>⚽</b><b>🎯</b></li>${oben.map(z).join('')}${mein.map(({ x, i }) => z(x, i)).join('')}</ol>
-      <p class="small">⚽ Tore, 🎯 Vorlagen.${w === 'cl' ? ' Bei euch zählen auch Halbfinale und Finale.' : ''}${ohne > 0 ? ` ${ohne} eurer Tore sind von früher, da wurden die Schützen noch nicht notiert.` : ''}</p>`;
+  jaeger() { // Bestenliste aller Spieler einer Liga (Peter 31.12.2026: „wer die genausten Pässe oder die härtesten Schüsse hat“, „ewige Torschützenliste, bester Torwart“)
+    const k = this.k, s = this.s, w = s.w, L = LIGALISTEN[s.e] || LIGALISTEN.tore, tor = s.e === 'tw' || s.e === 'zu' || s.e === 'par', beide = s.e === 'tore' || s.e === 'vorl', alle = S.spielerWerte(k, s.lz === 'alle' ? 'alle' : w, s.lz === 'saison' ? 'saison' : 'ewig').map((x) => (tor ? { ...x, sp: x.tw } : x)).filter((x) => x.sp > 0);
+    this.nav += reihe('lz', [['saison', 'Diese Saison'], ['ewig', 'Ewig'], ['alle', 'Ewig, alle Ligen']], s.lz, 'klein') + reihe('e', Object.entries(LIGALISTEN).map(([id, x]) => [id, x.name]), s.e, 'rollt');
+    const min = L.quote ? Math.max(1, Math.ceil(Math.max(0, ...alle.map((x) => x.sp)) / 3)) : 1, l = alle.filter((x) => x.sp >= min && (L.null || L.wert(x) > 0)).sort((a, b) => L.wert(b) - L.wert(a) || (L.dann ? L.dann(b) - L.dann(a) : 0) || a.sp - b.sp || a.name.localeCompare(b.name, 'de'));
+    if (!l.length) return this.leer(s.e === 'tore' ? 'Noch kein Tor in diesem Bewerb.' : 'Dazu gibt es noch keine Werte.');
+    const b = (x) => (beide ? `<b class="${s.e === 'vorl' ? 'blass' : ''}">${x.tore}</b><b class="${s.e === 'vorl' ? '' : 'blass'}">${x.vorl}</b>` : `<b>${L.zeig ? L.zeig(x) : L.wert(x)}</b>`);
+    const z = (x, i) => `<li class="${x.verein === ICH ? 'ich' : ''}"><i>${i + 1}</i><span>${x.tier != null ? `<button class="slink" data-act="kar" data-k="st" data-id="r=tier|t=${x.tier}">${esc(x.name)}</button>` : esc(x.name)}<em>${this.vknopf(x.verein)}</em></span><small>${x.sp}</small>${b(x)}</li>`;
+    const ohne = s.e === 'tore' && s.lz === 'saison' ? S.torjaeger(k, w).ohne : 0, info = [L.info, L.quote && min > 1 ? `Ab ${min} Spielen.` : '', w === 'cl' && beide ? 'Bei euch zählen auch Halbfinale und Finale.' : '', ohne ? `${ohne} eurer Tore sind von früher, da wurden die Schützen noch nicht notiert.` : ''].filter(Boolean).join(' ');
+    return `<ol class="kartab stab zwei${beide ? '' : ' breit'}"><li class="kopf"><i></i><span>${tor ? 'Torhüter' : 'Spieler'}</span><small>Sp</small>${beide ? '<b>⚽</b><b>🎯</b>' : `<b>${L.kopf || L.name}</b>`}</li>${l.slice(0, 15).map(z).join('')}${l.map((x, i) => ({ x, i })).filter(({ x, i }) => x.verein === ICH && i >= 15).map(({ x, i }) => z(x, i)).join('')}</ol>${info ? `<p class="small">${info}</p>` : ''}`;
   }
+  gegnerTor(e, i) { const f = e.buch && e.buch.f[i]; if (!f || !f[1]) return ''; const p = f[3] > 0 ? S.gegnerKader(this.k, e.spiel.gegner)[f[3] - 1] : null; return p ? p.name : f[3] < 0 ? `Eigentor für ${K.name(this.k, e.spiel.gegner)}` : ''; }
   verlauf(b) {
     const v = S.platzVerlauf(this.k, b), n = K.spielplan(b.ids).length, m = b.ids.length; if (!b.spiele.length) return this.leer('Nach dem ersten Spieltag geht es hier los.');
     const B = 340, X = (i) => 20 + i * (B - 62) / Math.max(1, n - 1), Y = (p) => 16 + (p - 1) * 27, da = Math.floor(b.spiele.length / b.jeRunde);
@@ -91,7 +103,13 @@ export class StatistikUi {
     const wer = (x) => (x.n < 1 ? '–' : x.ids.length > 2 ? `${x.ids.length} Vereine` : x.ids.map((id) => this.vknopf(id)).join('')), zeile = (t, w, n) => `<li><small>${t}</small><span>${w}</span><b>${n}</b></li>`;
     return `${kacheln([[z.spiele, 'Spiele'], [z.tore, 'Tore'], [komma(z.schnitt), 'Tore je Spiel'], [proz(z.heim, z.spiele), 'Heimsiege'], [z.verlaengert, 'Verlängerungen'], [z.penalty, 'Penalty-Schießen']])}
       <h3>Rekorde der Saison</h3><ul class="srek">${zeile('Bester Angriff', this.vknopf(z.angriff.id), `${z.angriff.tore} Tore`)}${zeile('Beste Abwehr', this.vknopf(z.abwehr.id), `${z.abwehr.gegen} Gegentore`)}${zeile('Längste Siegesserie', wer(z.siegSerie), z.siegSerie.n)}${zeile('Am längsten ungeschlagen', wer(z.ungeschlagen), z.ungeschlagen.n)}${zeile('Zu null gespielt', wer(z.zuNull), z.zuNull.n)}</ul>
-      <h3>Höchster Sieg</h3><ul class="sspiele">${this.spiel(z.hoechster)}</ul><h3>Meiste Tore in einem Spiel</h3><ul class="sspiele">${this.spiel(z.torreich)}</ul>`;
+      <h3>Höchster Sieg</h3><ul class="sspiele">${this.spiel(z.hoechster)}</ul><h3>Meiste Tore in einem Spiel</h3><ul class="sspiele">${this.spiel(z.torreich)}</ul>${this.ewigeRekorde(b)}`;
+  }
+
+  ewigeRekorde(b) {
+    if (b.cl) return ''; const k = this.k, r = S.ligaRekorde(k, b.w), sp = (t, x) => (x ? `<h3>${t} <small>Saison ${x.sa}</small></h3><ul class="sspiele">${this.spiel(x.s)}</ul>` : '');
+    if (!S.buch(k).chronik.length) return `<h3>Ewige Rekorde</h3>${this.leer(`Ab Saison ${k.saison + 1} stehen hier die Rekorde aller Saisonen.`)}`;
+    return `<h3>Ewige Rekorde der ${LIGEN[b.w].name}</h3><ul class="srek">${r.meister.slice(0, 3).map(([id, n], i) => `<li><small>${i ? '' : 'Rekordmeister'}</small><span>${this.vknopf(id)}</span><b>${n}×</b></li>`).join('')}${r.punkte ? `<li><small>Meiste Punkte</small><span>${this.vknopf(r.punkte.id)}Saison ${r.punkte.sa}</span><b>${r.punkte.n}</b></li>` : ''}${r.tore ? `<li><small>Meiste Tore in einer Saison</small><span>${K.wappen(k, r.tore.verein)} ${esc(r.tore.name)}, Saison ${r.tore.sa}</span><b>${r.tore.n}</b></li>` : ''}</ul>${sp('Höchster Sieg', r.sieg)}${sp('Meiste Tore in einem Spiel', r.torreich)}`;
   }
 
   // ---------- Vereine ----------
@@ -145,6 +163,10 @@ export class StatistikUi {
       <h3>Nach Saison</h3><ol class="kartab stab zwei">${kopf}${saisonen.map((sa) => zeile(`Saison ${sa}`, S.tierWerte(k, (q) => q === sa).find((y) => y.id === id))).join('')}</ol>`;
   }
 
+  besteTorhueter() {
+    const l = S.torwartWerte(this.k); if (!l.length) return ''; const min = Math.ceil(Math.max(...l.map((x) => x.tw)) / 3), z = (n, li, zeig) => (li.length ? `<li><small>${n}</small><span>${li.slice(0, 3).map((x) => `<button class="slink" data-act="kar" data-k="st" data-id="r=tier|t=${x.id}">${x.art ? T.ARTEN[x.art].icon : ''} ${esc(x.name)} <b>${zeig(x)}</b></button>`).join('')}</span></li>` : '');
+    return z('Torhüter, Gegentore je Spiel', l.filter((x) => x.tw >= min).sort((a, b) => a.geg / a.tw - b.geg / b.tw), (x) => komma(x.geg / x.tw)) + z('Zu null', l.filter((x) => x.zu).sort((a, b) => b.zu - a.zu), (x) => x.zu) + z('Paraden', l.filter((x) => x.par).sort((a, b) => b.par - a.par), (x) => x.par);
+  }
   // ---------- Vereinschronik ----------
   chronik() {
     const k = this.k, st = S.buch(k), c = st.chronik.slice().reverse(), r = st.rek, alle = S.tierWerte(k), ges = k.bilanz[0] + k.bilanz[1] + k.bilanz[2];
@@ -154,7 +176,7 @@ export class StatistikUi {
     return `${kacheln([[ges, 'Spiele'], [k.bilanz[0], 'Siege'], [proz(k.bilanz[0], ges), 'gewonnen'], [k.titel.length, 'Titel'], [k.saison, 'Saisonen'], [lauf ? lauf.sMax : 0, 'Siege in Folge']])}
       <h3>Pokalschrank</h3>${tz.length ? `<ul class="srek">${tz.map(([x, l]) => `<li><small>${x.icon} ${x.name}</small><span>Saison ${l.map((t) => t.saison).join(', ')}</span><b>${l.length}×</b></li>`).join('')}</ul>` : this.leer('Noch leer. Das ändert sich!')}
       <h3>Alle Saisonen</h3>${c.length ? `<ul class="srek schmal">${c.map((x) => `<li><small>Saison ${x.sa}</small><span>${LIGEN[x.l].icon} ${LIGEN[x.l].name}${x.cl ? `<br>${CL.icon} ${x.cl[0] === 'sieg' ? 'gewonnen!' : 'dabei'}` : ''}${x.tj[x.l] ? `<br>⚽ ${K.wappen(k, x.tj[x.l][1])} ${esc(x.tj[x.l][0])}, ${x.tj[x.l][2]} Tore` : ''}</span><b>${x.p}. Platz</b></li>`).join('')}</ul>` : this.leer(`Nach Saison ${k.saison} steht hier der erste Eintrag.`)}
-      ${alle.length ? `<h3>Ewige Bestenliste</h3><ul class="srek best">${best('Tore', (x) => x.tore)}${best('Vorlagen', (x) => x.vorl)}${best('Spiele', (x) => x.sp)}${best('Paraden', (x) => x.par)}${best('Tier des Spiels', (x) => x.mvp)}</ul>` : ''}
+      ${alle.length ? `<h3>Ewige Bestenliste</h3><ul class="srek best">${best('Tore', (x) => x.tore)}${best('Vorlagen', (x) => x.vorl)}${best('Spiele', (x) => x.sp)}${best('Tier des Spiels', (x) => x.mvp)}${this.besteTorhueter()}</ul>` : ''}
       ${r.torreich ? `<h3>Vereinsrekorde</h3><ul class="srek">${rek('Höchster Sieg', r.sieg)}${rek('Höchste Niederlage', r.niederlage)}${rek('Meiste Tore', r.torreich)}${rek('Tore eines Tiers', r.tore, (x) => x.wert)}${rek('Paraden', r.paraden, (x) => x.wert)}${rek('Härtester Schuss', r.hart, (x) => `${x.wert}\u00a0km/h`)}${rek('Schnellster Lauf', r.top, (x) => `${Math.round(x.wert)}\u00a0km/h`)}${lauf ? `<li><small>Ungeschlagen</small><span>jetzt ${lauf.u}</span><b>${lauf.uMax}</b></li>` : ''}</ul>` : ''}
       <h3>Letzte Spiele</h3>${st.spiele.length ? `<ul class="sspiele kurz">${st.spiele.slice(-10).reverse().map((x) => this.buchzeile(x)).join('')}</ul>` : this.leer('Ab dem nächsten Spiel wird mitgeschrieben.')}
       <h3>Ewige Tabelle <small>alle Ligen</small></h3><ol class="kartab stab"><li class="kopf"><i></i><span>Verein</span><small>S</small><small>N</small><small class="t">Tore</small><b>Pkt</b></li>${ew.map((z, i) => ({ z, i })).filter(({ z, i }) => i < 10 || z.id === ICH).map(({ z, i }) => `<li class="${z.id === ICH ? 'ich' : ''}"><i>${i + 1}</i><span>${this.vknopf(z.id)}</span><small>${z.s}</small><small>${z.n}</small><small class="t">${z.tore}:${z.gegen}</small><b>${z.pkt}</b></li>`).join('')}</ol>`;
@@ -168,6 +190,6 @@ export class StatistikUi {
       <h3>Noten</h3><div class="stiere">${x.z.map(([id, note, tore, vorl, par]) => { const t = T.tier(k, id); return t ? `<div><span class="fi">${T.ARTEN[t.art].icon}</span><span class="tn"><b>${esc(t.name)}${id === x.b ? ' 👑' : ''}</b><small>${[tore ? `${tore} ${tore === 1 ? 'Tor' : 'Tore'}` : '', vorl ? `${vorl} ${vorl === 1 ? 'Vorlage' : 'Vorlagen'}` : '', par ? `${par} ${par === 1 ? 'Parade' : 'Paraden'}` : ''].filter(Boolean).join(', ') || (id === x.b ? 'Tier des Spiels' : 'fleißig gelaufen')}</small></span><strong>${noteBild(note / 10)}</strong></div>` : ''; }).join('')}</div>`;
   }
   // Wer hat vorgelegt? i = Nummer des Tors in der Torfolge
-  vorlage(e, i) { const f = e.buch && e.buch.f[i], t = f && f[4] ? T.tier(this.k, f[4]) : null; return t ? ` <small class="svor">Vorlage ${esc(t.name)}</small>` : ''; }
+  vorlage(e, i) { const f = e.buch && e.buch.f[i], t = f && f[4] ? (f[1] ? S.gegnerKader(this.k, e.spiel.gegner)[f[4] - 1] : T.tier(this.k, f[4])) : null; return t ? ` <small class="svor">Vorlage ${esc(t.name)}</small>` : ''; }
 }
 const spieleZuNull = (b, id) => S.spieleVon(b, id).filter((x) => S.sicht(x.s, id).gegen === 0).length;

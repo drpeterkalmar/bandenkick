@@ -11,6 +11,7 @@ import { STILE, STUFEN } from '../sim/taktik.js';
 import { STADIEN, stadionVon } from '../stadien.js';
 import { kachelName } from '../spielwahl.js';
 import { StatistikUi } from './statistik_ui.js';
+import { gegnerElf } from '../karriere/statistik.js';
 import { NAME_MAX } from '../karriere/namen.js';
 import { FARBEN } from '../render/teamfarben.js';
 import { STAMM, vereinsFarbe, farbeSetzen, punktFarbe } from '../karriere/vereinsfarben.js';
@@ -99,7 +100,7 @@ export class KarriereUi {
     const pro = this.pro(), rt = K.spielRaten(k, s, pro), werte = elf.map(T.imSpiel), plus = zuschauen ? (s.heim ? 20 : -20) * HEIM : 0; // Heimvorteil steckt in der Chance, also auch im Spiel ohne dich
     if (plus) for (const w of werte) for (const n of T.WERT_IDS) w[n] = Math.max(1, Math.min(99, w[n] + plus));
     this.starten({ zuschauen, chance: (ab) => chance({ raten: rt, penalty: !!s.penalty, verl: s.verl, ...ab }), rest: (ab) => K.schnell(k, pro, ab), stufe: s.stufe, stil: s.stil, stadion: s.stadion, zerst: s.zerst, penalty: s.penalty, verl: s.verl, titel: s.titel,
-      eigenerStil: k.stil, eigeneStufe: K.staerke(k, ICH), werte, tiere: elf.map((x) => x.art), rufnamen: elf.map((x) => x.name),
+      eigenerStil: k.stil, eigeneStufe: K.staerke(k, ICH), werte, tiere: elf.map((x) => x.art), rufnamen: elf.map((x) => x.name), gegnerNamen: gegnerElf(k, s.gegner, pro).map((p) => p.name),
       namen: [kurz(k.verein.wappen, k.verein.name), kurz(g.icon, K.name(k, s.gegner))], aussehen: elf.map((x) => `${k.seed}|${x.id}`), gegnerKey: `${k.seed}|${s.gegner}`, farben: [vereinsFarbe(k, ICH), vereinsFarbe(k, s.gegner)],
       ausbau: s.heim ? { ...k.bau } : null, besuch: s.heim ? V.zuschauer(k, s.art) / V.PLAETZE[k.bau.tribuene] : 1, abend: s.heim && k.bau.licht > 0,
       onEnde: (r) => this.fertig(k, r) });
@@ -275,7 +276,7 @@ export class KarriereUi {
   torfolge(e) {
     const l = e.r.folge; if (!l || !l.length) return '';
     const z = [...(e.r.ab || [0, 0])], g = vereinVon(e.spiel.gegner);
-    return `<h3>Die Tore</h3><ol class="torfolge">${l.map((t, i) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}"><small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(t.wer || K.name(this.k, e.spiel.gegner))}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}${this.stat.vorlage(e, i)}`}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span></li>`; }).join('')}</ol>`;
+    return `<h3>Die Tore</h3><ol class="torfolge">${l.map((t, i) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}"><small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(this.stat.gegnerTor(e, i) || t.wer || K.name(this.k, e.spiel.gegner))}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}`}${this.stat.vorlage(e, i)}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span></li>`; }).join('')}</ol>`;
   }
   ergebnis() {
     const k = this.k, e = this.letztes, g = vereinVon(e.spiel.gegner), s = e.r.sieger, f = e.folgen.map((x) => [T.tier(k, x.id), x]).filter((x) => x[0]);

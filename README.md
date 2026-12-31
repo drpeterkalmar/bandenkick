@@ -513,6 +513,17 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Bestenlisten, ewige Rekorde, Gegnernamen, buntes Publikum, Landepunkt (Version 0.48.0)** – Peter 31.12.: „Toll wären ewige Rekorde“,
+  „Spieler Vergleich über die gesamte Liga“, „Den Namen der Torschützen der Gegner scheinen nicht auf“, „Publikum bitte auch abwechslungsreicher
+  gestalten“, „man sieht nicht wo der Ball aufkommen wird“.
+  - Statistik → Ligen → Spieler: Tore, Vorlagen, Passquote, Pässe, Schusskraft, Zielgenau, Schüsse, Tempo, Torhüter, Zu null, Paraden; je Saison,
+    ewig oder über alle Ligen. In Spielen gegen euch zählen die gemessenen Werte (`gsp` in `spielzahlen.js`), Spiele der anderen untereinander werden
+    passend zur Stärke berechnet und sind bei jedem Ansehen gleich. Ewige Ligarekorde unter „Rekorde“, eigene Torhüter in der Chronik.
+  - Behoben: Training ohne Gegner blieb gleich nach dem Start stehen (`zFest` in `main.js` fragte nach dem Penalty-Stand, den es dort nicht gibt).
+    `tests/smoke.py` läuft jetzt auch mit Software-Grafik (`WEBGL=swiftshader`: längere Wartezeiten, ohne GPU- und Startzeitprüfung).
+  - `src/render/fanartikel.js`: Mützen, Kappen, Hüte, Schals, Schaumstoffhände. Im Atlas magenta, der Shader färbt sie in die Mannschaftsfarbe.
+    Der Atlas entsteht weiter in kleinen Schritten (`zuschauer.js`), Tier für Tier und Pose für Pose.
+  - Landepunkt mit dunklem Rand und Ring (`landeDot` in `main.js`).
 - **Vereinsfarben (Version 0.47.0)** – Peter 31.12.: „Und Vereinsfarben editierbar“. `src/karriere/vereinsfarben.js`: jeder Verein trägt eine
   der acht geprüften Teamfarben, `k.farben` im Spielstand enthält nur Geändertes. Gewählt wird bei der Gründung und unter „Namen und Farbe“
   (Kabine bzw. Statistik → Verein). Im Spiel bleibt die eigene Farbe, ein zu ähnlicher Gegner trägt das Ausweichtrikot (meist Weiß). Alte Stände

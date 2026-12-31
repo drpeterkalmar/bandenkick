@@ -18,7 +18,7 @@ ok('Führungswechsel, Goldener Ball, Golden Goal größer als jedes andere Tor',
 }
 ok('Schalter: torGross=0 nur ab 120 km/h, torwucht=0 nichts', torGroesse({ speed: 15, zeit: 1 }, makeParams('torGross=0')) === 0 && torGroesse({ speed: 34, zeit: 1 }, makeParams('torGross=0')) === 1 && torGroesse({ speed: 40, zeit: 1 }, makeParams('torwucht=0')) === 0);
 let tore = 0, live = 0, gleich = 0, fw = 0, falsch = 0, netz = 0;
-for (let s = 1; s <= 14; s++) {
+for (let s = 1; s <= 20; s++) { // (20 statt 14 Spiele: seit der 1-min-Halbzeit fallen weniger Tore)
   const g = new Game(makeParams('penalty=0'), s, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length); let goal = null, L = null, vor = [0, 0];
   while (g.rules.phase !== 'end' && g.t < 400) {
     const ev = g.step([]); rec.record(g, ev);

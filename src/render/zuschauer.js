@@ -5,13 +5,16 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mulberry32 } from './stimmung.js';
-import { sexOf } from './avatars.js';
+import { sexOf, fanAnziehen } from './avatars.js';
+import { KLEIDER } from './fanartikel.js';
+import { FELLE, aussehen } from '../aussehen.js';
+import { TEAM_COLORS } from './teamfarben.js';
 import { ALT_ZAHL, zuschauerPlaetze, sichtbarkeit } from './zuschauer_plaetze.js';
 
 export const FANS = ['Sports_Male_02', 'Female_Adult_12', 'Male_Adult_10', 'Sports_Female_02', 'Sports_Male_04', 'Sports_Male_03'];
 // n9: Kuscheltiere als Zuschauer (Satz aus loadAvatarAssets: A.satz); größere Zellen – Hasenohren, Elefantenohren
 export const FANS_KUSCHEL = ['Teddy', 'Panda', 'Katze', 'Fuchs', 'Elefant', 'Hase'];
-export const FANS_ALLE = [...FANS_KUSCHEL, 'Loewe', 'Pinguin']; // Atlas ab 0.38; die Plätze am Feld nutzen weiter die ersten sechs
+export const FANS_ALLE = [...FANS_KUSCHEL, 'Loewe', 'Pinguin']; // Atlas ab 0.38, am Feld seit 0.48 alle acht, je in drei Ausführungen (fanartikel.js)
 export const ZELLE = { menschen: [0.95, 1.95], kuscheltiere: [1.2, 2.3] };
 // Posen je Geschlecht: [Clip, Zeit-Anteil], Blick (1 vorn, −1 hinten) – Zeitpunkte aus Prüfbildern gewählt
 // (tests/deko_atlas.py): Hände zusammen/auseinander, Jubel mit erhobenem Arm bzw. Fäusten oben
@@ -34,32 +37,49 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
   const kt = A.satz === 'kuscheltiere';
   fans = fans || (kt ? FANS_KUSCHEL : FANS);
   const [CW_M, CH_M] = ZELLE[kt ? 'kuscheltiere' : 'menschen'];
-  const cols = poses.length, rows = fans.length;
-  const W = cols * CPX, H = Math.round(rows * CPX * CH_M / CW_M);
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, depthBuffer: true });
+  const np = poses.length, rows = fans.length, folge = kt && fans === FANS_ALLE ? [1, 2, 0] : [0], nv = folge.length, cols = np * nv; // Ausführungen nebeneinander, die angezogenen zuerst (Shader)
+  const BW = np * CPX, W = cols * CPX, H = Math.round(rows * CPX * CH_M / CW_M);
+  // Gezeichnet wird je Ausführung in ein kantengeglättetes Zwischenbild, danach in den Atlas kopiert: weniger Speicher als ein großes geglättetes Bild
+  const zw = new THREE.WebGLRenderTarget(BW, H, { samples: 4, depthBuffer: true }); zw.texture.colorSpace = THREE.SRGBColorSpace; zw.texture.generateMipmaps = false; zw.texture.minFilter = zw.texture.magFilter = THREE.NearestFilter;
+  const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false });
   rt.texture.colorSpace = THREE.SRGBColorSpace;
   rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const kopie = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.ShaderMaterial({ uniforms: { t: { value: zw.texture } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = texture2D(t, u); }' })); kopie.frustumCulled = false;
+  const kSzene = new THREE.Scene(), kCam = new THREE.OrthographicCamera(0, nv, 1, 0, -1, 1); kSzene.add(kopie);
   const root = new THREE.Group(); root.name = 'zuschauer_atelier';
-  const figs = [];
-  fans.forEach((name, r) => {
-    const src = A.avatars[name]; if (!src) return;
-    const sex = sexOf(name);
-    const model = SkeletonUtils.clone(src.scene);
-    model.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material.name === 'leibchen') o.visible = false; } }); // n9: Zuschauer ohne Leibchen
-    model.position.y = 0.015;
-    const holder = new THREE.Group(); holder.add(model); root.add(holder);
-    figs.push({ model, holder, sex, r, mixer: new THREE.AnimationMixer(model), act: null });
-  });
-  const cam = new THREE.OrthographicCamera(0, cols * CW_M, rows * CH_M, 0, 0.1, 50);
+  let figs = [], weg = [], block = -1;
+  const abbauen = () => { for (const f of figs) { f.mixer.stopAllAction(); f.model.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); } figs = []; root.clear(); }; // Material erst in finish() freigeben: sonst baut die nächste Ausführung dieselben Shader neu (350 ms in einem Bild)
+  const bauen = (b, nur = -1) => {
+    if (block !== b) { abbauen(); block = b; } const v = folge[b];
+    fans.forEach((name, r) => {
+      if (figs.some((f) => f.r === r) || (nur >= 0 && r !== nur)) return;
+      const src = A.avatars[name]; if (!src) return;
+      const sex = sexOf(name);
+      const model = SkeletonUtils.clone(src.scene);
+      model.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material.name === 'leibchen') o.visible = false; } }); // n9: Zuschauer ohne Leibchen
+      model.position.y = 0.015;
+      const kl = v ? KLEIDER[v][name] : null;
+      if (kl) { // Fell der Ausführungen 1 und 2 immer verschieden; Hut und Frisur vertragen sich nicht
+        const felle = FELLE[name].filter(Boolean), a = aussehen(`fan${v}`, name); a.fell = felle[(r + (v - 1) * Math.ceil(felle.length / 2)) % felle.length][1]; a.frisur = kl[4] || 'keine'; a.extra = kl[5] || 'keins';
+        weg.push(...fanAnziehen(model, name, a, kl));
+      }
+      const holder = new THREE.Group(); holder.add(model); root.add(holder);
+      figs.push({ model, holder, sex, r, mixer: new THREE.AnimationMixer(model), act: null });
+    });
+  };
+  bauen(0);
+  const cam = new THREE.OrthographicCamera(0, np * CW_M, rows * CH_M, 0, 0.1, 50);
   cam.position.set(0, 0, 10); cam.updateMatrixWorld(true);
-  const withRT = (fn) => { const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { return fn(); } finally { renderer.setRenderTarget(prev); } };
+  const withRT = (fn, ziel = zw) => { const prev = renderer.getRenderTarget(); renderer.setRenderTarget(ziel); try { return fn(); } finally { renderer.setRenderTarget(prev); } };
+  const schritte = rows + np; // je Ausführung: jedes Tier einzeln anziehen, dann jede Pose
   return {
     prepare() {
       root.updateMatrixWorld(true);
       return withRT(() => (renderer.compileAsync ? renderer.compileAsync(root, cam, scene) : Promise.resolve(renderer.compile(root, cam, scene)))).catch(() => {});
     },
-    // eine Pose (Spalte) zeichnen; c = 0 leert vorher den Atlas
-    pose(c) {
+    // ein Schritt je Bild: erst die Ausführung anziehen, dann eine Pose (Spalte) zeichnen; nach der letzten in den Atlas kopieren
+    pose(n) {
+      const b = Math.floor(n / schritte), c = n % schritte - rows; if (c < 0) { bauen(b, c + rows); return; }
       const hidden = [];
       for (const o of scene.children) if (o.visible && !o.isLight) { hidden.push(o); o.visible = false; }
       scene.add(root);
@@ -80,16 +100,17 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
         renderer.clearDepth();
         renderer.render(scene, cam);
       });
-      renderer.autoClear = prevAuto; renderer.setClearColor(prevClear, prevA);
       scene.remove(root);
       for (const o of hidden) o.visible = true;
+      if (c === np - 1) { kopie.position.x = folge[b]; renderer.autoClear = false; withRT(() => { if (b === 0) { renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); } renderer.render(kSzene, kCam); }, rt); }
+      renderer.autoClear = prevAuto; renderer.setClearColor(prevClear, prevA);
     },
-    count: poses.length,
+    count: schritte * nv,
     finish() {
-      for (const f of figs) { f.mixer.stopAllAction(); f.model.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); }
-      return { tex: rt.texture, rt, cols, rows, W, H, zelle: [CW_M, CH_M], reihum: kt };
+      abbauen(); for (const x of weg) x.dispose(); weg = []; zw.dispose(); kopie.geometry.dispose(); kopie.material.dispose();
+      return { tex: rt.texture, rt, cols, rows, W, H, zelle: [CW_M, CH_M], reihum: kt, varianten: nv };
     },
-    render() { for (let c = 0; c < poses.length; c++) this.pose(c); return this.finish(); },
+    render() { for (let c = 0; c < this.count; c++) this.pose(c); return this.finish(); },
   };
 }
 // Einfacher Aufruf (Tests/Prüfbilder): sofort übersetzen und rendern
@@ -120,7 +141,8 @@ export class Zuschauer {
     const base = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     const g = new THREE.InstancedBufferGeometry();
     g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('uv', base.attributes.uv);
-    const pos = new Float32Array(n * 3), a = new Float32Array(n * 4), b = new Float32Array(n * 4);
+    const pos = new Float32Array(n * 3), a = new Float32Array(n * 4), b = new Float32Array(n * 4), d = new Float32Array(n * 3);
+    const nv = atlas.varianten || 1, np = atlas.cols / nv, rv = mulberry32(48); // eigener Zufallsstrom: Ausführung, Mannschaft, Statur
     spots.forEach((s, i) => {
       pos.set([s.x, s.y || 0, s.z], i * 3);
       const face = Math.atan2(-s.x * 0.8, -s.z); // Blick ungefähr zur Feldmitte
@@ -130,10 +152,14 @@ export class Zuschauer {
       a.set([face, who, rnd() * 10, rnd() < jubel ? 1 : 0], i * 4);   // Blick, Person, Phase, Jubler (1) oder Klatscher (0)
       const gr = s.kid ? 0.66 : 0.93 + rnd() * 0.12;
       b.set([neu ? s.g : gr, rnd() < 0.5 ? 1 : -1, 0.86 + rnd() * 0.22, rnd() * 0.35], i * 4); // Größe, Spiegel, Helligkeit, Reaktionszeit
+      // Ausführung: jeder fünfte ohne Kleidung, sonst abwechselnd; hinter dem Tor überwiegt eine Mannschaft, an den Seiten ist es gemischt
+      const w = rv(), va = s.va ?? (nv < 3 ? 0 : w < 0.2 ? 0 : w < 0.6 ? 1 : 2), eins = 0.5 + 0.32 * Math.max(-1, Math.min(1, s.x / 12));
+      d.set([va * np, rv() < eins ? 1 : 0, s.va != null ? 1 : 0.92 + 0.2 * rv()], i * 3);
     });
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 3));
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4));
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(b, 4));
+    g.setAttribute('iD', new THREE.InstancedBufferAttribute(d, 3));   // erste Spalte der Ausführung, Mannschaft, Breite
     // Wunsch 09.12.: Sichtbarkeit je Zuschauer (1 = ganz, 0 = aus, dazwischen weich ausgeblendet), von update() gesetzt
     this.vis = new Float32Array(n).fill(1); this._v = new Float32Array(n);
     this.visAttr = new THREE.InstancedBufferAttribute(this.vis, 1); this.visAttr.setUsage(THREE.DynamicDrawUsage);
@@ -145,14 +171,15 @@ export class Zuschauer {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
       uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
       uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) }, uKnH: { value: 0 },
+      uTeamA: { value: new THREE.Color(TEAM_COLORS[0]) }, uTeamB: { value: new THREE.Color(TEAM_COLORS[1]) },
     }]);
     u.uMap.value = atlas.tex;
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
-      vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute float iVis;
-        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform vec2 uGrid, uSize;
-        varying vec2 vUv; varying float vTint; varying float vVis;
+      vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute vec3 iD; attribute float iVis;
+        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform vec2 uGrid, uSize; uniform vec3 uTeamA, uTeamB;
+        varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_vertex>
         void main() {
           if (iPos.x * uHideS < uHideX || iVis <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor; Wunsch 09.12.: iVis)
@@ -168,6 +195,7 @@ export class Zuschauer {
             || (uCalm < 0.5 && fract(uTime * 0.045 + ph * 0.37) > 0.93);    // ab und zu klatscht jemand
           float pose = front ? 0.0 : 5.0;
           if (front && clap) pose = fract(uTime * 2.6 + ph) < 0.5 ? 1.0 : 2.0;
+          if (front && !clap && uCalm < 0.5 && fract(uTime * 0.03 + ph * 0.53) > 0.955) pose = 3.0; // ab und zu winkt jemand
           if (cheer) pose = front ? (fract(uTime * 1.6 + ph) < 0.5 ? 3.0 : 4.0) : 6.0;
           float jump = cheer ? abs(sin(uTime * 6.5 + ph * 3.0)) * 0.24 * ex * (1.0 - 0.75 * uCalm) : 0.0;
           // Peter 25.12.2026 („Cool wäre auch wenn das Publikum dahinter wegfliegt“): uKn = Einschlag x, z, Kraft, Alter. Wurf weg vom Tor mit
@@ -186,11 +214,11 @@ export class Zuschauer {
             }
           }
           float sway = sin(uTime * 0.9 + ph * 5.0) * 0.012;
-          float cell = iA.y * uGrid.x + pose;
+          float cell = iA.y * uGrid.x + iD.x + pose; vTeam = iD.y < 0.5 ? uTeamA : uTeamB;
           float col = mod(cell, uGrid.x), row = floor(cell / uGrid.x + 0.001);
           vec2 sz = uSize * iB.x;
           vec3 right = vec3(tc.z, 0.0, -tc.x);
-          vec2 q = vec2((position.x + sway) * sz.x, position.y * sz.y);
+          vec2 q = vec2((position.x + sway) * sz.x * iD.z, position.y * sz.y);
           if (dreh != 0.0) { float mh = 0.42 * sz.y, s = sin(dreh), c = cos(dreh); q.y -= mh; q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.y += mix(mh, 0.3 * sz.x, abs(s)); } // um die Körpermitte, liegend flach am Boden
           vec3 p = iPos + flug + right * q.x + vec3(0.0, q.y + jump, 0.0);
           float ux = iB.y > 0.0 ? uv.x : 1.0 - uv.x;
@@ -200,13 +228,14 @@ export class Zuschauer {
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec2 vUv; varying float vTint; varying float vVis;
+      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_fragment>
         void main() {
           float sicht = min(uAppear, vVis);  // sanft einblenden (Wunsch 09.12.: vVis 0 = ausgeblendet, siehe zuschauer_plaetze.js)
           if (sicht < 1.0 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > sicht) discard;
           vec4 c = texture2D(uMap, vUv);
           c.rgb /= max(c.a, 0.02);                                   // Kanten aus dem Atlas ohne dunklen Saum
+          float hell = max(c.r, c.b), fan = smoothstep(0.35, 0.75, (min(c.r, c.b) - c.g) / max(hell, 0.004)); c.rgb = mix(c.rgb, vTeam * min(hell, 1.4), fan); // Fanartikel: Magenta → Mannschaftsfarbe
           #ifdef A2C
             float a = (c.a - 0.5) / max(fwidth(c.a), 1e-4) + 0.5;
             if (a < 0.02) discard;
@@ -247,7 +276,7 @@ export class Zuschauer {
     if (this.mat.uniforms.uAppear.value < 1) this.mat.uniforms.uAppear.value = Math.min(1, this.mat.uniforms.uAppear.value + dt / 0.7);
     if (this.ex > 0) this.ex = Math.max(0, this.ex - dt / 6);
     if (this.clap > 0) this.clap = Math.max(0, this.clap - dt / (this.clapDur || 1.6) * 0.6);
-    const u = this.mat.uniforms;
+    const u = this.mat.uniforms; u.uTeamA.value.setHex(TEAM_COLORS[0]); u.uTeamB.value.setHex(TEAM_COLORS[1]);
     u.uTime.value = this.t; u.uEx.value = this.ex; u.uExT.value = this.exT; u.uClap.value = this.clap;
   }
 }
