@@ -174,7 +174,7 @@ const seeds = [4, 6, 18]; // 4 gegen 4, Halbzeit 1 min: seed 4 = 5:2 (5 Tore in 
 const spitze = [], frei = [];
 for (let s = 0; s < seeds.length; s++) {
   // (zusammengeführt mit Teil K: K ändert das Bot-Spiel – die Seeds sind nach dem Spielverlauf ohne K gewählt, deshalb ?vorwaerts=0)
-  let S = spiel(`dauer=1&spieler=4&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&sonntag=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0&boostMild=0&torwartLinie=0&${ALT_HL}`, seeds[s], zust);
+  let S = spiel(`botSchuss=1&dauer=1&spieler=4&vorwaerts=0&rabona=0&groundT=0.5&annahmeFest=0&empfLauf=0&anstossKreis=0&anstossGut=0&mitnahmeEng=0&sonntag=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0&boostMild=0&torwartLinie=0&${ALT_HL}`, seeds[s], zust);
   const name = `Spiel ${s + 1} (seed ${seeds[s]}, ${S.g.score.join(':')}, ${S.liste.length} Clips)`;
   const goals = S.g.rules.goals, T = torListe(goals, S.infos, S.liste);
   check(`${name}: Einträge der Tor-Liste = Tore`, T.length, goals.length, goals.length, 'Tore', goals.length);
