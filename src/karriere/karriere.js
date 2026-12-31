@@ -12,6 +12,7 @@ import { wuerfel } from './kader.js';
 import { raten, chance, auswuerfeln, VERL, SPIELZEIT } from './chance.js';
 import * as S from './statistik.js';
 import * as N from './namen.js';
+import { farbenOk, farbeSetzen } from './vereinsfarben.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
@@ -75,12 +76,12 @@ function saisonStart(k) {
   return k;
 }
 
-export function neueKarriere({ name: n = '', wappen: w = WAPPEN[0], stil = 'ausgewogen' } = {}, seed = String(Date.now())) {
+export function neueKarriere({ name: n = '', wappen: w = WAPPEN[0], stil = 'ausgewogen', farbe = null } = {}, seed = String(Date.now())) {
   const k = { v: 2, seed, saison: 1, verein: { name: String(n).trim().slice(0, 22) || 'FC Kuschelbär', wappen: WAPPEN.includes(w) ? w : WAPPEN[0] },
     stil: STILE[stil] ? stil : 'ausgewogen', stadion: 'park',
     ligen: [[ICH, ...VEREINE.slice(0, 7).map((x) => x.id)], VEREINE.slice(7, 15).map((x) => x.id), VEREINE.slice(15).map((x) => x.id)],
     clQuali: false, titel: [], album: ['park'], bilanz: [0, 0, 0] };
-  vereinStart(k); saisonStart(k); V.marktNeu(k);
+  vereinStart(k); saisonStart(k); V.marktNeu(k); if (farbe) farbeSetzen(k, ICH, farbe);
   return k;
 }
 function vereinStart(k, feld = 1, tor = 1, geld = V.START_GELD) { // alles, was seit 0.38 dazugehört
@@ -265,7 +266,7 @@ export function pruefe(k) { // brauchbarer Spielstand?
     if (alle.length !== 24 || new Set(alle).size !== 24 || !alle.includes(ICH) || !alle.every((id) => id === ICH || vereinVon(id))) return false;
     if (!Array.isArray(k.kader) || k.kader.length < T.ELF || k.kader.length > T.KADER_MAX || !k.kader.every(T.tierOk) || new Set(k.kader.map((x) => x.id)).size !== k.kader.length) return false;
     if (!Array.isArray(k.elf) || k.elf.length !== T.ELF || !k.elf.every((id) => T.tier(k, id)) || new Set(k.elf).size !== T.ELF) return false;
-    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form) || !TV.tvOk(k.tv) || !N.namenOk(k.namen)) return false;
+    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form) || !TV.tvOk(k.tv) || !N.namenOk(k.namen) || !farbenOk(k.farben)) return false;
     naechstes(klon(k)); ligaTabelle(k);
     return true;
   } catch (_) { return false; }

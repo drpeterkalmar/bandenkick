@@ -183,7 +183,8 @@ const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.
 export function cssWerte(t) {
   const f = teamFarbe(t), p = `--t${t}-`;
   return { [p + 'text']: f.text, [p + 'name']: f.nameText, [p + 'fahne']: f.fahne, [p + 'bg']: rgba(f.fahne, 0.3), [p + 'glow']: f.glow,
-    [p + 'kontur']: f.kontur || 'none', [p + 'auf']: f.auf, [p + 'rand']: f.kontur ? 'rgba(255, 255, 255, .8)' : 'transparent' };
+    [p + 'kontur']: f.kontur || 'none', [p + 'auf']: f.auf, [p + 'rand']: f.kontur ? 'rgba(255, 255, 255, .8)' : 'transparent',
+    [p + 'schild']: f.kontur ? 'rgba(244, 244, 240, .92)' : 'transparent' }; // helles Schild hinter dunkler Schrift auf der Anzeigetafel (31.12.: vier Vereine spielen in Schwarz)
 }
 function cssSetzen() {
   if (typeof document === 'undefined' || !document.documentElement) return;

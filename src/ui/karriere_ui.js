@@ -12,6 +12,8 @@ import { STADIEN, stadionVon } from '../stadien.js';
 import { kachelName } from '../spielwahl.js';
 import { StatistikUi } from './statistik_ui.js';
 import { NAME_MAX } from '../karriere/namen.js';
+import { FARBEN } from '../render/teamfarben.js';
+import { STAMM, vereinsFarbe, farbeSetzen, punktFarbe } from '../karriere/vereinsfarben.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Kurzer Name für die Spielstandsanzeige: Wappen und längstes Wort
@@ -31,8 +33,8 @@ const uhr = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 
 export class KarriereUi {
   // el = Overlay, speicher = localStorage, starten(plan) startet ein Spiel, zeigen() öffnet den Karriere-Bildschirm, pro() = Spieler je Mannschaft
-  constructor(el, { speicher, starten, zeigen, pro = () => 3 }) {
-    Object.assign(this, { el, speicher, starten, zeigen, pro });
+  constructor(el, { speicher, starten, zeigen, pro = () => 3, meinFarbe = () => null }) { // meinFarbe() = „Meine Farbe“ der Einstellungen, solange der Verein keine eigene hat
+    Object.assign(this, { el, speicher, starten, zeigen, pro, meinFarbe });
     this.k = K.laden(speicher); this.sicht = 'heim'; this.ort = null; this.wahl = WAPPEN[0]; this.letztes = null; this.saison = null; this.weg = false;
     this.platz = 0; this.einheit = null; this.wer = []; this.bericht = null; this.verkauf = 0; this.stat = new StatistikUi(this);
     el.innerHTML = '<div class="card wide kar"></div>'; this.box = el.firstChild;
@@ -49,14 +51,15 @@ export class KarriereUi {
     const tu = (gut) => { if (gut) this.sichern(); };
     switch (d.k) {
       case 'wappen': { const n = this.box.querySelector('input'); this.name = n ? n.value : ''; this.wahl = d.id; break; }
-      case 'gruenden': this.k = K.neueKarriere({ name: this.box.querySelector('input').value, wappen: this.wahl }); this.sicht = 'heim'; this.bericht = null; this.stat.neu(); this.sichern(); break;
+      case 'gruenden': this.k = K.neueKarriere({ name: this.box.querySelector('input').value, wappen: this.wahl, farbe: this.gfarbe || this.meinFarbe() }); this.gfarbe = null; this.sicht = 'heim'; this.bericht = null; this.stat.neu(); this.sichern(); break;
       case 'st': { const oben = d.id === 'zurueck' ? (this.stat.zurueck(), true) : this.stat.setze(d.id); if (this.sicht !== 'ort' || this.ort !== 'tabelle') { this.sicht = 'ort'; this.ort = 'tabelle'; } this.male(oben); return; }
       case 'ort': if (d.id === 'tabelle') this.stat.neu(); this.sicht = 'ort'; this.ort = d.id; this.platz = 0; if (d.id === 'buero' && k.tv.neu) { delete k.tv.neu; this.sichern(); } if (d.id === 'training') this.vorschlag(); break;
-      case 'namen': this.nvon = [this.sicht, this.ort]; this.nid = d.id; this.nfeld = null; this.nfehler = ''; this.sicht = 'namen'; break;
+      case 'namen': this.nvon = [this.sicht, this.ort]; this.nid = d.id; this.nfeld = null; this.nfarbe = this.nalt = vereinsFarbe(k, d.id) || this.meinFarbe(); this.nfehler = ''; this.sicht = 'namen'; break;
+      case 'farbe': if (!k) { this.name = this.box.querySelector('input').value; this.gfarbe = d.id; break; } this.nfeld = this.eingaben(); this.nfarbe = d.id; break;
       case 'namenweg': [this.sicht, this.ort] = this.nvon || ['heim', null]; this.male(true); return;
-      case 'namenreset': this.nfeld = Object.fromEntries(K.namenListe(k, this.nid).map((x) => [x.feld, x.original])); this.nfehler = ''; break;
-      case 'namenok': this.nfeld = Object.fromEntries([...this.box.querySelectorAll('input[data-feld]')].map((e) => [e.dataset.feld, e.value])); this.nfehler = K.namenSetzen(k, this.nid, this.nfeld);
-        if (!this.nfehler) { this.sichern(); [this.sicht, this.ort] = this.nvon || ['heim', null]; this.male(true); return; } break;
+      case 'namenreset': this.nfeld = Object.fromEntries(K.namenListe(k, this.nid).map((x) => [x.feld, x.original])); this.nfarbe = STAMM[this.nid]; this.nfehler = ''; break;
+      case 'namenok': this.nfeld = this.eingaben(); this.nfehler = K.namenSetzen(k, this.nid, this.nfeld);
+        if (!this.nfehler) { if (this.nfarbe !== this.nalt) farbeSetzen(k, this.nid, this.nfarbe); this.sichern(); [this.sicht, this.ort] = this.nvon || ['heim', null]; this.male(true); return; } break;
       case 'gelaende': this.sicht = 'heim'; if (k.umgezogen) { delete k.umgezogen; this.sichern(); } break;
       case 'anpfiff': this.anpfiff(); return;
       case 'zuschauen': this.anpfiff(true); return;
@@ -97,7 +100,7 @@ export class KarriereUi {
     if (plus) for (const w of werte) for (const n of T.WERT_IDS) w[n] = Math.max(1, Math.min(99, w[n] + plus));
     this.starten({ zuschauen, chance: (ab) => chance({ raten: rt, penalty: !!s.penalty, verl: s.verl, ...ab }), rest: (ab) => K.schnell(k, pro, ab), stufe: s.stufe, stil: s.stil, stadion: s.stadion, zerst: s.zerst, penalty: s.penalty, verl: s.verl, titel: s.titel,
       eigenerStil: k.stil, eigeneStufe: K.staerke(k, ICH), werte, tiere: elf.map((x) => x.art), rufnamen: elf.map((x) => x.name),
-      namen: [kurz(k.verein.wappen, k.verein.name), kurz(g.icon, K.name(k, s.gegner))], aussehen: elf.map((x) => `${k.seed}|${x.id}`), gegnerKey: `${k.seed}|${s.gegner}`,
+      namen: [kurz(k.verein.wappen, k.verein.name), kurz(g.icon, K.name(k, s.gegner))], aussehen: elf.map((x) => `${k.seed}|${x.id}`), gegnerKey: `${k.seed}|${s.gegner}`, farben: [vereinsFarbe(k, ICH), vereinsFarbe(k, s.gegner)],
       ausbau: s.heim ? { ...k.bau } : null, besuch: s.heim ? V.zuschauer(k, s.art) / V.PLAETZE[k.bau.tribuene] : 1, abend: s.heim && k.bau.licht > 0,
       onEnde: (r) => this.fertig(k, r) });
   }
@@ -115,17 +118,20 @@ export class KarriereUi {
   gruendung() {
     return `<h2>Gründe deinen Verein</h2><div class="karroll"><p>Du bist Trainer und Manager: Trainiere deine Tiere, hol neue, bau das Stadion aus und führe sie bis in die Champions League.</p>
       <h3>Wie heißt ihr?</h3><input class="karname" maxlength="22" placeholder="FC Kuschelbär" value="${esc(this.name || '')}" aria-label="Vereinsname">
+      <h3>Eure Farbe</h3>${this.farbreihe(this.gfarbe || this.meinFarbe() || 'orange')}
       <h3>Euer Wappen</h3><div class="fchips stufen acht">${WAPPEN.map((w) => `<button class="fchip${w === this.wahl ? ' an' : ''}" data-act="kar" data-k="wappen" data-id="${w}" aria-pressed="${w === this.wahl}"><span class="fi">${w}</span></button>`).join('')}</div></div>
       <div class="row stick">${knopf('gruenden', 'Los geht\'s')}<button class="btn sec" data-act="title">Zurück</button></div>`;
   }
 
   // ---------- Namen ändern (Peter 31.12.2026: „alle Namen editieren … Spieler und Vereine , nicht nur eigene“) ----------
+  eingaben() { return Object.fromEntries([...this.box.querySelectorAll('input[data-feld]')].map((e) => [e.dataset.feld, e.value])); }
+  farbreihe(an) { return `<div class="vfarben" role="group" aria-label="Vereinsfarbe">${FARBEN.map((f) => `<button type="button" class="vfarbe${f.id === an ? ' an' : ''}" data-act="kar" data-k="farbe" data-id="${f.id}" aria-label="${f.name}" aria-pressed="${f.id === an}" style="--c:${punktFarbe(f.id)};--auf:${f.auf}"></button>`).join('')}</div>`; }
   namen() {
     const k = this.k, id = this.nid, l = K.namenListe(k, id), w = (x) => (this.nfeld && x.feld in this.nfeld ? this.nfeld[x.feld] : x.name);
     const feld = (x) => `<label class="nfeld"><small>${x.icon ? `${x.icon} ` : ''}${esc(x.info)}</small><input class="karname" data-feld="${esc(x.feld)}" maxlength="${NAME_MAX[x.feld === 'v' ? 'v' : 's']}" value="${esc(w(x))}" placeholder="${esc(x.original || x.name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`;
-    return `<div class="karkopf"><button class="btn sec zurueck" data-act="kar" data-k="namenweg" aria-label="Zurück ohne Speichern">‹</button><div><b>✏️ Namen ändern</b></div><span class="wap">${K.wappen(k, id)}</span></div>
-      <div class="karroll">${this.nfehler ? `<p class="nfehler" role="alert">${esc(this.nfehler)}</p>` : ''}${feld(l[0])}${l.length > 1 ? `<h3>Spieler</h3><div class="nfelder">${l.slice(1).map(feld).join('')}</div>` : ''}</div>
-      <div class="row stick">${knopf('namenok', 'Speichern')}${id === ICH ? '' : knopf('namenreset', 'Originalnamen', { art: 'sec' })}</div>`;
+    return `<div class="karkopf"><button class="btn sec zurueck" data-act="kar" data-k="namenweg" aria-label="Zurück ohne Speichern">‹</button><div><b>Namen &amp; Farbe</b></div><span class="wap">${K.wappen(k, id)}</span></div>
+      <div class="karroll">${this.nfehler ? `<p class="nfehler" role="alert">${esc(this.nfehler)}</p>` : ''}${feld(l[0])}<h3>Vereinsfarbe</h3>${this.farbreihe(this.nfarbe)}<p class="small">${id === ICH ? 'So spielt ihr in der Karriere. Trägt ein Gegner fast dieselbe Farbe, weicht er aus, meist auf Weiß.' : 'Ist die Farbe eurer zu ähnlich, weicht der Verein gegen euch aus, meist auf Weiß.'}</p>${l.length > 1 ? `<h3>Spieler</h3><div class="nfelder">${l.slice(1).map(feld).join('')}</div>` : ''}</div>
+      <div class="row stick">${knopf('namenok', 'Speichern')}${id === ICH ? '' : knopf('namenreset', 'Original', { art: 'sec' })}</div>`;
   }
 
   // ---------- Vereinsgelände: 3D-Bild (render/gelaende.js), darauf ein Schild je Gebäude ----------
@@ -200,7 +206,7 @@ export class KarriereUi {
     const k = this.k, pro = this.pro(), pl = k.elf.map((id) => T.tier(k, id)), auf = pl[this.platz], st = K.elfStaerke(k, pro), voll = K.vereinsStaerke(k, ICH, pro);
     return `${this.legende()}<h3>Aufstellung</h3><p class="elfstark">Mannschaftsstärke <b>${st}</b><small>stärkste Aufstellung ${voll}</small></p><div class="karelf">${pl.slice(0, pro).map((s, i) => `<button class="${i === this.platz ? 'an' : ''}" data-act="kar" data-k="platz" data-id="${i}" aria-pressed="${i === this.platz}"><small>${i ? 'Feld' : '🧤 Tor'}</small><span class="wap">${T.ARTEN[s.art].icon}</span><b>${esc(s.name)}</b><strong>${T.platzNote(s, i)}</strong>${this.frisch(s)}</button>`).join('')}</div>
       <p class="small">Platz antippen, dann unten das Tier dafür. Müde Tiere laufen langsamer und treffen schlechter.</p>
-      <div class="row">${knopf('beste', 'Beste Aufstellung', { art: 'sec' })}${knopf('namen', '✏️ Namen ändern', { id: ICH, art: 'sec' })}</div>
+      <div class="row">${knopf('beste', 'Beste Aufstellung', { art: 'sec' })}${knopf('namen', '✏️ Namen und Farbe', { id: ICH, art: 'sec' })}</div>
       <h3>Wer spielt ${this.platz ? 'hier am Feld' : 'im Tor'}?</h3>${k.kader.slice().sort((a, b) => (this.platz ? T.feldNote(b) - T.feldNote(a) : T.torNote(b) - T.torNote(a))).map((s) => this.zeile(s, { k: 'rein', an: s === auf, nur: this.platz ? null : 'tor', platz: this.platz, unter: `${this.rolle(s)}, ${s.alter} Jahre<br>${this.luft(s)}` })).join('')}
       <h3>Spielstil</h3><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => chip('stil', id, s.icon, kachelName(s.name), id === k.stil)).join('')}</div><p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p>`;
   }

@@ -63,7 +63,7 @@ export function buildFarbwahl(ziele, cb) {
   const api = {
     // Punkte markieren, unzulässige Gegner ausgrauen; Startbild: „Orange gegen Blau“ der Wahl; Pause: Hinweis, wenn erst das nächste
     // Spiel die Wahl zeigt (laeuft = ein Spiel läuft mit der Paarung AKTIV)
-    zeige(w, laeuft = false) {
+    zeige(w, laeuft = false, karriere = false) { // karriere: dort gelten die Vereinsfarben, die Wahl hier zählt für Freundschaftsspiele
       for (const { box, pause, paar, hinweis } of boxen) {
         for (const b of box.querySelectorAll('.fw-p')) {
           const s = b.dataset.fw, id = b.dataset.id, an = w[s] === id;
@@ -74,7 +74,7 @@ export function buildFarbwahl(ziele, cb) {
           const nm = (id) => { const f = farbe(id); return f ? `<b style="color:${f.fahne};text-shadow:${f.kontur || 'none'}">${f.name}</b>` : '<b>🎲 Zufall</b>'; };
           if (paar) paar.innerHTML = `${nm(w.mein)} gegen ${nm(w.gegner)}`;
         }
-        if (hinweis) hinweis.textContent = laeuft && (w.mein !== AKTIV[0] || w.gegner !== AKTIV[1]) ? 'Neue Farben ab dem nächsten Spiel' : '';
+        if (hinweis) hinweis.textContent = karriere ? 'Für Freundschaftsspiele. In der Karriere gelten die Vereinsfarben.' : laeuft && (w.mein !== AKTIV[0] || w.gegner !== AKTIV[1]) ? 'Neue Farben ab dem nächsten Spiel' : '';
       }
     },
     // Tests: Zustand der Punkte je Karte

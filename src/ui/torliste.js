@@ -45,7 +45,7 @@ body.tloffen #touch, body.tloffen .hud-top, body.tloffen .tds, body.tloffen .end
 .tl-min { grid-area: min; font-weight: 800; font-size: 16px; opacity: .85; }
 .tl-stand { grid-area: stand; font-weight: 900; font-size: 19px; white-space: nowrap; }
 /* Mannschaftsfarben: CSS-Variablen am <html> aus src/render/teamfarben.js (Wunsch 09.12. Teamfarben; Standard Orange/Blau wie bisher) */
-.tl-stand .t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); } .tl-stand .t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); }
+.tl-stand .t0 { color: var(--t0-text); text-shadow: var(--t0-kontur); background: var(--t0-schild); box-shadow: 0 0 0 3px var(--t0-schild); border-radius: 4px; } .tl-stand .t1 { color: var(--t1-text); text-shadow: var(--t1-kontur); background: var(--t1-schild); box-shadow: 0 0 0 3px var(--t1-schild); border-radius: 4px; }
 .tl-stand .neu { text-decoration: underline 3px; text-underline-offset: 4px; }
 .tl-wer { grid-area: wer; display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; }
 .tl-wer b { overflow: hidden; text-overflow: ellipsis; }

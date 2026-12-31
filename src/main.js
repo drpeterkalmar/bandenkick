@@ -39,6 +39,7 @@ import { FeldFeuer } from './render/feldfeuer.js';
 import { alleWuerfe, flugLage, torBricht, nachKnallDauer, bravoVon, fanKraft } from './sim/druckwelle.js';
 import { wuchtVon, wuchtAusRec, mitDruck, einschlagJetzt, lochNach } from './sim/torwucht.js';
 import { mannschaftsBild } from './aussehen.js';
+import { spielFarben } from './karriere/vereinsfarben.js';
 import { russEintrag, russVon } from './sim/russ.js';
 import { Qualm } from './render/qualm.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
@@ -398,9 +399,11 @@ const FARBWAHL = qs.get('farbwahl') !== '0';
 let farbWahl = FARBWAHL ? wahlAusUrl(qs.get('farben')) || wahlLaden(localStorage) : { mein: STANDARD[0], gegner: STANDARD[1] }, farbNr = 0;
 const farbUi = FARBWAHL ? buildFarbwahl([{ karte: hud.freund.querySelector('.farbplatz'), paar: hud.start.querySelector('.sub .paar') }, { karte: hud.einst.querySelector('.farbplatz'), pause: true }],
 { wahl: () => farbWahl, setze: (w) => { farbWahl = w; wahlSpeichern(localStorage, w); farbLabel(); } }) : null;
-function farbLabel() { if (farbUi) farbUi.zeige(farbWahl, !!(game && game.match && !game.challenge && mode !== 'menu')); }
+function karriereFarben() { return !!(game && game.match && !game.challenge && plan && plan.farben && FARBWAHL && !qs.get('farben')); }
+function farbLabel() { if (farbUi) farbUi.zeige(farbWahl, !!(game && game.match && !game.challenge && mode !== 'menu'), !!(game && game.match && mode !== 'menu') && karriereFarben()); }
 function farbenNeuesSpiel() {
-  const [a, b] = paarFuerSpiel(farbWahl, farbRng(qs.get('seed'), farbNr++));
+  const w = karriereFarben() ? spielFarben(plan.farben[0] || farbWahl.mein, plan.farben[1]) : null; // Peter 31.12.: „Und Vereinsfarben editierbar“ (karriere/vereinsfarben.js)
+  const [a, b] = paarFuerSpiel(w ? { mein: w[0], gegner: w[1] } : farbWahl, farbRng(qs.get('seed'), farbNr++));
   setzeTeamFarben(a, b);
   if (figTeam) ordneFiguren(figPro); // Leibchen, Rückennummern, Kapseln in der neuen Paarung (gleiche Besetzung)
   farbLabel();
@@ -440,7 +443,7 @@ function leaveChallenge() {
 }
 // Spiel mit festen Vorgaben starten (Karriere, Sonderspiele); zurück zum Freundschaftsspiel über den Startbildschirm
 function spielStarten(p) { leaveChallenge(); plan = p; setSolo(false); startPlay(true); }
-const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere'), pro: () => P.perTeam });
+const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere'), pro: () => P.perTeam, meinFarbe: () => farbWahl.mein });
 // Peter 27.12.: Vereinsgelände (render/gelaende.js) statt Spielfeld, solange das Startbild der Karriere offen ist
 let gelaende = null, gelT = 0;
 function gelaendeBild(now) {

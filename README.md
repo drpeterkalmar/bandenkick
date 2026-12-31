@@ -513,6 +513,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Vereinsfarben (Version 0.47.0)** – Peter 31.12.: „Und Vereinsfarben editierbar“. `src/karriere/vereinsfarben.js`: jeder Verein trägt eine
+  der acht geprüften Teamfarben, `k.farben` im Spielstand enthält nur Geändertes. Gewählt wird bei der Gründung und unter „Namen und Farbe“
+  (Kabine bzw. Statistik → Verein). Im Spiel bleibt die eigene Farbe, ein zu ähnlicher Gegner trägt das Ausweichtrikot (meist Weiß). Alte Stände
+  ohne Farbe nehmen „Meine Farbe“ aus den Einstellungen; Freundschaftsspiele wählen weiter dort. Schwarze Namen stehen auf der Anzeigetafel auf
+  hellem Schild (`--t0-schild`). Tests `vereinsfarben`, `tests/farben_bilder.py`.
 - **Namen, Vereinsstärke, Aussehen, Ansengen (Version 0.46.0)** – Peter 31.12.: „Vereinsstärke (stärkste Aufstellung) anzeigen. Spieler
   abwechslungsreicher machen (Farbe, Augen, Frisur). Spieler ansengen bei Explosionsspiele“, „Cool wäre wenn man alle Namen editieren könnte
   (Spieler und Vereine , nicht nur eigene)“. Namen: `src/karriere/namen.js` legt eigene Namen über die festen, Ergebnisse und Würfel hängen
