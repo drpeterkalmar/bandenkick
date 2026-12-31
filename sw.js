@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'df3efe6d08';
+const VERSION = '28dcf734ba';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -195,16 +195,16 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
-"src/build.js": "cdabfa5268939bb7",
+"src/build.js": "be05f3d07425d729",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
-"src/karriere/chance.js": "926d4d0de71dc890",
+"src/karriere/chance.js": "cfa40390c19dcfea",
 "src/karriere/kader.js": "9168b15b800ec3df",
 "src/karriere/karriere.js": "e73409443b6bc3a7",
 "src/karriere/tv.js": "4019e6cc19a6ebe3",
 "src/karriere/verein.js": "94d614174af3347d",
 "src/karriere/vereine.js": "082fae7dc415921b",
-"src/main.js": "ad589d88b3480ba5",
+"src/main.js": "14a32a138005327c",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
@@ -265,7 +265,7 @@ const HASH = {
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "6e7b85c795590d1e",
-"src/sim/params.js": "268ea7a11c34525a",
+"src/sim/params.js": "84ed1e80b0f99034",
 "src/sim/pass.js": "02da1c1a7e0e0c04",
 "src/sim/penalty.js": "b25c681ceb8cfdd7",
 "src/sim/perfekt.js": "b0689023a35a0833",
@@ -278,7 +278,7 @@ const HASH = {
 "src/sim/shot.js": "0654ce3cf0734248",
 "src/sim/siegtanz.js": "cfff7c69f15b5d55",
 "src/sim/skills.js": "0341c8758054145a",
-"src/sim/sonderregeln.js": "9b782929f5a7a3b8",
+"src/sim/sonderregeln.js": "fdba90bbbe4bee15",
 "src/sim/spektakel.js": "e9b791605aad6014",
 "src/sim/step.js": "e334d3f94e996602",
 "src/sim/taktik.js": "12acfecbed9e0d81",
@@ -295,7 +295,7 @@ const HASH = {
 "src/ui/hud.js": "2180afe312c13209",
 "src/ui/karriere_ui.js": "64afff83f2ea85c6",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
-"src/ui/torliste.js": "e85431d56fb8c7af",
+"src/ui/torliste.js": "2c567607c8af903c",
 "src/ui/zuschau.js": "d3597abbb3e5e2ac",
 "./": "3568d53dd701ca56"
 };

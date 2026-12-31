@@ -10,7 +10,7 @@ const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) 
 // Tier-Bild je Kuscheltier (Dateiname wie in der Besetzung, auch der Anzeigename)
 export const TIER_BILD = { Teddy: '🧸', Fuchs: '🦊', Katze: '🐱', Loewe: '🦁', 'Löwe': '🦁', Hase: '🐰', Panda: '🐼', Elefant: '🐘', Pinguin: '🐧' };
 // Spielzeit des Tors als m:ss (gespielte Zeit seit dem Anstoß, wie rules.clock). Entscheidung des Auftraggebers zum Wunsch 09.12.: statt
-// der Spielminute – bei 1,5 min je Halbzeit fallen sonst mehrere Tore in dieselbe Minute.
+// der Spielminute – bei 1 min je Halbzeit fallen sonst mehrere Tore in dieselbe Minute.
 export const spielzeit = (t) => { const s = Math.max(0, Math.floor(Number(t) || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 

@@ -29,7 +29,7 @@ export class Sonderregeln {
     this.g = game; this.P = P;
     this.rng = new Rng('sonder-' + game.seed);
     this.halfLen = game.rules.halfLen;
-    // Zeiten wachsen mit der Halbzeitlänge (Bezug 2 min; W2: Standard jetzt 1,5 min → alles drei Viertel; ?dauer=0.5 → ein Viertel)
+    // Zeiten wachsen mit der Halbzeitlänge (Bezug 2 min; Standard seit 31.12. 1 min → alles die Hälfte; ?dauer=0.5 → ein Viertel)
     this.k = this.halfLen / 120;
     this.stern = null;            // {x, z, bis} sichtbarer Stern
     this.sternNext = P.stern ? P.sternT0 * this.k : Infinity;

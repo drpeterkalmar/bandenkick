@@ -41,7 +41,7 @@ Als App installierbar (PWA), läuft offline.
   dem nächsten Spiel) oder `?spieler=4` – Tormann und drei Feldspieler je Mannschaft; Standard bleibt 3 gegen 3. Dafür gibt es zwei neue
   Kuscheltiere, **Löwe** und **Pinguin**; die Zufallsteams mischen dann alle acht Tiere. Mit drei Feldspielern teilen sich die Bots in
   Pressing, Anspielstation und Absicherung bzw. zwei Manndecker auf.
-- **Spielzeit** 2 × 1,5 min (Peter 02.12.: „Halbzeit verkürzen“; bis 0.15.1 2 × 2 min = `?dauer=2`, bis n7 2 × 4 min = `?dauer=4`), Anzeige Spielstand und Restzeit, Pfiffe zu Halbzeit und Ende,
+- **Spielzeit** 2 × 1 min (Peter 31.12.: „Mach die Halbzeit kürzer (1min)“; bis 0.42.1 2 × 1,5 min = `?dauer=1.5`, bis 0.15.1 2 × 2 min = `?dauer=2`, bis n7 2 × 4 min = `?dauer=4`), Anzeige Spielstand und Restzeit, Pfiffe zu Halbzeit und Ende,
   **Golden Goal** bei Gleichstand mit `?golden=1`.
 - **Kuscheltiere (n9, Peter 01.11.: „ersetze alle menschen (auch spieler) durch kuscheltiere“):** Orange spielt mit warmen
   Fellen – **Teddy** (du), **Fuchs**, **Katze** –, Blau mit kühlen – **Hase**, **Panda**, **Elefant**. Weicher Plüsch mit
@@ -298,7 +298,7 @@ Ball mit (Sohle/Außenseite). `?zack=0` = altes Gefühl aus Nacht 1 zum Vergleic
 | `?seitenwechsel=0` | kein Seitenwechsel zur Halbzeit (wie bis 0.15.1) |
 | `?hechtfeld=0` | Hechtsprung kippt wie bis 0.16.2 (Rolle mit falschem Vorzeichen); `?hechtFeld=0.45` Anteil nach vorn ins Feld |
 | `?torwartblick=0` | Torwart im Torraum wie bis 0.15.1 (dreht sich in Laufrichtung); `?tbKegel=80`, `?tbSeit=0.85`, `?tbRueck=0.7`, `?tbRand=2.5`, `?tbFuss=2.5` |
-| `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1,5 seit 0.16.0, vorher 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
+| `?dauer=2`, `?golden=1`, `?anstoss=0` | Minuten je Halbzeit (Standard 1 seit 0.43.0, davor 1,5, bis 0.15.1 2, bis n7 4), Golden Goal bei Gleichstand, Schnellstart statt Anstoß nach Tor |
 | `?torraum=4`, `?fanghilfe=0` | Radius des Torraums (m), Fanghilfe für den menschlichen Tormann aus (nur mit `?autotorwart=0`) |
 | `?autotorwart=0`, `?autowurf=1` | Auto-Torwart aus (grüne Knöpfe wie Nacht 2b); Sekunden ohne Eingabe bis zum automatischen Abwurf (Nacht 2e: 1, vorher 2) |
 | `?rueckpass=1` | Rückpass wie bis Nacht 2d erlaubt (Tormann als Pass-Empfänger, fängt den Ball vom Mitspieler) |
@@ -512,6 +512,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Halbzeit 1 Minute (Version 0.43.0)** – Peter 31.12.: „Mach die Halbzeit kürzer (1min)“:
+  - Eine Halbzeit dauert 1 statt 1,5 min, in Freundschaftsspielen und in der Karriere (`?dauer=1.5` = alt). Der Goldene Ball bleibt bei den
+    letzten 30 s, die Verlängerung bei 30 s. Aufholhilfen und Brand am Feld laufen mit der Uhr mit.
+  - Siegchance, Schnell-Ergebnis und „Rest simulieren“ rechnen mit 120 statt 180 s (`SPIELZEIT` in `src/karriere/chance.js`). Gegenprobe mit
+    360 echten Computerspielen zu 2 × 1 min: 49,6 % Siege erwartet, 49,4 % gewonnen; Treffer je Spiel 2,80 : 2,44 erwartet, 2,78 : 2,25 gefallen.
 - **Ball klebt nicht mehr (Version 0.42.1)** – Peter 31.12.: „Die Animationen laufen ab aber der ball klebt danach noch für eine Zeit am
   Spieler und fliegt dann wie am Gummiband weg. Bitte das Gameplay rückgängig machen auf den vorigen Stand“:
   - Ballkontakt- und Trickbild aus 0.42.0 samt Trick-Reihenfolge entfernt, Figuren, Tricks und Ball wieder wie 0.41.0. Ursache: Der gezeichnete

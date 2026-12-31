@@ -28,7 +28,7 @@ ok('Liegt im Feld vor dem Tor', st.every((s) => s.x < cage.hx && s.x > cage.hx -
 // Aufholboost
 const boost = (qs, anteil, stand, half = 2) => { const G = new Game(makeParams(qs), 5, { match: true, human: -1, sonder: true }), R = G.rules; R.half = half; R.clock = (half - 1) * R.halfLen + anteil * R.halfLen; R.kickoff(0);
   for (let i = 0; i < 240; i++) { G.score[0] = stand[0]; G.score[1] = stand[1]; G.step([]); } return [G.sonder.gbW(0), G.sonder.gbW(1), !!G.sonder.gold]; };
-const w = [0.05, 0.25, 0.45, 0.6].map((a) => boost('', a, [0, 2])), f = (l) => l.map((x) => x[0].toFixed(2)).join(' ');
+const w = [0.05, 0.17, 0.3, 0.4].map((a) => boost('', a, [0, 2])) /* Halbzeit 1 min: der Goldene Ball beginnt bei 0,5 */, f = (l) => l.map((x) => x[0].toFixed(2)).join(' ');
 ok('Boost ab Beginn der 2. Halbzeit halb da und steigend (Peter 25.12.: stärker)', w[0][0] > 0.45 && w[0][0] < 0.6 && w.every((x, i) => !i || x[0] > w[i - 1][0] + 0.05) && w.every((x) => !x[1] && x[0] <= 1 && !x[2]), f(w));
 const gold = boost('', 0.97, [0, 2]); ok('Im Goldenen Ball voll', gold[2] && gold[0] > 0.95, gold[0].toFixed(2));
 ok('Immer das Team, das hinten liegt; Gleichstand nichts', boost('', 0.5, [2, 0])[1] > 0.2 && !boost('', 0.5, [2, 0])[0] && !boost('', 0.5, [1, 1])[0]);
@@ -36,5 +36,5 @@ ok('Immer das Team, das hinten liegt; Gleichstand nichts', boost('', 0.5, [2, 0]
 { const h = [0.05, 0.5, 0.95].map((a) => boost('', a, [1, 0], 1)), P0 = makeParams('');
   ok('1. Halbzeit: Boost ab dem ersten Rückstand, steigend, nie für das führende Team, bei Gleichstand nichts', h[0][1] >= P0.goldBoostHz1Von - 0.02 && h.every((x, i) => !x[0] && (!i || x[1] >= h[i - 1][1])) && h[2][1] <= w[0][0] + 0.35 && !boost('', 0.5, [1, 1], 1)[1] && boost('', 0.5, [0, 1], 1)[0] > 0.2, h.map((x) => x[1].toFixed(2)).join(' '));
   ok('?goldBoostHz1=0: 1. Halbzeit nichts (0.34.1)', !boost('goldBoostHz1=0', 0.5, [0, 2], 1)[0]); }
-ok('goldBoostHz2=0: vor dem Goldenen Ball nichts (0.28)', !boost('goldBoostHz2=0', 0.5, [0, 2])[0]);
+ok('goldBoostHz2=0: vor dem Goldenen Ball nichts (0.28)', !boost('goldBoostHz2=0', 0.3, [0, 2])[0]);
 console.log(bad ? `\n${bad} von ${n} FEHLER` : `\nALLE GRÜN (${n}/${n})`); process.exit(bad ? 1 : 0);

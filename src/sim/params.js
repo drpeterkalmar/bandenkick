@@ -831,7 +831,8 @@ export const DEFAULTS = {
   // ---------------- Spiel 3 gegen 3 (Plan: „letzte Hand“, Schnellstart, Spielzeit) ----------------
   perTeam: 3,             // Spieler je Mannschaft
   botLevel: 2,            // Stärke der Bots 1 (leicht) … 3 (stark)                  [?bots=]
-  dauer: 1.5,             // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4; Peter 02.12.: „Halbzeit verkürzen“: 1,5 statt 2 [?dauer=2 = alt]
+  dauer: 1,               // min je Halbzeit (2 Halbzeiten); n8 (Peter 26.10.: „Halbzeitlänge halbieren“): 2 statt 4; Peter 02.12.: „Halbzeit verkürzen“: 1,5 statt 2;
+                          // Peter 31.12.: „Mach die Halbzeit kürzer (1min)“: 1 statt 1,5. SPIELZEIT in karriere/chance.js mitziehen  [?dauer=1.5 = alt]
   golden: 0,              // 1 = bei Gleichstand Golden Goal statt Unentschieden      [?golden=]
   // Wunsch 09.12. (Peter: „Bandenkick: bei unentschieden eishockey-artiges penalty shootout mit anlauf von der Mittellinie“, „Sollte auch
   // trainierbar sein“): steht es nach der 2. Halbzeit gleich, folgt ein Penalty-Schießen (src/sim/penalty.js) – abwechselnd je ein Anlauf

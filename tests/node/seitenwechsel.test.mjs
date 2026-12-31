@@ -1,4 +1,4 @@
-// W2 (Peter 02.12.2026: „Halbzeit verkürzen, Seitenwechsel“): Halbzeit 1,5 min (?dauer=2 = alt), zur Halbzeit tauschen die Mannschaften
+// W2 (Peter 02.12.2026: „Halbzeit verkürzen, Seitenwechsel“): Halbzeit damals 1,5 min, seit 31.12. 1 min (?dauer=2 = alt), zur Halbzeit tauschen die Mannschaften
 // die Tore (?seitenwechsel=0 = alt). Geprüft: Regler, Wechsel genau einmal (nicht in der Golden-Goal-Verlängerung), nach der Halbzeit
 // verteidigt Mannschaft 0 das Tor bei +x (Tormann, goalX, Torraum, Hände, Rückpass, Abwurf), Tor bei −x zählt für Mannschaft 0,
 // Anstoß-Aufstellung gedreht, Stern vor dem blauen Tor, Aufzeichnung kennt die Seite, Dreh-Probe ohne diskrete Abweichung,
@@ -30,10 +30,10 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
 // 1) Regler
 {
   const P = makeParams('');
-  yes('Standard: dauer 1,5 min je Halbzeit, seitenwechsel 1', P.dauer === 1.5 && P.seitenwechsel === 1, `dauer ${P.dauer}, seitenwechsel ${P.seitenwechsel}`);
+  yes('Standard: dauer 1 min je Halbzeit (Peter 31.12.), seitenwechsel 1', P.dauer === 1 && P.seitenwechsel === 1, `dauer ${P.dauer}, seitenwechsel ${P.seitenwechsel}`);
   yes('?dauer=2 = alt (2 min), ?seitenwechsel=0 = aus', makeParams('dauer=2').dauer === 2 && makeParams('seitenwechsel=0').seitenwechsel === 0);
   const g = new Game(P, 1, { match: true, human: -1 });
-  check('Halbzeitlänge (Standard)', g.rules.halfLen, 90, 90, 's', 90);
+  check('Halbzeitlänge (Standard)', g.rules.halfLen, 60, 60, 's', 60);
 }
 
 // 2) Wechsel zur Halbzeit: genau einmal, Ereignis, Pause bis alle in der neuen Hälfte stehen
@@ -233,5 +233,5 @@ function zweiteHalbzeit(qs = 'dauer=0.25', seed = 7) {
   check('alle Tore: 1. gegen 2. Halbzeit', z2, 0, 2.58, 'σ', 0, `${g1} : ${g2}; Orange ${T[0][0] + T[0][1]}, Blau ${T[1][0] + T[1][1]}`);
 }
 
-const ok = report('W2 Seitenwechsel und Halbzeit 1,5 min', rows, 'seitenwechsel');
+const ok = report('W2 Seitenwechsel und Halbzeitlänge', rows, 'seitenwechsel');
 process.exit(ok ? 0 : 1);

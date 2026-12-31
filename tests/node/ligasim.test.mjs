@@ -9,6 +9,7 @@ import { Game } from '../../src/sim/step.js';
 import { makeParams } from '../../src/sim/params.js';
 import { stufeAus } from '../../src/sim/werte.js';
 
+const HZ = C.SPIELZEIT / 2; // s je Halbzeit
 let gut = 0, schlecht = 0;
 const ok = (n, b, info = '') => { b ? gut++ : schlecht++; console.log(`${b ? '✅' : '❌'} ${n}${info ? ' · ' + info : ''}`); };
 const alt = () => K.laden({ getItem: () => readFileSync(new URL('daten/karriere_039.json', import.meta.url), 'utf8') });
@@ -21,7 +22,8 @@ const pz = (c) => { const p = C.prozent(c); return `${p.sieg}/${p.remis}/${p.nie
       if (Math.abs(c.sieg + c.remis + c.nieder - 1) > 1e-9) summe = false; if (p.sieg + p.remis + p.nieder !== 100) voll = false; if (c.sieg <= vor) mono = false; vor = c.sieg; } }
   ok('Chancen ergeben zusammen 100 %, auch gerundet', summe && voll); ok('Stärkeres Team hat immer die größere Chance', mono); }
 { const r = C.raten({ eigen: 2, stufe: 2 }), c = (stand, rest, x = {}) => C.chance({ raten: r, stand, rest, ...x });
-  ok('Spielstand und Restzeit zählen', c([1, 0], 90).sieg > c([0, 0], 90).sieg && c([1, 0], 20).sieg > c([1, 0], 90).sieg && c([0, 1], 20).sieg < c([0, 1], 90).sieg, `1:0 nach der Pause ${pz(c([1, 0], 90))}, 20 s vor Schluss ${pz(c([1, 0], 20))}`);
+  ok('Spielstand und Restzeit zählen', c([1, 0], HZ).sieg > c([0, 0], HZ).sieg && c([1, 0], 20).sieg > c([1, 0], HZ).sieg && c([0, 1], 20).sieg < c([0, 1], HZ).sieg, `1:0 nach der Pause ${pz(c([1, 0], HZ))}, 20 s vor Schluss ${pz(c([1, 0], 20))}`);
+  const P = makeParams(''); ok('Siegchance rechnet mit der Spieldauer des Spiels (2 × 1 min, Goldener Ball 30 s)', P.dauer === 1 && C.SPIELZEIT === 2 * 60 * P.dauer && C.GOLD_ZEIT === P.goldEnde, `${C.SPIELZEIT} s`); // Peter 31.12.2026
   ok('Abgepfiffen = sicher', c([3, 2], 0).sieg === 1 && c([2, 3], 0).nieder === 1 && c([2, 2], 0).remis === 1);
   const p = c([2, 2], 0, { penalty: true }); ok('Mit Penalty-Schießen gibt es kein Remis', p.remis === 0 && Math.abs(p.sieg + p.nieder - 1) < 1e-9); }
 { let schief = 0; // Würfel und Prozent gehören zusammen (vom Anpfiff und mitten im Spiel)
@@ -41,7 +43,7 @@ const pz = (c) => { const p = C.prozent(c); return `${p.sieg}/${p.remis}/${p.nie
 { let falsch = [], n = 0, namen = new Set();
   for (let i = 0; i < 12; i++) { const k = K.neueKarriere({ name: 'S' + i }, 'sim' + i); let s;
     while ((s = K.naechstes(k))) { const r = K.schnell(k, 4), t = [0, 0]; n++;
-      r.folge.forEach((f, j) => { t[f.team] += f.pts; if (j && f.t < r.folge[j - 1].t || f.t < 0 || f.t >= (r.nv && j === r.folge.length - 1 ? 210 : 180)) falsch.push('Zeit'); if (f.team === 0) { namen.add(f.wer); if (!k.elf.some((id) => T.tier(k, id).name === f.wer)) falsch.push('Schütze ' + f.wer); } });
+      r.folge.forEach((f, j) => { t[f.team] += f.pts; if (j && f.t < r.folge[j - 1].t || f.t < 0 || f.t >= (r.nv && j === r.folge.length - 1 ? C.SPIELZEIT + C.VERL : C.SPIELZEIT)) falsch.push('Zeit'); if (f.team === 0) { namen.add(f.wer); if (!k.elf.some((id) => T.tier(k, id).name === f.wer)) falsch.push('Schütze ' + f.wer); } });
       if (t.join() !== r.tore.join()) falsch.push('Summe'); if (r.sieger < 0 || r.pen !== (t[0] === t[1]) || (r.nv && Math.abs(t[0] - t[1]) !== 1)) falsch.push('Sieger');
       const vor = k.geld, e = K.eintragen(k, r); if (k.geld !== vor + e.geld) falsch.push('Kassa'); if (!K.pruefe(k)) falsch.push('Spielstand'); } }
   ok(`${n} Schnell-Ergebnisse: Torfolge, Schützen, Sieger, Kassa stimmen`, !falsch.length, falsch.slice(0, 3).join()); }

@@ -1547,7 +1547,7 @@ function tlEintraege() {
     const sc = e.scorer >= 0 ? game.players[e.scorer] : e.ownBy >= 0 ? game.players[e.ownBy] : null, wteam = sc ? sc.team : e.own ? 1 - e.team : e.team;
     const idx = sc ? game.players.filter((p) => p.team === sc.team).indexOf(sc) + 1 : 0;
     const name = sc ? (anzeigeName(sc) || `${TEAM_NAMES[sc.team]} ${idx}${sc.id === game.human ? ' (du)' : ''}`) : TEAM_NAMES[wteam];
-    // t = Spielzeit des Tors in s (rules.goals; die Liste zeigt m:ss statt der Minute – mehrere Tore je Minute bei 1,5 min je Halbzeit)
+    // t = Spielzeit des Tors in s (rules.goals; die Liste zeigt m:ss statt der Minute – mehrere Tore je Minute bei 1 min je Halbzeit)
     return { ...e, t: R.goals[e.nr] ? R.goals[e.nr].t : null, name, tier: sc && besetzung ? besetzung[sc.id] : null, wteam, techName: e.tech ? techName(e.tech) : '' };
   });
 }
