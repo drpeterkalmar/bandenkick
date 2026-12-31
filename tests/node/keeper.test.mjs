@@ -120,11 +120,12 @@ function rollers(K) {
 }
 // 5) CPU-Tormann: Tore je Schuss nach Stufe (Mannschaft 0 schießt mit Stufe 2), monoton, Roller
 {
+  // 0.49: botSchuss=1, geprüft wird der Tormann (mit 3.5 gut doppelt so viele, aber schwächere Schüsse: 17 statt 29 % bei Stufe 2, 10 statt 7 Tore je Spiel)
   // je Stufe ≥ 20 Spiele (Brief), die drei Stufen parallel in eigenen Prozessen
   // Nacht 2e: zwei Serien (Seeds 100 und 300) je Stufe – eine Serie à 24 Spiele streut um ±2–3 Punkte
   const N = +(process.env.KEEPER_N || 24);
   const runs = await Promise.all([1, 2, 3].flatMap((K) => [100, 300].map((seed) => new Promise((ok, bad) => {
-    execFile(process.execPath, [join(here, 'keeper_probe.mjs'), String(N), '', String(K)], { env: { ...process.env, PROBE_JSON: '1', KEEPER_ONLY: '', PROBE_SEED: String(seed) }, maxBuffer: 1 << 24 },
+    execFile(process.execPath, [join(here, 'keeper_probe.mjs'), String(N), 'botSchuss=1', String(K)], { env: { ...process.env, PROBE_JSON: '1', KEEPER_ONLY: '', PROBE_SEED: String(seed) }, maxBuffer: 1 << 24 },
       (err, out) => (err ? bad(err) : ok(JSON.parse(out.trim().split('\n').pop()))));
   }))));
   const r = [0, 1, 2].map((i) => { const a = runs[2 * i], b = runs[2 * i + 1], o = { ...a, bySpeed: {} };
