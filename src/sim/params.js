@@ -950,6 +950,11 @@ export const DEFAULTS = {
   // für flache Bälle). Ein zweiter Angreifer nah am Tor bremst das Herauslaufen auf 70 %. 0 = aus
   raus: 1,                //                                                                         [?raus=0]
   rausD: 5, rausMarge: 1, rausMax: 1, blockSpreiz: 1.0, rausAbst: 2.2, rausVor: 4, // m Abstand zum Angreifer beim Entgegenlaufen; Angreifer höchstens rausD + rausVor m vor dem Tor
+  // Peter 31.12.2026: „Torwart soll nicht seitlich neben seinem Tor rauslaufen sondern in der Linie zwischen Ball und Tor bleiben“ (nur im
+  // laufenden Spiel, nicht im Penalty-Schießen): Herauslaufen nur, wenn der Gegner von vorne kommt (≤ rausWinkel° neben der Tormitte-Achse), auf der
+  // Linie Tormitte → Ball und nie weiter als linieRand m neben den Pfosten. Einen Ball neben dem Tor holt er nur, wenn er linieVor s vor jedem
+  // Gegner dort ist oder ihn schon greifen kann. Steht er nicht zwischen Ball und Tor, läuft er schnell zurück. Test tormannlinie   [?torwartLinie=0]
+  torwartLinie: 1, linieRand: 0.3, linieVor: 0.6, rausWinkel: 55,
   // E1 #4 (Vorlage B, gedämpft): Heber (Chip) über den Tormann – mit dieser Chance stolpert er (0,6 s langsam, keine Hände)
   stolpern: 0.25,         //                                                                         [?stolpern=0]
   // n7 Vorlagen E2 #5 (Vorlage C, angepasst): Nachdrall nach dem Schuss (src/sim/nachdrall.js). In nachdrallT s nach dem Kontakt

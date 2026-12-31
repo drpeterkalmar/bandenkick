@@ -1164,7 +1164,7 @@ export class Bots {
     // Loser Ball im eigenen Torraum oder knapp davor: holen (im Torraum mit den Händen)
     const tt = this.ttb[pl.id];
     let oppBest = 9; for (const o of g.players) if (o.team !== team) oppBest = Math.min(oppBest, this.ttb[o.id].t);
-    if ((inOwnBox || R.inBox(team, tt.x, tt.z)) && b.held < 0 && tt.t < oppBest + 0.4 && b.p.y < 2.2) {
+    if ((inOwnBox || R.inBox(team, tt.x, tt.z)) && b.held < 0 && tt.t < oppBest + 0.4 && b.p.y < 2.2 && this.holenOk(pl, tt, oppBest)) {
       inp.autoCatch = true; inp.hand = true;
       this.moveTo(inp, pl, tt.x, tt.z, true, 0.4);
       // (Nacht 2e: Rückpass – keine Hände, dann spielt er ihn auch im Torraum mit dem Fuß weiter)
@@ -1196,9 +1196,28 @@ export class Bots {
       const ux = (gx - bx) / al + (gx - bx) / ar, uz = (-cage.gw - bz) / al + (cage.gw - bz) / ar;
       if (Math.abs(ux) > 1e-3) kz0 += (bz + uz / ux * (kx - bx) - kz0) * Math.min(1, P.winkel); // winkel = Anteil (0 … 1)
     }
-    const kz = clamp(kz0 + (danger ? br.posErr || 0 : 0), -cage.gw - 0.3, cage.gw + 0.3);
-    this.moveTo(inp, pl, kx, kz, danger && Math.hypot(kx - pl.x, kz - pl.z) > 1.2, 0.6);
+    const kz = clamp(kz0 + (danger ? br.posErr || 0 : 0), -cage.gw - 0.3, cage.gw + 0.3), weg = Math.hypot(kx - pl.x, kz - pl.z);
+    const falsch = this.linieAn() && !own && d < 14 && weg > 0.6 && this.neben(pl, gx) > 0.3; // Peter 31.12.: nicht zwischen Ball und Tor → schnell zurück
+    if (falsch) inp.speedCap = Math.max(inp.speedCap, 0.95);
+    this.moveTo(inp, pl, kx, kz, falsch || (danger && weg > 1.2), 0.6);
     inp.autoCatch = inOwnBox; inp.hand = inOwnBox;
+  }
+
+  // Peter 31.12.2026 (params.js torwartLinie): Tormann bleibt zwischen Ball und Tor
+  linieAn() { return this.g.P.torwartLinie > 0 && this.g.rules.phase === 'play'; }
+  // m, die er außerhalb des Dreiecks Ball – Pfosten – Pfosten steht (0 = zwischen Ball und Tor)
+  neben(pl, gx) {
+    const b = this.g.ball.p, gw = this.g.cage.gw, t = (pl.x - b.x) / ((gx - b.x) || 1e-6);
+    if (t < 0) return Math.hypot(pl.x - b.x, pl.z - b.z); // der Ball liegt näher am Tor als er
+    const u = Math.min(1, t), m = b.z * (1 - u);
+    return Math.max(0, Math.abs(pl.z - m) - gw * u);
+  }
+  // Losen Ball holen? Neben dem Tor nur, wenn er klar als Erster dort ist oder ihn schon greifen kann
+  holenOk(pl, tt, oppBest) {
+    if (!this.linieAn()) return true;
+    const g = this.g, P = g.P, b = g.ball.p;
+    if (Math.abs(tt.z) <= g.cage.gw + P.linieRand || Math.hypot(b.x - pl.x, b.z - pl.z) < P.catchReach) return true;
+    return this.ownerTeam !== 1 - pl.team && tt.t + P.linieVor < oppBest;
   }
 
   // n7 E1 #3 (Vorlage A/B, angepasst): Herauslaufen. Ein Gegner führt den Ball aufs Tor zu; Schusspunkt = rausD m vor der Tormitte
@@ -1210,7 +1229,8 @@ export class Bots {
     if (this.ownerTeam !== 1 - team || b.held >= 0) { pl.block = 0; return false; }
     const c = g.players[this.owner];
     const cdx = c.x - gx, cdz = c.z, cd = Math.hypot(cdx, cdz) || 1;
-    if (cd > P.rausD + P.rausVor || cd < 1.2 || side * cdx < 0.5) { pl.block = 0; return false; }
+    const linie = this.linieAn();
+    if (cd > P.rausD + P.rausVor || cd < 1.2 || side * cdx < 0.5 || (linie && side * cdx < cd * Math.cos(P.rausWinkel * Math.PI / 180))) { pl.block = 0; return false; }
     // läuft er aufs Tor zu (oder steht er schon nah davor)?
     const toward = -(c.vx * cdx + c.vz * cdz) / cd;
     if (toward < 1 && cd > P.rausD + 1) { pl.block = 0; return false; }
@@ -1235,7 +1255,11 @@ export class Bots {
     const tdist = nah ? 1.0 + Math.max(0, Math.min(P.torraum + P.rausMax, meet) - 1.0) * Math.min(1, 2 * (K.raus ?? 0.5)) // (Stufe 3 halber Weg)
       : 1.0 + (Math.min((P.torraum - 0.4) * k, meet) - 1.0) * (K.raus ?? 0.5); // Anteil je Stufe
     // (Stellungsfehler der Stufe wie beim normalen Stellungsspiel)
-    const tx = gx + cdx / cd * tdist, tz = cdz / cd * tdist + (br.posErr || 0);
+    let tx = gx + cdx / cd * tdist, tz = cdz / cd * tdist + (br.posErr || 0);
+    if (linie) { // Peter 31.12.: auf der Linie Tormitte → Ball, höchstens linieRand m neben den Pfosten
+      const lx = b.p.x - gx, lz = b.p.z, l = Math.hypot(lx, lz) || 1, rand = g.cage.gw + P.linieRand, td = Math.min(tdist, rand / Math.max(1e-3, Math.abs(lz / l)));
+      tx = gx + lx / l * td; tz = clamp(lz / l * td + (br.posErr || 0), -rand, rand);
+    }
     this.moveTo(inp, pl, tx, tz, true, 0.3);
     inp.speedCap = Math.max(inp.speedCap, 0.95);
     const inBox = g.rules.inBox(team, pl.x, pl.z);

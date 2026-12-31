@@ -448,6 +448,7 @@ node tests/node/fanggrenze.test.mjs # n7: Fanggrenze aller Tormänner, Abpraller
 node tests/node/n7_probe.mjs 20 "" st2  # n7-Messwerkzeug: alle Etappe-0-Größen im Bot-Selbstspiel (parallel), Mix alle | st2 | 13
 node tests/node/hold_probe.mjs      # n7: Skript-Mensch dribbelt gegen Stufe-2-Verteidiger (Haltedauer, Verluste)
 node tests/node/keeper_catch_probe.mjs "" 12  # n7: Fangquote erster Torwartkontakt je Schusstempo (alle / direkte Schüsse)
+node tests/node/tormannlinie.test.mjs # Tormann bleibt zwischen Ball und Tor, Gegenprobe mit ?torwartLinie=0
 node tests/node/tormann_e1.test.mjs # n7 E1: Müdigkeit, Kondition je Stufe, Winkelhalbierende, 1 gegen 1, Blocken, Heber-Stolpern, Bot-Spiel
 SPITZ=1 node tests/node/keeper_series.mjs 300  # n7 E1: Schussserie aus spitzem Winkel (Winkelhalbierende)
 node tests/node/eckschraege.test.mjs  # n7 E5: Eck-Schrägen (Geometrie, Abprall, harte Schüsse, Spieler, Bot-Spiel)
@@ -512,6 +513,13 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Torwart bleibt zwischen Ball und Tor (Version 0.44.0)** – Peter 31.12.: „Torwart soll nicht seitlich neben seinem Tor rauslaufen sondern
+  in der Linie zwischen Ball und Tor bleiben“ (`torwartLinie` in `src/sim/params.js`, `?torwartLinie=0` = alt):
+  - Herauslaufen nur, wenn der Gegner von vorne kommt, auf der Linie Tormitte → Ball und nie weiter als 0,3 m neben den Pfosten.
+  - Einen Ball neben dem Tor holt er nur, wenn er klar als Erster dort ist. Steht er falsch, läuft er schnell zurück.
+  - Im Penalty-Schießen bleibt alles wie bisher. Gemessen: neben dem Tor 1,1 statt 2,6 %
+    der Zeit, in der Gefahr droht; über 120 Spiele gleich viele Tore (540 zu 542) und angekommene Pässe (58,5 zu 59,1 %, Streuung ±1).
+    Mit der alten Mess-Basis von `n13` (128 Spiele) kommen rund 2 Punkte weniger Pässe an, hohe 47 statt 52 %; `n13` ist dort seit 24.12. rot. Test `tormannlinie`, Messwerkzeug `tormannlinie_probe.mjs`.
 - **Halbzeit 1 Minute (Version 0.43.0)** – Peter 31.12.: „Mach die Halbzeit kürzer (1min)“:
   - Eine Halbzeit dauert 1 statt 1,5 min, in Freundschaftsspielen und in der Karriere (`?dauer=1.5` = alt). Der Goldene Ball bleibt bei den
     letzten 30 s, die Verlängerung bei 30 s. Aufholhilfen und Brand am Feld laufen mit der Uhr mit.

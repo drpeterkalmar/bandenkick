@@ -31,7 +31,7 @@ export function holdProbe(qs = '', games = 6, seed0 = 1) {
           }
           // Rückpass im Sinn der Regel: Kick (kein Kopfball, nicht zu sich selbst vorgelegt) Richtung eigenes Tor, zum Tormann
           // oder nah am eigenen Torraum; ein Feldspieler, nicht der Tormann selbst
-          const side = pl.team === 0 ? 1 : -1, gx = R.goalX(pl.team);
+          const side = g.vor(pl.team), gx = R.goalX(pl.team); // (g.vor: nach dem Seitenwechsel gedreht wie in der Regel)
           const back = e.to !== e.player && e.tech !== 'kopf' && e.tech !== 'flugkopf' && keeperBefore[pl.team] !== pl.id &&
             (e.to === keeperBefore[pl.team] || e.dx * side < -0.2 || Math.hypot(e.x - gx, e.z) < g.P.torraum + 3);
           lastKick = back ? { player: e.player, team: pl.team, t: g.t } : null;

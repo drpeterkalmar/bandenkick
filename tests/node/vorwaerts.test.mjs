@@ -131,9 +131,11 @@ function szene(qs, bx, bz, mates, opps, face = 0, human = 1) {
 const bots = {};
 for (const sp of [3, 4]) {
   // (11.12.: beide mit den Aus-Schaltern der Wünsche vom 11.12. – hier wird nur Teil K gemessen; deren Wirkung misst w1112_probe.mjs)
-  const alt = botSpiele(`spieler=${sp}&vorwaerts=0&${W1112_AUS}`, N), neu = botSpiele(`spieler=${sp}&${W1112_AUS}`, N);
+  // 31.12.: 3 gegen 3 mit 24 Spielen – der Torschnitt aus 6 Spielen schwankt über ±35 % (rot seit 0.42.1; 30 Spiele: 6,93 zu 6,90)
+  const M = sp === 3 ? Math.max(N, 24) : N;
+  const alt = botSpiele(`spieler=${sp}&vorwaerts=0&${W1112_AUS}`, M), neu = botSpiele(`spieler=${sp}&${W1112_AUS}`, M);
   bots[sp] = { alt, neu };
-  check(`Bots ${sp} gegen ${sp}: Pässe aus der gegnerischen Hälfte mit Treffpunkt in der eigenen Hälfte`, neu.rueck, 0, 0, '', `alt ${alt.rueck} in ${N} Spielen (${f1(alt.rueckJeSpiel)} je Spiel)`);
+  check(`Bots ${sp} gegen ${sp}: Pässe aus der gegnerischen Hälfte mit Treffpunkt in der eigenen Hälfte`, neu.rueck, 0, 0, '', `alt ${alt.rueck} in ${M} Spielen (${f1(alt.rueckJeSpiel)} je Spiel)`);
   check(`Bots ${sp} gegen ${sp}: Tore je Spiel (alt ±35 %)`, neu.toreJeSpiel, 0.65 * alt.toreJeSpiel, 1.35 * alt.toreJeSpiel, '', `alt ${f1(alt.toreJeSpiel)}`);
   info(`Bots ${sp} gegen ${sp}: Pässe angekommen / abgefangen`, neu.abProz, '%', `an ${f1(neu.anProz)} %, ab ${f1(neu.abProz)} % (alt an ${f1(alt.anProz)} %, ab ${f1(alt.abProz)} %)`);
   info(`Bots ${sp} gegen ${sp}: Ballbesitz in der gegnerischen Hälfte`, neu.besitzGProz, '%', `alt ${f1(alt.besitzGProz)} %`);
