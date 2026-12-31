@@ -617,8 +617,13 @@ async function boot() {
   goldRing.position.y = 0.03; goldRing.visible = false; goldRing.renderOrder = 3; goldRing.name = 'traumpass';
   scene.add(goldRing);
   // Peter 22.11.: kleiner weißer Punkt, wo ein sehr hoher Ball aufsetzen wird [?landepunkt=0 = aus]
-  landeDot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
-  landeDot.position.y = 0.025; landeDot.visible = false; landeDot.renderOrder = 3; landeDot.name = 'landepunkt';
+  // 31.12.2026 (Schmetterlingswiese: „weiße Markierungspunkt Nicht von den liegenden Blütenblättern zu unterscheiden“): dunkler Rand und ein Ring, der
+  // sich zuzieht, bis der Ball unten ist
+  // Peter 31.12.: „ganz gut. Vielleicht kannst du sie halbtransparent machen“ → alle Teile mit halber Deckkraft
+  landeDot = new THREE.Group(); landeDot.position.y = 0.025; landeDot.visible = false; landeDot.name = 'landepunkt';
+  { const teil = (g, farbe, o, r) => { const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: o * 0.5, depthWrite: false })); m.renderOrder = r; return m; };
+    const ring = new THREE.Group(); ring.name = 'landering'; ring.add(teil(new THREE.RingGeometry(0.33, 0.49, 40), 0x0c1a2e, 0.75, 3), teil(new THREE.RingGeometry(0.37, 0.45, 40), 0xffffff, 0.95, 4));
+    landeDot.add(teil(new THREE.CircleGeometry(0.23, 28), 0x0c1a2e, 0.85, 3), teil(new THREE.CircleGeometry(0.15, 24), 0xffffff, 0.95, 4), ring); landeDot.userData.ring = ring; }
   scene.add(landeDot);
   sonderBild = new SonderBild(scene, { reduceMotion }); // n2: Bonus-Stern, Goldener Ball
   if (A) {
@@ -1840,7 +1845,7 @@ function landePunkt(rf) {
     for (let i = 1; i < s.length; i++) if (s[i].bounce || (s[i].y <= b.r + 0.03 && s[i].vy <= 0)) { hit = s[i]; break; }
     if (hit) landeDot.position.set(hit.x, 0.025, hit.z); else LANDE.an = false;
   }
-  landeDot.visible = LANDE.an;
+  landeDot.visible = LANDE.an; if (LANDE.an) landeDot.userData.ring.scale.setScalar(0.62 + 0.42 * Math.min(4, Math.max(0, b.p.y - 0.3)));
 }
 landePunkt.zustand = () => ({ an: LANDE.an, x: landeDot ? landeDot.position.x : null, z: landeDot ? landeDot.position.z : null, sicht: !!(landeDot && landeDot.visible) });
 // n7 E3: laufender Traumpass (Ball unterwegs zum Empfänger) oder null
