@@ -105,5 +105,14 @@ function untilGoal(seed, nth = 1) {
   const c = findContact(rec, { ...goal, scorer: -1 });
   check('Eigentor (kein Schütze): letzter Kontakt vor dem Tor', c && c.t <= goal.t ? 1 : 0, 1, 1, '', 1);
 }
+// 5) Spieler am Boden (Fallrückzieher …) ohne Spielparameter lesen: so rufen Highlights, Fan-Edit und findContact frameAt auf (31.12.2026: Absturz)
+{
+  const g = new Game(P, 3, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length);
+  let liegt = 0, ok = 0, gleich = 0;
+  for (let s = 0; s < 40 && !liegt; s++) { g.step([]); g.players[1].fall = { tech: 'fallrueck', t: 0.2, dur: 1.5, cy: null }; rec.record(g, []); liegt = g.players[1].fall ? 1 : 0; }
+  try { const a = rec.frameAt(g.t, {}), b = rec.frameAt(g.t, {}, P); ok = a.players[1].fall ? 1 : 0; gleich = ok && Math.abs(a.players[1].fall.auf - b.players[1].fall.auf) < 1e-9 ? 1 : 0; } catch (e) { console.log(String(e)); }
+  check('Spieler am Boden: Bild auch ohne Spielparameter lesbar', ok, 1, 1, '', 1);
+  check('… mit derselben Aufstehzeit', gleich, 1, 1, '', 1);
+}
 
 process.exit(report('Tor-Wiederholung (Nacht 2d)', rows, 'replay') ? 0 : 1);
