@@ -523,7 +523,7 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
     `tests/smoke.py` läuft jetzt auch mit Software-Grafik (`WEBGL=swiftshader`: längere Wartezeiten, ohne GPU- und Startzeitprüfung).
   - `src/render/fanartikel.js`: Mützen, Kappen, Hüte, Schals, Schaumstoffhände. Im Atlas magenta, der Shader färbt sie in die Mannschaftsfarbe.
     Der Atlas entsteht weiter in kleinen Schritten (`zuschauer.js`), Tier für Tier und Pose für Pose.
-  - Landepunkt mit dunklem Rand und Ring (`landeDot` in `main.js`).
+  - Landepunkt mit dunklem Rand und Ring (`landeDot` in `main.js`); in 0.48.1 zurück auf den kleinen weißen Punkt (Peter 31.12.: „zu prominent“).
 - **Vereinsfarben (Version 0.47.0)** – Peter 31.12.: „Und Vereinsfarben editierbar“. `src/karriere/vereinsfarben.js`: jeder Verein trägt eine
   der acht geprüften Teamfarben, `k.farben` im Spielstand enthält nur Geändertes. Gewählt wird bei der Gründung und unter „Namen und Farbe“
   (Kabine bzw. Statistik → Verein). Im Spiel bleibt die eigene Farbe, ein zu ähnlicher Gegner trägt das Ausweichtrikot (meist Weiß). Alte Stände
