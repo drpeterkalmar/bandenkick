@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '1a9a5fed80';
+const VERSION = '30b0431cc7';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -52,6 +52,7 @@ const ASSETS = [
   'src/karriere/chance.js',
   'src/karriere/kader.js',
   'src/karriere/karriere.js',
+  'src/karriere/statistik.js',
   'src/karriere/tv.js',
   'src/karriere/verein.js',
   'src/karriere/vereine.js',
@@ -131,6 +132,7 @@ const ASSETS = [
   'src/sim/skills.js',
   'src/sim/sonderregeln.js',
   'src/sim/spektakel.js',
+  'src/sim/spielzahlen.js',
   'src/sim/step.js',
   'src/sim/taktik.js',
   'src/sim/technique.js',
@@ -146,6 +148,7 @@ const ASSETS = [
   'src/ui/hud.js',
   'src/ui/karriere_ui.js',
   'src/ui/penalty_anzeige.js',
+  'src/ui/statistik_ui.js',
   'src/ui/torliste.js',
   'src/ui/zuschau.js'
 ];
@@ -179,7 +182,7 @@ const HASH = {
 "assets/tex/turf_color.jpg": "782f5047f3f58b05",
 "assets/tex/turf_normal.jpg": "5fa3171f979cfd71",
 "assets/ton/effekte.mp3": "bda565523dc7ebe6",
-"css/style.css": "63a54479d9bcad04",
+"css/style.css": "db382149ba763c9a",
 "icons/apple-touch-icon.png": "b392ce55d9af6db2",
 "icons/icon-192.png": "ff6cdf5b6d829cef",
 "icons/icon-512.png": "f7ddcd11eccfb36c",
@@ -195,16 +198,17 @@ const HASH = {
 "manifest.webmanifest": "3eae362f3e4e26ce",
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
-"src/build.js": "687c72d1e0fa4b45",
+"src/build.js": "2885446960b04ba8",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "cfa40390c19dcfea",
 "src/karriere/kader.js": "9168b15b800ec3df",
-"src/karriere/karriere.js": "e73409443b6bc3a7",
+"src/karriere/karriere.js": "7a6ca94e445513ff",
+"src/karriere/statistik.js": "7148ef78e22284f7",
 "src/karriere/tv.js": "4019e6cc19a6ebe3",
 "src/karriere/verein.js": "94d614174af3347d",
 "src/karriere/vereine.js": "082fae7dc415921b",
-"src/main.js": "14a32a138005327c",
+"src/main.js": "16e5622459545b14",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
@@ -280,6 +284,7 @@ const HASH = {
 "src/sim/skills.js": "0341c8758054145a",
 "src/sim/sonderregeln.js": "fdba90bbbe4bee15",
 "src/sim/spektakel.js": "e9b791605aad6014",
+"src/sim/spielzahlen.js": "184b30bd6296b88f",
 "src/sim/step.js": "e334d3f94e996602",
 "src/sim/taktik.js": "12acfecbed9e0d81",
 "src/sim/technique.js": "dccc56b9ae0006f0",
@@ -293,8 +298,9 @@ const HASH = {
 "src/stadien.js": "610cd04122ce9d7f",
 "src/ui/farbwahl.js": "281ec43bf6e183e2",
 "src/ui/hud.js": "2180afe312c13209",
-"src/ui/karriere_ui.js": "64afff83f2ea85c6",
+"src/ui/karriere_ui.js": "3924a9f5daf6b5ad",
 "src/ui/penalty_anzeige.js": "64f114ed0e1e09e7",
+"src/ui/statistik_ui.js": "bd3fdb0b7ee227d2",
 "src/ui/torliste.js": "2c567607c8af903c",
 "src/ui/zuschau.js": "d3597abbb3e5e2ac",
 "./": "3568d53dd701ca56"

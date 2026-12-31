@@ -9,7 +9,8 @@ import * as T from './kader.js';
 import * as V from './verein.js';
 import * as TV from './tv.js';
 import { wuerfel } from './kader.js';
-import { raten, chance, auswuerfeln, VERL } from './chance.js';
+import { raten, chance, auswuerfeln, VERL, SPIELZEIT } from './chance.js';
+import * as S from './statistik.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
@@ -146,6 +147,7 @@ export function eintragen(k, r) {
     k.cl.stand = sieger === 0 ? 'sieg' : 'aus'; k.cl.sieger = sieger === 0 ? ICH : s.gegner;
     if (sieger === 0) k.titel.push({ saison: k.saison, was: 'cl' });
   } else k.krawall = sieger === 0;
+  const buch = S.merken(k, s, r, sieger, knapp); // Statistik (Peter 31.12.2026)
   k.form = [...k.form, sieger === 0 ? 1 : sieger < 0 || eng ? 0 : -1].slice(-3);
   const zeilen = V.abrechnen(k, s, sieger, eng), tv = TV.tvSpieltag(k, s, eng ? -1 : sieger, ich), voll = s.heim ? V.zuschauer(k, s.art) : 0; // (Zuschauer nach dem Ergebnis: Siege locken schon heute Laufkundschaft)
   if (tv && tv.betrag > 0) { zeilen.push({ icon: '📺', text: `${tv.abos} Abos bei Tier-TV`, betrag: tv.betrag }); k.geld += tv.betrag; }
@@ -154,7 +156,7 @@ export function eintragen(k, r) {
   const rz = wuerfel(k.seed, k.saison, k.tagNr, 'folgen'), da = k.elf.slice(0, r.pro || 3);
   const folgen = k.kader.map((x) => T.spieltagFolgen(x, da.includes(x.id), rz)).filter(Boolean);
   k.pos++; gueltigePos(k); naechsterTag(k);
-  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, knapp, punkte: s.art === 'L' || s.art === 'C' ? (sieger === 0 ? (knapp ? 2 : 3) : sieger < 0 || eng ? 1 : 0) : null, spiel: s };
+  return { zeilen, geld: zeilen.reduce((x, z) => x + z.betrag, 0), folgen, tv, zuschauer: voll, sieg: sieger === 0, knapp, punkte: s.art === 'L' || s.art === 'C' ? (sieger === 0 ? (knapp ? 2 : 3) : sieger < 0 || eng ? 1 : 0) : null, spiel: s, buch };
 }
 // ---------- Siegchance, Zuschauen, Schnell-Ergebnis (Peter 28.12.2026) ----------
 export const eigeneStufe = (k, pro = 3) => Math.max(0, Math.min(4, (elfNote(k, pro) - 20) / 20));
@@ -176,7 +178,7 @@ const schuetzeVon = (k, pro) => (team, r) => {
 export function schnell(k, pro = 3, ab = null) {
   const s = naechstes(k); if (!s) return null;
   const r = ab ? wuerfel(k.seed, k.saison, k.tagNr, 'rest', ab.stand.join(':'), Math.round(ab.rest), ...(ab.verl == null ? [] : ['verl', Math.round(ab.verl)])) : wuerfel(k.seed, k.saison, k.tagNr, 'schnell');
-  return { ...auswuerfeln({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, verl: s.verl, schuetze: schuetzeVon(k, pro), ...(ab || {}) }, r), pro };
+  return { ...auswuerfeln({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, verl: s.verl, schuetze: schuetzeVon(k, pro), ...(ab || {}) }, r), pro, rest: ab ? ab.rest / SPIELZEIT : 1 };
 }
 
 function naechsterTag(k) { k.tagNr++; k.trainiert = false; V.marktNeu(k); }
@@ -207,6 +209,7 @@ export function saisonAbschluss(k) {
   if (naechstes(k)) return null;
   const tab = k.ligen.map((_, l) => ligaTabelle(k, l).map((x) => x.id)), alt = k.liga, platz = tab[alt].indexOf(ICH) + 1;
   if (platz === 1) k.titel.push({ saison: k.saison, was: 'liga' + alt });
+  S.saisonMerken(k, platz);
   k.clQuali = alt === 2 && platz <= CL_PLAETZE;
   const neu = tab.map((t) => t.slice());
   for (let l = 0; l < 2; l++) { // unten die letzten zwei von Liga l+1, oben die ersten zwei von Liga l
@@ -234,5 +237,5 @@ export function pruefe(k) { // brauchbarer Spielstand?
     return true;
   } catch (_) { return false; }
 }
-export function laden(speicher) { try { const k = uebernehmen(JSON.parse(speicher.getItem(KARRIERE_KEY) || 'null')); return pruefe(k) ? k : null; } catch (_) { return null; } }
+export function laden(speicher) { try { const k = uebernehmen(JSON.parse(speicher.getItem(KARRIERE_KEY) || 'null')); if (k && !S.buchOk(k.st)) delete k.st; return pruefe(k) ? k : null; } catch (_) { return null; } }
 export function speichern(speicher, k) { try { speicher.setItem(KARRIERE_KEY, JSON.stringify(k)); return true; } catch (_) { return false; } }

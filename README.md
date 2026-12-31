@@ -513,6 +513,16 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Statistikzentrum (Version 0.45.0)** – Peter 31.12.: „Mehr Statistiken zu allen Ligen, Spielern und Mannschaften - alles was die Daten
+  hergeben“, „Orientiere dich hier an bekannten Fußballmanager Simulationen“. Im Vereinsgelände „📊 Statistik“, vier Bereiche:
+  - **Ligen** (alle drei und Champions League): Tabelle gesamt, daheim, auswärts und nach Form, alle Spieltage, Torjäger und Vorlagen,
+    Platzverlauf, Rekorde der Saison.
+  - **Vereine:** jeder Verein antippbar mit Bilanz, Serien, allen Spielen, Mannschaft samt Toren, Vergleich gegen euch, früheren Saisonen.
+  - **Spieler:** eigene Tiere mit Note, Toren, Vorlagen, Schüssen, Pässen, Paraden, Ballgewinnen, Laufweg, Tempo, Schusskraft, je Saison und Bewerb.
+  - **Chronik:** Pokalschrank, alle Saisonen, ewige Bestenliste, Vereinsrekorde, letzte Spiele, ewige Tabelle.
+  - Nach jedem Spiel ein Spielbericht mit Noten. Gezählt wird im laufenden Spiel (`src/sim/spielzahlen.js`, ändert am Spiel nichts), gerechnet in
+    `src/karriere/statistik.js`, gezeigt in `src/ui/statistik_ui.js`. Schnell-Ergebnisse bekommen gewürfelte Werte im Rahmen echter Computerspiele.
+  - Alte Spielstände: Ligen und Vereine gehen sofort, die Werte der eigenen Tiere zählen ab dieser Version. Tests `statistik`, `statistik_bilder.py`.
 - **Torwart bleibt zwischen Ball und Tor (Version 0.44.0)** – Peter 31.12.: „Torwart soll nicht seitlich neben seinem Tor rauslaufen sondern
   in der Linie zwischen Ball und Tor bleiben“ (`torwartLinie` in `src/sim/params.js`, `?torwartLinie=0` = alt):
   - Herauslaufen nur, wenn der Gegner von vorne kommt, auf der Linie Tormitte → Ball und nie weiter als 0,3 m neben den Pfosten.

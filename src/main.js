@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as Wahl from './spielwahl.js';
 import { Gelaende } from './render/gelaende.js';
 import { KarriereUi } from './ui/karriere_ui.js';
+import { Spielzahlen, bericht } from './sim/spielzahlen.js';
 import { stadionBasis, stadionSetzen, stadionVon } from './stadien.js';
 import { Stadien } from './render/stadien.js';
 import { STILE } from './sim/taktik.js';
@@ -208,6 +209,10 @@ const zTempo = () => (zuschauen() ? zs.tempo : 1);
 const zFest = () => !!(game.rules.pen || (game.rules.golden && !game.rules.verl) || game.rules.phase === 'end'); // (in der Verlängerung geht der Wechsel noch) Penalty-Schießen und Abpfiff: kein Wechsel mehr
 const zRest = () => { const R = game.rules, ganz = 2 * R.halfLen; return { stand: [...game.score], rest: Math.max(0, ganz - R.clock) * SPIELZEIT / ganz, ...(R.golden && R.verl ? { verl: Math.max(0, ganz + R.verl - R.clock) } : null) }; };
 const torFolge = () => game.rules.goals.map((x) => ({ t: Math.min(x.t, 2 * game.rules.halfLen) * SPIELZEIT / (2 * game.rules.halfLen) + Math.max(0, x.t - 2 * game.rules.halfLen), team: x.team, pts: x.pts, wer: x.team === 0 && !x.own && x.scorer >= 0 ? rufname(x.scorer) : null }));
+// Statistik (Peter 31.12.2026): zählt nach jedem Simulationsschritt mit, ändert am Spiel nichts
+let zahlen = null;
+const zaehle = (ev) => { if (!karSpiel()) return; if (!zahlen || zahlen.g !== game) zahlen = new Spielzahlen(game); zahlen.schritt(ev); };
+const zahlenJetzt = () => (zahlen && zahlen.g === game ? bericht(zahlen, proTeam()) : null);
 function zuschauBild(dt) {
   const art = mode !== 'play' || rp.dir || hlLaeuft() || !karSpiel() ? '' : zuschauen() ? 'zu' : 'selbst';
   if (art === 'zu' && !zFest()) {
@@ -220,7 +225,7 @@ function restSimulieren() {
   if (!karSpiel() || zFest()) return;
   const p = plan, vorher = torFolge(), r = p.rest(zRest()); if (!r) return;
   if (rp.dir) endReplay(); rp.wait = -1; rp.hl = null; rp.hlFang = null; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
-  p.onEnde({ ...r, folge: [...vorher, ...r.folge] }); kar.oeffnen();
+  p.onEnde({ ...r, folge: [...vorher, ...r.folge], zahlen: zahlenJetzt(), restAb: vorher.length }); kar.oeffnen();
 }
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
 const zLeiste = new ZuschauLeiste(hud);
@@ -756,6 +761,7 @@ function worldInput(inp) {
 }
 
 function handleEvents(ev) {
+  zaehle(ev); // vor der Auswertung: beim Abpfiff braucht die Karriere schon die fertigen Zahlen
   const R = game.match ? game.rules : null;
   for (const e of ev) {
     sound.event(e, game);
@@ -823,7 +829,7 @@ function handleEvents(ev) {
       if (e.verl) hud.flash('Verlängerung', `${e.verl} Sekunden, das erste Tor entscheidet`, 2.8); else hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
       if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
-      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, nv: !!R.verl && !e.pen, pro: proTeam(), folge: plan.rest ? torFolge() : null }); }
+      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, nv: !!R.verl && !e.pen, pro: proTeam(), folge: plan.rest ? torFolge() : null, zahlen: zahlenJetzt() }); }
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, zTempo() > 1 ? 2500 : 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });

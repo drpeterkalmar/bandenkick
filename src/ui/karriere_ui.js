@@ -10,6 +10,7 @@ import { LIGEN, CL, ICH, WAPPEN, vereinVon } from '../karriere/vereine.js';
 import { STILE, STUFEN } from '../sim/taktik.js';
 import { STADIEN, stadionVon } from '../stadien.js';
 import { kachelName } from '../spielwahl.js';
+import { StatistikUi } from './statistik_ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Kurzer Name für die Spielstandsanzeige: Wappen und längstes Wort
@@ -32,7 +33,7 @@ export class KarriereUi {
   constructor(el, { speicher, starten, zeigen, pro = () => 3 }) {
     Object.assign(this, { el, speicher, starten, zeigen, pro });
     this.k = K.laden(speicher); this.sicht = 'heim'; this.ort = null; this.wahl = WAPPEN[0]; this.letztes = null; this.saison = null; this.weg = false;
-    this.platz = 0; this.einheit = null; this.wer = []; this.bericht = null; this.verkauf = 0;
+    this.platz = 0; this.einheit = null; this.wer = []; this.bericht = null; this.verkauf = 0; this.stat = new StatistikUi(this);
     el.innerHTML = '<div class="card wide kar"></div>'; this.box = el.firstChild;
   }
 
@@ -47,8 +48,9 @@ export class KarriereUi {
     const tu = (gut) => { if (gut) this.sichern(); };
     switch (d.k) {
       case 'wappen': { const n = this.box.querySelector('input'); this.name = n ? n.value : ''; this.wahl = d.id; break; }
-      case 'gruenden': this.k = K.neueKarriere({ name: this.box.querySelector('input').value, wappen: this.wahl }); this.sicht = 'heim'; this.bericht = null; this.sichern(); break;
-      case 'ort': this.sicht = 'ort'; this.ort = d.id; this.platz = 0; if (d.id === 'buero' && k.tv.neu) { delete k.tv.neu; this.sichern(); } if (d.id === 'training') this.vorschlag(); break;
+      case 'gruenden': this.k = K.neueKarriere({ name: this.box.querySelector('input').value, wappen: this.wahl }); this.sicht = 'heim'; this.bericht = null; this.stat.neu(); this.sichern(); break;
+      case 'st': { const oben = d.id === 'zurueck' ? (this.stat.zurueck(), true) : this.stat.setze(d.id); if (this.sicht !== 'ort' || this.ort !== 'tabelle') { this.sicht = 'ort'; this.ort = 'tabelle'; } this.male(oben); return; }
+      case 'ort': if (d.id === 'tabelle') this.stat.neu(); this.sicht = 'ort'; this.ort = d.id; this.platz = 0; if (d.id === 'buero' && k.tv.neu) { delete k.tv.neu; this.sichern(); } if (d.id === 'training') this.vorschlag(); break;
       case 'gelaende': this.sicht = 'heim'; if (k.umgezogen) { delete k.umgezogen; this.sichern(); } break;
       case 'anpfiff': this.anpfiff(); return;
       case 'zuschauen': this.anpfiff(true); return;
@@ -101,6 +103,7 @@ export class KarriereUi {
     this.box.innerHTML = !this.k ? this.gruendung() : this.sicht === 'ergebnis' && this.letztes ? this.ergebnis() : this.sicht === 'saison' && this.saison ? this.saisonende() : this.sicht === 'ort' ? this.ortBild() : this.heim();
     this.el.classList.toggle('gelaende', this.gelaendeAn()); this._ort = '';
     const e = this.box.querySelector('.karroll'); if (e) e.scrollTop = y;
+    for (const r of this.box.querySelectorAll('.sreihe.rollt')) { const a = r.querySelector('.an'); if (a) r.scrollLeft = a.offsetLeft - r.offsetLeft - (r.clientWidth - a.offsetWidth) / 2; }
   }
 
   gruendung() {
@@ -131,7 +134,7 @@ export class KarriereUi {
     return `<div class="karkopf"><span class="wap">${k.verein.wappen}</span><div><b>${esc(k.verein.name)}</b><small>${LIGEN[k.liga].icon} ${LIGEN[k.liga].name}, Saison\u00a0${k.saison}</small></div><span class="sterne">${taler(k.geld)}</span></div>
       <div class="karorte">${Object.entries(ORTE).map(([id, [i, n]]) => `<button class="ort" data-act="kar" data-k="ort" data-id="${id}"><span>${i}</span>${n}${t && t[0] === id ? '<em aria-label="hier ist jetzt etwas zu tun">!</em>' : o[id] ? '<u aria-label="hier gibt es etwas zu tun"></u>' : ''}</button>`).join('')}</div>
       <div class="karfuss">${t ? `<button class="kartipp" data-act="kar" data-k="ort" data-id="${t[0]}"><span>💡</span>${esc(t[1])}<i>›</i></button>` : ''}
-        <div class="karnaechst${s.zerst ? ' krawall' : ''}"><span class="wap">${g.icon}</span><div><small>${esc(s.titel)}, ${s.zerst ? 'freiwillig' : s.heim ? 'daheim' : 'auswärts'}</small><b>${esc(g.name)}</b><small>${st.icon} ${st.name} · ${stadionVon(s.stadion).icon} ${stadionVon(s.stadion).name}</small></div><button class="btn sec tab" data-act="kar" data-k="ort" data-id="tabelle">📋<small>Tabelle</small></button></div>
+        <div class="karnaechst${s.zerst ? ' krawall' : ''}"><span class="wap">${g.icon}</span><div><small>${esc(s.titel)}, ${s.zerst ? 'freiwillig' : s.heim ? 'daheim' : 'auswärts'}</small><b>${esc(g.name)}</b><small>${st.icon} ${st.name} · ${stadionVon(s.stadion).icon} ${stadionVon(s.stadion).name}</small></div><button class="btn sec tab" data-act="kar" data-k="ort" data-id="tabelle">📊<small>Statistik</small></button></div>
         <div class="staerken" aria-label="Stärke der Mannschaften">${[[k.verein.wappen, k.verein.name, K.elfStaerke(k, this.pro())], [g.icon, g.name, K.gegnerStaerke(s)]].map(([i, n, v]) => `<span aria-label="${esc(n)} ${v}"><i>${i}</i><b>${v}</b></span>`).join('<small>Stärke</small>')}</div>
         <div class="chance" aria-label="Chance, wenn deine Tiere allein spielen">${chanceBalken(K.spielChance(k, this.pro()))}<small>wenn deine Tiere allein spielen</small></div>
         <div class="row">${knopf('anpfiff', 'Selbst spielen')}${s.art === 'K' ? knopf('auslassen', 'Auslassen', { art: 'sec' }) : ''}<button class="btn sec" data-act="title">Menü</button></div>
@@ -147,8 +150,8 @@ export class KarriereUi {
   }
 
   ortBild() {
-    const k = this.k, [i, n] = ORTE[this.ort] || ['📋', 'Tabelle'];
-    return `<div class="karkopf"><button class="btn sec zurueck" data-act="kar" data-k="gelaende" aria-label="Zurück zum Vereinsgelände">‹</button><div><b>${i} ${n}</b></div><span class="sterne">${taler(k.geld)}</span></div><div class="karroll">${this[this.ort]()}</div>${this.ort === 'training' ? this.trainingFuss() : ''}`;
+    const k = this.k, [i, n] = ORTE[this.ort] || ['📊', 'Statistik'], tief = this.ort === 'tabelle' && this.stat.tiefer;
+    return `<div class="karkopf"><button class="btn sec zurueck" data-act="kar" ${tief ? 'data-k="st" data-id="zurueck" aria-label="Zurück zur Liste"' : 'data-k="gelaende" aria-label="Zurück zum Vereinsgelände"'}>‹</button><div><b>${i} ${n}</b></div><span class="sterne">${taler(k.geld)}</span></div><div class="karroll">${this[this.ort]()}</div>${this.ort === 'training' ? this.trainingFuss() : ''}`;
   }
 
   // ---------- Bausteine für ein Tier ----------
@@ -233,7 +236,8 @@ export class KarriereUi {
     const k = this.k;
     return `<ol class="kartab"><li class="kopf"><span>Verein</span><small>Tore</small><b>Pkt</b></li>${zeilen.map((z, i) => `<li class="${z.id === ICH ? 'ich ' : ''}${i < auf ? 'auf' : i >= zeilen.length - ab ? 'ab' : ''}"><i>${i + 1}</i><span>${K.wappen(k, z.id)} ${esc(K.name(k, z.id))}</span><small>${z.tore}:${z.gegen}</small><b>${z.pkt}</b></li>`).join('')}</ol>`;
   }
-  tabelle() {
+  tabelle() { return this.stat.bild(); } // Statistikzentrum (ui/statistik_ui.js)
+  kurztabelle() {
     const k = this.k, l = k.liga;
     const cl = k.cl ? `<h3>${CL.icon} ${CL.name}</h3>${k.cl.stand === 'gruppe' || k.cl.tag < 3 ? this.tafel(K.clTabelle(k), 2, 0) : `<p>${this.clStand()}</p>`}` : '';
     return `${cl}<h3>${LIGEN[l].icon} ${LIGEN[l].name}</h3>${this.tafel(K.ligaTabelle(k), l < 2 ? K.AUF : K.CL_PLAETZE, l > 0 ? K.AB : 0)}
@@ -250,16 +254,16 @@ export class KarriereUi {
   torfolge(e) {
     const l = e.r.folge; if (!l || !l.length) return '';
     const z = [...(e.r.ab || [0, 0])], g = vereinVon(e.spiel.gegner);
-    return `<h3>Die Tore</h3><ol class="torfolge">${l.map((t) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}"><small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(t.wer || g.name)}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}`}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span></li>`; }).join('')}</ol>`;
+    return `<h3>Die Tore</h3><ol class="torfolge">${l.map((t, i) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}"><small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(t.wer || g.name)}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}${this.stat.vorlage(e, i)}`}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span></li>`; }).join('')}</ol>`;
   }
   ergebnis() {
     const k = this.k, e = this.letztes, g = vereinVon(e.spiel.gegner), s = e.r.sieger, f = e.folgen.map((x) => [T.tier(k, x.id), x]).filter((x) => x[0]);
     return `<h2>${s === 0 ? 'Gewonnen! 🎉' : s === 1 ? 'Verloren' : 'Unentschieden'}</h2><div class="karroll"><div class="karspiel"><small>${esc(e.spiel.titel)}</small>
       <div class="karduell"><div><span class="wap${s === 0 ? ' hupf' : ''}">${k.verein.wappen}</span><b>${esc(k.verein.name)}</b></div><i class="stand">${e.r.tore[0]} : ${e.r.tore[1]}${e.knapp ? `<small>n. ${e.knapp}.</small>` : ''}</i><div><span class="wap${s === 1 ? ' hupf' : ''}">${g.icon}</span><b>${esc(g.name)}</b></div></div>${e.knapp ? `<p class="small">${e.knapp === 'V' ? 'In der Verlängerung' : 'Im Penalty-Schießen'} ${e.sieg ? 'gewonnen' : 'verloren'}${e.punkte == null ? '' : `: ${e.punkte} ${e.punkte === 1 ? 'Punkt' : 'Punkte'} für euch`}</p>` : ''}</div>
-      ${this.torfolge(e)}
+      ${this.torfolge(e)}${this.stat.bericht(e)}
       <h3>In die Vereinskasse</h3>${this.kassa(e.zeilen)}${e.tv && (e.tv.plus || e.tv.minus) ? `<p class="small">📺 Tier-TV: ${[e.tv.plus ? `${e.tv.plus} neue Abos` : '', e.tv.minus ? `${e.tv.minus} gekündigt` : ''].filter(Boolean).join(', ')}</p>` : ''}
       ${f.length ? `<h3>Dazugelernt</h3><p>${f.map(([x, y]) => `${T.ARTEN[x.art].icon} ${esc(x.name)} ${T.WERTE[y.wert].icon} +${komma(y.plus)}`).join('<br>')}</p>` : ''}
-      ${e.spiel.art === 'K' ? '' : this.tabelle()}</div>
+      ${e.spiel.art === 'K' ? '' : this.kurztabelle()}</div>
       <div class="row stick">${knopf('weiter', 'Weiter')}</div>`;
   }
   saisonende() {
