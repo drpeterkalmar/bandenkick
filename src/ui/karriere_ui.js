@@ -35,14 +35,14 @@ const uhr = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 
 export class KarriereUi {
   // el = Overlay, speicher = localStorage, starten(plan) startet ein Spiel, zeigen() öffnet den Karriere-Bildschirm, pro() = Spieler je Mannschaft
-  constructor(el, { speicher, starten, zeigen, pro = () => 3, meinFarbe = () => null }) { // meinFarbe() = „Meine Farbe“ der Einstellungen, solange der Verein keine eigene hat
-    Object.assign(this, { el, speicher, starten, zeigen, pro, meinFarbe });
+  constructor(el, { speicher, starten, zeigen, pro = () => 3, meinFarbe = () => null, torClip = () => false, torSpielen = () => {} }) { // meinFarbe() = „Meine Farbe“ der Einstellungen, solange der Verein keine eigene hat
+    Object.assign(this, { el, speicher, starten, zeigen, pro, meinFarbe, torClip, torSpielen });
     this.k = K.laden(speicher); this.sicht = 'heim'; this.ort = null; this.wahl = WAPPEN[0]; this.letztes = null; this.saison = null; this.weg = false;
     this.platz = 0; this.einheit = null; this.wer = []; this.bericht = null; this.verkauf = 0; this.stat = new StatistikUi(this);
     el.innerHTML = '<div class="card wide kar"></div>'; this.box = el.firstChild;
   }
 
-  oeffnen() { this.weg = false; this.verkauf = 0; if (this.sicht !== 'ergebnis' && this.sicht !== 'saison') this.sicht = 'heim'; this.male(); this.zeigen(); }
+  oeffnen() { this.weg = false; this.verkauf = 0; if (this.sicht !== 'ergebnis' && this.sicht !== 'saison') this.sicht = 'heim'; this.male(); this.zeigen(); const e = this.rollY && this.box.querySelector('.karroll'); if (e) e.scrollTop = this.rollY; this.rollY = 0; }
   sichern() { K.speichern(this.speicher, this.k); }
   gelaendeAn() { return !!this.k && this.sicht === 'heim'; } // main.js zeichnet dann das Vereinsgelände statt des Spielfelds
 
@@ -82,6 +82,7 @@ export class KarriereUi {
       case 'bauen': { const gut = V.bauen(k, d.id); if (gut && d.id === 'kamera' && k.bau.kamera === 1) k.tv.neu = true; tu(gut); break; }
       case 'aboPreis': if (TV.PREISE[d.id]) { k.tv.preis = d.id; this.sichern(); } break;
       case 'sponsor': tu(V.sponsorWaehlen(k, d.id)); break;
+      case 'torwdh': { const e = this.box.querySelector('.karroll'); this.rollY = e ? e.scrollTop : 0; if (this.letztes) this.torSpielen(this.letztes.r, id); return; } // Tor-Wiederholung, danach wieder hierher
       case 'weiter': this.sicht = 'heim'; this.letztes = null; this.pruefeSaison(); break;
       case 'neuesaison': this.sicht = 'heim'; this.saison = null; break;
       case 'weg': if (this.weg) { this.k = null; this.weg = false; this.sicht = 'heim'; try { this.speicher.removeItem(K.KARRIERE_KEY); } catch (_) { /* privater Modus */ } } else this.weg = true; break;
@@ -278,7 +279,8 @@ export class KarriereUi {
   torfolge(e) {
     const l = e.r.folge; if (!l || !l.length) return '';
     const z = [...(e.r.ab || [0, 0])], g = vereinVon(e.spiel.gegner);
-    return `<h3>Die Tore</h3><ol class="torfolge">${l.map((t, i) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}"><small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(this.stat.gegnerTor(e, i) || t.wer || K.name(this.k, e.spiel.gegner))}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}`}${this.stat.vorlage(e, i)}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span></li>`; }).join('')}</ol>`;
+    const wd = l.map((_, i) => this.torClip(e.r, i));
+    return `<h3>Die Tore</h3>${wd.some(Boolean) ? '<p class="small">Tipp auf ein Tor und sieh es dir noch einmal an.</p>' : ''}<ol class="torfolge">${l.map((t, i) => { z[t.team] += t.pts; return `<li class="${t.team ? 'er' : 'ich'}${wd[i] ? ' wdh' : ''}">${wd[i] ? `<button type="button" data-act="kar" data-k="torwdh" data-id="${i}" aria-label="Tor ${i + 1} noch einmal ansehen">` : ''}<small>${uhr(t.t)}</small><b>${z[0]} : ${z[1]}</b><span>${t.team ? `${g.icon} ${esc(this.stat.gegnerTor(e, i) || t.wer || K.name(this.k, e.spiel.gegner))}` : `${this.k.verein.wappen} ${esc(t.wer || 'Eigentor des Gegners')}`}${this.stat.vorlage(e, i)}${t.pts > 1 ? ' <em>zählt doppelt</em>' : ''}</span>${wd[i] ? '<i class="spiel">▶</i></button>' : ''}</li>`; }).join('')}</ol>`;
   }
   ergebnis() {
     const k = this.k, e = this.letztes, g = vereinVon(e.spiel.gegner), s = e.r.sieger, f = e.folgen.map((x) => [T.tier(k, x.id), x]).filter((x) => x[0]);

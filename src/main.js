@@ -230,8 +230,19 @@ function zuschauBild(dt) {
 function restSimulieren() {
   if (!karSpiel() || zFest()) return;
   const p = plan, vorher = torFolge(), r = p.rest(zRest()); if (!r) return;
-  if (rp.dir) endReplay(); rp.wait = -1; rp.hl = null; rp.hlFang = null; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
-  p.onEnde({ ...r, folge: [...vorher, ...r.folge], zahlen: zahlenJetzt(), restAb: vorher.length }); kar.oeffnen();
+  if (rp.dir) endReplay(); torSichern(); rp.wait = -1; rp.hl = null; rp.hlFang = null; if (aktion.moment) { aktion.abbrechen(); amEnde(); }
+  const e = { ...r, folge: [...vorher, ...r.folge], zahlen: zahlenJetzt(), restAb: vorher.length }; berichtSpiel = { r: e, game, bis: vorher.length }; p.onEnde(e); kar.oeffnen();
+}
+// Peter 31.12.2026: „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“ – Spielbericht der Karriere. Die Clips
+// des letzten Spiels bleiben bis zum nächsten Anpfiff im Speicher; ausgewürfelte Tore (Rest simuliert, Schnell-Ergebnis) haben keinen.
+let berichtSpiel = null;
+const torSichern = () => { if (rp.hlFang && rp.hlFang.game === game) { hlMerken(); rp.hlFang = null; } }; // Tor kurz vor dem Verlassen des Spiels
+const berichtClip = (r, i) => { const b = berichtSpiel; return b && b.r === r && b.game === game && rp.hlGame === game && i < b.bis ? rp.hlListe.find((x) => !x.szene && x.nr === i && x.rec) || null : null; };
+function berichtTor(r, i) {
+  const c = berichtClip(r, i); if (!c || rp.dir) return;
+  rp.hl = null; rp.hlAbbruch = false; rp.wait = -1; hud.editVorbereiten(false); setMode('play');
+  spieleClip(c, `⚽ TOR ${i + 1}`, HL_EDIT_IMMER || replayArt === 'edit' ? 'edit' : 'klassisch');
+  if (rp.dir) rp.bericht = true; else kar.oeffnen();
 }
 const gcam = new GameCamera(innerWidth / innerHeight, game.cage);
 const zLeiste = new ZuschauLeiste(hud);
@@ -300,6 +311,7 @@ addEventListener('orientationchange', () => setTimeout(resize, 120));
 
 let mode = 'load';
 function setMode(m) {
+  if (m === 'pause' && rp.bericht) { endReplay(); return; } // Tor aus dem Spielbericht: statt Pause zurück zum Bericht
   mode = m;
   document.body.dataset.mode = m;
   const card = { menu: hud.start, pause: hud.menu, credits: hud.credits, train: hud.train, hint: hud.hint, result: hud.result, help: hud.help, freund: hud.freund, karriere: hud.karriere, einst: hud.einst }[m];
@@ -447,7 +459,7 @@ function leaveChallenge() {
 }
 // Spiel mit festen Vorgaben starten (Karriere, Sonderspiele); zurück zum Freundschaftsspiel über den Startbildschirm
 function spielStarten(p) { leaveChallenge(); plan = p; setSolo(false); startPlay(true); }
-const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere'), pro: () => P.perTeam, meinFarbe: () => farbWahl.mein });
+const kar = new KarriereUi(hud.karriere, { speicher: localStorage, starten: (p) => withHelp(() => spielStarten(p)), zeigen: () => setMode('karriere'), pro: () => P.perTeam, meinFarbe: () => farbWahl.mein, torClip: (r, i) => !!berichtClip(r, i), torSpielen: berichtTor });
 // Peter 27.12.: Vereinsgelände (render/gelaende.js) statt Spielfeld, solange das Startbild der Karriere offen ist
 let gelaende = null, gelT = 0;
 function gelaendeBild(now) {
@@ -544,7 +556,7 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'einstzu') setMode(einstBack);
   if (a === 'title' && mode === 'pause' && plan && game.match && !game.challenge) { if (rp.dir) endReplay(); kar.oeffnen(); return; } // Karriere: zurück zum Verein, das Spiel zählt nicht
   if (a === 'title') { leaveChallenge(); setMode('menu'); }
-  if (a === 'newgame' && plan && game.rules && game.rules.phase === 'end') { if (rp.dir) endReplay(); document.body.classList.remove('tordesspiels', 'spielende'); kar.oeffnen(); return; }
+  if (a === 'newgame' && plan && game.rules && game.rules.phase === 'end') { if (rp.dir) endReplay(); torSichern(); document.body.classList.remove('tordesspiels', 'spielende'); kar.oeffnen(); return; }
   if (a === 'newgame') { if (!challengeId && window.bkNeu && window.bkNeu()) return; if (challengeId) startChallenge(challengeId); else startPlay(true); }
   if (a === 'kickoff') { game.kickoff(); setMode('play'); }
   if (a === 'fetch') { const pl = me(); game.ball.place(pl.x + Math.cos(pl.face) * 0.6, game.ball.r, pl.z + Math.sin(pl.face) * 0.6); game.state = 'play'; setMode('play'); }
@@ -630,8 +642,9 @@ async function boot() {
   // Peter 22.11.: kleiner weißer Punkt, wo ein sehr hoher Ball aufsetzen wird [?landepunkt=0 = aus]
   // 31.12.2026 (Schmetterlingswiese: „weiße Markierungspunkt Nicht von den liegenden Blütenblättern zu unterscheiden“): dunkler Rand und ein Ring, der
   // sich zuzieht, bis der Ball unten ist
+  // Peter 31.12.: „ganz gut. Vielleicht kannst du sie halbtransparent machen“ → alle Teile mit halber Deckkraft
   landeDot = new THREE.Group(); landeDot.position.y = 0.025; landeDot.visible = false; landeDot.name = 'landepunkt';
-  { const teil = (g, farbe, o, r) => { const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = r; return m; };
+  { const teil = (g, farbe, o, r) => { const m = new THREE.Mesh(g.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: farbe, transparent: true, opacity: o * 0.5, depthWrite: false })); m.renderOrder = r; return m; };
     const ring = new THREE.Group(); ring.name = 'landering'; ring.add(teil(new THREE.RingGeometry(0.33, 0.49, 40), 0x0c1a2e, 0.75, 3), teil(new THREE.RingGeometry(0.37, 0.45, 40), 0xffffff, 0.95, 4));
     landeDot.add(teil(new THREE.CircleGeometry(0.23, 28), 0x0c1a2e, 0.85, 3), teil(new THREE.CircleGeometry(0.15, 24), 0xffffff, 0.95, 4), ring); landeDot.userData.ring = ring; }
   scene.add(landeDot);
@@ -856,7 +869,7 @@ function handleEvents(ev) {
       if (e.verl) hud.flash('Verlängerung', `${e.verl} Sekunden, das erste Tor entscheidet`, 2.8); else hud.flash('Golden Goal', 'Das nächste Tor entscheidet', 2.5);
     } else if (e.type === 'end') {
       if (window.bkSuchen) window.bkSuchen(); // neue Version für das nächste Spiel holen
-      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team; f({ tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, nv: !!R.verl && !e.pen, pro: proTeam(), folge: plan.rest ? torFolge() : null, zahlen: zahlenJetzt() }); }
+      if (plan && plan.onEnde && game.match && !game.challenge) { const f = plan.onEnde, me1 = me().team, erg = { tore: [e.score[me1], e.score[1 - me1]], sieger: e.winner < 0 ? -1 : e.winner === me1 ? 0 : 1, pen: !!e.pen, nv: !!R.verl && !e.pen, pro: proTeam(), folge: plan.rest ? torFolge() : null, zahlen: zahlenJetzt() }; berichtSpiel = { r: erg, game, bis: 1e9 }; f(erg); }
       // Knopf „↻ Neues Spiel“ erst nach dem 6-s-Banner „Abpfiff“ (sonst verdeckt er quer die Ergebniszeile); während Highlights versteckt
       if (R && P.endknopf) { const gEnde = game; setTimeout(() => { if (game === gEnde && gEnde.rules.phase === 'end') document.body.classList.add('spielende'); }, zTempo() > 1 ? 2500 : 6000); }
       if (R && P.siegtanz && e.winner >= 0) Object.assign(tanz, { game, warte: R.golden && P.torDruck ? 3.6 : 1.8, t: -1, kam: false, weiter: false, taste: true });
@@ -1274,7 +1287,7 @@ const winkelDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.
 // Aufzeichnung je Spieltakt (nur im Spiel), nach einem Tor P.replayDelay s Live-Jubel, dann Wiederholung: die Simulation
 // steht so lange still (sie wird nicht verändert), die Grafik zeigt den aufgezeichneten Zustand mit eigener Kamera.
 // Tippen, Taste oder Knopf überspringt; danach läuft der Jubel weiter und es folgt der Anstoß wie gewohnt.
-const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, merk: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
+const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false, torInfo: [], tlOffen: null, bericht: false, merk: {}, rec: null, recGame: null, dir: null, wait: -1, goal: null, frame: {}, rate: 1, trail: [], hold: null, held: false, fx: null, label: '', ctx: null, dof: null, kinoFx: null, edit: null, letzterEdit: null };
 // ---------------- Harte Tore (Peter 23.12.): Loch im Netz, ab torKnallKmh kleine Explosion ----------------
 // Live: Tor (Spiel, Training, Penalty-Schießen) mit genug Tempo → Einschlag beim ersten Netzkontakt; das Loch bleibt, bis der Ball
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
@@ -1708,13 +1721,14 @@ function endReplay() {
   const warEdit = !!(rp.dir && rp.dir.edit);
   rp.dir = null; rp.goal = null; rp.held = false; rp.dof = null; rp.kinoFx = null;
   if (rp.recSicher) { rp.rec = rp.recSicher; rp.recSicher = null; } // nach „Tor des Spiels“: laufende Aufzeichnung zurück
-  if (warEdit) { hud.editEnd(hlLaeuft() ? 0 : 3); rp.edit = null; if (kino && rp.gradeVor) { kino.grade = rp.gradeVor; rp.gradeVor = null; } }
+  if (warEdit) { hud.editEnd(hlLaeuft() || rp.bericht ? 0 : 3); rp.edit = null; if (kino && rp.gradeVor) { kino.grade = rp.gradeVor; rp.gradeVor = null; } }
   if (deko) deko.replay(false);
   gcam.override = null;
   if (GLATT) for (const f of figs) if (f.schnitt) f.schnitt();
   hud.replayShow(false); hud.replayState(false, 0);
   if (rp.fx) rp.fx.hide();
   resetPrev(); acc = 0;
+  if (rp.bericht) { rp.bericht = false; kar.oeffnen(); return; }
   anstossGleich();
 }
 function skipReplay() { if (rp.dir) { rp.dir.skip(); } }
