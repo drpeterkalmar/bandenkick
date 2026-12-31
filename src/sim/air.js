@@ -254,7 +254,10 @@ export function stepAir(pl, dt, game, want, sx, sz) {
     pl.air = null;
     pl.tech = tech; pl.techT = 0; pl.kickT = 0;
     const g = AIR_PROPS[tech].ground;
-    if (g > 0) pl.fall = { tech, t: 0, dur: g + 0.25, cy: a.cy }; // Flug + Landung + am Boden (n11: cy für die Treff-Pose der Grafik)
+    const L = P.akroLiegen; // Peter 31.12.2026: länger liegen, langsamer aufstehen, danach kurz sammeln
+    if (g > 0) pl.fall = { tech, t: 0, dur: (g + 0.25) * (1 + 0.5 * L), auf: 0.35 + 0.25 * L, cy: a.cy };
+    else if (L > 0 && AKRO2[tech] && AKRO2[tech].jump > 0) pl.sammelT = 0.45 * L; // Drehkicks landen auf den Füßen und müssen sich fangen
+    // Flug + Landung + am Boden (n11: cy für die Treff-Pose der Grafik)
     return true;
   }
   return true;
@@ -363,5 +366,5 @@ export function stepFall(pl, dt, game) {
   const lx = game.cage.hx - pl.P.bodyR, lz = game.cage.hz - pl.P.bodyR;
   pl.x = clamp(pl.x, -lx, lx); pl.z = clamp(pl.z, -lz, lz);
   pl.speed = Math.hypot(pl.vx, pl.vz);
-  if (f.t >= f.dur * (pl.pending && pl.pending.immer ? 0.5 : 1)) pl.fall = null; // (n15: mit Kick-Druck schneller auf)
+  if (f.t >= f.dur * (pl.pending && pl.pending.immer ? 0.5 + 0.35 * Math.min(1, pl.P.akroLiegen) : 1)) { pl.fall = null; pl.sammelT = 0.35 * pl.P.akroLiegen; } // (n15: mit Kick-Druck schneller auf)
 }

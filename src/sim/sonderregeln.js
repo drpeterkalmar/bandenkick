@@ -19,7 +19,7 @@
 //    das Spiel selbst (ab dem ersten Rückstand, über beide Halbzeiten steigend, voll in der Gold-Zeit; ohne Boost sind alle Faktoren genau 1).
 // Höchstens 2 Punkte je Tor (Gründe werden nur aufgezählt). Zufall: eigener Strom (nicht game.rng → Bots/Physik unberührt).
 import { Rng } from './rng.js';
-import { LEVELS, keeperLevel } from './bots.js';
+import { LEVELS, feldLevel, keeperLevel } from './bots.js';
 
 const mischen = (a, b, f) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' && typeof b[k] === 'number' ? a[k] + (b[k] - a[k]) * f : a[k]; return o; };
 
@@ -88,7 +88,7 @@ export class Sonderregeln {
 
   // Zentrale Stelle: Boost-Stärke der Mannschaft (0…1). Lauf, Magnet und Schuss holen ihre Faktoren nur hier ab (gbFaktor).
   // Im Penalty-Schießen nie (dort läuft update() nicht mehr).
-  gbW(team) { return this.gb[team] && !this.g.rules.pen ? this.gb[team] : 0; }
+  gbW(team) { return this.gb[team] && !this.g.rules.pen ? this.gb[team] * this.hilfe(team) : 0; }
   // art: 'lauf' (Tempo, Antritt), 'magnet' (eigener Ballmagnet × Abzug des Gegner-Boosts), 'schuss' (Tempo), 'ziel' (Zielfehler),
   // 'schirm' (Anteil, um den der Magnet-Verlust unter Gegnerdruck kleiner wird)
   gbFaktor(team, art) {
@@ -127,7 +127,7 @@ export class Sonderregeln {
   // Ist für pl gerade ein Sonntagsschuss drin? → Ecke {x, y, z, lat} oder null. zs = gewünschte Seite (Stick des Menschen, 0 = weiter weg vom Tormann)
   sonntagEcke(pl, zs = 0) {
     const g = this.g, P = this.P, R = g.rules, b = g.ball, t = pl.team, d = g.score[1 - t] - g.score[t];
-    if (!(P.sonntag > 0) || g.human < 0 || R.phase !== 'play' || R.golden || R.pen || this.clock < this.so[t].ab || d < (this.gold ? 2 : 1)) return null;
+    if (!(P.sonntag > 0) || this.hilfe(t) < 0.5 || g.human < 0 || R.phase !== 'play' || R.golden || R.pen || this.clock < this.so[t].ab || d < (this.gold ? 2 : 1)) return null;
     if (R.keeper[t] === pl.id || b.p.y > 0.6 || R.schussSperre(pl)) return null;
     const gx = g.vor(t) * g.cage.hx, D = Math.hypot(gx - b.p.x, b.p.z); if (D < P.sonntagVon || D > P.sonntagBis || Math.abs(b.p.z) > 0.9 * Math.abs(gx - b.p.x)) return null;
     const K = g.players[R.keeper[1 - t]], z0 = g.cage.gw - 0.36, z = z0 * (zs || (K && Math.abs(K.z) > 0.05 ? -Math.sign(K.z) : this.soRng.next() < 0.5 ? 1 : -1));
@@ -218,20 +218,22 @@ export class Sonderregeln {
     const g = this.g, bots = g.bots;
     if (!(this.P.aufholen || this.P.aufholBlau || this.P.aufholTor) || !bots || !this.baseL || g.human < 0) return;
     const d = g.score[1] - g.score[0];
-    const st = d > 0 ? (this.P.aufholen ? d >= 3 ? 1 : d >= 2 ? 0.6 : 0 : 0) : this.P.aufholBlau || this.P.aufholTor ? Math.max(-3, d) || 0 : 0; // (negativ: Tore, die Blau hinten liegt)
+    const st = d > 0 ? (this.P.aufholen ? (d >= 3 ? 1 : d >= 2 ? 0.6 : 0) * this.hilfe(0) : 0) : this.P.aufholBlau || this.P.aufholTor ? Math.max(-3, d) || 0 : 0; // (negativ: Tore, die Blau hinten liegt)
     if (st === this.aufholStufe) return;
     this.aufholStufe = st;
-    const lv = Math.round(this.baseLevel()), lo = Math.min(1, lv), hi = Math.max(3, lv); // (Stufen 0 und 4: Peter 26.12.)
+    const lv = this.P.kaderGegner ? this.baseLevel() : Math.round(this.baseLevel()), lo = Math.min(1, lv), hi = Math.max(3, lv); // (Stufen 0 und 4: Peter 26.12.)
     if (st < 0) { // Peter 26.12.: Blau liegt hinten → Feldspieler besser, still (kein Ereignis)
-      const z = Math.min(hi, lv + this.P.aufholBlau * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = (this.mild ? 0 : this.P.aufholTor) * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
+      const z = Math.min(hi, lv + this.P.aufholBlau * this.hilfe(1) * (st <= -2 ? 1 : 0.5)), u = Math.floor(z), kt = (this.mild ? 0 : this.P.aufholTor) * (st <= -3 ? 1 : st === -2 ? 0.5 : 0); bots.L[1] = z === lv ? this.baseL : z === u ? LEVELS[u] : mischen(LEVELS[u], LEVELS[u + 1], z - u);
       bots.K[1] = kt ? keeperLevel(g.P.tormann > 0 ? { tormann: g.P.tormann + kt } : g.P, lv + kt, lo, hi) : this.baseK; return;
     }
     const ziel = Math.max(lo, lv - 1);
-    bots.L[1] = st ? mischen(this.baseL, LEVELS[ziel], st) : this.baseL;
+    bots.L[1] = st ? mischen(this.baseL, feldLevel(ziel), st) : this.baseL;
     bots.K[1] = st ? mischen(this.baseK, keeperLevel(g.P, lv - st, lo, hi), 1) : this.baseK;
     g.events.push({ type: 'aufholen', stufe: st });
   }
-  baseLevel() { for (const k of [0, 1, 2, 3, 4]) if (LEVELS[k] === this.baseL) return k; return 2; }
+  baseLevel() { for (const k of [0, 1, 2, 3, 4]) if (LEVELS[k] === this.baseL) return k; return this.P.kaderGegner && this.g.bots.stufen ? this.g.bots.stufen[1] : 2; }
+  // Aufholhilfe in der Karriere (Peter 31.12.2026): wer viel schwächer ist, wird nicht mehr zurück ins Spiel geholt. 1 = volle Hilfe, 0 = keine
+  hilfe(team) { const B = this.g.bots; if (!this.P.kaderGegner || !(this.P.kaderHilfe > 0) || !B || !B.Lp || !B.stufen) return 1; return Math.max(0, Math.min(1, 1 + (B.stufen[team] - B.stufen[1 - team]) / this.P.kaderHilfe)); }
 
   view() {
     const c = this.clock;

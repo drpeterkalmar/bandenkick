@@ -29,14 +29,15 @@ is('Regler ?hacke=150: 140° → Außenrist', passTechnique(140, 0.4, makeParams
 
 // Pass im Spiel: Blickrichtung +x, Mitspieler vorn / seitlich / hinten
 {
-  const mk = (mx, mz, face = 0) => {
+  const mk = (mx, mz, face = 0, quer = 0) => {
     const g = new Game(P, 3, { match: true, perTeam: [2, 0], human: 0, bots: false });
-    const [a, m] = g.players; a.place(0, 0, face); g.ball.place(Math.cos(face) * 0.35, 0.11, Math.sin(face) * 0.35); m.place(mx, mz, 0);
+    const [a, m] = g.players; a.place(0, 0, face); g.ball.place(Math.cos(face) * 0.35, 0.11, Math.sin(face) * 0.35 + quer); m.place(mx, mz, 0);
     return planPass(g, a, { stick: [mx, mz] });
   };
-  const f = mk(8, 1), s = mk(1.5, 7), b = mk(-6, 0.5);
+  const f = mk(8, 1), s = mk(1.5, 7, 0, 0.12), s2 = mk(1.5, 7), b = mk(-6, 0.5);
   is('Pass im Spiel: Mitspieler vorn → Innenseite', f.tech, 'innen', `${f.ang.toFixed(0)}°, ${f.u.toFixed(1)} m/s`);
-  is('Pass im Spiel: Mitspieler seitlich (78°) → Außenrist', s.tech, 'aussen', `${s.ang.toFixed(0)}°`);
+  is('Pass im Spiel: Mitspieler rechts (78°), Ball am rechten Fuß → Außenrist rechts', `${s.tech} ${s.foot}`, 'aussen 1', `${s.ang.toFixed(0)}°`);
+  is('… Ball mittig → linker Fuß, Innenseite (Peter 31.12.2026)', `${s2.tech} ${s2.foot}`, 'innen -1', `${s2.ang.toFixed(0)}°`);
   is('Pass im Spiel: Mitspieler hinten, Ball am Fuß → Hacke', b.tech, 'ferse', `${b.ang.toFixed(0)}°`);
   check('Hackenpass: kürzer (Tempo ≤ 8,5 m/s)', b.u, 0, 8.5, 'm/s', 8.5, 'Mitspieler 6 m hinter dem Spieler');
   const g = new Game(P, 3, { match: true, perTeam: [2, 0], human: 0, bots: false });

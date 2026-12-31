@@ -80,6 +80,13 @@ export class Taktik {
     this.besitz = -1; this.seit = -99; this.erobert = false; this.next = 0;
   }
 
+  // Peter 31.12.2026: „im Pause Menü die Taktik der eigenen Mannschaft schnell umstellen“ – gilt ab dem nächsten Takt
+  setze(team, id) {
+    if (!STILE[id]) return false;
+    this.stil[team] = id; this.basis[team] = stilWerte(id); this.T[team] = this.basis[team]; this.lage[team] = null; this.next = 0;
+    return true;
+  }
+
   // einmal je Takt aus Bots.update(): Ballbesitzwechsel merken, zweimal je Sekunde die Lage neu bewerten
   takt(t, ownerTeam, stand, rest) {
     if (ownerTeam >= 0 && ownerTeam !== this.besitz) { this.erobert = this.besitz >= 0; this.besitz = ownerTeam; this.seit = t; }

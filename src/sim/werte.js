@@ -16,7 +16,9 @@ export function feldWerte(w) { // Bot-Stufe je Fähigkeit
 // Faktoren: lauf und Zweikampf für alle eigenen Tiere, Schuss und Pass nur beim gesteuerten (Mitspieler haben dafür ihre Stufe)
 export function faktoren(P, w) {
   const u = (v) => klemme((v - 40) / 60, -0.5, 1) * P.kaderWerte;
-  return { lauf: 1 + P.kaderLauf * u(w.tempo), wucht: 1 + P.kaderSchuss * u(w.schuss), ziel: Math.max(0.2, 1 - 0.55 * u(w.schuss)), pass: Math.max(0.2, 1 - (u(w.pass) < 0 ? 4 : 0.9) * u(w.pass)), scharf: 1 + (u(w.pass) < 0 ? P.kaderTempo * u(w.pass) : 0), lese: u(w.pass), schwung: 1 + P.kaderSchwung * Math.max(0, u(w.pass)), fuss: 1 + P.kaderPass * u(w.pass),
+  // Peter 31.12.2026: „die besseren spieler einfach mehr boosten? Und nicht die Schwächen schwächer“ – unter 40 gelten die alten Zuschläge
+  const lauf = u(w.tempo) < 0 ? Math.min(P.kaderLauf, 0.16) : P.kaderLauf, wucht = u(w.schuss) < 0 ? Math.min(P.kaderSchuss, 0.18) : P.kaderSchuss;
+  return { lauf: 1 + lauf * u(w.tempo), wucht: 1 + wucht * u(w.schuss), ziel: Math.max(0.2, 1 - 0.55 * u(w.schuss)), pass: Math.max(0.2, 1 - (u(w.pass) < 0 ? 4 : 0.9) * u(w.pass)), scharf: 1 + (u(w.pass) < 0 ? P.kaderTempo * u(w.pass) : 0), lese: u(w.pass), schwung: 1 + P.kaderSchwung * Math.max(0, u(w.pass)), fuss: 1 + P.kaderPass * u(w.pass),
     reich: 1 + 0.25 * u(w.zwei), schirm: Math.max(0.2, 1 + 0.9 * u(w.zwei)), tor: u(w.tor) };
 }
 export function menschTor(f) { // Auto-Torwart des Menschen mit dem Tormann-Wert des Tiers
@@ -25,6 +27,9 @@ export function menschTor(f) { // Auto-Torwart des Menschen mit dem Tormann-Wert
 }
 export function werteSetzen(game, werte, team = 0) {
   const P = game.P, B = game.bots; if (!(P.kaderWerte > 0) || !B) return;
+  // Peter 31.12.2026 („Skill Unterschiede dramatischer“): auch die Gegner laufen, schirmen ab und passen nach ihrer Stärke;
+  // schwache Gegner bleiben wie bisher (nie unter 40)
+  if (P.kaderGegner && B.stufen) { const n = Math.max(40, 20 + 20 * B.stufen[1 - team]), w = { tempo: n, schuss: n, pass: n, zwei: n, tor: n }; for (const pl of game.players) if (pl.team !== team) pl.wt = faktoren(P, w); }
   B.Lp = []; B.Kp = [];
   game.players.filter((p) => p.team === team).forEach((pl, i) => {
     const w = werte[i]; if (!w) return;

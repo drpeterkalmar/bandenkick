@@ -9,7 +9,7 @@ export class Spielzahlen {
     this.g = g; this.t = g.t; this.sp = g.players.map(neu); this.besitz = [0, 0]; this.tore = [];
     this.neuerBall();
   }
-  neuerBall() { this.am = -1; this.vor = -1; this.vorT = -99; this.pass = null; this.schuss = null; }
+  neuerBall() { this.am = -1; this.vor = -1; this.vorT = -99; this.pass = null; this.schuss = null; this.ab = null; }
   team(i) { return this.g.players[i].team; }
 
   // Der Ball ist bei Spieler i: angekommener Pass, Fehlpass oder Ballgewinn. Ein Pass zählt erst, wenn ihn ein anderer bekommt: Fast die Hälfte
@@ -23,8 +23,11 @@ export class Spielzahlen {
   gehalten(i) { // Tormann hat einen Schuss des Gegners gefangen oder abgewehrt (je Schuss einmal)
     const s = this.schuss; if (!s || this.team(s.von) === this.team(i)) return;
     this.sp[s.von].aufs++; this.sp[i].par++; this.schuss = null;
+    this.ab = { von: s.von, tw: i, vor: s.vor, vorT: s.vorT }; // geht der Ball von hier ins Tor, war es keine Parade (siehe tor)
   }
-  schussVon(i, tempo = 0) { this.bei(i); this.sp[i].schuss++; this.sp[i].hart = Math.max(this.sp[i].hart, tempo); this.schuss = { von: i }; this.pass = null; }
+  schussVon(i, tempo = 0) {
+    if (this.schuss && this.schuss.von === i && this.schuss.t === this.g.t) return; // ein Luftschuss meldet sich zweimal (kick und air)
+    this.bei(i); this.sp[i].schuss++; this.sp[i].hart = Math.max(this.sp[i].hart, tempo); this.schuss = { von: i, t: this.g.t, vor: this.vor, vorT: this.vorT }; this.pass = null; this.ab = null; }
 
   schritt(ev) {
     const g = this.g, R = g.rules, dt = Math.min(0.1, Math.max(0, g.t - this.t)); this.t = g.t;
@@ -34,8 +37,8 @@ export class Spielzahlen {
       if (this.am >= 0) this.besitz[this.team(this.am)] += dt;
     }
     for (const e of ev) {
-      if (e.type === 'kick') { if (e.kind === 'shot') this.schussVon(e.player, e.speed); else { this.bei(e.player); this.schuss = null; this.pass = null; if (e.kind === 'pass') this.pass = { von: e.player }; } }
-      else if (e.type === 'air') { if (e.pass) { this.bei(e.player); this.pass = { von: e.player }; this.schuss = null; } else this.schussVon(e.player, e.speed); }
+      if (e.type === 'kick') { if (e.kind === 'shot') this.schussVon(e.player, e.speed); else { this.bei(e.player); this.schuss = null; this.ab = null; this.pass = null; if (e.kind === 'pass') this.pass = { von: e.player }; } }
+      else if (e.type === 'air') { if (e.pass) { this.bei(e.player); this.pass = { von: e.player }; this.schuss = null; this.ab = null; } else this.schussVon(e.player, e.speed); }
       else if (e.type === 'catch' || e.type === 'parry') this.gehalten(e.player);
       else if (e.type === 'tackle' && e.phase === 'hit' && e.result === 'ball') this.sp[e.player].gew++;
       else if (e.type === 'goal' && !e.challenge) this.tor(e);
@@ -48,9 +51,10 @@ export class Spielzahlen {
     let vor = -1;
     if (e.own || e.scorer < 0) { const l = this.g.lastTouch; if (e.own && l >= 0) this.sp[l].eigen++; }
     else {
-      const s = this.sp[e.scorer]; this.bei(e.scorer); s.tore++;
-      if (!this.schuss || this.schuss.von !== e.scorer) s.schuss++; // auch ein verunglückter Pass im Tor war ein Schuss
-      s.aufs++; if (this.vor >= 0 && this.g.t - this.vorT < VORLAGE_T) { vor = this.vor; this.sp[vor].vorl++; }
+      const s = this.sp[e.scorer], ab = this.ab && this.ab.von === e.scorer ? this.ab : null; s.tore++;
+      if (ab) { this.sp[ab.tw].par--; this.vor = ab.vor; this.vorT = ab.vorT; } // vom Tormann ins eigene Tor abgewehrt: ein Schuss, ein Tor, keine Parade (gemessen: fast jedes fünfte Tor)
+      else { this.bei(e.scorer); if (!this.schuss || this.schuss.von !== e.scorer) s.schuss++; s.aufs++; } // auch ein verunglückter Pass im Tor war ein Schuss
+      if (this.vor >= 0 && this.g.t - this.vorT < VORLAGE_T) { vor = this.vor; this.sp[vor].vorl++; }
     }
     this.tore.push({ wer: e.own ? -1 : e.scorer, vor }); this.neuerBall();
   }

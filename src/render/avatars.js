@@ -116,7 +116,7 @@ const TR_KNOCHEN = ['Bip01_L_Thigh', 'Bip01_L_Calf', 'Bip01_L_Foot', 'Bip01_R_Th
 const TR_GRENZE = 0.45, TR_WEG = 0.08, TR_TAU = 0.04;
 const _qi = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _va = new THREE.Vector3();
 const GLOVE_GRAU = new THREE.Color(0x5f625a); // n7 E1: Handschuhe eines müden Tormanns
-const TECH_WERTE = ['pitch', 'roll', 'drop', 'thigh', 'calf', 'twist', 'thigh2', 'calf2', 'arms', 'nod', 'spreiz', 'hop',
+const TECH_WERTE = ['twist2', 'pitch', 'roll', 'drop', 'thigh', 'calf', 'twist', 'thigh2', 'calf2', 'arms', 'nod', 'spreiz', 'hop',
   'yaw', 'ldreh', 'armK', 'armA', 'armS', 'abd', 'abd2']; // W1712: Körper um die Hochachse/Längsachse, Arme einzeln/seitlich, Bein seitlich
 const WINKEL_WERTE = new Set(['pitch', 'roll', 'yaw', 'ldreh']);
 const ACHSE_Y = new THREE.Vector3(0, 1, 0);
@@ -885,10 +885,12 @@ export class Avatar {
     // nach dem Kontakt zählt die Zeit ab dem Kontakt-Ereignis (der aufgezeichnete Schuss-Takt kann einen Takt daneben liegen)
     this.seitKontakt = this.vorKick && !kb ? (st.t ?? 0) - this.kontaktT : -1;
     if (this.vorKick && !kb && this.seitKontakt > 0.2) this.vorKick = false;
+    const beinSoll = pl.air || pl.fall ? 0 : kb ? kb.fuss : !this.vorKick && kt < this.ktPrev - 1e-4 && kt < 0.05 ? pl.kickFoot : 0; // neuer Ballkontakt am Boden: Bein der Simulation (Luft: Bein des Plans)
     this.ktPrev = kt;
     // Technik-Pose (Nacht 2b, prozedural bis zu den Mixamo-Clips): Luftball im Anflug, am Boden danach, Kick-Arten
     const tp = techPose(pl, st.t ?? 0, this.beinF, this.akroPose);
     this.tpW = (this.tpW || 0) + ((tp ? 1 : 0) - (this.tpW || 0)) * Math.min(1, ds * (tp ? 14 : 5));
+    if (beinSoll && Avatar.beinFix !== false) this.beinWechsel(beinSoll > 0 ? 'R' : 'L');
     if (tp && this.glatt) {
       // n5: Ziel-Pose glätten – beim Ballkontakt wechselt z. B. die Luftball-Pose (Bein oben) in die Schuss-Pose (Bein
       // unten), vorher in einem Bild
@@ -1002,6 +1004,7 @@ export class Avatar {
         this.rotBoneWorld(BN[leg].Thigh, 'side', T.thigh * tl);
         if (T.calf) this.rotBoneWorld(BN[leg].Calf, 'side', T.calf * tl);
         if (T.twist) this.rotBoneWorld(BN[leg].Thigh, 'up', T.twist * (leg === 'R' ? 1 : -1) * tl);
+        if (T.twist2) this.rotBoneWorld(BN[other].Thigh, 'up', T.twist2 * (other === 'R' ? 1 : -1) * tl);
         if (T.thigh2) this.rotBoneWorld(BN[other].Thigh, 'side', T.thigh2 * tl);
         if (T.calf2) this.rotBoneWorld(BN[other].Calf, 'side', T.calf2 * tl);
         this.armePose(T, tl, leg);
@@ -1057,6 +1060,7 @@ export class Avatar {
     if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt, dt);
     this.tanzLuft = !!(st.tanz && Math.abs(st.tanz.pitch) > 0.6); // im Salto keine Füße zum Boden ziehen
     if (this.ik) this.fussIK(pl, kt, dt);
+    if (this.glatt && Avatar.beinFix !== false) this.ristDrehen(pl, kt, ds, kb);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
   }
 
@@ -1110,6 +1114,35 @@ export class Avatar {
   //    Stemmschritt und Rücklage drückten die Füße bisher in den Rasen. Nur anheben, nie herunterziehen.
   //  • Ballkontakt: das Schussbein (wie die Schwung-Schicht: kickFoot) greift beim Kontakt zum Kontaktpunkt aus der Simulation
   //    (Ball beim Sprung von kickT auf 0) und blendet in KICK_T = 0,12 s aus – der Fuß trifft den Ball sichtbar.
+  // Peter 31.12.2026 („Innen und außenrist sind immer noch vertauscht“): Die Pose behielt das Bein der vorigen Bewegung (Dribbeln), die Figur
+  // schoss dann mit dem anderen Bein, und aus dem Innenrist wurde im Bild ein Außenrist. Jetzt gilt beim Ballkontakt immer das Bein der
+  // Simulation. Die Winkel wandern mit (Schussbein ↔ anderes Bein), damit kein Bein springt; die Feder zieht sie dann in die neue Pose.
+  beinWechsel(neu) {
+    const alt = this.techBein; if (alt === neu) return; this.techBein = neu;
+    if (!alt || !this.tpGl) return;
+    const sw = this.schwung || 0, tw = this.tpW || 0;
+    for (const o of [this.tpGl, this.tpV]) for (const [a, b] of [['thigh', 'thigh2'], ['calf', 'calf2'], ['twist', 'twist2'], ['abd', 'abd2'], ['armK', 'armA']]) { const x = o[a] || 0; o[a] = o[b] || 0; o[b] = x; }
+    if (sw > 0.01 && tw > 0.2) { this.tpGl.thigh2 -= 0.95 * sw / tw; this.tpGl.calf2 += 0.5 * (this.schwungC || 0) / tw; } // laufender Schwung des alten Beins klingt dort aus
+    this.schwung = this.schwungC = 0;
+  }
+  // Zweiter Teil: Die Oberschenkel-Drehung der Pose kommt über Feder und Einblendung erst nach dem Kontakt (beim Treffen ~3°), Innen- und
+  // Außenrist sahen gleich aus. Der Fuß dreht deshalb beim Kontakt selbst: Innenrist Zehen 45° nach außen, Außenrist 30° nach innen.
+  ristDrehen(pl, kt, ds, kb) {
+    const tech = kb ? kb.tech || '' : kt < 0.22 && (pl.techT ?? 9) < 0.3 ? pl.tech : '', innen = tech === 'innen' || tech === 'innenrist' || tech === 'kurve', aussen = tech === 'aussen' || tech === 'aussenrist';
+    const an = (innen || aussen) && !pl.fall && !pl.slide && !(pl.air && pl.air.go);
+    if (an) { this.ristSoll = innen ? 0.785 : -0.524; this.ristBein = kb ? (kb.fuss > 0 ? 'R' : 'L') : this.techBein || (pl.kickFoot > 0 ? 'R' : 'L'); }
+    this.ristW = (this.ristW || 0) + ((an ? 1 : 0) - (this.ristW || 0)) * Math.min(1, ds * (an ? 32 : 9));
+    if (this.ristW < 0.02) { this.ristW = 0; return; }
+    const s = this.ristBein, sg = s === 'R' ? 1 : -1, [, , F, Z] = this.bein[s], yaw = this.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), c = Math.cos(this.ristSoll), n = Math.sin(this.ristSoll) * sg;
+    IK.c.setFromMatrixPosition(F.matrixWorld); IK.z.setFromMatrixPosition(Z.matrixWorld).sub(IK.c); const l = IK.z.length() || 1; IK.z.divideScalar(l);
+    // ganze Fußrichtung (Knöchel → Zehen), nicht nur die Hochachse: im Lauf zeigt der Fuß beim Kontakt oft noch nach unten oder hinten
+    const y = Math.max(-0.7, Math.min(0, (this.ruhe.zeh - this.ruhe.knoechel) / l)), h = Math.sqrt(1 - y * y);
+    _v.set((fx * c - fz * n) * h, y, (fz * c + fx * n) * h); // rechts der Figur = (−fz, fx)
+    if (!this.touched.has(F)) this.touched.set(F, F.quaternion.clone());
+    IK.qK.setFromUnitVectors(IK.z, _v); IK.qH.identity().slerp(IK.qK, this.ristW);
+    F.matrixWorld.decompose(IK.p, IK.qF, IK.s); F.parent.matrixWorld.decompose(IK.p, IK.qP, IK.s);
+    F.quaternion.copy(IK.qP.invert().multiply(IK.qH.multiply(IK.qF))); F.updateMatrixWorld(true);
+  }
   fussIK(pl, kt, dt = 1 / 60) {
     const t0 = Avatar.ikMessen ? performance.now() : 0; // Zeitmessung nur in Tests (performance.now kostet am Handy)
     const aufrecht = !this.tanzLuft && this.dive < 0.2 && !pl.slide && !pl.fall && !(pl.air && pl.air.go);
@@ -1644,10 +1677,13 @@ function techPose(pl, t, beinF = 1, neu = false) {
   }
   const f = pl.fall;
   if (f) { // am Boden nach dem Luftball, zum Schluss aufstehen
-    const up = ease((f.t - (f.dur - 0.35)) / 0.35), lie = 1 - up;
+    const auf = f.auf || 0.35, up = ease((f.t - (f.dur - auf)) / auf), lie = 1 - up;
     if (f.tech === 'fallrueck') return { pitch: -1.5 * lie, roll: 0, drop: -0.72 * lie, legs: true, thigh: -0.9 * lie, thigh2: -0.5 * lie, arms: 0.5 * lie };
     if (f.tech === 'seitfall') return { pitch: 0, roll: -side * 1.45 * lie, drop: -0.72 * lie, legs: true, thigh: -0.6 * lie, arms: 0.4 * lie };
-    if (f.tech === 'salto') { const r = 1 - ease(f.t / 0.3); return { pitch: 1.5 * lie + 0.6 * r * lie, roll: 0, drop: -0.74 * lie, legs: true, thigh: 0.4 * lie, calf: 1.2 * r * lie, calf2: 1.0 * r * lie, arms: -1.2 * lie }; } // n11: rollt über die Arme ab
+    if (f.tech === 'salto') { // Peter 31.12.2026 („Die Salto Hacke ist nur ein halber Salto“): nach dem Treffer vorwärts weiter bis auf den Rücken, liegen, über 2π aufstehen
+      const A = AIR_POSE.salto.pitch, r = Math.min(1, Math.max(0, (f.t - 0.12) / 0.36)), d = r * r * (3 - 2 * r), n = ease((f.t - 0.24) / 0.24) * lie;
+      return { pitch: A + (2 * Math.PI - 1.5 - A) * d + 1.5 * up, roll: 0, drop: -0.1 * (1 - d) - 0.72 * n, legs: true, thigh: (0.55 - 1.45 * d) * lie, thigh2: (0.45 - 0.95 * d) * lie, calf: (2 - 1.5 * d) * lie, calf2: (1.8 - 1.2 * d) * lie, arms: (-1.5 + 2 * d) * lie, nod: -0.5 * (1 - d) };
+    }
     const fl = AKRO2_FALL[f.tech]; // n15 E5: nach Flash-Kick/Handstand-Schere rücklings, nach 540/Corkscrew/Rad/Yop seitlich
     if (fl === 'rueck') return { pitch: -1.5 * lie, roll: 0, drop: -0.72 * lie, legs: true, thigh: -0.9 * lie, thigh2: -0.5 * lie, arms: 0.5 * lie };
     if (fl === 'seit') return { pitch: 0, roll: -side * 1.45 * lie, drop: -0.72 * lie, legs: true, thigh: -0.6 * lie, arms: 0.4 * lie };

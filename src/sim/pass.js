@@ -5,7 +5,7 @@
 // Abflug 25–45° je nach Weite, Landepunkt im Laufweg, Scheitel unter dem Dachnetz.
 // Technik nach Lage: vor dem Körper Innenseite/Vorfuß, seitlich Außenrist, hinter dem Körper (Ball am Standbein) Hacke.
 import { passDist, passSpeedAt, passSpeedFor, passTimeTo, passScharf, chipTime, chipApex, chipSpeedFor, chipBack, bankRatio, clamp } from './kickplan.js';
-import { passTechnique, PASS_PROPS } from './technique.js';
+import { passTechnique, passFuss, passSeite, PASS_PROPS } from './technique.js';
 import { bestLob, flatSlack, hochBack } from './hochpass.js';
 import { vorStufe, vorOk, vorFormen, kickKnopf } from './vorwaerts.js';
 
@@ -639,11 +639,15 @@ function planPassRoh(game, pl, opts = {}) {
   const kx = plan.target[0] - from[0], kz = plan.target[1] - from[1], kl = Math.hypot(kx, kz) || 1;
   const ang = Math.acos(clamp((kx * fx + kz * fz) / kl, -1, 1)) / DEG;
   const bd = Math.hypot(b.p.x - pl.x, b.p.z - pl.z);
-  let tech = chip ? 'chip' : passTechnique(ang, bd, P);
-  if (plan.flach) tech = passTechnique(ang, bd, P);
+  // Peter 31.12.2026 (Rist vertauscht): Fuß nach Balllage, Innen-/Außenrist danach, zu welcher Seite der Ball weggeht. ristfix 0 = 0.48
+  const rechts = (-kx * fz + kz * fx) / kl, bs = -(b.p.x - pl.x) * fz + (b.p.z - pl.z) * fx; let foot = P.ristfix ? passFuss(rechts, bs, pl.strong || 1) : 0;
+  const lage = () => (foot ? passSeite(passTechnique(ang, bd, P), rechts, foot) : passTechnique(ang, bd, P));
+  let tech = chip ? 'chip' : lage();
+  if (plan.flach) tech = lage();
   else if (hoch) { // n11: Technik des hohen Passes nach Lage – Lupfer (Innenseite), Außenrist, Hacke (kurz), mit Effet Kurvenpass
-    const t0 = passTechnique(ang, bd, P);
+    const t0 = lage();
     tech = t0 === 'ferse' && plan.u <= 8.5 ? 'ferse' : t0 === 'aussen' && plan.u <= 18 ? 'aussen' : plan.curve ? 'kurve' : 'lupfer';
+    if (foot && tech === 'kurve' && plan.side && Math.sign(plan.side) !== foot) { if (plan.u <= 18) tech = 'aussen'; else foot = -foot; } // Drall passt zum Fuß
   }
   const props = PASS_PROPS[tech] || PASS_PROPS.chip;
   // (n14: hohe Lupfer/Kurvenpässe dürfen mit passtempo schneller sein – ihre Bahn ist mit diesem Tempo gelöst)
@@ -654,7 +658,7 @@ function planPassRoh(game, pl, opts = {}) {
   let noise = (P.passfix ? P.passNoise : 1.1) * props.noise * (pl.sprinting ? (P.passfix ? 1.3 : 1.6) : 1) * (opts.noiseMul ?? 1) * (pl.wt && game.human === pl.id ? pl.wt.pass : 1);
   if (chip && ang > P.passHackeDeg && tech !== 'ferse') noise *= 2.5; // Chip über die Schulter: selten und ungenau
   plan.dir = plan.dirH || [kx / kl, kz / kl];
-  Object.assign(plan, { kind: 'pass', mode: chip && !plan.flach ? 'var' : 'std', tech, ang, noiseDeg: noise, power, elRad: plan.el * DEG, speed: plan.u });
+  Object.assign(plan, { kind: 'pass', mode: chip && !plan.flach ? 'var' : 'std', tech, ang, ...(foot && tech !== 'ferse' ? { foot } : null), noiseDeg: noise, power, elRad: plan.el * DEG, speed: plan.u });
   if (plan.flach) plan.chip = false;
   return plan;
 }

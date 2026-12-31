@@ -64,6 +64,7 @@ export function buildHud(root, canvas) {
   menu.innerHTML = `<div class="card pausekarte">
     <h2>Pause</h2>
     <div class="row"><button class="btn big" data-act="resume">Weiter</button></div>
+    <div class="ptaktik" hidden><h3>Eure Taktik <i></i></h3><div class="fchips stile sechs"></div></div>
     <div class="row zwei zpause" hidden><button class="btn sec" data-act="zrest">⏩ Rest simulieren</button></div>
     <div class="row zwei"><button class="btn sec" data-act="newgame">Neu starten</button><button class="btn sec" data-act="title">Startbild</button></div>
     <div class="tonbox">${[['musik', '♫', 'Musik'], ['effekte', '🔊', 'Geräusche']].map(([a, z, n]) => `<div class="tonregler" data-ton="${a}"><button class="btn sec" data-act="${a}" aria-label="${n} an oder aus"><i>${z}</i> ${n}</button><div class="schiene"><span></span><input type="range" min="0" max="100" step="5" aria-label="Lautstärke ${n}"></div><b></b></div>`).join('')}
@@ -328,6 +329,11 @@ export function buildHud(root, canvas) {
     gegnerZeile(w) {
       const s = stufeVon(w.stufe), t = stilVon(w.stil);
       start.querySelector('.gegnerzeile').innerHTML = `<span>${s.icon} ${s.name} · ${t.icon} ${t.name}<small>${stadionVon(w.stadion).icon} ${stadionVon(w.stadion).name}${w.zerst ? ' · 💥 Zerstörung' : ''}</small></span><b>ändern</b>`;
+    },
+    pauseTaktik(id) { // id = Spielstil der eigenen Mannschaft, null = ausblenden (Training, Übung)
+      const box = menu.querySelector('.ptaktik'); box.hidden = !STILE[id]; if (box.hidden) return;
+      box.querySelector('i').textContent = STILE[id].satz;
+      box.querySelector('.fchips').innerHTML = Object.entries(STILE).map(([k, s]) => `<button class="fchip${k === id ? ' an' : ''}" data-act="pstil" data-id="${k}" aria-pressed="${k === id}"><span class="fi">${s.icon}</span><b>${kachelName(s.name)}</b></button>`).join('');
     },
     buildFreund(w) {
       const chip = (act, id, o, an) => `<button class="fchip${an ? ' an' : ''}" data-act="${act}" data-id="${id}" aria-pressed="${!!an}"><span class="fi">${o.icon}</span><b>${kachelName(o.name)}</b></button>`;

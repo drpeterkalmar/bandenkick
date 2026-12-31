@@ -39,6 +39,8 @@ export const note = (s) => Math.round(Math.max(feldNote(s), torNote(s))); // Ges
 export const platzNote = (s, platz) => Math.round(platz ? feldNote(s) : torNote(s)); // Gesamtstärke genau dort: Platz 0 = Tor, sonst Feld
 // Müde Tiere bringen weniger: bei 0 % Frische fehlt ein Viertel
 export const frischeFaktor = (s) => 0.75 + 0.25 * s.frische / 100;
+// Stärke von heute mit Müdigkeit (Peter 31.12.2026: „die Ermüdung in die gesamtstärke der Spieler mit einzubeziehen“); platz = null: bester Platz
+export const heuteNote = (s, platz = null) => Math.round((platz == null ? Math.max(feldNote(s), torNote(s)) : platz ? feldNote(s) : torNote(s)) * frischeFaktor(s));
 export const muede = (s) => s.frische < 50;
 export const imSpiel = (s) => Object.fromEntries(WERT_IDS.map((n) => [n, eins(s.w[n] * frischeFaktor(s))]));
 
@@ -106,8 +108,11 @@ export function aufstellen(k, platz, id) {
   if (q >= 0) e[q] = e[platz];
   e[platz] = id; elfRichten(k); return true;
 }
-export function besteElf(k) { // nach Werten samt Frische
-  const g = (s, f) => f(s) * frischeFaktor(s), da = k.kader.slice(), elf = [], arten = new Set();
+// Beste Aufstellung (Peter 31.12.2026: „soll ermüdete Spieler weniger berücksichtigen“): Müdigkeit zählt bei der Auswahl doppelt so stark wie im
+// Spiel. So sind die Besten über die Saison öfter ausgeruht (Messung über 60 Saisonen: mit acht Tieren im Schnitt +0,3 bis +0,5 Stärke je Spiel)
+const wahlFrische = (s) => 0.5 + 0.5 * s.frische / 100;
+export function besteElf(k) {
+  const g = (s, f) => f(s) * wahlFrische(s), da = k.kader.slice(), elf = [], arten = new Set();
   for (let p = 0; p < ELF; p++) { const l = da.filter((s) => !elf.includes(s.id) && !arten.has(s.art)).sort((a, b) => (p ? g(b, feldNote) - g(a, feldNote) : g(b, torNote) - g(a, torNote))); if (l[0]) { elf.push(l[0].id); arten.add(l[0].art); } }
   k.elf = elf; return elfRichten(k);
 }

@@ -12,6 +12,7 @@ import { STADIEN, stadionVon } from '../stadien.js';
 import { kachelName } from '../spielwahl.js';
 import { StatistikUi } from './statistik_ui.js';
 import { gegnerElf } from '../karriere/statistik.js';
+import { vorstellung } from '../karriere/vorstellung.js';
 import { NAME_MAX } from '../karriere/namen.js';
 import { FARBEN } from '../render/teamfarben.js';
 import { STAMM, vereinsFarbe, farbeSetzen, punktFarbe } from '../karriere/vereinsfarben.js';
@@ -103,7 +104,7 @@ export class KarriereUi {
       eigenerStil: k.stil, eigeneStufe: K.staerke(k, ICH), werte, tiere: elf.map((x) => x.art), rufnamen: elf.map((x) => x.name), gegnerNamen: gegnerElf(k, s.gegner, pro).map((p) => p.name),
       namen: [kurz(k.verein.wappen, k.verein.name), kurz(g.icon, K.name(k, s.gegner))], aussehen: elf.map((x) => `${k.seed}|${x.id}`), gegnerKey: `${k.seed}|${s.gegner}`, farben: [vereinsFarbe(k, ICH), vereinsFarbe(k, s.gegner)],
       ausbau: s.heim ? { ...k.bau } : null, besuch: s.heim ? V.zuschauer(k, s.art) / V.PLAETZE[k.bau.tribuene] : 1, abend: s.heim && k.bau.licht > 0,
-      onEnde: (r) => this.fertig(k, r) });
+      vorstellung: vorstellung(k, s, pro), onEnde: (r) => this.fertig(k, r) });
   }
 
   pruefeSaison() { if (!K.naechstes(this.k)) { this.saison = K.saisonAbschluss(this.k); this.bericht = null; this.sicht = 'saison'; this.sichern(); } }
@@ -179,15 +180,16 @@ export class KarriereUi {
   // ---------- Bausteine für ein Tier ----------
   werte(s, nur = null) { return `<span class="tw">${T.WERT_IDS.map((n) => { const v = Math.round(s.w[n]); return `<i class="${v >= 65 ? 'gut' : v >= 45 ? 'mitt' : ''}${n === nur ? ' an' : ''}" title="${T.WERTE[n].name}">${T.WERTE[n].icon}<b>${v}</b></i>`; }).join('')}</span>`; }
   // Gesamtstärke als große Zahl; platz = null: bester Platz des Tiers, sonst genau dieser (0 = Tor)
-  gesamt(s, platz = null) { const tor = platz == null ? T.istTormann(s) : platz === 0, v = platz == null ? T.note(s) : T.platzNote(s, platz); return `<span class="gesamt${v >= 65 ? ' gut' : ''}" title="Gesamtstärke ${tor ? 'im Tor' : 'am Feld'}"><b>${v}</b><small>${tor ? 'Tor' : 'Feld'}</small></span>`; }
-  frisch(s) { return `<span class="tf${T.muede(s) ? ' matt' : ''}"><span><i style="width:${Math.round(s.frische)}%"></i></span>${T.muede(s) ? '<small>müde</small>' : ''}</span>`; }
+  // heute: mit Müdigkeit (Kabine, Training); am Transfermarkt zählt der ausgeruhte Wert
+  gesamt(s, platz = null, heute = true) { const tor = platz == null ? T.istTormann(s) : platz === 0, v = heute ? T.heuteNote(s, platz) : platz == null ? T.note(s) : T.platzNote(s, platz); return `<span class="gesamt${v >= 65 ? ' gut' : ''}" title="Gesamtstärke ${tor ? 'im Tor' : 'am Feld'}"><b>${v}</b><small>${tor ? 'Tor' : 'Feld'}</small></span>`; }
+  frisch(s, platz = null, kurz = false) { const v = platz == null ? T.note(s) : T.platzNote(s, platz), rest = !kurz && v > T.heuteNote(s, platz) ? `ausgeruht ${v}` : ''; return `<span class="tf${T.muede(s) ? ' matt' : ''}"><span><i style="width:${Math.round(s.frische)}%"></i></span>${T.muede(s) || rest ? `<small>${[T.muede(s) ? 'müde' : '', rest].filter(Boolean).join(', ')}</small>` : ''}</span>`; }
   rolle(s) { const p = this.k.elf.indexOf(s.id); return p === 0 ? 'im Tor' : p > 0 && p < this.pro() ? 'am Feld' : 'Bank'; }
   luft(s) { const l = s.talent - T.note(s); return s.alter < 21 && l >= 20 ? '🌱 großes Talent' : l >= 10 ? 'kann noch wachsen' : 'fast ausgelernt'; }
   zeile(s, { k = '', an = false, unter = '', rechts = '', nur = null, frisch = true, platz = null } = {}) {
     const a = k ? `button class="tier${an ? ' an' : ''}" data-act="kar" data-k="${k}" data-id="${s.id}" aria-pressed="${an}"` : 'div class="tier"';
-    return `<${a}><span class="tk"><span class="fi">${T.ARTEN[s.art].icon}</span>${this.gesamt(s, platz)}<span class="tn"><b>${esc(s.name)}</b>${frisch ? `<small>${unter}</small>` : ''}</span>${an ? '<span class="da">✓</span>' : ''}${rechts}</span>${frisch ? '' : `<small class="tunter">${unter}</small>`}${this.werte(s, nur)}${frisch ? this.frisch(s) : ''}</${k ? 'button' : 'div'}>`;
+    return `<${a}><span class="tk"><span class="fi">${T.ARTEN[s.art].icon}</span>${this.gesamt(s, platz, frisch)}<span class="tn"><b>${esc(s.name)}</b>${frisch ? `<small>${unter}</small>` : ''}</span>${an ? '<span class="da">✓</span>' : ''}${rechts}</span>${frisch ? '' : `<small class="tunter">${unter}</small>`}${this.werte(s, nur)}${frisch ? this.frisch(s, platz) : ''}</${k ? 'button' : 'div'}>`;
   }
-  legende(balken = true) { return `<p class="small werteliste"><span>Große Zahl: Gesamtstärke</span>${T.WERT_IDS.map((n) => `<span>${T.WERTE[n].icon} ${T.WERTE[n].name}</span>`).join('')}${balken ? '<span><i></i> ausgeruht</span>' : ''}</p>`; }
+  legende(balken = true) { return `<p class="small werteliste"><span>Große Zahl: ${balken ? 'Stärke heute' : 'Gesamtstärke'}</span>${T.WERT_IDS.map((n) => `<span>${T.WERTE[n].icon} ${T.WERTE[n].name}</span>`).join('')}${balken ? '<span><i></i> ausgeruht</span>' : ''}</p>`; }
 
   // ---------- Trainingsplatz ----------
   training() {
@@ -205,10 +207,10 @@ export class KarriereUi {
   // ---------- Kabine: Aufstellung und Spielstil ----------
   kabine() {
     const k = this.k, pro = this.pro(), pl = k.elf.map((id) => T.tier(k, id)), auf = pl[this.platz], st = K.elfStaerke(k, pro), voll = K.vereinsStaerke(k, ICH, pro);
-    return `${this.legende()}<h3>Aufstellung</h3><p class="elfstark">Mannschaftsstärke <b>${st}</b><small>stärkste Aufstellung ${voll}</small></p><div class="karelf">${pl.slice(0, pro).map((s, i) => `<button class="${i === this.platz ? 'an' : ''}" data-act="kar" data-k="platz" data-id="${i}" aria-pressed="${i === this.platz}"><small>${i ? 'Feld' : '🧤 Tor'}</small><span class="wap">${T.ARTEN[s.art].icon}</span><b>${esc(s.name)}</b><strong>${T.platzNote(s, i)}</strong>${this.frisch(s)}</button>`).join('')}</div>
+    return `${this.legende()}<h3>Aufstellung</h3><p class="elfstark">Mannschaftsstärke <b>${st}</b><small>stärkste Aufstellung ${voll}</small></p><div class="karelf">${pl.slice(0, pro).map((s, i) => `<button class="${i === this.platz ? 'an' : ''}" data-act="kar" data-k="platz" data-id="${i}" aria-pressed="${i === this.platz}"><small>${i ? 'Feld' : '🧤 Tor'}</small><span class="wap">${T.ARTEN[s.art].icon}</span><b>${esc(s.name)}</b><strong>${T.heuteNote(s, i)}</strong>${this.frisch(s, i, true)}</button>`).join('')}</div>
       <p class="small">Platz antippen, dann unten das Tier dafür. Müde Tiere laufen langsamer und treffen schlechter.</p>
       <div class="row">${knopf('beste', 'Beste Aufstellung', { art: 'sec' })}${knopf('namen', '✏️ Namen und Farbe', { id: ICH, art: 'sec' })}</div>
-      <h3>Wer spielt ${this.platz ? 'hier am Feld' : 'im Tor'}?</h3>${k.kader.slice().sort((a, b) => (this.platz ? T.feldNote(b) - T.feldNote(a) : T.torNote(b) - T.torNote(a))).map((s) => this.zeile(s, { k: 'rein', an: s === auf, nur: this.platz ? null : 'tor', platz: this.platz, unter: `${this.rolle(s)}, ${s.alter} Jahre<br>${this.luft(s)}` })).join('')}
+      <h3>Wer spielt ${this.platz ? 'hier am Feld' : 'im Tor'}?</h3>${k.kader.slice().sort((a, b) => (this.platz ? T.feldNote(b) * T.frischeFaktor(b) - T.feldNote(a) * T.frischeFaktor(a) : T.torNote(b) * T.frischeFaktor(b) - T.torNote(a) * T.frischeFaktor(a))).map((s) => this.zeile(s, { k: 'rein', an: s === auf, nur: this.platz ? null : 'tor', platz: this.platz, unter: `${this.rolle(s)}, ${s.alter} Jahre<br>${this.luft(s)}` })).join('')}
       <h3>Spielstil</h3><div class="fchips stile sechs">${Object.entries(STILE).map(([id, s]) => chip('stil', id, s.icon, kachelName(s.name), id === k.stil)).join('')}</div><p class="small">So spielen deine Mitspieler: ${esc(STILE[k.stil].satz)}.</p>`;
   }
 

@@ -102,6 +102,12 @@ const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
   const treff = g.rules.goals.filter((x) => !x.own && x.scorer >= 0), t0 = z.sp.slice(0, 3), t1 = z.sp.slice(3);
   ok('Zähler: Tore je Schütze wie in den Spielregeln', z.sp.every((x, i) => x.tore === treff.filter((t) => t.scorer === i).length) && z.tore.length === g.rules.goals.length, `${treff.length} Tore`);
   ok('Zähler: Schüsse aufs Tor = Paraden + Tore', [[t0, t1], [t1, t0]].every(([a, b]) => sum(a, (x) => x.aufs) === sum(b, (x) => x.par) + sum(a, (x) => x.tore)));
+  { const f = { t: 0, players: [0, 0, 0, 1, 1, 1].map((team) => ({ team, vx: 0, vz: 0 })), rules: { phase: 'play', lastPlay: -1, keeper: [2, 5] }, lastTouch: -1 }, y = new Spielzahlen(f);
+    const s = (last, ...ev) => { f.t += 0.1; f.rules.lastPlay = last; y.schritt(ev); }, schuss = { type: 'kick', kind: 'shot', player: 1, speed: 20 };
+    s(0, { type: 'kick', kind: 'pass', player: 0 }); s(1); s(1, schuss); s(5, { type: 'parry', player: 5 }); s(5, { type: 'goal', team: 0, scorer: 1 });
+    ok('Vom Tormann ins eigene Tor abgewehrt: 1 Schuss, 1 aufs Tor, 1 Tor, 1 Vorlage, keine Parade', y.sp[1].schuss === 1 && y.sp[1].aufs === 1 && y.sp[1].tore === 1 && y.sp[0].vorl === 1 && y.sp[5].par === 0 && y.sp[5].geg === 1, JSON.stringify([y.sp[1].schuss, y.sp[1].aufs, y.sp[1].tore, y.sp[0].vorl, y.sp[5].par, y.sp[5].geg]));
+    s(1, schuss, { type: 'air', player: 1, speed: 20 }); s(5, { type: 'parry', player: 5 }); s(1, schuss); s(1, { type: 'goal', team: 0, scorer: 1 });
+    ok('Luftschuss zählt einmal; Parade bleibt, wenn erst der Nachschuss trifft', y.sp[1].schuss === 3 && y.sp[1].aufs === 3 && y.sp[1].tore === 2 && y.sp[5].par === 1, JSON.stringify([y.sp[1].schuss, y.sp[1].aufs, y.sp[1].tore, y.sp[5].par])); }
   ok('Zählen ändert am Spiel nichts', g.ball.p.x === h.ball.p.x && g.score.join() === h.score.join());
   const k = K.neueKarriere({ name: 'E' }, 'echt'), namen = k.elf.slice(0, 3).map((id) => k.kader.find((x) => x.id === id).name), folge = g.rules.goals.map((x) => ({ t: x.t, team: x.team, pts: x.pts, wer: x.team === 0 && !x.own && x.scorer >= 0 ? namen[x.scorer] : null }));
   const e = K.eintragen(k, { tore: [...g.score], sieger: g.score[0] > g.score[1] ? 0 : 1, pro: 3, folge, zahlen: bericht(z, 3) }), w = S.tierWerte(k);

@@ -9,11 +9,11 @@ const RATEN_ZEIT = 180; // s, für die die Raten M gelten (gemessen bei 2 × 1,5
 // ln(Treffer je RATEN_ZEIT), Reihenfolge [eigene Treffer, Treffer des Gegners]: Tabelle über die eigene Stufe + Tabelle über die des Gegners
 // + q·(eigene−2)·(Gegner−2) + Zuschläge. Automatisch eingetragen von tests/node/ligasim_fit.py --schreiben, nicht von Hand ändern
 export const M = {
-  raten: [{"eigen": [0.794, 1.15, 1.536, 1.658, 1.73], "gegner": [0.464, 0.357, -0.069, -0.331, -0.422], "q": 0.05}, {"eigen": [1.899, 1.746, 1.085, 0.732, 0.556], "gegner": [-0.275, -0.136, 0.054, 0.161, 0.197], "q": 0.015}],
-  drei: [-0.308, -0.23],
-  stil: {"konter": [0.071, 0.076], "tikitaka": [-0.095, -0.057], "gegenpressing": [0.075, -0.036], "riegel": [-0.126, -0.191], "bande": [0.039, -0.131]},
-  eigenerStil: {"tikitaka": [-0.052, -0.068], "gegenpressing": [0.027, 0.144], "riegel": [-0.002, 0.061]},
-  stadion: {"riff": [0.015, -0.148], "mars": [-0.112, -0.115], "eis": [0.051, -0.02], "wueste": [0.039, 0.11]},
+  raten: [{"eigen": [0.871, 1.289, 1.719, 1.896, 2.037], "gegner": [0.564, 0.419, -0.057, -0.377, -0.55], "q": 0.046}, {"eigen": [2.238, 2.099, 1.532, 1.265, 1.117], "gegner": [-0.596, -0.282, 0.141, 0.332, 0.406], "q": 0.049}],
+  drei: [0.153, 0.053],
+  stil: {"konter": [-0.077, 0.014], "tikitaka": [-0.025, 0.064], "gegenpressing": [0.049, 0.064], "riegel": [0.043, 0.053], "bande": [0.077, -0.038]},
+  eigenerStil: {"tikitaka": [0.021, -0.003], "gegenpressing": [0.026, 0.025], "riegel": [0.077, 0.025]},
+  stadion: {"riff": [-0.043, -0.072], "mars": [-0.06, -0.182], "eis": [0.082, 0.075], "wueste": [-0.014, 0.025]},
 };
 export const HEIM = 0.1; // Heimvorteil in Stufen (eigene Mannschaft daheim +, auswärts −)
 const klemme = (x, a, b) => Math.max(a, Math.min(b, x));

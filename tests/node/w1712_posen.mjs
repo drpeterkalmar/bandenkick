@@ -68,7 +68,7 @@ export function ablauf(tech, { qs = '', figur = 'Teddy', nach = 0.75, akroPose }
       if (pl.air) { // Treffpunkt: wie stepAir – Technik gesetzt, kickT 0, am Boden (ground > 0) bzw. Nachklingen
         pl.air = null; pl.tech = tech; pl.techT = 0; pl.kickT = 0; pl.face = fAng;
         const gr = AIR_PROPS[tech].ground;
-        if (gr > 0) fall = { tech, t: 0, dur: gr + 0.25, cy };
+        if (gr > 0) fall = { tech, t: 0, dur: (gr + 0.25) * (1 + 0.5 * P.akroLiegen), auf: 0.35 + 0.25 * P.akroLiegen, cy }; // wie air.js
         pl.fall = fall;
       } else {
         pl.techT += DT; pl.kickT += DT;

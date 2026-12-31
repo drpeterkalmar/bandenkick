@@ -89,7 +89,7 @@ const avg = (a, f) => a.reduce((s, x) => s + f(x), 0) / Math.max(1, a.length);
     void ev;
   }
   const gm = groundT.reduce((a, b) => a + b, 0) / Math.max(1, groundT.length);
-  check('Nach Fallrück-/Seitfallzieher am Boden', gm, 0.8, 1.2, 's', 0.8, `${groundT.length}× gemessen (0,8 s + Landung)`);
+  check('Nach Fallrück-/Seitfallzieher am Boden', gm, 1.3, 1.8, 's', 1.5, `${groundT.length}× gemessen (Peter 31.12.2026: länger liegen, vorher 0,8–1,2 s)`);
   check('Kopfball in Sprunghöhe: Absprung', jumpMax, 0.1, P.jumpMax + 0.01, 'm', null, 'höchster Sprung bei den Kopfball-Flanken');
 }
 

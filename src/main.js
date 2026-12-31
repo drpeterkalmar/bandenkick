@@ -8,6 +8,8 @@ import { Spielzahlen, bericht } from './sim/spielzahlen.js';
 import { stadionBasis, stadionSetzen, stadionVon } from './stadien.js';
 import { Stadien } from './render/stadien.js';
 import { STILE } from './sim/taktik.js';
+import { ARTEN } from './karriere/kader.js';
+import { buildVorstellung } from './ui/vorstellung.js';
 import { makeParams } from './sim/params.js';
 import { Game, DT } from './sim/step.js';
 import { EMPTY_INPUT } from './sim/player.js';
@@ -304,9 +306,11 @@ function setMode(m) {
   hud.show(card || null);
   if (m === 'menu') hud.gegnerZeile(freund);
   if (m === 'pause') hud.menu.querySelector('[data-act="title"]').textContent = plan && game && game.match && !game.challenge ? 'Zum Verein' : 'Startbild';
-  if (m === 'pause') hud.menu.querySelector('.zpause').hidden = !karSpiel() || zFest();
+  if (m === 'pause') { hud.menu.querySelector('.zpause').hidden = !karSpiel() || zFest(); pauseTaktik(); }
   if (m === 'einst' || m === 'freund') { lastShotLine(); spielerLabel(); if (farbUi) farbLabel(); }
 }
+// Eigene Taktik im Pausemenü (Peter 31.12.2026); gilt für dieses Spiel, der Spielstil im Verein bleibt
+const pauseTaktik = () => hud.pauseTaktik(game && game.match && !game.challenge && game.bots && game.rules.phase !== 'end' ? game.bots.stilVon(me().team) : null);
 // Bestwerte der Challenges (localStorage bk_ch_<id> = {best, stars})
 const records = {};
 for (const c of CHALLENGES) { try { records[c.id] = JSON.parse(localStorage.getItem('bk_ch_' + c.id) || '{}'); } catch (_) { records[c.id] = {}; } }
@@ -480,13 +484,15 @@ function stadionBild(id = stadion) {
   if (neu || bau || lichtMode() !== lichtIst) { setLicht(lichtMode()); lichtLabel(); }
 }
 // Kameraflug vor dem Anpfiff: die Spielkamera sieht fast nur den Platz, hier sieht man das Stadion. Tippen oder Taste überspringt ihn
-function flugEnde() { if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
+let vorT = 0; const vorst = buildVorstellung(hud.root); // Mannschaftsvorstellung: Restzeit in s
+function flugEnde() { if (vorT > 0) { vorT = 0; vorst.zu(); } if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
 function flugBild(dt) {
+  if (vorT > 0) { if (mode !== 'play' && mode !== 'pause') { flugEnde(); return; } if (mode === 'play' && !rp.dir && (vorT -= dt) <= 0) { flugEnde(); return; } }
   if (!kulissen || kulissen.flugT < 0) return;
   if (mode !== 'play' && mode !== 'pause') { flugEnde(); return; }
   if (mode === 'pause' || rp.dir) return;
   const f = kulissen.flug(dt, gcam.mode === 'hoch');
-  if (f) gcam.override = f; else { gcam.override = null; gcam.sofort = true; document.body.classList.remove('flug'); }
+  if (f) gcam.override = f; else { gcam.override = null; gcam.sofort = true; if (!(vorT > 0)) document.body.classList.remove('flug'); }
 }
 hud.root.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
@@ -497,6 +503,7 @@ hud.root.addEventListener('click', (e) => {
   if (a === 'ztempo') { zs.tempo = +b.dataset.id; return; }
   if (a === 'zrein' || a === 'zraus') { if (karSpiel() && !zFest() && game.steuern(a === 'zrein')) { edgeQ.length = 0; btnLvl.pass = btnLvl.shot = false; } return; }
   if (a === 'zrest') { restSimulieren(); return; }
+  if (a === 'pstil') { if (game.match && game.bots && game.bots.stilSetzen(me().team, b.dataset.id)) pauseTaktik(); return; }
   if (a === 'kar') { kar.klick(b.dataset); return; }
   if (a === 'freund') { hud.buildFreund(freund); setMode('freund'); }
   if (a === 'fstufe' || a === 'fstil' || a === 'fstadion' || a === 'fzerst') {
@@ -558,13 +565,17 @@ function startPlay(fresh = false) {
   setMode('play');
   if (!game.match && (game.state !== 'play' || game.t < 0.01)) game.kickoff();
   // n13: Aufstellung des neuen Matches kurz einblenden (wer in welcher Farbe spielt; bis 0.36.0 „Du bist Elefant“)
-  if (fresh && besetzung && ZUFALLSTEAMS && game.match) {
+  flugEnde(); const vor = fresh && besetzung && game.match && plan && plan.vorstellung && P.vorstellung > 0 && P.stadionFlug;
+  if (vor) {
+    vorT = P.vorstellung; document.body.classList.add('flug');
+    vorst.auf({ teams: plan.vorstellung, titel: plan.titel, icons: [0, 1].map((t) => besetzung.slice(t * figPro, (t + 1) * figPro).map((x) => (ARTEN[x] || {}).icon)), stil: [plan.eigenerStil, gegnerStil].map((x) => (STILE[x] ? `${STILE[x].icon} ${STILE[x].name}` : '')) });
+  } else if (fresh && besetzung && ZUFALLSTEAMS && game.match) {
     const tiere = (t) => besetzung.slice(t * figPro, (t + 1) * figPro).map((x, i) => rufname(t * figPro + i) || anzeigeTier(x)).join(', '), stil = gegnerStil ? `<span class="tz">Spielstil ${TEAM_NAMES[1 - me().team]}: ${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}</span>` : '', ich = me().team;
     if (P.teamText) hud.flash('Dein Team', `<span class="tz t${ich}">${TEAM_NAMES[ich]}: ${tiere(ich)}</span><span class="tz">gegen ${TEAM_NAMES[1 - ich]}: ${tiere(1 - ich)}</span>${stil}`, 2.8);
     else hud.flash(`Du bist ${anzeigeTier(besetzung[Math.max(0, game.human)])}`, `${TEAM_NAMES[0]}: ${besetzung.slice(0, figPro).map(anzeigeTier).join(', ')} · ${TEAM_NAMES[1]}: ${besetzung.slice(figPro).map(anzeigeTier).join(', ')}${gegnerStil ? ` · Gegner:\u00a0${STILE[gegnerStil].icon}\u00a0${STILE[gegnerStil].name}` : ''}`, 2.8);
   }
   spielerLabel();
-  if (fresh && game.match && kulissen && P.stadionFlug && kulissen.flugStart()) document.body.classList.add('flug');
+  if (fresh && game.match && kulissen && P.stadionFlug && kulissen.flugStart(vor ? P.vorstellung : undefined)) document.body.classList.add('flug');
 }
 addEventListener('pointerdown', () => { if (mode === 'play') flugEnde(); });
 addEventListener('keydown', () => { if (mode === 'play') flugEnde(); });
@@ -1095,7 +1106,7 @@ function frame() {
   heldPrev = raw.shotDown; passPrev = raw.passDown;
   const b = game.ball;
   const tS = performance.now();
-  if (mode === 'play' && !frozen && !rp.dir && !hlLaeuft() && !(kulissen && kulissen.flugT >= 0)) {
+  if (mode === 'play' && !frozen && !rp.dir && !hlLaeuft() && !(vorT > 0) && !(kulissen && kulissen.flugT >= 0)) {
     const zt = zTempo(), maxS = zt > 1 ? 48 : 24; acc += dt * slowScale(dt) * zt;
     let first = true, steps = 0;
     // Knopf-Flanken mit echtem Zeitstempel auf die Takte dieses Bildes verteilen (Tipp-Dauer unabhängig von der

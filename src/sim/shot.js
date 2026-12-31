@@ -115,6 +115,13 @@ export function chooseCorner(game, pl, stick = null, from = null) {
   return best;
 }
 
+// Peter 31.12.2026 (Rist vertauscht): Geht der Schuss deutlich schräg zum Blick weg (> 25°), dreht er zu dieser Seite – nach links trifft den
+// Ball der rechte Innen- oder linke Außenrist, nach rechts umgekehrt. Vorher sah ein Innenrist-Schuss dort wie ein Außenrist aus.
+export function kurveNatur(P, curveLeft, dx, dz, fx, fz) {
+  const l = Math.hypot(dx, dz) || 1, rechts = (-dx * fz + dz * fx) / l;
+  return P.ristfix && Math.abs(rechts) > 0.42 ? rechts < 0 : curveLeft;
+}
+
 // Vorschau ohne Flugbahn-Löser (Anzeige beim Aufladen, jedes Bild): Technik, Ecke, Qualität, Zielpunkt, Streuung
 export function previewShot(game, pl, mode = 'std', stick = null, power = 0.7) {
   const P = game.P, b = game.ball;
@@ -124,7 +131,7 @@ export function previewShot(game, pl, mode = 'std', stick = null, power = 0.7) {
   const curveLeft = corner.lat > 0.05 ? true : corner.lat < -0.05 ? false : (pl.strong || 1) > 0;
   const fx = Math.cos(pl.face), fz = Math.sin(pl.face);
   const ballSide = -(from[0] - pl.x) * fz + (from[2] - pl.z) * fx;
-  const { tech, foot } = shotTechnique(mode, curveLeft, ballSide, pl.strong || 1);
+  const { tech, foot } = shotTechnique(mode, kurveNatur(P, curveLeft, corner.x - from[0], corner.z - from[2], fx, fz), ballSide, pl.strong || 1);
   const Q = shotQuality(shotFeatures(game, pl, [corner.x, corner.y, corner.z], foot), P);
   const q = Q.qEff, af = aimFactor(q);
   const aim = [gx, 0.6 + (corner.y - 0.6) * af, corner.z * af];
@@ -146,8 +153,8 @@ export function planShot(game, pl, opts = {}) {
   if (so && shotFeatures(game, pl, [so.x, so.y, so.z], pl.strong || 1).bodyAng > 75) so = null;
   if (so) { corner = so; power = 0.62; } // rund 110 km/h: so schnell wie andere Schüsse, die Kurve ist zu sehen
   // Kurve zum Tor hin: Ecke rechts vom Schützen → Ball dreht nach links in die Ecke (und umgekehrt)
-  const curveLeft = corner.lat > 0.05 ? true : corner.lat < -0.05 ? false : (pl.strong || 1) > 0;
   const fx = Math.cos(pl.face), fz = Math.sin(pl.face);
+  const curveLeft = kurveNatur(P, corner.lat > 0.05 ? true : corner.lat < -0.05 ? false : (pl.strong || 1) > 0, corner.x - from[0], corner.z - from[2], fx, fz);
   const ballSide = -(from[0] - pl.x) * fz + (from[2] - pl.z) * fx;
   let tech, foot;
   if (opts.tech) { tech = opts.tech; foot = opts.foot ?? (ballSide >= 0 ? 1 : -1); }

@@ -13,7 +13,7 @@ import { vorStufe } from './vorwaerts.js';
 import { planAir, planAirHelp, stepAir, stepFall } from './air.js';
 import { rabonaFlankeBein, rabonaSchussBein, rabonaWurf, rabonaStart, rabonaStep, alsRabonaFlanke } from './rabona.js';
 import { schussWahl, planMegaferse, jongliere, lupferGespielt } from './spektakel.js';
-import { AIR_TECH } from './technique.js';
+import { AIR_TECH, passFuss } from './technique.js';
 import { skillCheck, skillStep, freiStep } from './skills.js';
 const DEG = Math.PI / 180;
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -65,6 +65,7 @@ export class Player {
     this.jumpY = 0; this.jumpV = 0;                  // Sprung (Kopfball): Höhe der Füße über dem Boden
     this.fall = null;                                // am Boden nach Seit-/Fallrückzieher/Flugkopfball {tech, t, dur}
     this.slide = null;                               // Grätsche {t, dx, dz, kind, stick, phase 'slide'|'ground', done}
+    this.sammelT = 0;                                // sammelt sich nach Akrobatik (s, Peter 31.12.2026: „mehr zeit zum aufstehen und neu reagieren“)
     this.stumbleT = 0;                               // stolpert nach einer Grätsche des Gegners (s)
     this.block = 0;                                  // n7 E1: Tormann blockt draußen mit gespreizten Beinen
     this.holdT = 0;               // Ball in der Hand seit … s
@@ -134,7 +135,7 @@ export class Player {
     this.face = face; this.hx = Math.cos(face); this.hz = Math.sin(face);
     this.pending = null; this.charging = false; this.charge = 0; this.assistW = 0;
     this.air = null; this.airPress = false; this.fall = null; this.jumpY = 0; this.jumpV = 0; this.armed = null;
-    this.slide = null; this.stumbleT = 0; this.skill2 = null; this.rabona = null;
+    this.slide = null; this.stumbleT = 0; this.sammelT = 0; this.skill2 = null; this.rabona = null;
   }
 
   footPoint() {
@@ -174,6 +175,7 @@ export class Player {
     if (this.skill2 && this.skill2.frei) { if (this.pending) { this.skill2 = null; this.touchCd = 0; } else freiStep(this, dt, game); } // n16: freier Dribbeltrick – läuft normal weiter, Kick bricht ab
     else if (this.skill2 && skillStep(this, dt, game)) return;              // n15 E4: Skill-Move läuft
     if (this.stumbleT > 0) this.stumbleT -= dt;
+    if (this.sammelT > 0) this.sammelT -= dt;
     const held = ball.held >= 0;
     // n16 C: gegnerischer Abstoß unterwegs → kein Ballkontakt (Fuß, Annahme, Körper; Luftball/Grätsche in tryAir/stepAir/tackleContact)
     if (game.match && game.abstoss && game.rules.abstossSperre(this)) { this.touchCd = Math.max(this.touchCd, 0.15); this.bodyOffT = Math.max(this.bodyOffT, 0.1); }
@@ -342,6 +344,7 @@ export class Player {
       if (this.charging && bd < 0.75) vd *= 0.8; // zum Schuss hin etwas verlangsamen – nur mit dem Ball am Fuß (sonst läuft er davon)
       if (this.hand.mode === 'hold') vd = Math.min(vd, P.vRun * 0.6); // mit Ball in der Hand nur gehen
       if (inp.speedCap) vd *= inp.speedCap;                              // Bot-Stärke
+      if (this.sammelT > 0) vd *= 0.35;
       if (this.stumbleT > 0) vd *= 0.3;                                  // gestolpert (Grätsche des Gegners)
       if (this.blick === 1) vd *= this.tbTempo(dirX, dirZ);              // Peter 02.12. (W1): seitlich/rückwärts etwas langsamer
       vd *= this.gbLauf;                                                 // W2012: Gold-Boost (Lauf, Sprint)
@@ -410,7 +413,7 @@ export class Player {
     // beim Abspiel noch in seiner Reichweite (0,48 m) lag. Der Körper blockt weiter (bodyCollision), die Grätsche ist ausgenommen.
     const kk = P.reaktion > 0 && game.lastTouch >= 0 && game.lastTouch !== this.id ? game.players[game.lastTouch] : null;
     const frisch = kk && kk.team !== this.team && kk.kickT < P.reaktion && !kk.selfKick && !this.slide; // (Mitspieler erwarten den Ball)
-    const inReach = (frisch ? fd < P.reaktionR : (fd < P.reach + lunge || cut)) && ball.p.y < (immer ? P.immerHoch : P.reachH) && this.stumbleT <= 0;
+    const inReach = (frisch ? fd < P.reaktionR : (fd < P.reach + lunge || cut)) && ball.p.y < (immer ? P.immerHoch : P.reachH) && this.stumbleT <= 0 && this.sammelT <= 0;
     const rvx = ball.v.x - this.vx, rvz = ball.v.z - this.vz;
     const rel = Math.hypot(rvx, ball.v.y, rvz);
     let touched = false;
@@ -1380,7 +1383,14 @@ export class Player {
     this.lastTouchT = game.t;
     this.kickT = 0; this.touchT = 0; this.selfKick = pd.to === this.id;
     this.kickFoot = -this.kickFoot;
-    const techL = pd.kind === 'pass' ? (Math.cos(this.face) * dx + Math.sin(this.face) * dz < Math.cos(100 * DEG) ? 'ferse' : 'innen') : pd.kind === 'clear' ? 'vollspann' : (Math.abs(spinSide) > 3 ? 'innenrist' : spinBack > 10 ? 'chip' : 'vollspann');
+    let techL = pd.kind === 'pass' ? (Math.cos(this.face) * dx + Math.sin(this.face) * dz < Math.cos(100 * DEG) ? 'ferse' : 'innen') : pd.kind === 'clear' ? 'vollspann' : (Math.abs(spinSide) > 3 ? 'innenrist' : spinBack > 10 ? 'chip' : 'vollspann');
+    if (P.ristfix) { // Peter 31.12.2026 (Rist vertauscht): Fuß nach Balllage, Technik nach der Seite des Balls bzw. dem Drall
+      const c = Math.cos(this.face), sn = Math.sin(this.face), rechts = -dx * sn + dz * c, bs = -(ball.p.x - this.x) * sn + (ball.p.z - this.z) * c;
+      const f = passFuss(rechts, bs, this.strong || 1);
+      if (techL === 'innen') { if (Math.abs(rechts) > 0.42 && rechts * f > 0) techL = 'aussen'; }
+      else if (techL === 'innenrist' && Math.sign(spinSide) !== f) techL = 'aussenrist';
+      this.kickFoot = techL === 'ferse' ? -(this.strong || 1) : f;
+    }
     this.tech = techL; this.techT = 0;
     this.lastKick = { kind: pd.kind, tech: techL, speed, spinRps: Math.hypot(ball.w.x, ball.w.y, ball.w.z) / (2 * Math.PI), sideRps: spinSide / (2 * Math.PI), elevDeg: elev / DEG, power: pd.power ?? 0, cx: pd.cx ?? 0, cy: pd.cy ?? 0, t: game.t };
     // Empfänger merken (Spielerwechsel zum Empfänger, Bots laufen dem Ball entgegen)

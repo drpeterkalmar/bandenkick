@@ -29,6 +29,14 @@ export function passTechnique(ang, ballDist, P) {
   if (ang <= P.passHackeDeg) return 'aussen';
   return ballDist <= P.hackeNear ? 'ferse' : 'aussen';
 }
+// Innen oder außen? (Peter 31.12.2026: „Innen Rist und Außen Rist sind manchmal vertauscht“) Der rechte Fuß spielt nach links mit der
+// Innenseite und nach rechts mit dem Außenrist, der linke umgekehrt. rechts = Passrichtung quer zum Blick (sin, + = rechts),
+// ballSide = Ball rechts (+) oder links (−) der Körpermitte (m). Liegt der Ball mittig, nimmt er den Fuß für die Innenseite.
+export function passFuss(rechts, ballSide, strong = 1) {
+  if (Math.abs(ballSide) > 0.06) return ballSide > 0 ? 1 : -1;
+  return Math.abs(rechts) > 0.35 ? (rechts > 0 ? -1 : 1) : strong;
+}
+export const passSeite = (tech, rechts, foot) => (tech === 'aussen' && rechts * foot < 0 ? 'innen' : tech);
 // Eigenschaften je Pass-Technik: Tempo-Grenze, Streuung (Faktor), Weite-Grenze
 export const PASS_PROPS = {
   innen: { noise: 1.0, maxSpeed: 22, maxDist: 99 },

@@ -91,6 +91,8 @@ export const DEFAULTS = {
   // Übungen behalten ihre Explosion (src/spielwahl.js)                                          [?zerstoerung=1 = immer an wie 0.35]
   // Peter 26.12.: „verschiedene stadien“ – 2,6 s Kameraflug vor dem Anpfiff (nicht im Park, Tippen überspringt); 0 = aus     [?stadionFlug=0]
   stadionFlug: 1,
+  // Peter 31.12.2026: Mannschaften mit Starspieler vor dem Anpfiff der Karrierespiele, Sekunden (Tippen überspringt); 0 = aus     [?vorstellung=0]
+  vorstellung: 7,
   zerstoerung: 0,
   // Peter 25.12.: Druckwelle ab der zweiten Halbzeit, beim Goldenen Ball zerlegt es das Tor (src/sim/druckwelle.js)  [?torDruck=0]
   // Peter 25.12. abends: „bitte etwas länger nach der Explosion mit der Kamera draufbleiben (auch im Replay) und danach nicht zeigen wie die Figuren
@@ -764,7 +766,19 @@ export const DEFAULTS = {
   // Passgeber, kaderLesen = so viele s später lesen die Gegner den Pass eines
   // Meisterpassers (beim schwachen Passgeber früher), kaderSchwung = so viel schneller läuft ein Mitspieler 2 s nach dem Pass eines
   // Meisterpassers      [?kaderWerte=0 = alle Tiere gleich]
-  kaderWerte: 1, kaderLauf: 0.16, kaderSchuss: 0.18, kaderPass: 1.2, kaderTempo: 0.9, kaderLesen: 1, kaderSchwung: 0.25, kaderTor: 6,
+  // Peter 31.12.2026: „mach die Skill Unterschiede dramatischer. Derzeit habe ich kein Problem gegen doppelt so starke Gegner“ – kaderGegner 1:
+  // auch der Gegner läuft, schirmt ab und passt nach seiner Stärke (vorher liefen alle Gegner gleich schnell), Zwischenstufen (3,4) zählen in der
+  // Aufholhilfe richtig (vorher wie Stufe 2) und wer deutlich schwächer ist, bekommt keine Aufholhilfe mehr (kaderHilfe = Stufen Abstand,
+  // ab denen sie ganz weg ist). 0 = Hilfe bleibt für alle. Lauf vorher 0.16, Schuss 0.18, gilt unter Wert 40 weiter        [?kaderGegner=0&kaderLauf=0.16&kaderSchuss=0.18 = 0.48]
+  kaderGegner: 1, kaderHilfe: 0,
+  // Peter 31.12.2026: „Die npcs sollten öfter aufs Tor schießen“ – Faktor auf den Wert eines Torschusses, Mindestchance / Faktor (bots.js decide)      [?botSchuss=1 = 0.48]
+  botSchuss: 3.5,
+  // Peter 31.12.2026: Innen-/Außenrist passt zu Fuß, Drall und Richtung (technique.js passFuss, shot.js kurveNatur)      [?ristfix=0 = 0.48]
+  ristfix: 1,
+  // Peter 31.12.2026: „wenn die Spieler etwas akrobatisches machen sollen die sich nicht gleich wieder auf die Füße stellen“ – länger liegen,
+  // langsamer aufstehen, danach kurz sammeln (air.js)      [?akroLiegen=0 = 0.48]
+  akroLiegen: 1,
+  kaderWerte: 1, kaderLauf: 0.42, kaderSchuss: 0.36, kaderPass: 1.2, kaderTempo: 0.9, kaderLesen: 1, kaderSchwung: 0.25, kaderTor: 6,
   // Peter 25.12.2026: „Cool wäre auch ein zunehmend größerer Schaden am Boden bis zur Kraterbildung“ – jedes Tor hinterlässt vor dem Tor Spuren,
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
   // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]

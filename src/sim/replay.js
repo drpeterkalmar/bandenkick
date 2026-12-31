@@ -132,7 +132,7 @@ export class ReplayRecorder {
         if (!ar.go) ar.t0 = null;
         p.air = ar;
       } else p.air = null;
-      if (B[q0 + 22]) { const fl = p._fall || (p._fall = {}); fl.tech = TECHS[B[q0 + 22]]; fl.t = B[q0 + 23] + a / REC_HZ; fl.dur = B[q0 + 24]; fl.cy = !B[q0 + 17] && B[q0 + 21] ? B[q0 + 21] : null; p.fall = fl; } else p.fall = null;
+      if (B[q0 + 22]) { const fl = p._fall || (p._fall = {}); fl.tech = TECHS[B[q0 + 22]]; fl.t = B[q0 + 23] + a / REC_HZ; fl.dur = B[q0 + 24]; fl.auf = 0.35 + 0.25 * (P.akroLiegen || 0); fl.cy = !B[q0 + 17] && B[q0 + 21] ? B[q0 + 21] : null; p.fall = fl; } else p.fall = null;
       if (B[q0 + 25]) { const sl = p._slide || (p._slide = {}); sl.phase = SLIDE[B[q0 + 25]]; sl.t = B[q0 + 26] + a / REC_HZ; p.slide = sl; } else p.slide = null;
       p.keeper = !!B[q0 + 27]; p.blick = B[q0 + 27] === 2 ? 1 : 0;
     }

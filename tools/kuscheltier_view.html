@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadAvatarAssets, Avatar, figurenSatz } from './src/render/avatars.js';
 
-const qs = new URLSearchParams(location.search);
+const qs = new URLSearchParams(location.search); Avatar.beinFix = qs.get('beinfix') !== '0'; Avatar.animVor = 0.15;
 const satz = figurenSatz(qs.get('figuren'));
 const pose = qs.get('pose') || 'stehen';
 const yawDeg = +(qs.get('yaw') || 25), nah = qs.get('nah') === '1', T = +(qs.get('t') || 1.2);
@@ -47,6 +47,7 @@ const POSEN = {
   wende: [sp({ speed: 5, vz: 5, plant: 1 }), {}],
   schuss: [sp({ speed: 3, vz: 3, kickT: 0.16, techT: 0.18, tech: 'vollspann' }), {}],
   pass: [sp({ speed: 2, vz: 2, kickT: 0.16, techT: 0.18, tech: 'innen' }), {}],
+  innenrist: [sp({ speed: 2, vz: 2, tech: 'innenrist' }), { nach: 4 }], aussenrist: [sp({ speed: 2, vz: 2, tech: 'aussenrist' }), { nach: 4 }], // Peter 31.12.: nach = so viele Bilder nach dem Kontakt
   graetsche: [sp({ slide: { phase: 'slide', t: 0.2 } }), {}],
   hecht: [sp({ hand: { mode: 'dive', dx: 1, dz: 0, t: 0.19, T: 0.38 } }), { keeper: true }],
   boden: [sp({ hand: { mode: 'ground', dx: 1, dz: 0, t: 0.1, T: 0.38 } }), { keeper: true }],
@@ -61,7 +62,7 @@ const POSEN = {
 };
 // n10: Ball je Figur (Weltpunkt relativ zur Figur, Blick +z) – Schuss/Pass am Fuß, Halten wie main.js (Sim-Brusthöhe 1,13 m, 0,4 m vor
 // dem Körper, beim Kindchenschema um 0,75 · senken tiefer und 0,07 m näher), Kopfball in Sim-Höhe (Kopfstoß ≈ 1,7 m) vor dem Kopf
-const BALL = { schuss: () => [0, 0.11, 0.42], pass: () => [0, 0.11, 0.42], halten: (av) => [0, 1.13 - 0.75 * av.senk - 0.6 * (av.kopfSenk || 0), 0.4 - (av.ballNah || 0)],
+const BALL = { innenrist: () => [-0.1, 0.11, 0.42], aussenrist: () => [-0.2, 0.11, 0.42], schuss: () => [0, 0.11, 0.42], pass: () => [0, 0.11, 0.42], halten: (av) => [0, 1.13 - 0.75 * av.senk - 0.6 * (av.kopfSenk || 0), 0.4 - (av.ballNah || 0)],
   kopf: () => [0, 2.0, 0.12], kopfball: () => [0, 1.72, 0.14] };
 // 09.12. (Rumpf halb so lang): mehrere Bilder in EINEM Seitenaufruf – window.__zeige({ pose, yaw, blick, gap, nah, tormann, namen, t,
 // ty, dist }) stellt die Figuren neu auf und zeichnet (blick = Blickrichtung in Grad, 90 = zur Kamera bei yaw 0, 0 = Seite, 270 = Rücken;
@@ -86,7 +87,7 @@ function zeige(o = {}) {
   });
   const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6], [bx, bz] = dreh(b[0], b[2], phi); return [bx + (i - Hn + 0.5) * gap, b[1], bz]; };
   const n = Math.round(Tz * 60);
-  for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, pl, { x: (i - Hn + 0.5) * gap, z: 0, keeper: !!st.keeper || !!o.tormann, t: st.t ?? k / 60, ball: bp(av, i), ...st }));
+  for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, st.nach == null ? pl : { ...pl, kickT: k < n - st.nach ? 9 : (k - n + st.nach) / 60, techT: k < n - st.nach ? 9 : (k - n + st.nach) / 60 }, { x: (i - Hn + 0.5) * gap, z: 0, keeper: !!st.keeper || !!o.tormann, t: st.t ?? k / 60, ball: bp(av, i), ...st }));
   if (BALL[pose]) figs.forEach((av, i) => { const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; m.position.set(...bp(av, i)); scene.add(m); baelle.push(m); });
   const W = namen.length * gap, yaw = (o.yaw ?? 25) * Math.PI / 180;
   const cam = new THREE.PerspectiveCamera(nah ? 24 : 30, innerWidth / innerHeight, 0.1, 100);

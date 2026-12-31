@@ -24,6 +24,14 @@ for (const pro of [3, 4]) {
   ok(`${pro} gegen ${pro}: dieselbe Zahl steckt in der Siegchance`, Math.abs(20 + 20 * K.eigeneStufe(k, pro) - Math.max(20, Math.min(100, K.elfNote(k, pro)))) < 1e-9);
 }
 k.kader.forEach((x) => { x.frische = 100; });
+{ // Beste Aufstellung schont müde Tiere (Peter 31.12.2026)
+  const q = structuredClone(k), da = new Set(), setz = (s, n, f) => { for (const w of T.WERT_IDS) s.w[w] = n; s.frische = f; };
+  q.kader = q.kader.filter((x) => !da.has(x.art) && da.add(x.art)).slice(0, 5); for (const a of T.ART_IDS) if (q.kader.length < 5 && !da.has(a)) q.kader.push(T.neuesTier(() => 0.5, 90 + q.kader.length, { art: a, niveau: 40 }));
+  q.kader.forEach((s) => setz(s, 65, 100)); const [star, ersatz] = q.kader; setz(star, 70, 100); setz(ersatz, 58, 100);
+  const spielt = () => { T.besteElf(q); return [star, ersatz].map((s) => q.elf.includes(s.id)).join(); };
+  ok('Beste Aufstellung: ausgeruht spielt der Star', spielt() === 'true,false', q.elf.join()); star.frische = 40;
+  ok('… müde bekommt er Pause, obwohl er heute noch etwas stärker wäre', spielt() === 'false,true' && T.feldNote(star) * T.frischeFaktor(star) > T.feldNote(ersatz), q.elf.join());
+}
 { const vor = K.elfStaerke(k, 4), a = k.elf.slice(); T.aufstellen(k, 0, a[1]); const nach = K.elfStaerke(k, 4); k.elf = a; ok('Feldtier ins Tor gestellt: Die Mannschaftsstärke sinkt sofort', nach < vor, `${vor} → ${nach}`); }
 ok('Gegner: 20 bis 99, stärkere Stufe = größere Zahl', [0, 1, 2, 3, 4].map((stufe) => K.gegnerStaerke({ stufe })).join() === '20,40,60,80,99');
 { const vorher = JSON.stringify(k); K.elfStaerke(k, 3); K.elfAusgeruht(k, 3); k.kader.forEach((s) => { T.note(s); T.platzNote(s, 0); }); ok('Anzeigen ändert nichts am Spielstand', JSON.stringify(k) === vorher); }
