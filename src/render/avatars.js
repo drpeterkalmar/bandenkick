@@ -10,6 +10,8 @@ import { RANDLICHT_GLSL } from './schoen.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { AUGFORM } from '../aussehen.js';
+import { kopfForm, haarNetz } from './haare.js';
 import { AIR_POSE } from '../sim/technique.js';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
@@ -176,6 +178,15 @@ export async function loadAvatarAssets(onProgress = () => {}, opts = {}) {
 // Flecks (Wurzel-kodiert), _innen.a = Abstand zur Fleck-Kante (±5 cm). Im Shader: scharfe Kante + dunkle Nahtrille, Fell-
 // Struktur (kleine Normalen-Kachel, dreiachsig im Ruhe-Raum, nur ab Stufe mittel), samtiger Randschimmer (Sheen-Näherung:
 // heller am Umriss, in der Mitte etwas matter) und glänzende Knopfaugen (Plüsch-Anteil 0 → glatt).
+const RUSS_GLSL = `uniform vec2 uRuss; float ruH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+  float ruN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(ruH(i), ruH(i + vec3(1, 0, 0)), f.x), mix(ruH(i + vec3(0, 1, 0)), ruH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(ruH(i + vec3(0, 0, 1)), ruH(i + vec3(1, 0, 1)), f.x), mix(ruH(i + vec3(0, 1, 1)), ruH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float ruW = 0.0, ruG = 0.0;
+  void ruRechne(vec3 m) { if (uRuss.x < 0.005) return; float n = 0.5 * ruN(m * 4.5) + 0.3 * ruN(m * 13.0) + 0.2 * ruN(m * 41.0), s = 1.0 - 0.95 * uRuss.x; ruW = smoothstep(s - 0.42, s + 0.2, n); float k = 4.0 * ruW * (1.0 - ruW); ruG = uRuss.y * k * k * k * smoothstep(0.5, 0.75, ruN(m * 34.0)); }`; // Rußflecken: Anteil, glimmender Rand
+// Fell umfärben (src/aussehen.js): nur der Grundton uHaupt der Tierart wechselt, Schattierung bleibt; Bauch, Schnauze, Flecken nicht
+const FARB_GLSL = `uniform vec4 uFarbe; uniform vec3 uHaupt; const vec3 PLL = vec3(0.2126, 0.7152, 0.0722);
+  vec3 plUm(vec3 c) { if (uFarbe.a < 0.5) return c; float w = 1.0 - smoothstep(0.17, 0.33, distance(sqrt(max(c, 0.0)), sqrt(uHaupt))); return mix(c, uFarbe.rgb * clamp(dot(c, PLL) / max(dot(uHaupt, PLL), 0.004), 0.45, 1.5), w); }`;
+// Werte je Figur, von Haut, Fell und Leibchen gemeinsam benutzt
+const lookWerte = () => ({ uFarbe: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaupt: { value: new THREE.Vector3(1, 1, 1) }, uAuge: { value: new THREE.Vector2(-1, -1) }, uAugF: { value: new THREE.Vector4(0, 0, 0, 0) }, uRuss: { value: new THREE.Vector2(0, 0) }, uRussLeib: { value: new THREE.Vector2(0, 0) }, uMass: { value: 1 } });
 let _plMat = null, _fellTex = null;
 function fellTextur() { // Fasern als Höhenfeld → Normalen (RG) + Helligkeit (B), kachelbar
   if (_fellTex) return _fellTex;
@@ -198,22 +209,29 @@ function fellTextur() { // Fasern als Höhenfeld → Normalen (RG) + Helligkeit 
   return _fellTex;
 }
 export function plueschMaterial(scene, opts = {}) {
-  if (!_plMat) {
+  if (!_plMat) _plMat = plueschNeu(opts, lookWerte());
+  scene.traverse((o) => { if ((o.isSkinnedMesh || o.isMesh) && o.material.name !== 'leibchen') o.material = _plMat; });
+}
+function plueschNeu(opts, look) { // je Figur ein eigenes Material mit eigenen Werten (derselbe Shader, wird nur einmal übersetzt)
+  {
     // Stufe 5: kurz geschorenes Fell um Augen und Mund (0,15) bleibt matter Plüsch, nur echte Knopfteile (0) glänzen
     const billig = !!opts.billig, kurz = !((opts.tierform ?? 5) < 5);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'plush_body' });
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uFell = { value: fellTextur() };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vFa;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInnen = _innen; vRest = position; vRestN = normal; vFa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0);');
+      sh.uniforms.uFell = { value: fellTextur() }; Object.assign(sh.uniforms, look);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vFa; varying float vAuge; uniform vec2 uAuge;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvInnen = _innen; vRest = position; vRestN = normal; vAuge = dot(skinWeight, vec4(lessThan(abs(skinIndex - uAuge.x), vec4(0.5))) + vec4(lessThan(abs(skinIndex - uAuge.y), vec4(0.5)))); vFa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-          uniform sampler2D uFell; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vFa; float plFell;`)
+          uniform sampler2D uFell; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vFa; varying float vAuge; uniform vec4 uAugF; uniform float uMass; float plFell;
+${RUSS_GLSL}
+${FARB_GLSL}`)
         .replace('#include <color_fragment>', `
           float plA = vColor.a; float plNaht = step(0.475, plA); plFell = ${kurz ? 'smoothstep(0.02, 0.14, vFa)' : 'clamp((plA - 0.5 * plNaht) / 0.45, 0.0, 1.0)'};
           ${kurz ? 'float plRuhe = mix(0.15, 1.0, smoothstep(0.2, 0.75, vFa));' : ''} // geschorene Stellen ohne Faserstriche
           float plD = (vInnen.a - 0.5) * 0.1;                   // Abstand zur Fleck-Kante in m
           float plW = fwidth(plD) + 1e-5;
           vec3 plCol = mix(vColor.rgb, vInnen.rgb * vInnen.rgb, 1.0 - smoothstep(-plW, plW, plD));
+          plCol = plUm(plCol); ruRechne(vRest * uMass); if (uAugF.a > 0.5 && vAuge > 0.5 && dot(plCol, PLL) < 0.2) plCol = uAugF.rgb; // Knopfaugen: dunkler Ton, Glanzpunkt bleibt weiß
           float plLinie = plNaht * (1.0 - smoothstep(0.0009, 0.0009 + plW * 1.5, abs(plD)));
           plCol *= 1.0 - 0.5 * plLinie;
           ${billig ? '' : `vec3 plB = abs(vRestN); plB = plB * plB; plB = plB * plB; plB /= dot(plB, vec3(1.0));
@@ -221,7 +239,9 @@ export function plueschMaterial(scene, opts = {}) {
           vec4 plX = texture2D(uFell, plP.zy), plY = texture2D(uFell, plP.xz), plZ = texture2D(uFell, plP.xy);
           float plH = plX.b * plB.x + plY.b * plB.y + plZ.b * plB.z;
           plCol *= mix(1.0, 0.86 + 0.26 * plH, plFell${kurz ? ' * plRuhe' : ''});`}
+          plCol = mix(plCol, vec3(0.016, 0.0145, 0.0135), 0.94 * ruW * plFell);
           diffuseColor.rgb *= plCol;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.6, 0.32, 0.03) * ruG * plFell;')
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.16, 1.0, plFell);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           ${billig ? '' : `{ vec2 plN = (plX.rg * plB.x + plY.rg * plB.y + plZ.rg * plB.z) * 2.0 - 1.0;
@@ -235,10 +255,9 @@ export function plueschMaterial(scene, opts = {}) {
             reflectedLight.directDiffuse *= mix(1.0, 0.86 + 0.14 * plRand, plFell);
             reflectedLight.indirectDiffuse += plFell * plRand * 0.5 * plSheen * min(plIrr, vec3(4.0)) * 0.6; }`);
     };
-    mat.customProgramCacheKey = () => 'pluesch' + (billig ? '0' : '1') + (kurz ? 'k' : '');
-    _plMat = mat;
+    mat.customProgramCacheKey = () => 'plueschA' + (billig ? '0' : '1') + (kurz ? 'k' : '');
+    mat.userData.opts = opts; return mat;
   }
-  scene.traverse((o) => { if ((o.isSkinnedMesh || o.isMesh) && o.material.name !== 'leibchen') o.material = _plMat; });
 }
 
 // Peter 23.12.: echtes Fell – dieselbe Haut n-mal leicht nach außen versetzt (ein Draw-Call je Figur, gl_InstanceID = Schicht), jede Schicht
@@ -259,23 +278,23 @@ function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelp
   _haarTex.minFilter = THREE.LinearMipmapLinearFilter; _haarTex.generateMipmaps = true; _haarTex.needsUpdate = true;
   return _haarTex;
 }
-function fellMaterial(S) { // S = Meter je Einheit der (quantisierten) Punkte
-  const key = S.toFixed(4); if (_fellMat.has(key)) return _fellMat.get(key);
+function fellMaterial(S, name, look) { // S = Meter je Einheit der (quantisierten) Punkte
+  const key = name + S.toFixed(4); if (_fellMat.has(key)) return _fellMat.get(key);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'plush_fell' }), uN = { value: 6 }, uH = { value: 1.9 }, uW = { value: 0 }, uHand = { value: new THREE.Vector3(-1, -1, 0) }; // uH: Härchen so hell wie die Haut darunter (gemessen 24.12.: ohne Ausgleich ein Drittel dunkler)
   mat.userData.uN = uN; mat.userData.uH = uH; mat.userData.uW = uW; mat.userData.uHand = uHand;
   mat.alphaToCoverage = true; // Härchen mit weicher Kante statt ausgefranster Pixel (Kino-Look und Canvas glätten mehrfach)
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uHaar: { value: haarTextur() }, uL: { value: FELL_LAENGE / S }, uS: { value: S }, uN, uH, uW, uHand });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa; uniform float uL; uniform float uN; uniform float uW; uniform vec3 uHand;')
+    Object.assign(sh.uniforms, look, { uHaar: { value: haarTextur() }, uL: { value: FELL_LAENGE / S }, uS: { value: S }, uN, uH, uW, uHand });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _innen; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa; uniform float uL; uniform float uN; uniform float uW; uniform vec3 uHand; uniform vec2 uRuss;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vInnen = _innen; vRest = position; vRestN = normal; vT = (float(gl_InstanceID) + 1.0) / uN;
         { float fa = clamp((color.a - 0.5 * step(0.475, color.a)) / 0.45, 0.0, 1.0); fa = clamp((fa - 0.17) / 0.83, 0.0, 1.0); 
           vec4 ha = vec4(lessThan(abs(skinIndex - uHand.x), vec4(0.5))) + vec4(lessThan(abs(skinIndex - uHand.y), vec4(0.5)));
           fa *= 1.0 - uHand.z * smoothstep(0.05, 0.5, dot(skinWeight, ha)); // unter den Tormann-Handschuhen kein Fell
-          vFa = fa; transformed += normal * uL * mix(0.65, 1.0, smoothstep(0.45, 0.95, fa)) * (1.0 + 0.4 * uW) * vT * fa; } // Gesicht und Trikotrand so kurz wie bisher`)
+          vFa = fa; fa *= 1.0 - 0.4 * uRuss.x; transformed += normal * uL * mix(0.65, 1.0, smoothstep(0.45, 0.95, fa)) * (1.0 + 0.4 * uW) * vT * fa; } // Gesicht und Trikotrand so kurz wie bisher`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         mvPosition.xyz += (viewMatrix * vec4(0.0, -${(FELL_LAENGE * 0.45).toFixed(4)}, 0.0, 0.0)).xyz * vT * vT * vFa; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHaar; uniform float uS; uniform float uH; uniform float uW; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uHaar; uniform float uS; uniform float uH; uniform float uW; varying vec4 vInnen; varying vec3 vRest; varying vec3 vRestN; varying float vT; varying float vFa;\n' + RUSS_GLSL + '\n' + FARB_GLSL)
       .replace('#include <color_fragment>', `
         float plFell = vFa; // je Eckpunkt entschlüsselt: zwischen Naht- und Nicht-Naht-Punkten ergäbe vColor.a falsche Längen
         if (plFell < 0.01) discard;
@@ -290,16 +309,40 @@ function fellMaterial(S) { // S = Meter je Einheit der (quantisierten) Punkte
         float plAl = clamp(plHo / max(fwidth(plHo), 0.02) + 0.5, 0.0, 1.0); if (plAl < 0.25) discard; diffuseColor.a = plAl; // läuft um Augen und Mund weich aus: kürzer und schütterer
         float plD = (vInnen.a - 0.5) * 0.1; float plW = fwidth(plD) + 1e-5;
         vec3 plCol = mix(vColor.rgb, vInnen.rgb * vInnen.rgb, 1.0 - smoothstep(-plW, plW, plD));
+        plCol = plUm(plCol); ruRechne(vRest * uS); plCol = mix(plCol, vec3(0.016, 0.0145, 0.0135) * (1.0 + 1.2 * vT), 0.94 * ruW);
         diffuseColor.rgb *= plCol * uH * mix(1.0, mix(0.7, 1.16, vT) * (0.86 + 0.2 * plBu), smoothstep(0.1, 0.7, plFell)) * (0.93 + 0.14 * plHa.g);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.8, 0.36, 0.03) * ruG * vT;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float plV = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
           vec3 plIrr = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.03));
           reflectedLight.indirectDiffuse += plV * plV * vT * 0.32 * mix(diffuseColor.rgb, vec3(1.0), 0.4) * min(plIrr, vec3(4.0)); }`);
   };
-  mat.customProgramCacheKey = () => 'plueschFell';
+  mat.customProgramCacheKey = () => 'plueschFellA';
   _fellMat.set(key, mat); return mat;
 }
-function fellHuelle(body) {
+const massstab = (body) => { // Meter je Einheit der (quantisierten) Punkte
+  const p = body.geometry.attributes.position; let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const pt = (i) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld), a = pt(0); let far = 0, ib = 0;
+  for (let i = 1; i < p.count; i += 7) { const d = pt(i).distanceTo(a); if (d > far) { far = d; ib = i; } }
+  return far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
+};
+const _kopf = new Map();
+function kopfMessen(name, body, bones) { // Kopfform je Tierart einmal in der Ruhepose vermessen; inv: Figuren-Raum → Kopfknochen
+  if (_kopf.has(name)) return _kopf.get(name);
+  let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const ih = body.skeleton.bones.indexOf(bones.Bip01_Head), si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, pts = [];
+  for (let i = 0; i < si.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === ih) w += sw.getComponent(i, k); if (w > 0.6) pts.push(body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld)); }
+  const augen = ['Auge_L', 'Auge_R'].map((n) => bones[n] && bones[n].getWorldPosition(new THREE.Vector3())).filter(Boolean);
+  const K = { form: pts.length > 20 ? kopfForm(pts, augen) : null, inv: bones.Bip01_Head.matrixWorld.clone().invert() }; _kopf.set(name, K); return K;
+}
+const _haupt = new Map();
+function hauptFarbe(name, body) { // häufigste Fellfarbe der Tierart (linear)
+  if (_haupt.has(name)) return _haupt.get(name);
+  const c = body.geometry.attributes.color, topf = new Map();
+  for (let i = 0; i < c.count; i++) { const a = c.getW(i), fell = (a - (a >= 0.475 ? 0.5 : 0)) / 0.45; if (fell < 0.5) continue; const q = [c.getX(i), c.getY(i), c.getZ(i)], k = q.map((x) => Math.round(Math.sqrt(x) * 9)).join(); const t = topf.get(k) || [0, 0, 0, 0]; t[0]++; q.forEach((x, j) => { t[j + 1] += x; }); topf.set(k, t); }
+  const b = [...topf.values()].sort((x, y) => y[0] - x[0])[0] || [1, 1, 1, 1], v = new THREE.Vector3(b[1] / b[0], b[2] / b[0], b[3] / b[0]); _haupt.set(name, v); return v;
+}
+function fellHuelle(body, name, look) {
   const g0 = body.geometry, p = g0.attributes.position; if (!g0.attributes._innen) return null;
   let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
   const pt = (i) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld), a = pt(0); let far = 0, ib = 0;
@@ -307,7 +350,7 @@ function fellHuelle(body) {
   const S = far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
   const g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const n in g0.attributes) g.setAttribute(n, g0.attributes[n]);
   g.instanceCount = 6;
-  const m = new THREE.SkinnedMesh(g, fellMaterial(S)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
+  const m = new THREE.SkinnedMesh(g, fellMaterial(S, name, look)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
   m.bind(body.skeleton, body.bindMatrix); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = body.receiveShadow; m.visible = false; m.raycast = () => {};
   return m;
 }
@@ -474,6 +517,14 @@ function bibMaterial(color, num, innenHell = false) {
   return mat;
 }
 
+function bibRuss(mat, look, mass) { // Rußflecken auch am Leibchen, schwächer: die Mannschaft bleibt erkennbar
+  const vor = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => { vor.call(mat, sh, r); sh.uniforms.uRuss = look.uRussLeib; sh.uniforms.uMassL = { value: mass };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRuP; uniform float uMassL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRuP = position * uMassL;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRuP;\n' + RUSS_GLSL).replace('#include <color_fragment>', '#include <color_fragment>\nruRechne(vRuP); diffuseColor.rgb *= 1.0 - 0.9 * ruW; diffuseColor.rgb += vec3(0.012, 0.009, 0.007) * ruW;'); };
+  mat.customProgramCacheKey = () => k0.call(mat) + 'Ru';
+}
+
 // Rückennummer als kleine Textur (weiß, Rest durchsichtig); n13: je Nummer einmal (Zufallsteams tauschen nur die Textur)
 const _numTex = new Map();
 function numberTexture(num) {
@@ -541,10 +592,14 @@ export class Avatar {
     this.model.traverse((o) => { if (o.isSkinnedMesh) { if (o.material.name === 'leibchen') leib = o; else this.meshes.push(o); o.frustumCulled = false; } });
     this.cull = opts.cull !== false; // n4 (Audit #8): Sichtbarkeitsprüfung wieder an, ?cull=0 = aus wie bisher
     const body = this.meshes.find((m) => /body/.test(m.material.name)) || this.meshes[0];
+    this.look = lookWerte();
+    if (istKuscheltier(name) && body.material.userData.opts) { const ix = (n) => body.skeleton.bones.findIndex((b) => b.name === n); body.material = plueschNeu(body.material.userData.opts, this.look); this.look.uMass.value = massstab(body); this.look.uHaupt.value.copy(hauptFarbe(name, body)); this.look.uAuge.value.set(ix('Auge_L'), ix('Auge_R')); this.kopfPunkte = body; }
     this.bib = makeBib(body, TEAM_COLORS[team], opts.deko && opts.deko.num, leib);
+    if (istKuscheltier(name)) bibRuss(this.bib.material, this.look, massstab(body));
     if (!leib) body.parent.add(this.bib);
     this.meshes.push(this.bib);
-    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body) : null; this.fellN = 6; this.fellW = 0;
+    if (this.kopfPunkte) { const K = kopfMessen(name, body, this.bones); this.kopfForm = K.form; this.kopfInv = K.inv; }
+    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body, name, this.look) : null; this.fellN = 6; this.fellW = 0;
     if (this.fell) { // Material je Figurengröße geteilt → Werte dieser Figur unmittelbar vor dem Zeichnen setzen
       const F = this.fell, U = F.material.userData, ix = (n) => F.skeleton.bones.findIndex((b) => b.name === n), hL = ix('Bip01_L_Hand'), hR = ix('Bip01_R_Hand');
       body.parent.add(F);
@@ -580,7 +635,7 @@ export class Avatar {
       this.armSpreiz = sk > 0 && opts.armSpreiz !== false ? ['L', 'R'].map((s) => { const b = this.bones[BN[s].UpperArm]; const qw = b.getWorldQuaternion(new THREE.Quaternion()).invert();
         return { b, achse: new THREE.Vector3(0, 0, 1).applyQuaternion(qw).normalize(), w: (s === 'L' ? 1 : -1) * ARM_SPREIZ * sk, vor: new THREE.Quaternion(), q: null }; }) : null;
     }
-    this.wT = Math.random() * 10;
+    this.wT = Math.random() * 10; this.augX = this.augY = 1;
     this.augen = this.leben ? ['Auge_L', 'Auge_R'].map((n) => this.bones[n]).filter(Boolean) : [];
     this.L = { arm: 0, armV: 0, ab: 0, abV: 0, s: 0, sv: 0, vor: 0, vorV: 0, quer: 0, querV: 0, gier: 0, gierV: 0, nick: 0, nickV: 0, ohr: 0, ohrV: 0, y: 0, vy: 0, v: 0, a: 0, frei: 1, blinz: 1 + Math.random() * 3, auf: 1 };
     if (this.leben) { this.root.updateMatrixWorld(true); const qk = this.bones.Bip01_Head.getWorldQuaternion(new THREE.Quaternion()).invert(); this.kopfA = [[0, 1, 0], [1, 0, 0]].map((v) => new THREE.Vector3(...v).applyQuaternion(qk).normalize()); }
@@ -662,6 +717,23 @@ export class Avatar {
     m.color.setHex(TEAM_COLORS[team]);
     if (m.userData.numF) m.userData.numF.value = teamFarbe(team).nummer; // Wunsch 09.12.: Nummer hell/dunkel je Leibchen
     if (m.userData.numU && num) m.userData.numU.value = numberTexture(num);
+  }
+  // Peter 31.12.2026: Fellfarbe, Augen, Frisur je Spieler (src/aussehen.js); null = wie die Tierart
+  setAussehen(A) {
+    if (!this.kuschel || !this.kopfPunkte) return; const key = JSON.stringify(A); if (key === this._ausKey) return; this._ausKey = key; this.aussehen = A;
+    const L = this.look, c = new THREE.Color(), kopf = this.bones.Bip01_Head;
+    if (A && A.fell != null) { c.setHex(A.fell); L.uFarbe.value.set(c.r, c.g, c.b, 1); } else L.uFarbe.value.w = 0;
+    if (A) { c.setHex(A.auge); L.uAugF.value.set(c.r, c.g, c.b, 1); } else L.uAugF.value.w = 0;
+    [this.augX, this.augY] = A ? AUGFORM[A.form] : [1, 1]; for (const n of ['Auge_L', 'Auge_R']) if (this.bones[n]) this.bones[n].scale.set(this.augX, this.augY, 1);
+    if (this.haar) { this.haar.parent.remove(this.haar); this.haar.geometry.dispose(); this.haar = null; }
+    const g = A && kopf && this.kopfForm ? haarNetz(this.kopfForm, A) : null; if (!g) return;
+    this.haarMat = this.haarMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, name: 'haar' });
+    this.haar = new THREE.Mesh(g, this.haarMat); this.haar.name = 'haar'; this.haar.matrixAutoUpdate = false; this.haar.matrix.copy(this.kopfInv); this.haar.castShadow = false; this.haar.receiveShadow = false; this.haar.raycast = () => {}; kopf.add(this.haar);
+  }
+  // Ruß 0…0,9 und Glut 0…1 (src/sim/russ.js): Flecken im Fell, kürzere Härchen, Haare verkohlen
+  setRuss(russ, glut) {
+    if (!this.look || (russ === this._russ && glut === this._glut)) return; this._russ = russ; this._glut = glut;
+    this.look.uRuss.value.set(russ, glut); this.look.uRussLeib.value.set(russ * 0.95, 0); if (this.haarMat) { this.haarMat.color.setScalar(1 - 0.93 * Math.min(1, russ * 1.25)); this.haarMat.emissive.setRGB(0.5 * glut, 0.09 * glut, 0); }
   }
   setNight(on, shadows) { this.night = on; this.setShadows(on && !OPTIK.flut ? false : shadows); } // Optik 2: auch abends echte Schatten
 
@@ -1310,7 +1382,7 @@ export class Avatar {
     L.blinz -= dt; if (L.blinz < -0.15) L.blinz = 1.6 + Math.random() * 4;
     const lid = L.blinz < 0 ? 1 - 0.92 * Math.sin(Math.PI * Math.min(1, -L.blinz / 0.15)) : 1;
     L.auf += ((1 + 0.1 * jubel - 0.35 * this.dive) - L.auf) * Math.min(1, dt * 10);
-    for (const e of this.augen) e.scale.set(1, L.auf * lid, 1);
+    for (const e of this.augen) e.scale.set(this.augX, L.auf * lid * this.augY, 1);
   }
   // Fell-Schichten dieser Figur (0 = aus), je Bild von main.js nach Abstand und Grafikstufe
   // n Schichten (0 = aus), weit 0…1: 1 = Spielansicht (längere, grobe Büschel), 0 = Nahaufnahme (feine Härchen)

@@ -11,6 +11,7 @@ import * as TV from './tv.js';
 import { wuerfel } from './kader.js';
 import { raten, chance, auswuerfeln, VERL, SPIELZEIT } from './chance.js';
 import * as S from './statistik.js';
+import * as N from './namen.js';
 
 export const KARRIERE_KEY = 'bk_karriere';
 export const AUF = 2, AB = 2, CL_PLAETZE = 3;
@@ -34,7 +35,8 @@ export function spielplan(ids) {
 export const mannschaft = (k, pro = 3) => k.elf.slice(0, pro).map((id) => T.tier(k, id)).filter(Boolean);
 export const elfNote = (k, pro = 3) => { const m = mannschaft(k, pro); return m.length ? m.reduce((a, x, i) => a + (i ? T.feldNote(x) : T.torNote(x)) * T.frischeFaktor(x), 0) / m.length : 0; };
 export const staerke = (k, id) => (id === ICH ? Math.max(0, Math.min(4, (elfNote(k) - 20) / 20)) : vereinVon(id).staerke);
-export const name = (k, id) => (id === ICH ? k.verein.name : vereinVon(id).name);
+export const name = (k, id) => (id === ICH ? k.verein.name : N.eigenerName(k, 'v', id) || vereinVon(id).name);
+const festName = (k, id) => (id === ICH ? k.verein.name : vereinVon(id).name); // Gleichstand in der Tabelle: umbenannte Gegner behalten ihren Platz
 export const wappen = (k, id) => (id === ICH ? k.verein.wappen : vereinVon(id).icon);
 const heimStadion = (k, id) => { const s = stadionVon(id === ICH ? k.stadion : vereinVon(id).stadion); return s.fertig ? s.id : 'park'; };
 
@@ -56,7 +58,7 @@ export function tabelle(ids, spiele, k) {
     const e = z.get(id); e.sp++; e.tore += x; e.gegen += y;
     if (w === id) { e.s++; e.pkt += knapp ? 2 : 3; if (knapp) e.sk++; } else if (w === null) { e.u++; e.pkt++; } else { e.n++; if (knapp) { e.nk++; e.pkt++; } }
   } }
-  return [...z.values()].sort((p, q) => q.pkt - p.pkt || (q.tore - q.gegen) - (p.tore - p.gegen) || q.tore - p.tore || name(k, p.id).localeCompare(name(k, q.id), 'de'));
+  return [...z.values()].sort((p, q) => q.pkt - p.pkt || (q.tore - q.gegen) - (p.tore - p.gegen) || q.tore - p.tore || festName(k, p.id).localeCompare(festName(k, q.id), 'de'));
 }
 export const ligaTabelle = (k, liga = k.liga) => tabelle(k.ligen[liga], k.spiele[liga], k);
 export const clTabelle = (k, g = 'a') => tabelle(k.cl[g], k.cl.spiele[g], k);
@@ -165,6 +167,37 @@ export const eigeneStufe = (k, pro = 3) => Math.max(0, Math.min(4, (elfNote(k, p
 export const elfStaerke = (k, pro = 3) => Math.round(elfNote(k, pro));
 export const elfAusgeruht = (k, pro = 3) => { const m = mannschaft(k, pro); return m.length ? Math.round(m.reduce((a, x, i) => a + (i ? T.feldNote(x) : T.torNote(x)), 0) / m.length) : 0; };
 export const gegnerStaerke = (s) => Math.min(99, 20 + 20 * s.stufe);
+// Vereinsstärke (Peter 31.12.2026: „Vereinsstärke (stärkste Aufstellung) anzeigen“): eigener Verein = beste mögliche Aufstellung, ausgeruht;
+// die anderen haben einen festen Wert, das Krawallspiel richtet sich nach der eigenen Liga
+export function staerksteElf(k, pro = 3) { // alle Aufstellungen durchrechnen: ein Tier im Tor, der Rest am Feld, jede Tierart einmal → { ids, note }
+  let best = { ids: [], note: 0 }; const feld = k.kader.slice().sort((a, b) => T.feldNote(b) - T.feldNote(a));
+  for (const tor of k.kader) {
+    const arten = new Set([tor.art]), ids = [tor.id]; let sum = T.torNote(tor);
+    for (const s of feld) if (ids.length < pro && !arten.has(s.art)) { arten.add(s.art); ids.push(s.id); sum += T.feldNote(s); }
+    const note = ids.length === pro ? sum / pro : 0; if (note > best.note) best = { ids, note };
+  }
+  return best;
+}
+export const vereinsStaerke = (k, id, pro = 3) => (id === ICH ? Math.round(staerksteElf(k, pro).note) : Math.min(99, Math.round(20 + 20 * (id === KRAWALL.id ? k.liga + 1 : vereinVon(id).staerke))));
+
+// ---------- Namen ändern ----------
+export function namenListe(k, id) { // [{ feld, name, original, info }] – zuerst der Verein, dann die Spieler
+  if (id === ICH) return [{ feld: 'v', name: k.verein.name, original: null, info: 'Verein' }, ...k.kader.map((s) => ({ feld: String(s.id), name: s.name, original: null, info: T.ARTEN[s.art].name, icon: T.ARTEN[s.art].icon }))];
+  return [{ feld: 'v', name: name(k, id), original: vereinVon(id).name, info: 'Verein' }, ...S.gegnerKader(k, id).map((p) => ({ feld: p.id, name: p.name, original: p.original, info: p.rolle }))];
+}
+// werte = { feld: neuer Name }; leer = Original (eigene: bleibt wie bisher). → '' oder ein Satz, was nicht geht (dann wird nichts geändert)
+export function namenSetzen(k, id, werte) {
+  const l = namenListe(k, id).map((x) => ({ ...x, neu: (x.feld in werte ? N.sauber(werte[x.feld], N.NAME_MAX[x.feld === 'v' ? 'v' : 's']) : x.name) || x.original || x.name })), sp = l.slice(1);
+  const doppelt = sp.find((x, i) => sp.findIndex((y) => y.neu.toLowerCase() === x.neu.toLowerCase()) !== i); // Tore werden im Spiel über den Namen gezählt
+  if (doppelt) return `${doppelt.neu} gibt es in dieser Mannschaft schon.`;
+  for (const x of l) {
+    if (x.neu === x.name) continue;
+    if (id !== ICH) N.setzeName(k, x.feld === 'v' ? 'v' : 's', x.feld === 'v' ? id : x.feld, x.neu, x.original);
+    else if (x.feld === 'v') k.verein.name = x.neu;
+    else { T.tier(k, +x.feld).name = x.neu; S.umbenannt(k, +x.feld, x.name, x.neu); }
+  }
+  return '';
+}
 export const spielRaten = (k, s, pro) => raten({ eigen: eigeneStufe(k, pro), stufe: s.stufe, pro, heim: s.heim, stil: s.stil, eigenerStil: k.stil, stadion: s.stadion });
 export const spielChance = (k, pro = 3) => { const s = naechstes(k); return s ? chance({ raten: spielRaten(k, s, pro), penalty: !!s.penalty, verl: s.verl }) : null; };
 // Wer trifft? Gewichtet nach Schuss, der Tormann fast nie; beim Gegner null (nur der Verein wird genannt)
@@ -232,7 +265,7 @@ export function pruefe(k) { // brauchbarer Spielstand?
     if (alle.length !== 24 || new Set(alle).size !== 24 || !alle.includes(ICH) || !alle.every((id) => id === ICH || vereinVon(id))) return false;
     if (!Array.isArray(k.kader) || k.kader.length < T.ELF || k.kader.length > T.KADER_MAX || !k.kader.every(T.tierOk) || new Set(k.kader.map((x) => x.id)).size !== k.kader.length) return false;
     if (!Array.isArray(k.elf) || k.elf.length !== T.ELF || !k.elf.every((id) => T.tier(k, id)) || new Set(k.elf).size !== T.ELF) return false;
-    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form) || !TV.tvOk(k.tv)) return false;
+    if (!(k.geld >= 0) || !k.bau || !Object.keys(V.BAU).every((b) => k.bau[b] >= 0 && k.bau[b] <= V.BAU[b].kosten.length) || !Array.isArray(k.markt) || !k.markt.every((x) => x.preis > 0 && T.tierOk(x.s)) || !Array.isArray(k.form) || !TV.tvOk(k.tv) || !N.namenOk(k.namen)) return false;
     naechstes(klon(k)); ligaTabelle(k);
     return true;
   } catch (_) { return false; }

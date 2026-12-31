@@ -49,6 +49,7 @@ export function marktNeu(k) {
 export function kaufen(k, id) {
   const i = k.markt.findIndex((x) => x.s.id === id), a = k.markt[i];
   if (!a || k.geld < a.preis || k.kader.length >= KADER_MAX) return false;
+  for (let n = 2, alt = a.s.name; k.kader.some((x) => x.name.toLowerCase() === a.s.name.toLowerCase()); n++) a.s.name = `${[...alt].slice(0, 11).join('')} ${n}`; // seit Namen änderbar sind: nie zweimal derselbe
   k.geld -= a.preis; k.markt.splice(i, 1); k.kader.push(a.s); return true;
 }
 export const verkaufsPreis = (s) => Math.round(wertvoll(s) * 0.75 / 5) * 5;

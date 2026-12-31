@@ -50,7 +50,7 @@ yes('1: Standard tormannSperre 1, ?tormannSperre=0 = aus', P.tormannSperre === 1
   // rabona=0, groundT=0.5: Rabona (0.21.0) und schnelleres Aufstehen des Tormanns (0.23.0) verändern den Spielverlauf – dieses Spiel hätte
   // sonst auch ohne Sperre keinen solchen Schuss mehr und prüfte nichts
   // 26.12.: dasselbe für die Regler aus 0.35.0 (Anstoß, enge Mitnahme, Passannahme, Aufholhilfen)
-  const spiel = 'rabona=0&groundT=0.5&anstossKreis=0&anstossGut=0&mitnahmeEng=0&sonntag=0&annahmeFest=0&empfLauf=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0&boostMild=0';
+  const spiel = 'rabona=0&groundT=0.5&anstossKreis=0&anstossGut=0&mitnahmeEng=0&sonntag=0&annahmeFest=0&empfLauf=0&goldBoostHz1=0&aufholBlau=0&aufholTor=0&boostMild=0&torwartLinie=0'; // 31.12.: ebenso der Tormann auf der Linie (0.44.0)
   const alt = luecke(spiel + '&tormannSperre=0', 1), neu = luecke(spiel, 1);
   check('1: Selbstspiel: Gegner-Schüsse ≤ 2 s nach einem Abspiel des Tormanns', neu.bis2s, 0, 0, '', 0, `0.17.4 ${alt.bis2s} (${JSON.stringify(alt.nachAbspiel)}), jetzt ${neu.bis2s}; Schüsse gesamt ${alt.schuesse} → ${neu.schuesse}`);
   check('… ebenso im Standard (mit Rabona)', luecke('', 1).bis2s, 0, 0, '', 0);

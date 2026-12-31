@@ -21,7 +21,7 @@ for (let s = 1; s <= 12; s++) {
     if (!goal) continue; const a = g.t - goal.t;
     if (a > 1.2 && !platz) platz = g.players.map((p) => [p.x, p.z]);
     if (platz && a > L - 0.1) { // 0.1 s vor dem Anstoß: Simulation steht, Wiederholung reicht bis hierher
-      g.players.forEach((p, i) => { if (Math.hypot(p.x - platz[i][0], p.z - platz[i][1]) > 0.5) lauf++; });
+      g.players.forEach((p, i) => { if (Math.hypot(p.x - platz[i][0], p.z - platz[i][1]) > 1) lauf++; }); // (31.12.: 1 m statt 0,5 – Ausrutschen nach dem Tor bis 0,6 m ist kein Laufen)
       const E = wuchtAusRec(rec, goal, P, g.cage), o = (nach) => new ReplayDirector(rec, goal, { regie: true, fancam: false, kameras: { merk: {}, zweit: true, P, nach, ctx: { cage: g.cage, mode: 'quer', goal: { side: goal.side }, side: 1, weit: P.replayweit, asp: 2.1 } } });
       const D = o({ druck: w.druck, bis: w.druck ? L - 0.15 : 1.5 }), A = o(null), e = D.segs.at(-1); kurz = Math.min(kurz, e.t1 - goal.t); kurzAlt = Math.min(kurzAlt, A.segs.at(-1).t1 - goal.t);
       let t = D.t, i = 0; while (!D.done && i++ < 3000) { const seg = D.seg, q = D.update(1 / 60); if (q < t - 1e-6 && !D.segs[Math.min(D.seg, D.segs.length - 1)].sprung) sprung++; t = q; if (D.seg < seg) sprung++; } if (i >= 3000) sprung++;

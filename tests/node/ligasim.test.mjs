@@ -47,7 +47,7 @@ const pz = (c) => { const p = C.prozent(c); return `${p.sieg}/${p.remis}/${p.nie
       if (t.join() !== r.tore.join()) falsch.push('Summe'); if (r.sieger < 0 || r.pen !== (t[0] === t[1]) || (r.nv && Math.abs(t[0] - t[1]) !== 1)) falsch.push('Sieger');
       const vor = k.geld, e = K.eintragen(k, r); if (k.geld !== vor + e.geld) falsch.push('Kassa'); if (!K.pruefe(k)) falsch.push('Spielstand'); } }
   ok(`${n} Schnell-Ergebnisse: Torfolge, Schützen, Sieger, Kassa stimmen`, !falsch.length, falsch.slice(0, 3).join()); }
-{ const r = { tore: [4, 2], sieger: 0, pro: 4 }, f = (x) => { const k = alt(); K.eintragen(k, { ...r, ...x }); return JSON.stringify(k); };
+{ const r = { tore: [4, 2], sieger: 0, pro: 4 }, f = (x) => { const k = alt(); K.eintragen(k, { ...r, ...x }); delete k.st; return JSON.stringify(k); }; // ohne Statistikbuch: dort stehen die Torschützen
   ok('Folgen gleich, egal ob gespielt, zugeschaut oder simuliert', f({}) === f({ folge: [{ t: 3, team: 0, pts: 1, wer: 'X' }], pen: false })); }
 { const k = alt(), r = K.schnell(k, 4, { stand: [5, 0], rest: 1 }); ok('Rest simulieren startet beim aktuellen Stand', r.tore[0] >= 5 && r.sieger === 0 && r.folge.length <= 1, r.tore.join(':'));
   ok('Rest simulieren: gleicher Stand, gleiches Ergebnis', JSON.stringify(K.schnell(alt(), 4, { stand: [1, 1], rest: 80 })) === JSON.stringify(K.schnell(alt(), 4, { stand: [1, 1], rest: 80 }))); }

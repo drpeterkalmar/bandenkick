@@ -769,6 +769,10 @@ export const DEFAULTS = {
   // die bis zum Spielende bleiben und mit jeder Explosion wachsen: Brandfleck → aufgerissener Rasen → Krater (src/sim/bodenschaden.js,
   // src/render/krater.js). Reine Optik, der Ball rollt wie bisher.                                            [?bodenSchaden=0]
   bodenSchaden: 1,
+  // Peter 31.12.2026 („Spieler ansengen bei Explosionsspiele“): Ruß, Glut und Rauch an Spielern in der Druckwelle  [?ansengen=0]
+  ansengen: 1,
+  // Peter 31.12.2026 („Spieler abwechslungsreicher machen (Farbe, Augen, Frisur)“): src/aussehen.js                [?aussehen=0]
+  aussehen: 1,
   // Peter 25.12.2026: „Der Einschlag nach dem 1. Tor wandert beim nächsten Tor seitlich dorthin wo das 2. Tor reinkam. Ich würde den folgenden
   // Einschlag vielleicht zusätzlich zeichnen und die vorigen liegen lassen?“ – jedes Tor bekommt seinen eigenen Krater, wo der Ball
   // hineinging; frühere bleiben unverändert.                                                               [?kraterEinzeln=0 = 0.30]

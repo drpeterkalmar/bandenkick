@@ -5,6 +5,7 @@ import { VEREINE, EUROPA, LIGEN, CL, ICH, vereinVon } from './vereine.js';
 import { wuerfel, tier } from './kader.js';
 import { tabelle, siegerVon } from './karriere.js';
 import { SPIELZEIT } from './chance.js';
+import { eigenerName } from './namen.js';
 
 // ---------- Bewerb: Liga 0|1|2 oder Champions-League-Gruppe 'a'|'b' ----------
 export function bewerb(k, w) {
@@ -80,7 +81,7 @@ export function gegnerKader(k, id) {
   const i = ALLE.findIndex((x) => x.id === id); if (i < 0) return [];
   const l = NAMEN.slice(), r = wuerfel(k.seed, 'namen'); for (let a = l.length - 1; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [l[a], l[b]] = [l[b], l[a]]; }
   const w = wuerfel(k.seed, 'kader', id);
-  return ROLLEN.map((rolle, p) => ({ id: `${id}:${p}`, verein: id, name: l[(i * 4 + p) % l.length], rolle, tor: TOR_GEWICHT[p] * (0.7 + 0.6 * w()), vorl: VORL_GEWICHT[p] * (0.7 + 0.6 * w()) }));
+  return ROLLEN.map((rolle, p) => ({ id: `${id}:${p}`, verein: id, name: eigenerName(k, 's', `${id}:${p}`) || l[(i * 4 + p) % l.length], original: l[(i * 4 + p) % l.length], rolle, tor: TOR_GEWICHT[p] * (0.7 + 0.6 * w()), vorl: VORL_GEWICHT[p] * (0.7 + 0.6 * w()) }));
 }
 const zieh = (l, gew, r) => { let z = r() * l.reduce((a, x) => a + gew(x), 0); for (const x of l) if ((z -= gew(x)) <= 0) return x; return l[l.length - 1]; };
 // Wer hat für einen Gegner getroffen und vorgelegt? Hängt nur an der Paarung → [{ wer, vor }] (vor = null: ohne Vorlage)
@@ -181,6 +182,13 @@ export function torjaeger(k, w) {
   }
   let mit = 0; if (bs.some((b) => b.ids.includes(ICH))) for (const t of tierWerte(k, (sa, a) => sa === k.saison && a === (w === 'cl' ? 'C' : 'L'))) { mit += t.tore; m.set('t' + t.id, { id: 't' + t.id, name: t.name, verein: ICH, tier: t.id, tore: t.tore, vorl: t.vorl, sp: t.sp }); }
   return { liste: [...m.values()].sort((a, b) => b.tore - a.tore || b.vorl - a.vorl || a.sp - b.sp || a.name.localeCompare(b.name, 'de')), ohne: w === 'cl' ? 0 : Math.max(0, ich - mit) };
+}
+
+// Eigenes Tier heißt ab jetzt anders: auch in Rekorden, Torschützen der Chronik und bei verkauften Tieren (nach der Kennung, nicht nach dem Namen)
+export function umbenannt(k, id, alt, neu) {
+  const st = k.st, s = tier(k, id); if (!st) return; if (st.tiere[id]) st.tiere[id].n = neu;
+  for (const r of Object.values(st.rek)) if (r && r.wer === alt && s && r.art === s.art) r.wer = neu;
+  for (const c of st.chronik) for (const t of c.tj || []) if (t && t[1] === ICH && t[0] === alt) t[0] = neu;
 }
 
 // ---------- Chronik: am Saisonende festhalten, danach sind die Ergebnisse weg ----------

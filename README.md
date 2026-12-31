@@ -513,6 +513,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Namen, Vereinsstärke, Aussehen, Ansengen (Version 0.46.0)** – Peter 31.12.: „Vereinsstärke (stärkste Aufstellung) anzeigen. Spieler
+  abwechslungsreicher machen (Farbe, Augen, Frisur). Spieler ansengen bei Explosionsspiele“, „Cool wäre wenn man alle Namen editieren könnte
+  (Spieler und Vereine , nicht nur eigene)“. Namen: `src/karriere/namen.js` legt eigene Namen über die festen, Ergebnisse und Würfel hängen
+  weiter an den Kennungen; doppelte Namen in einer Mannschaft gehen nicht (Tore werden im Spiel über den Namen gezählt). Stärke:
+  `staerksteElf()` rechnet alle Aufstellungen durch, ausgeruht. Aussehen: `src/aussehen.js` (Würfel je Spieler) und `src/render/haare.js`
+  (Frisur, Brille, Brauen als ein Netz am Kopfknochen), Fell- und Augenfarbe im Plüsch-Shader je Figur. Ansengen: `src/sim/russ.js` rechnet Ruß
+  und Glut nur aus Einschlägen und Spielzeit, darum stimmt die Wiederholung; Rauch `src/render/qualm.js`. Reine Optik, der Spielablauf ist
+  unverändert. `?aussehen=0`, `?ansengen=0`. Tests `namen`, `russ`, `tests/namen_bilder.py`.
 - **Statistikzentrum (Version 0.45.0)** – Peter 31.12.: „Mehr Statistiken zu allen Ligen, Spielern und Mannschaften - alles was die Daten
   hergeben“, „Orientiere dich hier an bekannten Fußballmanager Simulationen“. Im Vereinsgelände „📊 Statistik“, vier Bereiche:
   - **Ligen** (alle drei und Champions League): Tabelle gesamt, daheim, auswärts und nach Form, alle Spieltage, Torjäger und Vorlagen,
@@ -529,7 +537,7 @@ Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser glei
   - Einen Ball neben dem Tor holt er nur, wenn er klar als Erster dort ist. Steht er falsch, läuft er schnell zurück.
   - Im Penalty-Schießen bleibt alles wie bisher. Gemessen: neben dem Tor 1,1 statt 2,6 %
     der Zeit, in der Gefahr droht; über 120 Spiele gleich viele Tore (540 zu 542) und angekommene Pässe (58,5 zu 59,1 %, Streuung ±1).
-    Mit der alten Mess-Basis von `n13` (128 Spiele) kommen rund 2 Punkte weniger Pässe an, hohe 47 statt 52 %; `n13` ist dort seit 24.12. rot. Test `tormannlinie`, Messwerkzeug `tormannlinie_probe.mjs`.
+    Mit der alten Mess-Basis von `n13` (128 Spiele) kommen rund 2 Punkte weniger Pässe an, hohe 47 statt 52 %; `n13` ist seit diesem Umbau rot (hohe Pässe 47/48; auf 0.43.0 noch 48/48), Ursache offen. Test `tormannlinie`, Messwerkzeug `tormannlinie_probe.mjs`.
 - **Halbzeit 1 Minute (Version 0.43.0)** – Peter 31.12.: „Mach die Halbzeit kürzer (1min)“:
   - Eine Halbzeit dauert 1 statt 1,5 min, in Freundschaftsspielen und in der Karriere (`?dauer=1.5` = alt). Der Goldene Ball bleibt bei den
     letzten 30 s, die Verlängerung bei 30 s. Aufholhilfen und Brand am Feld laufen mit der Uhr mit.

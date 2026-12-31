@@ -19,13 +19,9 @@ const ABEND = { neutral: 0.8, fuell: 0.2, direkt: 0.75, ton: [1.0, 0.98, 0.94], 
 const RAND_TAG = 3.6, RAND_ABEND = 2.4, HUELLE_DICK = 0.04, HUELLE_STARK = 0.3;   // nur für die Hülle
 
 function plueschMaterial(ctx) {
-  let mat = null;
-  for (const f of ctx.figs || []) {
-    if (!f || !f.root) continue;
-    f.root.traverse((o) => { if (!mat && o.material && o.material.name === 'plush_body') mat = o.material; });
-    if (mat) break;
-  }
-  return mat;
+  const l = new Set(); // seit 31.12. hat jede Figur ihr eigenes (Fellfarbe, Ruß), der Shader bleibt derselbe
+  for (const f of ctx.figs || []) if (f && f.root) f.root.traverse((o) => { if (o.material && o.material.name === 'plush_body') l.add(o.material); });
+  return [...l];
 }
 // Leibchen (avatars.js: f.bib, je Figur ein eigenes Material; Zufallsteams können es zur Laufzeit ersetzen): derselbe Aufheller,
 // damit Rumpf und Fell zusammenpassen. Läuft bei jedem Bild über die sechs Figuren und rüstet nur neue Materialien nach.
@@ -112,10 +108,11 @@ const KOPF = '#include <common>\nuniform vec3 uO3Stoff, uO3Ton, uO3Matt;';
 
 export function bauen(ctx) {
   if (!ctx.scene || !ctx.THREE) return null;
-  const T = ctx.THREE, mat = plueschMaterial(ctx);
-  if (!mat) return { ok: false };
+  const T = ctx.THREE, mats = plueschMaterial(ctx);
+  if (!mats.length) return { ok: false };
   const U = { uO3Stoff: { value: new T.Vector3(TAG.neutral, TAG.fuell, TAG.direkt) }, uO3Ton: { value: new T.Color(...TAG.ton) }, uO3Matt: { value: new T.Vector3(...TAG.matt) },
     uO3Sun: { value: new T.Vector3(0, 1, 0) }, uO3Rand: { value: new T.Color(1, 0.9, 0.7) }, uO3Dick: { value: HUELLE_DICK }, uO3Huelle: { value: HUELLE_STARK } };
+  for (const mat of mats) {
   const alt = mat.onBeforeCompile, altKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => {
     if (alt) alt(sh, r);
@@ -126,6 +123,7 @@ export function bauen(ctx) {
   };
   mat.customProgramCacheKey = () => altKey + 'o3b';
   mat.needsUpdate = true;
+  }
   const st = { ok: true, U, v: new T.Vector3(), huellen: [], leibchen: new WeakSet(), leibchenN: 0 };
   leibchenPflegen(ctx, st);
   // Flausch-Hülle nur auf Wunsch (?o3huelle=1) und ab Stufe 1

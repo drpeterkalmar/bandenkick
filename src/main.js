@@ -38,6 +38,9 @@ import { einschlag, schadenBei, schaeden, feldschaden, endphase, uhrBei, flammen
 import { FeldFeuer } from './render/feldfeuer.js';
 import { alleWuerfe, flugLage, torBricht, nachKnallDauer, bravoVon, fanKraft } from './sim/druckwelle.js';
 import { wuchtVon, wuchtAusRec, mitDruck, einschlagJetzt, lochNach } from './sim/torwucht.js';
+import { mannschaftsBild } from './aussehen.js';
+import { russEintrag, russVon } from './sim/russ.js';
+import { Qualm } from './render/qualm.js';
 import { loadAvatarAssets, Avatar, SAETZE, figurenSatz, TEAM_NAMES, AV_SCHOEN } from './render/avatars.js';
 import { GameCamera } from './render/camera.js';
 import { Input } from './input/input.js';
@@ -253,9 +256,15 @@ function ordneFiguren(n) {
   for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); else if (f.capsule) f.capsule.bib.material.color.setHex(TEAM_COLORS[t]); if (f.schnitt) f.schnitt(); } else rest.push(f); }); // (Wunsch 09.12.: Kapseln in der Teamfarbe)
   for (let i = 0; i < 2 * figPro; i++) if (!figs[i]) figs[i] = rest.shift() || figRest.find((f) => !figs.includes(f)); // (zu wenige Figuren: nur Lückenfüller)
   for (const f of [...rest, ...figRest]) if (!figs.includes(f)) figs.push(f);
-  besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null;
+  besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null; aussehenSetzen();
   G.besetzung = besetzung;
 }
+// Peter 31.12.2026: „Spieler abwechslungsreicher machen (Farbe, Augen, Frisur)“ – Karriere: jedes Tier hat sein festes Aussehen, sonst je Spiel neu
+function aussehenSetzen() {
+  if (!besetzung) return; const karr = plan && plan.aussehen && game.match && !game.challenge;
+  for (let t = 0; t < 2; t++) { const l = figs.slice(t * figPro, (t + 1) * figPro), A = P.aussehen ? mannschaftsBild(karr ? (t ? plan.gegnerKey : plan.aussehen) : `${qs.get('seed') ?? spielSamen}|${matchNr}|${t}`, l.map((f) => f.name)) : []; l.forEach((f, i) => { if (f.setAussehen) f.setAussehen(A[i] || null); }); }
+}
+const spielSamen = Math.floor(Math.random() * 1e9);
 function mischeTeams() {
   const n = proTeam();
   if (figNach) {
@@ -1253,6 +1262,7 @@ const rp = { hl: null, hlFang: null, hlListe: [], hlGame: null, hlAbbruch: false
 // wieder im Feld ist. Wiederholung: Einschlag aus der Aufzeichnung, Bild allein aus der Spielzeit (Zeitlupe, zweiter Blick).
 const wucht = { game: null, stufe: 0, t: 0, eff: null, von: null, rec: null, effRec: null };
 let meLage = null, knall = null, bruch = null, fanKnall = null, krater = null, feldSch = null, feldFeuer = null, druckRing = null, bravo = null;
+const russ = { game: null, liste: [] }; let qualm = null; // Peter 31.12.2026: angesengte Spieler, gilt für ein Spiel (src/sim/russ.js)
 const boden = { game: null, liste: [], uhrVon: null, uhr: [] }; // Peter 25.12.: Schaden am Boden, gilt für ein Spiel
 // Tor gefallen, noch kein Anstoß; mit penGold auch die Pause nach einem Treffer im Penalty-Schießen
 function jubelPhase() {
@@ -1277,6 +1287,7 @@ function wuchtTakt(evs) {
     wucht.eff = einschlagJetzt(wucht, game.ball, game.t, game.cage, P);
     if (!wucht.eff && game.t - wucht.t > 0.8) wucht.stufe = wucht.gross = 0;
     mitDruck(wucht.eff, wucht.druck, game.players);
+    if (wucht.eff && wucht.eff.druck && P.ansengen && game.match && !game.challenge) { if (russ.game !== game) { russ.game = game; russ.liste = []; } russ.liste.push(russEintrag(wucht.eff, wucht.eff.wuerfe || (wucht.eff.wuerfe = alleWuerfe(wucht.eff, game.cage, P.torComic, P.flugHoch)))); }
     if (wucht.eff && wucht.gross && !wucht.netz && P.bodenSchaden && game.match && !game.challenge) { if (boden.game !== game) { boden.game = game; boden.liste = []; } boden.liste.push(einschlag(wucht.eff)); }
     if (wucht.eff && wucht.gross) { if (!reduceMotion) gcam.shake = Math.min(1.7, 0.3 + 0.7 * wucht.gross) + 2 * Math.min(1.4, wucht.druck); sound.knall(wucht.gross, wucht.eff.x / game.cage.hx); }
   } else if (lochNach(wucht.eff, game.ball, game.t, game.cage), game.t - wucht.eff.t > (game.challenge && wucht.eff.druck ? 2.6 : 1.5) && !((wucht.eff.druck || P.nachKnall) && game.rules && jubelPhase()) && Math.abs(game.ball.p.x) < game.cage.hx - 0.5) { wucht.stufe = wucht.gross = 0; wucht.eff = null; }
@@ -1737,7 +1748,7 @@ function drawPlayers(dt, a, rf = null) {
   // n4: Sichtbarkeit je Figur mit der Kamera des letzten Bildes (Kugel 1,5 m um die Hüfte – etwas größer als die Zeichen-Kugel, damit am Bildrand nichts im Halbtakt zuckt); nicht in der Wiederholung
   const sparen = AV_CULL && !rf && G.ready;
   if (sparen) { CULL.m.multiplyMatrices(gcam.cam.projectionMatrix, gcam.cam.matrixWorldInverse); CULL.f.setFromProjectionMatrix(CULL.m); }
-  slot.length = 0;
+  slot.length = 0; let qualmN = 0;
   for (const p of game.players) slot[p.team * figPro + cnt[p.team]++] = rf ? Object.assign(rf.players[p.id], { team: p.team }) : p; // (Peter 02.12.: figPro = 3 oder 4 je Mannschaft)
   for (let i = 0; i < figs.length; i++) {
     const f = figs[i], pl = slot[i];
@@ -1781,8 +1792,10 @@ function drawPlayers(dt, a, rf = null) {
     if (lage && lage.ruhe) { fp = f.ruhePl && Object.getPrototypeOf(f.ruhePl) === pl ? f.ruhePl : (f.ruhePl = Object.create(pl, { speed: { value: 0 }, vx: { value: 0 }, vz: { value: 0 } })); }
     f.update(dt, fp, { x, z, keeper, energie: !rf && R && R.energy && P.muede ? R.energy[pl.team] / 100 : 1, holding: b.held === pl.id, ring: !!P.marker, ready, special, specialZeit, armeHoch, tanz: tz, t: rf ? rf.t : game.t, face, kickBald, sparen: sparen && !CULL.f.intersectsSphere(CULL.s), ball: tz ? tanzBlick(tanz.platz[pl.id] >= 0) : BALLPOS });
     if (lage) flugPose(f, lage);
+    if (f.setRuss) { const q = russ.game === game && russ.liste.length ? russVon(russ.liste, pl.id, rf ? rf.t : game.t) : null; f.setRuss(q ? q.russ : 0, q && !blitzeSanft ? q.glut : 0); if (q && q.qualm >= 0) { if (!qualm) qualm = new Qualm(scene); if (!qualmN++) qualm.beginn(); const steht = lage && lage.ruhe; qualm.von(f.bones && f.bones.Bip01_Head ? f.bones.Bip01_Head.getWorldPosition(qualm.ort) : f.root.position, f.bones && f.bones.Bip01_Head ? 0.22 : 1.0, steht ? 0 : pl.vx || 0, steht ? 0 : pl.vz || 0, q.qualm, q.stark, pl.id); } }
     if (pl.id === game.human) meLage = lage;
   }
+  if (qualm) { if (!qualmN) qualm.beginn(); qualm.ende(); } G.russ = russ;
   landePunkt(rf);
   if (rf) { marker.visible = false; return; }
   void n;
