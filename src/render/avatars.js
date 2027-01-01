@@ -121,8 +121,9 @@ const TECH_WERTE = ['twist2', 'pitch', 'roll', 'drop', 'thigh', 'calf', 'twist',
 const WINKEL_WERTE = new Set(['pitch', 'roll', 'yaw', 'ldreh']);
 const ACHSE_Y = new THREE.Vector3(0, 1, 0);
 const KERN = new Set([...LOCO, 'idle', 'crouch']);
+const _bwA = new THREE.Quaternion(), _bwB = new THREE.Quaternion(), _bwC = new THREE.Quaternion();
 const BW_RUECKEN = ['Bip01_Spine1', 'Bip01_Spine2']; // Peter 01.01.2027: geschmeidig() – ohne Bip01_Spine, daran hängen die Oberschenkel
-const BW_KNOCHEN = [...BW_RUECKEN.map((n) => [n, 0.9, 0.2]), ...['L', 'R'].flatMap((s) => [[`Bip01_${s}_Clavicle`, 0.4, 0.28], [`Bip01_${s}_UpperArm`, 0.45, 0.65], [`Bip01_${s}_Forearm`, 0.2, 0.8]])]; // Knochen, Verstärkung, bis zu diesem Ausschlag (rad): Tiere, die schon viel schwingen (Pinguin), bekommen nichts dazu
+const BW_KNOCHEN = [...BW_RUECKEN.map((n) => [n, 1.4, 0.3]), ...['L', 'R'].flatMap((s) => [[`Bip01_${s}_Clavicle`, 0.4, 0.28], [`Bip01_${s}_UpperArm`, 0.6, 0.85], [`Bip01_${s}_Forearm`, 0.2, 0.8]])]; // Knochen, Verstärkung, bis zu diesem Ausschlag (rad): Tiere, die schon viel schwingen (Pinguin), bekommen nichts dazu
 // Knochennamen je Seite (statt je Bild per Zeichenkette zusammengesetzt)
 const BN = Object.fromEntries(['L', 'R'].map((sd) => [sd, Object.fromEntries(['Thigh', 'Calf', 'Foot', 'UpperArm', 'Forearm'].map((k) => [k, `Bip01_${sd}_${k}`]))]));
 
@@ -669,7 +670,7 @@ export class Avatar {
     this.L = { arm: 0, armV: 0, ab: 0, abV: 0, s: 0, sv: 0, vor: 0, vorV: 0, quer: 0, querV: 0, gier: 0, gierV: 0, nick: 0, nickV: 0, ohr: 0, ohrV: 0, y: 0, vy: 0, v: 0, a: 0, frei: 1, blinz: 1 + Math.random() * 3, auf: 1 };
     if (this.leben) { this.root.updateMatrixWorld(true); const qk = this.bones.Bip01_Head.getWorldQuaternion(new THREE.Quaternion()).invert(); this.kopfA = [[0, 1, 0], [1, 0, 0]].map((v) => new THREE.Vector3(...v).applyQuaternion(qk).normalize()); }
     if (this.leben) { // Peter 01.01.2027: Figuren-Achsen im Elternknochen (Ruhepose) für biege()
-      this.bwA = {}; for (const n of [...BW_RUECKEN, 'Bip01_Head', ...['L', 'R'].flatMap((sd) => [BN[sd].UpperArm, BN[sd].Forearm])]) { const b = this.bones[n]; if (b) this.bwA[n] = { b, q: b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.root.getWorldQuaternion(new THREE.Quaternion())) }; }
+      this.bwA = {}; for (const n of [...BW_RUECKEN, ...['L', 'R'].flatMap((sd) => [BN[sd].UpperArm, BN[sd].Forearm])]) { const b = this.bones[n]; if (b) this.bwA[n] = { b, q: b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.root.getWorldQuaternion(new THREE.Quaternion())) }; }
     }
     const rm = new THREE.MeshBasicMaterial({ color: 0xd9ff3a, transparent: true, opacity: 0.75, depthWrite: false });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 40).rotateX(-Math.PI / 2), rm);
@@ -1454,11 +1455,15 @@ export class Avatar {
   // Schuss schwang nur das Bein. Jetzt: (1) eigene Drehung der Lauf-Clips in Rücken, Schultern und Armen verstärken (Takt bleibt der des Clips),
   // (2) im Stand Gewicht verlagern, (3) Rücken federt in Kurve, Antritt und Schuss nach. Beine und Füße bleiben unberührt (Ballkontakt).
   geschmeidig(dt, pl, st, v, sofort) {
-    const L = this.L, B = this.B || (this.B = { m: BW_KNOCHEN.map(([n, g, max]) => ({ n, g, max, b: this.bones[n], q: new THREE.Quaternion(), neu: true })), dr: 0, drV: 0, be: 0, beV: 0, se: 0, seV: 0, ph: Math.random() * 40, st: 0 });
+    const L = this.L, B = this.B || (this.B = { m: BW_KNOCHEN.map(([n, g, max]) => ({ n, g, max, b: this.bones[n], q: new THREE.Quaternion(), neu: true })), dr: 0, drV: 0, be: 0, beV: 0, se: 0, seV: 0, ph: this.bwStart ?? Math.random() * 40, st: 0 });
     const h = Math.min(0.05, Math.max(1e-3, dt)), s = Avatar.beweg, kt = pl.kickT ?? 9, luft = pl.air || pl.fall || (pl.slide ? 1 : 0);
     const frei = luft || this.specialName || st.tanz ? 0 : (1 - Math.min(1, Math.max(this.dive, this.holdW || 0, this.lean))) * (1 - 0.7 * Math.min(1, this.ready || 0));
     B.frei = sofort ? frei : (B.frei ?? frei) + (frei - (B.frei ?? frei)) * Math.min(1, h * 10);
     const k = B.frei * s, lauf = Math.min(1, v / 2.5);
+    // Kopf: Haltung der Kette Spine1 → Spine2 → Hals vorher merken, am Ende gleicht der Kopf 75 % der Zusatzdrehung aus (Blick bleibt ruhig)
+    const s1 = this.bones.Bip01_Spine1, s2 = this.bones.Bip01_Spine2, hals = this.bones.Bip01_Neck, kopf = this.bones.Bip01_Head;
+    _bwA.copy(s1.quaternion).multiply(s2.quaternion).multiply(hals.quaternion);
+    const blick = () => { _bwB.copy(s1.quaternion).multiply(s2.quaternion).multiply(hals.quaternion).invert().multiply(_bwA); _bwC.identity().slerp(_bwB, 0.75); if (!this.touched.has(kopf)) this.touched.set(kopf, kopf.quaternion.clone()); kopf.quaternion.premultiply(_bwC); };
     // (1) Abweichung vom gleitenden Mittel des Clips vergrößern
     const gl = sofort ? 1 : 1 - Math.exp(-h / 0.45);
     for (const m of B.m) {
@@ -1476,20 +1481,20 @@ export class Avatar {
     const nah = st.ball ? Math.max(0, Math.min(1, (Math.hypot(st.ball[0] - st.x, st.ball[2] - st.z) - 0.8) / 0.6)) : 1; // Ball am Fuß: ruhig stehen
     const zSt = kt > 0.5 && !this.vorKick && this.kickVor === null ? (1 - Math.min(1, v / 0.8)) * nah : 0; B.st += (zSt - B.st) * (sofort ? 1 : Math.min(1, h * (zSt < B.st ? 14 : 4))); B.ph += h;
     const u = B.ph, ge = Math.sin(u * 1.15) * 0.75 + Math.sin(u * 0.47 + 1) * 0.35, ru = B.st * k, at = Math.sin(this.wT * 2.3);
-    this.leib.rotation.z += 0.055 * ge * ru * L.frei;
+    this.leib.rotation.z += 0.085 * ge * ru * L.frei;
     // (3) Rücken: Kurve eindrehen, Antritt/Bremsen biegen, Schuss ausholen und durchschwingen (Schulter gegen das Schussbein)
     const sg = pl.kickFoot > 0 ? 1 : -1, sch = kt < 0.5 ? Math.sin(Math.PI * Math.min(1, (kt + 0.06) / 0.5)) : 0, hol = this.kickVor !== null ? Math.max(0, 1 - this.kickVor / 0.25) : pl.charging ? 0.7 : 0;
-    const zDr = Math.max(-0.5, Math.min(0.5, -0.07 * this.turnRate)) * lauf + sg * (0.6 * sch - 0.4 * hol * (1 - sch)) + 0.1 * Math.sin(u * 0.61) * B.st;
-    const zBe = Math.max(-0.22, Math.min(0.28, 0.02 * L.a)) + 0.26 * sch - 0.12 * hol * (1 - sch) + 0.025 * at * B.st, zSe = Math.max(-0.22, Math.min(0.22, 0.02 * this.turnRate * v * 0.5)) - 0.075 * ge * B.st;
+    const zDr = Math.max(-0.5, Math.min(0.5, -0.07 * this.turnRate)) * lauf + sg * (0.6 * sch - 0.4 * hol * (1 - sch)) + 0.26 * Math.sin(u * 0.61) * B.st;
+    const zBe = Math.max(-0.22, Math.min(0.28, 0.02 * L.a)) + 0.26 * sch - 0.12 * hol * (1 - sch) + 0.05 * at * B.st, zSe = Math.max(-0.22, Math.min(0.22, 0.02 * this.turnRate * v * 0.5)) - 0.22 * ge * B.st;
     for (let i = 0; i < 2; i++) { B.drV += ((zDr - B.dr) * 150 - B.drV * 13) * h / 2; B.dr += B.drV * h / 2; B.beV += ((zBe - B.be) * 130 - B.beV * 12) * h / 2; B.be += B.beV * h / 2; B.seV += ((zSe - B.se) * 110 - B.seV * 12) * h / 2; B.se += B.seV * h / 2; }
     if (sofort) { B.dr = zDr; B.be = zBe; B.se = zSe; B.drV = B.beV = B.seV = 0; }
     if (k < 0.01) return;
     for (const n of BW_RUECKEN) this.biege(n, B.be * k / 2, B.dr * k / 2, B.se * k / 2);
-    this.biege('Bip01_Head', -0.7 * B.be * k, -0.75 * B.dr * k, -0.6 * B.se * k); // Blick bleibt beim Ball
+    blick();
     for (const sd of ['L', 'R']) {
       const g = sd === 'L' ? 1 : -1, p = u * 1.15 + (g > 0 ? 0 : 0.9), gegen = sd === (sg > 0 ? 'L' : 'R') ? 1 : -0.7; // Arm gegenüber dem Schussbein schwingt nach vorn
-      this.biege(BN[sd].UpperArm, (-0.75 * gegen * sch + 0.14 * Math.sin(p) * B.st) * k, 0, g * (0.45 * sch + (0.06 + 0.06 * at) * B.st) * k);
-      this.biege(BN[sd].Forearm, -(0.25 * sch + (0.16 + 0.12 * Math.sin(p + 0.8)) * B.st) * k, 0, 0);
+      this.biege(BN[sd].UpperArm, (-0.75 * gegen * sch + 0.26 * Math.sin(p) * B.st) * k, 0, g * (0.45 * sch + (0.13 + 0.07 * at) * B.st) * k);
+      this.biege(BN[sd].Forearm, -(0.25 * sch + (0.3 + 0.2 * Math.sin(p + 0.8)) * B.st) * k, 0, 0);
     }
   }
   // Knochen drehen um Querachse (vor), Hochachse (dreh) und Längsachse (seit) der Figur, mit den Achsen der Ruhepose im Elternknochen: eine einzige

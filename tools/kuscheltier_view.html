@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { loadAvatarAssets, Avatar, figurenSatz } from './src/render/avatars.js';
 
-const qs = new URLSearchParams(location.search); Avatar.beinFix = qs.get('beinfix') !== '0'; Avatar.animVor = 0.15;
+const qs = new URLSearchParams(location.search); Avatar.beinFix = qs.get('beinfix') !== '0'; Avatar.animVor = 0.15; if (qs.has('beweg')) Avatar.beweg = +qs.get('beweg'); // ?beweg=0 = Stand 0.50
 const satz = figurenSatz(qs.get('figuren'));
 const pose = qs.get('pose') || 'stehen';
 const yawDeg = +(qs.get('yaw') || 25), nah = qs.get('nah') === '1', T = +(qs.get('t') || 1.2);
@@ -85,9 +85,11 @@ function zeige(o = {}) {
     av.phase = 0; av.wT = 0; for (const w of av.wackel) w.ph = 0; // (09.12.: Gang- und Wackel-Phase fest – sonst würfelt jede Figur, vorher/nachher nicht vergleichbar)
     scene.add(av.root); return av;
   });
-  const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, 0.6], [bx, bz] = dreh(b[0], b[2], phi); return [bx + (i - Hn + 0.5) * gap, b[1], bz]; };
-  const n = Math.round(Tz * 60);
-  for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, st.nach == null ? pl : { ...pl, kickT: k < n - st.nach ? 9 : (k - n + st.nach) / 60, techT: k < n - st.nach ? 9 : (k - n + st.nach) / 60 }, { x: (i - Hn + 0.5) * gap, z: 0, keeper: !!st.keeper || !!o.tormann, t: st.t ?? k / 60, ball: bp(av, i), ...st }));
+  const bp = (av, i) => { const b = BALL[pose] ? BALL[pose](av) : [0, 0.11, o.ball ?? 0.6], [bx, bz] = dreh(b[0], b[2], phi); return [bx + (i - Hn + 0.5) * gap, b[1], bz]; };
+  const n = Math.round(Tz * 60), nach = o.nach ?? st.nach; // o.nach = Bilder nach dem Kontakt (negativ = davor), o.kurve = rad/s (Peter 01.01.2027)
+  for (const av of figs) av.bwStart = 3; // geschmeidig(): feste Phase, damit vorher/nachher vergleichbar sind
+  const plk = (k) => { const w = o.kurve ? face + o.kurve * (k - n) / 60 : face, a = nach == null ? {} : { kickT: k < n - nach ? 9 : (k - n + nach) / 60, techT: k < n - nach ? 9 : (k - n + nach) / 60 }; return { ...pl, face: w, ...a }; };
+  for (let k = 0; k < n; k++) figs.forEach((av, i) => av.update(1 / 60, plk(k), { x: (i - Hn + 0.5) * gap, z: 0, keeper: !!st.keeper || !!o.tormann, t: st.t ?? k / 60, ball: bp(av, i), ...st }));
   if (BALL[pose]) figs.forEach((av, i) => { const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; m.position.set(...bp(av, i)); scene.add(m); baelle.push(m); });
   const W = namen.length * gap, yaw = (o.yaw ?? 25) * Math.PI / 180;
   const cam = new THREE.PerspectiveCamera(nah ? 24 : 30, innerWidth / innerHeight, 0.1, 100);
