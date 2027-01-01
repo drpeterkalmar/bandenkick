@@ -15,7 +15,7 @@ const V = makeParams('').vTop;
 
 yes('Schalter: botTempo 1, ?botTempo=0 und ?goldBoostLauf=0.2 stellen 0.18.0 her', makeParams('').botTempo === 1 && makeParams('botTempo=0').botTempo === 0 && makeParams('goldBoostLauf=0.2').goldBoostLauf === 0.2);
 {
-  const g = new Game(makeParams(''), 1, { match: true, human: 1, sonder: true });
+  const g = new Game(makeParams('botSchuss=1'), 1, { match: true, human: 1, sonder: true }); // (0.49: botSchuss=1 – mit mehr Schüssen fehlte in den 40 s ein langer freier Lauf; andere Spiele erreichen 7,0)
   const r = tempo(g, 40, [0, 0]); // (26.12.: bei Gleichstand – wer hinten liegt, ist jetzt schon in der 1. Halbzeit schneller)
   check('ab Anpfiff: Höchsttempo Mensch', r.mensch, V - 0.1, V + 0.1, 'm/s', V);
   check('ab Anpfiff: Höchsttempo Mitspieler', r.mit, V - 0.15, V + 0.1, 'm/s', V);
