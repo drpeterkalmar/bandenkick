@@ -64,6 +64,7 @@ export function spam(qs = '', presses = 300, seed0 = 1) {
         next = g.t + R.range(0.4, 2.5);
         const lage = lageVon(g, me);
         if (g.rules.phase !== 'play' && g.rules.phase !== 'kickoff') r.ausgelassen.ruht++;
+        else if (g.rules.phase === 'kickoff' && g.rules.kickoffTeam !== me.team) r.ausgelassen.ruht++; // Anstoß des Gegners: Kreis gesperrt (anstossKreis), der Ball ist absichtlich nicht spielbar
         else if (lage === 'hand') r.ausgelassen.hand++;
         else if (zuHoch(g)) r.ausgelassen.hoch++;
         else if (!erreichbar(g, me.team)) r.ausgelassen.weg++;

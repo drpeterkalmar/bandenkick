@@ -5,6 +5,7 @@
 import './testplatz.mjs'; // läuft am Server im gedeckelten Testplatz
 import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';
+import { makeParams } from '../../src/sim/params.js';
 
 const rows = [];
 const check = (name, value, lo, hi, unit = '', note = '') => rows.push({ name, value, lo, hi, unit, note, ok: value >= lo && value <= hi });
@@ -17,7 +18,7 @@ const { A } = await ladeAvatare(NAMEN);
 // Kopfrichtung (Füße → Kopf) der Figur nach t s Hechtsprung; Tormann bei x (eigenes Tor auf dieser Seite), Blick face, Hechtrichtung dz
 function kipp(name, x, face, dz, phase, P) {
   const av = new Avatar(A, name, 0, { shadows: false });
-  const dx = 0.24 * Math.sign(-x), l = Math.hypot(dx, dz);
+  const dx = (P.hechtVor ?? 0) * Math.sign(-x), l = Math.hypot(dx, dz);
   const mk = (mode, t) => spieler({ face, x, z: 0, hand: { mode, dx: dx / l, dz: dz / l, t, T: 0.38 }, P: { slideGroundT: 0.6, ...P } });
   for (let i = 0; i < 6; i++) av.update(1 / 60, mk('none', 0), { x, z: 0, t: i / 60, keeper: true });
   for (let i = 0; i < 14; i++) av.update(1 / 60, mk('dive', (i + 1) / 60), { x, z: 0, t: (6 + i) / 60, keeper: true });
@@ -28,7 +29,7 @@ function kipp(name, x, face, dz, phase, P) {
   return { zurSeite: (k[0] * dx + k[2] * dz) / l / kh, insFeld: k[0] * Math.sign(-x) / kh, liegt: kh };
 }
 
-const NEU = { hechtfeld: 1, hechtFeld: 0.45 }, ALT = { hechtfeld: 0 };
+const STD = makeParams(''), NEU = { hechtfeld: 1, hechtFeld: STD.hechtFeld, hechtVor: STD.hechtVor }, ALT = { hechtfeld: 0, hechtVor: 0.25 }; // (Peter 01.01.2027: seitlich)
 const faelle = [];
 for (const x of [-10.5, 10.5]) for (const dz of [1, -1]) for (const df of [0, 0.8, -0.8]) for (const ph of ['flug', 'boden']) faelle.push({ x, dz, face: (x < 0 ? 0 : Math.PI) + df, ph });
 let minSeite = 9, minFeld = 9, minLiegt = 9, altGegen = 0, altTor = 0;
@@ -40,8 +41,8 @@ for (const name of NAMEN) for (const f of faelle) {
   if (a.insFeld < -0.05) altTor++;
 }
 const n = NAMEN.length * faelle.length;
-check('Kopf zeigt zur Hechtseite (kleinster Anteil, 1 = genau)', minSeite, 0.6, 1, '', `${n} Lagen: ${NAMEN.length} Figuren × beide Tore × beide Seiten × Blick 0/±0,8 × Flug/Boden`);
-check('Kopf nie ins eigene Tor (kleinster Anteil Richtung Feld)', minFeld, 0.2, 1);
+check('Kopf zeigt zur Hechtseite (kleinster Anteil, 1 = genau)', minSeite, 0.97, 1, '', `${n} Lagen: ${NAMEN.length} Figuren × beide Tore × beide Seiten × Blick 0/±0,8 × Flug/Boden`);
+check('Kopf nie ins eigene Tor (kleinster Anteil Richtung Feld)', minFeld, 0, 0.25);
 check('liegt waagrecht (kleinster waagrechter Anteil)', minLiegt, 0.85, 1);
 check('?hechtfeld=0: alter Stand kippte zur Gegenseite (Anteil der Lagen)', altGegen / n, 0.99, 1, '', 'Gegenprobe Vorzeichenfehler');
 check('?hechtfeld=0: alter Stand kippte teils ins Tor (Lagen)', altTor, 1, Infinity, '', 'schräger Blick');

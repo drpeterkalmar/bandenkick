@@ -927,7 +927,10 @@ export const DEFAULTS = {
   // kippte beim Hechtsprung zur Gegenseite der Flugrichtung (Vorzeichenfehler der Rolle) und mit schrägem Blick ins Tor. Neu: der Körper
   // fällt in Flugrichtung, ohne Anteil zum eigenen Tor, plus hechtFeld × Richtung ins Feld. 0 = Rolle wie bis 0.16.2
   hechtfeld: 1,           //                                                                         [?hechtfeld=0]
-  hechtFeld: 0.45,        // Anteil Richtung ins Feld (0 = rein seitlich, 1 ≈ 45° nach vorn)          [?hechtFeld=]
+  hechtFeld: 0.1,         // Anteil Richtung ins Feld (0 = rein seitlich, 1 ≈ 45° nach vorn; bis 0.53: 0.45)  [?hechtFeld=0.45]
+  // Peter 01.01.2027: „der tw soll bei einer parade nicht dem schuss entgegenspringen … fast immer seitlich zu dem Punkt wo der Ball
+  // ins Tor treffen wird“: Anteil des Sprungs nach vorn (0 = genau entlang der Torlinie, bis 0.53: 0.25)   [?hechtVor=0.25]
+  hechtVor: 0,
   tbKegel: 80,            // ° halber Kegel um die Richtung weg vom eigenen Tor                       [?tbKegel=]
   tbSeit: 0.85,           // × Tempo seitlich (Seitschritt)                                           [?tbSeit=]
   tbRueck: 0.7,           // × Tempo rückwärts                                                        [?tbRueck=]
@@ -973,6 +976,17 @@ export const DEFAULTS = {
   // Linie Tormitte → Ball und nie weiter als linieRand m neben den Pfosten. Einen Ball neben dem Tor holt er nur, wenn er linieVor s vor jedem
   // Gegner dort ist oder ihn schon greifen kann. Steht er nicht zwischen Ball und Tor, läuft er schnell zurück. Test tormannlinie   [?torwartLinie=0]
   torwartLinie: 1, linieRand: 0.3, linieVor: 0.6, rausWinkel: 55,
+  // Peter 01.01.2027: „Tw wirft sich 1:1 zu früh hin und stürmt oft aus seinem Torraum und bleibt dann meist nutzlos vor dem Stürmer stehen“.
+  // (1) Ein Ball, den der Gegner noch führt, ist kein Schuss → kein Hechtsprung (bisher nur im Penalty-Schießen). (2) Der automatische
+  // Spielerwechsel gibt dem Menschen nie den Tormann (der Daumen zeigte nach vorne und lenkte ihn aus dem Tor); mit Ball in der Hand weiter schon.
+  // (3) Gegen einen Gegner mit Ball bleibt er im Torraum, wo er die Hände nehmen darf, und greift zu, sobald der Ball ≤ tw11Nah m vor
+  // ihm ist, statt auf Abstand stehen zu bleiben. (4) Steht er draußen und hat der Gegner oder niemand den Ball, läuft er schnell zurück.
+  // Nur im laufenden Spiel, nicht im Penalty-Schießen. Test tormann11                                     [?tw11=0]
+  // tw11Rest: Solange der Stürmer den Ball aufs Tor führt, macht er sich bereit; beim Schuss bleiben höchstens so viele s seiner
+  // Reaktionszeit übrig (−1 = je Stufe, bots.js KEEPER_LEVELS.rest; so eingestellt, dass etwa gleich viele Tore fallen wie vorher).
+  // Gesprungen wird trotzdem erst, wenn der Ball weg ist                                                    [?tw11Rest=9]
+  tw11: 1, tw11Nah: 2.2, tw11Rand: 0.3, tw11Rest: -1,
+  tw11Streu: 0.03, // s: so stark schwankt diese Reaktion von Schuss zu Schuss (sonst hält er aus einer Entfernung alles oder nichts)
   // E1 #4 (Vorlage B, gedämpft): Heber (Chip) über den Tormann – mit dieser Chance stolpert er (0,6 s langsam, keine Hände)
   stolpern: 0.25,         //                                                                         [?stolpern=0]
   // n7 Vorlagen E2 #5 (Vorlage C, angepasst): Nachdrall nach dem Schuss (src/sim/nachdrall.js). In nachdrallT s nach dem Kontakt

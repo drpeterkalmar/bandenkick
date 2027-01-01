@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '0342e6a6d1';
+const VERSION = '91f77ebc9c';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -209,7 +209,7 @@ const HASH = {
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
 "src/aussehen.js": "37019c8a5682b595",
-"src/build.js": "69e1519b8da95e79",
+"src/build.js": "c27c738d1a688c21",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "af216204be76d5da",
@@ -277,7 +277,7 @@ const HASH = {
 "src/sim/ball.js": "f808a6db12581b70",
 "src/sim/besetzung.js": "e2f30cf342f1b743",
 "src/sim/bodenschaden.js": "15bca460b07c1847",
-"src/sim/bots.js": "3e0d171b4705c8fb",
+"src/sim/bots.js": "099043adcc6b0410",
 "src/sim/challenges.js": "720489c82c3a3662",
 "src/sim/druckwelle.js": "a52ac898394ab70a",
 "src/sim/fanedit.js": "bff491bf291d6619",
@@ -286,7 +286,7 @@ const HASH = {
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "6e7b85c795590d1e",
-"src/sim/params.js": "dc7fddc1809bcdac",
+"src/sim/params.js": "e1d8df517ef90d69",
 "src/sim/pass.js": "ceb9eaf5dee7e463",
 "src/sim/penalty.js": "b25c681ceb8cfdd7",
 "src/sim/perfekt.js": "b0689023a35a0833",
@@ -295,7 +295,7 @@ const HASH = {
 "src/sim/replay.js": "675a4e9b28e109c4",
 "src/sim/replaykams.js": "27567445004edb22",
 "src/sim/rng.js": "3210c6e8c9db83da",
-"src/sim/rules.js": "c6411be2fe6f13c4",
+"src/sim/rules.js": "ae3bd6c71379a7d9",
 "src/sim/russ.js": "779fb3b586a14967",
 "src/sim/shot.js": "e5325f9160d759b1",
 "src/sim/siegtanz.js": "e4529a6140960bbd",
@@ -303,7 +303,7 @@ const HASH = {
 "src/sim/sonderregeln.js": "e6c58800a9d1f329",
 "src/sim/spektakel.js": "e9b791605aad6014",
 "src/sim/spielzahlen.js": "947a268b335edbc5",
-"src/sim/step.js": "e334d3f94e996602",
+"src/sim/step.js": "2c838bc789bc0133",
 "src/sim/taktik.js": "23628e496239aac1",
 "src/sim/technique.js": "2715da82e4910475",
 "src/sim/torwucht.js": "663935b397854ddf",

@@ -212,6 +212,7 @@ for (let s = 0; s < seeds.length; s++) {
   }
   spitze.push(arrayMB()); mem.push([name, spitze[spitze.length - 1]]);
   freigeben(); S = null;
+  arrayMB(); await new Promise((r) => setTimeout(r, 300)); // (V8 hält den letzten Clip bis zum nächsten Takt, auch beim Stand 0.53 – kein Leck)
   frei.push(arrayMB()); mem.push([`frei ${s + 1}`, frei[frei.length - 1]]);
 }
 // (nach dem ersten Spiel bleiben einmalig ≈ 1,4 MB Tabellen der Simulation – auch ohne Aufzeichnung und Clips gemessen –, deshalb

@@ -123,9 +123,15 @@ export class Rules {
         let dx = inp.diveX ?? inp.mx ?? 0, dz = inp.diveZ ?? inp.mz ?? 0;
         let l = Math.hypot(dx, dz);
         if (l < 0.2) { // Hechtrichtung-Hilfe: zum Ball
-          dx = b.p.x - pl.x; dz = b.p.z - pl.z; l = Math.hypot(dx, dz) || 1;
+          dx = b.p.x - pl.x; dz = b.p.z - pl.z;
+          // Peter 01.01.2027: nicht dem Schuss entgegen, sondern seitlich dorthin, wo der Ball an ihm vorbei aufs Tor geht
+          const tc = (pl.x - b.p.x) / (b.v.x || 1e-6);
+          if (P.hechtVor < 0.25 && tc > 0 && tc < 1.2) { const q = b.p.z + b.v.z * tc - pl.z; dx = Math.sign(dx) * P.hechtVor; dz = q < 0 ? -1 : 1; }
+          l = Math.hypot(dx, dz) || 1;
         }
-        pl.startDive(dx / l, dz / l, inp.diveT, inp.diveSp);
+        // seitlich so weit wie bis 0.53 (damals ging ein Teil nach vorn): sonst hielte er durch hechtVor = 0 mehr
+        const q = P.hechtVor < 0.25 ? Math.hypot(1, P.hechtVor) / Math.hypot(1, 0.25) : 1;
+        pl.startDive(dx / l, dz / l, inp.diveT, q < 1 ? (inp.diveSp || P.diveSpeed) * q : inp.diveSp);
         g.events.push({ type: 'dive', player: pl.id });
       }
       if (b.held === pl.id) { this.holding(dt, pl, inp); continue; }
@@ -240,7 +246,7 @@ export class Rules {
   // Strecke Körper → Hände im Hechtsprung. Nacht 2d: die Arme fahren erst aus (P.diveArmT s von 35 % auf 100 %) – sonst
   // erreichte ein Tormann, der erst springt, wenn der Ball schon fast da ist, sofort 1,3 m weit (jeder Elfmeter gehalten)
   diveExt(pl, inp) {
-    const P = this.g.P, full = P.diveReach * (inp.diveReach ?? 1);
+    const P = this.g.P, full = P.diveReach * (inp.diveReach ?? 1) * (P.hechtVor < 0.25 ? Math.hypot(1, P.hechtVor) / Math.hypot(1, 0.25) : 1);
     return P.diveArmT > 0 ? full * clamp(0.35 + 0.65 * pl.hand.t / P.diveArmT, 0.35, 1) : full;
   }
 

@@ -385,7 +385,10 @@ export class Game {
       const tx = b.p.x + b.v.x * 0.3, tz = b.p.z + b.v.z * 0.3;
       return Math.hypot(tx - p.x, tz - p.z) / P.vTop;
     };
-    const mates = this.players.filter((p) => p.team === me.team && p.id !== me.id);
+    // Peter 01.01.2027 (tw11): der Tormann lenkt sich selbst. Ein letzter Mann im Feld nah am Ball zählt als Feldspieler
+    const R = this.rules, tw = P.tw11 > 0 && R.phase === 'play' ? this.players[R.keeper[me.team]] : null;
+    const twId = tw && (R.inBox(me.team, tw.x, tw.z, 0.3) || Math.hypot(b.p.x - tw.x, b.p.z - tw.z) > 4) ? tw.id : -1;
+    const mates = this.players.filter((p) => p.team === me.team && p.id !== me.id && p.id !== twId);
     if (inp && inp.switch) {
       if (this.t - (this.manualT ?? -9) < 0.25) return; // Doppeltipp nicht zweimal wechseln
       this.manualT = this.t;
@@ -412,7 +415,9 @@ export class Game {
       pd0.wechselT = this.t + 0.3;
       if (Math.hypot(b.p.x - me.x, b.p.z - me.z) > P.immerWechsel) {
         let best = null, bt = ttb(me) - (this.switchT < 1 ? 0.45 : 0.25); // (eben gewechselt: nicht hin und her)
-        for (const m of mates) { if (m.hand.mode !== 'none' || m.fall || m.slide) continue; const t = ttb(m); if (t < bt) { bt = t; best = m; } }
+        // (tw11: liegt der Ball nah beim Tormann, darf er ihn auf Kick-Druck weiter wegschlagen)
+        const wahl = twId >= 0 && twId !== me.id && Math.hypot(b.p.x - tw.x, b.p.z - tw.z) < 3.5 ? [...mates, tw] : mates;
+        for (const m of wahl) { if (m.hand.mode !== 'none' || m.fall || m.slide) continue; const t = ttb(m); if (t < bt) { bt = t; best = m; } }
         if (best) { this.setHuman(best.id); this.recvHold = null; return; }
       }
     }
@@ -427,7 +432,7 @@ export class Game {
     if (P.passfix && me.pending && me.pending.tap && !(me.pending.immer && me.pending.age > 1.0) && b.held < 0 && Math.hypot(b.p.x - me.x, b.p.z - me.z) < 5 && (this.lastTouch === me.id || this.lastTouch < 0)) return;
     const mine = this.lastTouch === me.id && Math.hypot(b.p.x - me.x, b.p.z - me.z) < 2.2;
     if (mine) return;
-    let best = me, bt = ttb(me) - 0.18;
+    let best = me, bt = me.id === twId && !(me.pending && Math.hypot(b.p.x - me.x, b.p.z - me.z) < 4) ? 1e9 : ttb(me) - 0.18; // (Tormann: gleich zum ballnächsten Feldspieler, außer er spielt gerade auf Kick-Druck den Ball)
     for (const m of mates) { const t = ttb(m); if (t < bt) { bt = t; best = m; } }
     if (best !== me) this.setHuman(best.id);
   }

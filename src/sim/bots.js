@@ -30,6 +30,7 @@ export const LEVELS = {
 // (keeperReact 0,34/0,26/0,19 s, catchSkill 0,3/0,8/1,0, fumble 0,35/0,12/0,03, dive 0,6/0,9/1,0,
 // Tempo speed·keeperMove 0,64/0,84/0,95) – gemessen 33 / 14 / 17 % Tore je Schuss (20 Spiele, Schützen Stufe 2).
 //   react      s Reaktionszeit auf einen Schuss
+//   rest       s, die davon höchstens übrig bleiben, wenn der Stürmer vor dem Schuss den Ball aufs Tor geführt hat (params.js tw11Rest)
 //   catchSkill, fumble   Fangsicherheit, Anteil der Bälle, die er nur abwehrt (> 9 m/s)
 //   dive       Anteil der vollen Hecht-Weite, in der er sich noch wirft
 //   run, move  Sprinttempo (Anteil) für die Hecht-Entscheidung, Lauftempo (speedCap) – gemessen: ein flinker Tormann
@@ -42,14 +43,14 @@ export const LEVELS = {
 //   raus       n7 E1: Anteil des Wegs beim Herauslaufen (1 gegen 1), gemessen so gewählt, dass 1 gegen 1 je Stufe 30–60 % vereitelt
 //   kond       n7 E1: Müdigkeit je Parade × kond (gute Tormänner haben mehr Kondition)
 export const KEEPER_LEVELS = {
-  0: { react: 0.3, catchSkill: 0.15, fumble: 0.5, dive: 0.45, run: 0.74, move: 0.84, diveReach: 0.65, catchRel: 13, tip: 0.6, posErr: 0.45, reach: 0.66, raus: 0.7, kond: 1.5 },
-  1: { react: 0.2, catchSkill: 0.3, fumble: 0.35, dive: 0.6, run: 0.8, move: 0.86, diveReach: 0.75, catchRel: 15, tip: 0.5, posErr: 0.3, reach: 0.74, raus: 0.8, kond: 1.25 },
-  2: { react: 0.08, catchSkill: 0.6, fumble: 0.15, dive: 0.8, run: 0.88, move: 0.78, diveReach: 0.85, catchRel: 17, tip: 0.33, posErr: 0.28, reach: 0.85, raus: 0.4, kond: 1 },
-  3: { react: 0.06, catchSkill: 0.85, fumble: 0.06, dive: 0.95, run: 0.95, move: 0.8, diveReach: 0.95, catchRel: 22, tip: 0.15, posErr: 0.12, reach: 0.97, raus: 0.25, kond: 0.6 },
-  4: { react: 0.05, catchSkill: 0.92, fumble: 0.04, dive: 1, run: 1, move: 0.85, diveReach: 1, catchRel: 25, tip: 0.1, posErr: 0.08, reach: 1, raus: 0.25, kond: 0.5 },
+  0: { react: 0.3, rest: 0, catchSkill: 0.15, fumble: 0.5, dive: 0.45, run: 0.74, move: 0.84, diveReach: 0.65, catchRel: 13, tip: 0.6, posErr: 0.45, reach: 0.66, raus: 0.7, kond: 1.5 },
+  1: { react: 0.2, rest: 0.05, catchSkill: 0.3, fumble: 0.35, dive: 0.6, run: 0.8, move: 0.86, diveReach: 0.75, catchRel: 15, tip: 0.5, posErr: 0.3, reach: 0.74, raus: 0.8, kond: 1.25 },
+  2: { react: 0.08, rest: 0.03, catchSkill: 0.6, fumble: 0.15, dive: 0.8, run: 0.88, move: 0.78, diveReach: 0.85, catchRel: 17, tip: 0.33, posErr: 0.28, reach: 0.85, raus: 0.4, kond: 1 },
+  3: { react: 0.06, rest: 0.04, catchSkill: 0.85, fumble: 0.06, dive: 0.95, run: 0.95, move: 0.8, diveReach: 0.95, catchRel: 22, tip: 0.15, posErr: 0.12, reach: 0.97, raus: 0.25, kond: 0.6 },
+  4: { react: 0.05, rest: 0.03, catchSkill: 0.92, fumble: 0.04, dive: 1, run: 1, move: 0.85, diveReach: 1, catchRel: 25, tip: 0.1, posErr: 0.08, reach: 1, raus: 0.25, kond: 0.5 },
 };
 // Auto-Torwart des Menschen (Nacht 2c: Fangen und Hechten ohne Knöpfe) = Tormann der alten Stufe 2 (Nacht 2b)
-export const HUMAN_KEEPER = { react: 0.1, catchSkill: 0.8, fumble: 0.12, dive: 0.9, run: 0.88, move: 0.836, diveReach: 1, catchRel: null, tip: 0, posErr: 0, reach: 1, raus: 0.5, kond: 1 };
+export const HUMAN_KEEPER = { react: 0.1, rest: 0.04, catchSkill: 0.8, fumble: 0.12, dive: 0.9, run: 0.88, move: 0.836, diveReach: 1, catchRel: null, tip: 0, posErr: 0, reach: 1, raus: 0.5, kond: 1 };
 // Tormann-Werte für eine Mannschaft der Stufe `teamLevel` (P.tormann > 0 übersteuert, Zwischenwerte linear)
 // Feldspieler auf einer Stufe 0…4; Zwischenstufen (Training in der Karriere, Peter 26.12.) mischen die beiden Nachbarn
 export function feldLevel(l) {
@@ -1136,7 +1137,9 @@ export class Bots {
     const vtow = -side * b.v.x;
     // Wunsch 09.12. (Penalty-Schießen, ?penFuehrung=0 = aus): ein Ball, den der Schütze eng führt (Bots.owner), ist kein Schuss – sonst
     // hechtet der Tormann jedem Anlauf entgegen (der vorgelegte Ball rollt mit > 4 m/s aufs Tor) und liegt, wenn der Schütze ihn umspielt
-    const gefuehrt = P.penFuehrung && R.phase === 'penalty' && this.ownerTeam === 1 - team;
+    const gefuehrt = (P.penFuehrung && R.phase === 'penalty' && this.ownerTeam === 1 - team) || (this.tw11() && this.amFuss(team)); // (Peter 01.01.2027: auch im Spiel)
+    // Bereit machen: Gegner führt den Ball aufs Tor zu (≤ 9 m) → beim Schuss ist ein Teil der Reaktionszeit schon vorbei
+    if (gefuehrt && this.tw11() && vtow > 1 && Math.hypot(b.p.x - gx, b.p.z) < 9) { if (!(br.ahnBis > g.t - 0.1)) br.ahnAb = g.t; br.ahnBis = g.t; }
     if (vtow > 4 && b.held < 0 && !gefuehrt) {
       const tc = (pl.x - b.p.x) / (b.v.x || 1e-6);
       if (tc > 0 && tc < 1.2) {
@@ -1144,7 +1147,8 @@ export class Bots {
         if (Math.abs(zc) < cage.gw + 0.5 && yc < cage.gH + 0.3) {
           // n13: vom Jonglier-Fallrückzieher überrascht – der Tormann sieht den Schuss um jonglUeberrascht s später
           if (br.shotSeen < 0) br.shotSeen = g.t + (g.ueberrascht && g.t < g.ueberrascht.bis && g.ueberrascht.team !== pl.team ? g.ueberrascht.dt : 0);
-          const seen = g.t - br.shotSeen;
+          const ahn = this.tw11() && br.ahnBis > br.shotSeen - 0.15 ? Math.min(Math.max(0, K.react - (P.tw11Rest >= 0 ? P.tw11Rest : K.rest ?? K.react) - (br.catchRoll - 0.5) * P.tw11Streu), br.ahnBis - br.ahnAb) : 0;
+          const seen = g.t - br.shotSeen + ahn;
           inp.autoCatch = true; inp.hand = true;
           if (seen < K.react) { inp.mx = 0; inp.mz = 0; inp.sprint = false; } // noch nicht reagiert: stehen bleiben, nicht weiterlaufen
           else { // Reaktionszeit auf einen Schuss (Mensch ≈ 0,2–0,3 s)
@@ -1158,7 +1162,7 @@ export class Bots {
             if (!br.diveUsed && R.handsOk(pl)) {
               const dive = P.hechten && br.diveWant > 0 ? this.diveChoice(K, dz, tc) : this.diveChoice2c(K, dz, tc);
               if (dive) {
-                inp.dive = true; inp.diveX = side * 0.25; inp.diveZ = Math.sign(dz); inp.diveT = dive.T; inp.diveSp = dive.sp;
+                inp.dive = true; inp.diveX = side * P.hechtVor; inp.diveZ = Math.sign(dz); inp.diveT = dive.T; inp.diveSp = dive.sp;
                 br.diveUsed = true; this.stats.dives++;
               }
             }
@@ -1204,7 +1208,8 @@ export class Bots {
       if (Math.abs(ux) > 1e-3) kz0 += (bz + uz / ux * (kx - bx) - kz0) * Math.min(1, P.winkel); // winkel = Anteil (0 … 1)
     }
     const kz = clamp(kz0 + (danger ? br.posErr || 0 : 0), -cage.gw - 0.3, cage.gw + 0.3), weg = Math.hypot(kx - pl.x, kz - pl.z);
-    const falsch = this.linieAn() && !own && d < 14 && weg > 0.6 && this.neben(pl, gx) > 0.3; // Peter 31.12.: nicht zwischen Ball und Tor → schnell zurück
+    const falsch = !own && weg > 0.6 && ((this.linieAn() && d < 14 && this.neben(pl, gx) > 0.3) // Peter 31.12.: nicht zwischen Ball und Tor → schnell zurück
+      || (this.tw11() && !R.inBox(team, pl.x, pl.z))); // Peter 01.01.2027: draußen ohne Aufgabe → schnell zurück
     if (falsch) inp.speedCap = Math.max(inp.speedCap, 0.95);
     this.moveTo(inp, pl, kx, kz, falsch || (danger && weg > 1.2), 0.6);
     inp.autoCatch = inOwnBox; inp.hand = inOwnBox;
@@ -1218,6 +1223,14 @@ export class Bots {
     if (t < 0) return Math.hypot(pl.x - b.x, pl.z - b.z); // der Ball liegt näher am Tor als er
     const u = Math.min(1, t), m = b.z * (1 - u);
     return Math.max(0, Math.abs(pl.z - m) - gw * u);
+  }
+  // Peter 01.01.2027 (params.js tw11): 1 gegen 1 ohne zu frühen Hechtsprung und ohne Ausflug aus dem Torraum
+  tw11() { return this.g.P.tw11 > 0 && this.g.rules.phase === 'play'; }
+  // Führt ein Gegner den Ball noch am Fuß? Nach einem Schuss oder Pass (kickT läuft seit der letzten Berührung) nicht mehr
+  amFuss(team) {
+    if (this.ownerTeam !== 1 - team) return false;
+    const g = this.g, c = g.players[this.owner];
+    return c.selfKick || c.kickT > g.t - g.lastTouchT + 0.02;
   }
   // Losen Ball holen? Neben dem Tor nur, wenn er klar als Erster dort ist oder ihn schon greifen kann
   holenOk(pl, tt, oppBest) {
@@ -1266,6 +1279,11 @@ export class Bots {
     if (linie) { // Peter 31.12.: auf der Linie Tormitte → Ball, höchstens linieRand m neben den Pfosten
       const lx = b.p.x - gx, lz = b.p.z, l = Math.hypot(lx, lz) || 1, rand = g.cage.gw + P.linieRand, td = Math.min(tdist, rand / Math.max(1e-3, Math.abs(lz / l)));
       tx = gx + lx / l * td; tz = clamp(lz / l * td + (br.posErr || 0), -rand, rand);
+    }
+    if (this.tw11()) { // im Torraum bleiben; Ball nah → hin und zugreifen
+      const r = P.torraum - P.tw11Rand, bx = b.p.x - gx, bz = b.p.z, nahB = Math.hypot(b.p.x - pl.x, bz - pl.z) < P.tw11Nah && Math.hypot(bx, bz) < P.torraum + 0.5;
+      if (nahB) { const rd = g.cage.gw + P.linieRand; tx = b.p.x; tz = linie ? clamp(b.p.z, -rd, rd) : b.p.z; } // (nie neben das Tor)
+      const l = Math.hypot(tx - gx, tz); if (l > r) { tx = gx + (tx - gx) * r / l; tz *= r / l; }
     }
     this.moveTo(inp, pl, tx, tz, true, 0.3);
     inp.speedCap = Math.max(inp.speedCap, 0.95);

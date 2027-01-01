@@ -95,7 +95,7 @@ function scriptGame(seed) {
     // (n8 E2 Empfänger-Treue: solange der eigene Pass zum Gesteuerten unterwegs ist, bleibt er gewollt gesteuert – zählt nicht)
     const flug = g.recvHold && g.recvHold.id === g.human && g.lastTouch === g.recvHold.from;
     if (g.rules.phase === 'play' && b.held < 0 && !own && !flug && h.hand.mode !== 'dive' && h.hand.mode !== 'ground') {
-      const th = ttb(g, h), tm = Math.min(...g.players.filter((p) => p.team === h.team && p.id !== h.id).map((p) => ttb(g, p)));
+      const th = ttb(g, h), tm = Math.min(...g.players.filter((p) => p.team === h.team && p.id !== h.id && !(P.tw11 > 0 && p.id === g.rules.keeper[h.team])).map((p) => ttb(g, p))); // (Peter 01.01.2027: der Tormann wird nicht mehr automatisch gesteuert)
       r.tot += DT; if (th <= tm + 0.2) r.near += DT;
       if (tm < th - 0.5) { r.cur += DT; r.worst = Math.max(r.worst, r.cur); } else r.cur = 0;
     } else r.cur = 0;
