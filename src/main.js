@@ -151,6 +151,7 @@ if (P.sprintfrei) document.body.classList.add('sprintfrei'); // n7: kein Sprint-
 if (P.wechsel) document.body.classList.add('wechselknopf'); // n8: ⇄-Knopf nur noch mit ?wechsel=1
 if (qs.has('debug')) document.body.classList.add('debug');
 Avatar.ikMessen = qs.has('debug'); // n5: IK-Zeitmessung nur im Debug (kostet je Bild)
+Avatar.beweg = qs.has('beweg') ? Math.max(0, Math.min(2, +qs.get('beweg') || 0)) : 1; // Peter 01.01.2027: geschmeidigere Figuren [?beweg=0 = Stand 0.50]
 Avatar.animVor = P.animvor; // Peter 19.12.: Schuss-Animationen früher [?animvor=0 = Stand 0.17.7]
 const urlSolo = qs.has('solo') || qs.get('modus') === 'training';
 let solo = urlSolo;
