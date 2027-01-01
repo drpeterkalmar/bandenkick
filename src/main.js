@@ -498,7 +498,7 @@ function stadionBild(id = stadion) {
 }
 // Kameraflug vor dem Anpfiff: die Spielkamera sieht fast nur den Platz, hier sieht man das Stadion. Tippen oder Taste überspringt ihn
 let vorT = 0; const vorst = buildVorstellung(hud.root); // Mannschaftsvorstellung: Restzeit in s
-function flugEnde() { if (vorT > 0) { vorT = 0; vorst.zu(); } if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
+function flugEnde() { vorT = 0; if (!vorst.el.hidden) vorst.zu(); /* 0.51.1: auch nach Ablauf (vorT schon ≤ 0) schließen, sonst blieb die Übersicht stehen */ if (kulissen && kulissen.flugAus()) { gcam.override = null; gcam.sofort = true; } document.body.classList.remove('flug'); }
 function flugBild(dt) {
   if (vorT > 0) { if (mode !== 'play' && mode !== 'pause') { flugEnde(); return; } if (mode === 'play' && !rp.dir && (vorT -= dt) <= 0) { flugEnde(); return; } }
   if (!kulissen || kulissen.flugT < 0) return;
