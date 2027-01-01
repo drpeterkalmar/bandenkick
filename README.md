@@ -513,6 +513,11 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Beweglichere Figuren (Version VERSION_X051)** – Peter 1.1.: „Kannst du die Figuren irgendwer weniger steif und unbeweglich machen?“
+  - Im Stand verlagern sie das Gewicht, die Arme hängen locker. Beim Laufen drehen die Schultern gegen die Hüfte und die Arme holen weiter aus,
+    in Kurven und nach dem Schuss federt der Oberkörper nach (`geschmeidig()` in `src/render/avatars.js`). Der Kopf gleicht den Großteil davon aus.
+  - Nur Optik: Beine, Füße und Ballkontakt bleiben unverändert. `?beweg=0` zeigt den Stand von 0.50.
+  - Bildvergleich alt/neu: `tests/beweg_bilder.py`, Gelenkspannen: `tests/node/beweg_probe.mjs`.
 - **xG: erwartete Tore (Version 0.50.0)** – Peter 31.12.: „xG wären noch interessant“, 1.1.: „Ok bau mal“.
   - Jeder Schuss bekommt im Moment des Abschlusses eine Torchance (`src/sim/xg.js`): Schusswinkel, Entfernung, Gegner im Weg und in der Nähe,
     Stellung des Tormanns, Schuss aus der Luft. Gewichte aus 480 Spielen nur mit Computerspielern, rund 16.900 Schüsse (`tests/node/xg_probe.mjs`).

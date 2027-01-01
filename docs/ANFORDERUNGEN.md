@@ -60,3 +60,4 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A53 | „Beste Aufstellung soll ermüdete Spieler weniger berücksichtigen“ (31.12.): Müdigkeit zählt in Gesamtstärke und Auswahl | 0.49 | gilt | `kader` |
 | A54 | „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“ (31.12.): Im Spielbericht der Karriere spielt ein Tipp auf ein Tor dessen Wiederholung, danach steht wieder der Bericht da | 0.49 | gilt | `berichttor_bilder.py` |
 | A55 | „xG wären noch interessant“ (31.12.), „Ok bau mal“ (1.1.): erwartete Tore im Spielbericht beider Mannschaften, Chance bei Toren, Liga-Listen und verhinderte Tore der Torhüter | 0.50 | gilt | `xg`, `statistik_bilder.py` |
+| A56 | „Kannst du die Figuren irgendwer weniger steif und unbeweglich machen?“ (1.1.): Rumpf, Schultern und Arme arbeiten im Stand, Lauf und Schuss sichtbar mit, Beine und Ballkontakt unverändert | 0.51 | gilt | `gelenke`, `figur5`, `beweg_bilder.py` |
