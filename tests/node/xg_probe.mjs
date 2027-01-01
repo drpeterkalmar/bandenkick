@@ -12,7 +12,8 @@ for (let i = von; i < bis; i++) {
   const g = new Game(P, 'xg' + i, { match: true, human: -1, botLevel: gegner, sonder: true, werte: [w, w, w, w], botLevels: [st, gegner], torLevels: [st, gegner] });
   let offen = null, ab = null, tore = 0; const l = [], zu = () => { if (offen) l.push(offen); offen = null; };
   while (g.rules.phase !== 'end' && g.t < 900) {
-    g.step([]); const R = g.rules; if (R.pen || R.phase === 'penalty') { zu(); continue; }
+    const aus = g.rules.phase === 'goal' || g.rules.phase === 'halftime'; g.step([]); const R = g.rules; if (aus) { zu(); ab = null; continue; } // nach dem Tor ins Netz nachgeschossen zählt nicht
+    if (R.pen || R.phase === 'penalty') { zu(); continue; }
     for (const e of g.events) {
       if ((e.type === 'kick' && e.kind === 'shot') || (e.type === 'air' && !e.pass)) {
         if (offen && offen.p === e.player && g.t - offen.t < 0.05) { offen.luft ||= e.type === 'air' ? 1 : 0; continue; } // Luftschuss meldet kick und air
