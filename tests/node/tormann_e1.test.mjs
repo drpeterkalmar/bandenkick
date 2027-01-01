@@ -96,7 +96,7 @@ function keeperZ(qs) {
 }
 // 5) Bot-Spiel (Stufe 2, 12 Spiele): Gates aus dem Datenblatt
 {
-  const s = summary(await runProbe('', 12, 'st2', 4)), s0 = summary(await runProbe('muede=0', 12, 'st2', 4));
+  const s = summary(await runProbe('botSchuss=1', 12, 'st2', 4)), s0 = summary(await runProbe('muede=0&botSchuss=1', 12, 'st2', 4)); // (0.49: botSchuss=1 – geprüft wird der Tormann)
   check('Bot-Spiel: Tore je Schuss (Stufe 2)', s.goalsPerShot, 25, 40, '%', 30, `?muede=0: ${s0.goalsPerShot.toFixed(1)} % (n14: härtere Kopf-/Fallrückzieher ≈ 36 %)`);
   check('… Nachschuss-Tore (Anteil aller Tore)', s.reboundShare, 10, 100, '%', null);
   check('… Hechter je Spiel', s.divesPerGame, 15, Infinity, '', null);

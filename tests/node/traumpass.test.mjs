@@ -83,7 +83,7 @@ function lauf(qs) {
 // Bot-Spiel Stufe 2 (20 Spiele): Datenblatt-Messgrößen 8 und 9
 {
   // n13: 32 statt 20 Spiele für die eigene Messung – mit 20 Spielen schwankten die „Tore nach Traumpass“ um ± 8 Punkte (48 Spiele: 43 %)
-  const s = summary(await runProbe('', 32, 'st2', 6)), s0 = summary(await runProbe('perfekt=0&gebengehen=0', 20, 'st2', 6));
+  const s = summary(await runProbe('botSchuss=1', 32, 'st2', 6)), s0 = summary(await runProbe('perfekt=0&gebengehen=0&botSchuss=1', 20, 'st2', 6)); // (0.49: botSchuss=1 – geprüft werden die Pässe)
   check('Bot-Spiel: Traumpässe je Spiel', s.perfektPerGame, 2, 5, '', null, `direkt abgenommen ${s.perfektShotShare.toFixed(0)} %`);
   check('… Tore nach Traumpass', s.perfektGoalShare, 30, 65, '%', 45, 'Datenblatt 40–55 % (kleine Stichprobe, ± 8 Punkte je 20 Spiele)');
   check('… Geben und Gehen (Anteil der Pässe ≥ 4 m)', s.ggShare, 27, 50, '%', 35, `ohne: ${s0.ggShare.toFixed(0)} %`);
