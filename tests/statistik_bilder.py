@@ -10,7 +10,7 @@ SAISON = """async(n)=>{const K=await import(new URL('src/karriere/karriere.js',d
 TEIL = """async(n)=>{const K=await import(new URL('src/karriere/karriere.js',document.baseURI).href);const u=__game.karriere;for(let i=0;i<n;i++)K.eintragen(u.k,K.schnell(u.k,3));u.sicht='heim';u.male()}"""
 with sync_playwright() as pw, Server(ROOT) as srv:
     s = Session(pw, srv.base, 'klein'); s.pg.set_viewport_size({'width': 390, 'height': 844}); fehler = []; s.pg.on('pageerror', lambda e: fehler.append(str(e)))
-    s.open('?nosw&nohelp&startprobe=0&q=0&zuschauerSpar=20&seed=11&licht=tag&ton=0'); s.pg.wait_for_timeout(2500)
+    s.open('?stadionFlug=0&nosw&nohelp&startprobe=0&q=0&zuschauerSpar=20&seed=11&licht=tag&ton=0'); s.pg.wait_for_timeout(2500)
     klick = lambda q: (s.ev("(q)=>{const e=document.querySelector(q);if(!e)throw new Error('fehlt '+q);e.click()}", q), s.pg.wait_for_timeout(120))
     text = lambda: s.ev("()=>document.querySelector('.kar').textContent")
     def seite(n):
