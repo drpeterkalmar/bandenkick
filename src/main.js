@@ -602,9 +602,9 @@ const me = () => game.players[Math.max(0, game.human)];
 }
 
 // ---------------- Szene aufbauen ----------------
-// Peter 01.01.2027: „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“ – nur das Bild, Physik und Trefferprüfung rechnen weiter mit P.ballR [?ballGross=1 = Stand 0.51.1]
-const BALLBILD = qs.has('ballGross') ? Math.max(1, Math.min(3, +qs.get('ballGross') || 1)) : 2;
-let ballHub = 0; // am Boden so weit anheben, dass der größere Ball nicht im Rasen steckt; ab 11 cm Höhe 0
+// Peter 01.01.2027: „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“, „Stell Ballgröße auf 1,5“ – nur das Bild, Physik und Trefferprüfung rechnen weiter mit P.ballR [?ballGross=1 = Stand 0.51.1]
+const BALLBILD = qs.has('ballGross') ? Math.max(1, Math.min(3, +qs.get('ballGross') || 1)) : 1.5;
+let ballHub = 0; // am Boden so weit anheben, dass der größere Ball nicht im Rasen steckt; ab 5,5 cm Höhe 0
 let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0, landeDot = null, sonderBild = null;
 async function boot() {
   const texLoader = new THREE.TextureLoader();

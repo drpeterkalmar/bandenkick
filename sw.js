@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'dc7b5daff7';
+const VERSION = 'f981443b7d';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -209,7 +209,7 @@ const HASH = {
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
 "src/aussehen.js": "37019c8a5682b595",
-"src/build.js": "ed1b28ba9d5b4deb",
+"src/build.js": "a7b71dd4a6c159b6",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "af216204be76d5da",
@@ -222,7 +222,7 @@ const HASH = {
 "src/karriere/vereine.js": "082fae7dc415921b",
 "src/karriere/vereinsfarben.js": "f5d86a1a0dc54681",
 "src/karriere/vorstellung.js": "54ef686f217217a8",
-"src/main.js": "ab71275ec0226e68",
+"src/main.js": "4fe7c4e4c154f5e4",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
