@@ -513,6 +513,21 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Stärkere Gegner, Rist, Torreplay im Spielbericht, Pausentaktik (Version VERSION_X049)** – Peter 31.12.: „mach die Skill Unterschiede
+  dramatischer“, „die besseren spieler einfach mehr boosten“, „Die npcs sollten öfter aufs Tor schießen“, „Innen und außenrist sind immer noch
+  vertauscht“, „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“.
+  - Stärke: Bonus für Tempo und Schuss nur nach oben, auch für starke Gegner (`src/sim/werte.js`). `?kaderGegner=0&kaderLauf=0.16&kaderSchuss=0.18` = 0.48.
+  - Computerspieler schießen rund doppelt so oft (`botSchuss`), die einzelne Chance ist dadurch kleiner; gilt nicht im Penalty-Schießen. Tests, die
+    etwas anderes prüfen (Ecken, Tormann, Drall, Pässe, Kameras), spielen mit `botSchuss=1`. `?botSchuss=1` = 0.48.
+  - Rist: Fuß, Name, Drall und Richtung passen zusammen (`ristfix`), und die gezeichnete Figur trifft mit genau diesem Bein (`beinSoll`,
+    `ristDrehen` in `avatars.js`). Test `rist` misst am gezeichneten Bild.
+  - Akrobatik: rund 1,5 s liegen, aufstehen, dann erst reagieren (`akroLiegen`); Salto-Hacke mit ganzer Drehung (Test `salto`).
+  - Karriere: Vorstellung beider Mannschaften mit Starspieler vor dem Anpfiff (`vorstellung`), Taktik im Pausenmenü, Müdigkeit zählt in
+    Gesamtstärke und bester Aufstellung, Siegchance neu geeicht (`chance.js`).
+  - Torreplay: ▶ bei jedem selbst gespielten Tor im Spielbericht, danach steht wieder der Bericht da (`berichtSpiel` in `main.js`, Test
+    `tests/berichttor_bilder.py`).
+  - Behoben: Schüsse in der Luft zählten doppelt, Abpraller des Tormanns ins eigene Tor zählten als Parade; Aufnahmen mit liegendem Spieler
+    brachten Highlights zum Absturz (`replay.js`).
 - **Bestenlisten, ewige Rekorde, Gegnernamen, buntes Publikum, Landepunkt (Version 0.48.0)** – Peter 31.12.: „Toll wären ewige Rekorde“,
   „Spieler Vergleich über die gesamte Liga“, „Den Namen der Torschützen der Gegner scheinen nicht auf“, „Publikum bitte auch abwechslungsreicher
   gestalten“, „man sieht nicht wo der Ball aufkommen wird“.
