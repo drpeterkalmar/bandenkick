@@ -513,7 +513,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **xG: erwartete Tore (Version VERSION_X050)** – Peter 31.12.: „xG wären noch interessant“, 1.1.: „Ok bau mal“.
+- **xG: erwartete Tore (Version 0.50.0)** – Peter 31.12.: „xG wären noch interessant“, 1.1.: „Ok bau mal“.
   - Jeder Schuss bekommt im Moment des Abschlusses eine Torchance (`src/sim/xg.js`): Schusswinkel, Entfernung, Gegner im Weg und in der Nähe,
     Stellung des Tormanns, Schuss aus der Luft. Gewichte aus 480 Spielen nur mit Computerspielern, rund 16.900 Schüsse (`tests/node/xg_probe.mjs`).
   - Spielbericht: xG beider Mannschaften, bei selbst gespielten Toren die Chance in Prozent. Liga-Listen: xG je Spiel, „Eiskalt“ (Tore minus xG),
