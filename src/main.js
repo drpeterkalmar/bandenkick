@@ -602,6 +602,9 @@ const me = () => game.players[Math.max(0, game.human)];
 }
 
 // ---------------- Szene aufbauen ----------------
+// Peter 01.01.2027: „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“ – nur das Bild, Physik und Trefferprüfung rechnen weiter mit P.ballR [?ballGross=1 = Stand 0.51.1]
+const BALLBILD = qs.has('ballGross') ? Math.max(1, Math.min(3, +qs.get('ballGross') || 1)) : 2;
+let ballHub = 0; // am Boden so weit anheben, dass der größere Ball nicht im Rasen steckt; ab 11 cm Höhe 0
 let field, ballMesh, blob, gran, marker, figs = [], capsule = null, figSlot = null, goldRing = null, kickPuls = 0, landeDot = null, sonderBild = null;
 async function boot() {
   const texLoader = new THREE.TextureLoader();
@@ -629,7 +632,7 @@ async function boot() {
   G.sun = sun; G.sky = sky;
   field = buildField(P, game.cage, { turfColor, turfNormal, grassColor, grassNormal }, renderer, { deko: DEKO });
   scene.add(field.group);
-  ballMesh = makeBall(P.ballR);
+  ballMesh = makeBall(P.ballR * BALLBILD);
   blob = makeBlob();
   scene.add(ballMesh, blob);
   // Menschen: 6 Rocketbox-Avatare (Rückfall: Kapsel-Figuren aus Nacht 1)
@@ -678,7 +681,7 @@ async function boot() {
   }
   // n4: Kontaktschatten unter Ball und Figuren (ein Draw-Call), ersetzt Ball-Blob und runde Figuren-Flecken
   if (kino && kino.stages.contact && A) {
-    kontakt = new KontaktSchatten(figs.filter((f) => f.root), P.ballR);
+    kontakt = new KontaktSchatten(figs.filter((f) => f.root), P.ballR * BALLBILD);
     kontakt.night = !!(deko && deko.night);
     scene.add(kontakt.mesh); blob.visible = false;
     for (const f of figs) if (f.setContact) f.setContact(true);
@@ -1176,8 +1179,9 @@ function frame() {
     const h = game.players[b.held], f = figs[b.held];
     by -= f.senk * 0.75 + (f.kopfSenk || 0) * 0.6; bx -= Math.cos(h.face) * f.ballNah; bz -= Math.sin(h.face) * f.ballNah; // n13: ballNah wächst mit kürzeren Ärmchen; n14: Brust tiefer (kürzerer Rumpf)
   }
-  ballMesh.position.set(bx, by, bz);
-  poseBlob(blob, bx, by, bz, P.ballR);
+  ballHub = Math.max(0, (BALLBILD - 1) * P.ballR - Math.max(0, by - P.ballR));
+  ballMesh.position.set(bx, by + ballHub, bz);
+  poseBlob(blob, bx, by, bz, P.ballR * BALLBILD);
   if (kontakt) blob.visible = false;
   const tA = performance.now();
   drawPlayers(rf ? rdt * rp.rate : dt, a, rf);
@@ -1775,7 +1779,7 @@ const KICKBALD = [];
 function drawPlayers(dt, a, rf = null) {
   const R = game.match ? game.rules : null, b = rf ? rf.ball : game.ball;
   const n = game.players.length;
-  BALLPOS[0] = ballMesh.position.x; BALLPOS[1] = ballMesh.position.y; BALLPOS[2] = ballMesh.position.z;
+  BALLPOS[0] = ballMesh.position.x; BALLPOS[1] = ballMesh.position.y - ballHub; BALLPOS[2] = ballMesh.position.z;
   // Figur je Spieler: Mannschaft × Platz (Challenges haben weniger Spieler, Farbe muss passen); Wiederholung: Geister
   const slot = figSlot || (figSlot = []), cnt = [0, 0];
   // n4: Sichtbarkeit je Figur mit der Kamera des letzten Bildes (Kugel 1,5 m um die Hüfte – etwas größer als die Zeichen-Kugel, damit am Bildrand nichts im Halbtakt zuckt); nicht in der Wiederholung

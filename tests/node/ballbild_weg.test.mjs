@@ -5,8 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 let gut = 0, schlecht = 0;
 const ok = (n, b, info = '') => { b ? gut++ : schlecht++; console.log(`${b ? '✅' : '❌'} ${n}${info ? ' · ' + info : ''}`); };
 const lies = (f) => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8'), main = lies('main.js');
-const i = main.indexOf('let bx = prev.bx + (b.p.x - prev.bx) * a'), j = main.indexOf('ballMesh.position.set(bx, by, bz);', i);
+const i = main.indexOf('let bx = prev.bx + (b.p.x - prev.bx) * a'), j = main.indexOf('ballHub = Math.max(0, (BALLBILD - 1) * P.ballR - Math.max(0, by - P.ballR));\n  ballMesh.position.set(bx, by + ballHub, bz);', i);
 ok('Balllage kommt aus der Simulation', i > 0 && j > i);
+// 0.52: der Ball wird doppelt so groß gezeichnet und nur am Boden senkrecht angehoben (ballHub, Formel oben fest geprüft), nie seitlich
 // erlaubt sind nur zwei Stellen: die Wiederholung (rf) und der Ball in den Händen des Tormanns (held)
 const zeilen = main.slice(i, j).split('\n').slice(1).filter((z) => /\b(bx|by|bz)\b[^=\n]*=(?!=)|\b(bx|by|bz)\s*[-+]=/.test(z) && !z.trim().startsWith('//'));
 ok('Nur Wiederholung und Tormann-Hände verschieben den gezeichneten Ball', zeilen.length === 2 && /^\s*if \(rf\)/.test(zeilen[0]) && /f\.senk/.test(zeilen[1]) && /if \(!rf && b\.held >= 0/.test(main.slice(i, j)), zeilen.length + ' Stellen');

@@ -513,6 +513,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Größerer Ball (Version 0.52.0)** – Peter 1.1.: „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“. Gezeichnet doppelt so groß, Physik, Kontakt und Tore rechnen unverändert. `?ballGross=1` zeigt die alte Größe.
 - **Übersicht vor dem Anpfiff blieb stehen (Version 0.51.1)** – Peter 1.1.: „Die Übersicht geht nicht weg“. Lief die Mannschaftsvorstellung ohne Tippen ab, wurde sie nicht geschlossen und ließ sich danach auch nicht mehr wegtippen. Test: `tests/vorstellung_ablauf.py`.
 - **Beweglichere Figuren (Version 0.51.0)** – Peter 1.1.: „Kannst du die Figuren irgendwer weniger steif und unbeweglich machen?“
   - Im Stand verlagern sie das Gewicht, die Arme hängen locker. Beim Laufen drehen die Schultern gegen die Hüfte und die Arme holen weiter aus,
