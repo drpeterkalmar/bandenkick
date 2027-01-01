@@ -40,7 +40,7 @@ for (const [name, f, soll, qs] of [
 // ---------- echte Bot-Spiele: Serien entstehen, laufen in der Wiederholung durch, jede Szene in Zeitlupe und im Bild ----------
 let raus = 0, vorTor = 0; const N = +process.argv[2] || 45; /* 26.12.: 45 statt 14 Spiele, bei 14 schwankt der Pfosten-Anteil um 25 Punkte */ let clips = 0, serien = 0, laengste = 0, dauerMax = 0, fehlt = 0, langsam = 0, szenen = 0; const gut = { quer: [0, 0, 0], hoch: [0, 0, 0] }, arten = {}, kams = {}, schnitte = [];
 for (let seed = 1; seed <= N; seed++) {
-  const P = makeParams(''), g = new Game(P, seed, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length), L = [];
+  const P = makeParams('botSchuss=1'), g = new Game(P, seed, { match: true, human: -1, botLevels: [2, 2] }), rec = new ReplayRecorder(g.players.length), L = []; // (0.49: botSchuss=1 – geprüft werden Serien und Kameras)
   const F = new SzenenFaenger(P, { dt: DT, delay: 2 }, (x, e) => { if (e && L.includes(e)) L.splice(L.indexOf(e), 1); L.push(x); }, (x) => { if (L.includes(x)) { L.splice(L.indexOf(x), 1); raus++; } }), tore = [];
   while (g.t < 420 && g.rules.phase !== 'end' && g.rules.phase !== 'penalty') { const ev = g.step([]); rec.record(g, ev); for (const e of ev) if (e.type === 'goal') tore.push([g.t, e.side]); F.takt(ev, g, rec); F.faellig(g, rec); }
   clips += L.length; for (const x of L) { const z = (x.goal.serie || [{ szene: x.szene, t: x.goal.t }]).filter((y) => y.szene === 'parade').pop(); if (z && tore.some(([t, sd]) => sd === x.goal.side && t > z.t && t - z.t <= P.hlTorT)) vorTor++; }
