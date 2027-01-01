@@ -194,6 +194,6 @@ export class StatistikUi {
       <h3>Noten</h3><div class="stiere">${x.z.map(([id, note, tore, vorl, par]) => { const t = T.tier(k, id); return t ? `<div><span class="fi">${T.ARTEN[t.art].icon}</span><span class="tn"><b>${esc(t.name)}${id === x.b ? ' 👑' : ''}</b><small>${[tore ? `${tore} ${tore === 1 ? 'Tor' : 'Tore'}` : '', vorl ? `${vorl} ${vorl === 1 ? 'Vorlage' : 'Vorlagen'}` : '', par ? `${par} ${par === 1 ? 'Parade' : 'Paraden'}` : ''].filter(Boolean).join(', ') || (id === x.b ? 'Tier des Spiels' : 'fleißig gelaufen')}</small></span><strong>${noteBild(note / 10)}</strong></div>` : ''; }).join('')}</div>`;
   }
   // Wer hat vorgelegt? i = Nummer des Tors in der Torfolge
-  vorlage(e, i) { const f = e.buch && e.buch.f[i], t = f && f[4] ? (f[1] ? S.gegnerKader(this.k, e.spiel.gegner)[f[4] - 1] : T.tier(this.k, f[4])) : null; const l = [t ? `Vorlage ${esc(t.name)}` : '', f && f[5] ? `Chance ${Math.max(1, Math.min(99, f[5]))}\u00a0%` : ''].filter(Boolean); return l.length ? ` <small class="svor">${l.join(' · ')}</small>` : ''; }
+  vorlage(e, i) { const f = e.buch && e.buch.f[i], t = f && f[4] ? (f[1] ? S.gegnerKader(this.k, e.spiel.gegner)[f[4] - 1] : T.tier(this.k, f[4])) : null; const l = [t ? `Vorlage ${esc(t.name)}` : '', f && f[5] ? `Chance ${Math.max(1, Math.min(99, f[5]))}\u00a0%` : ''].filter(Boolean); return l.length ? ` <small class="svor">${l.map((x) => `<span>${x}</span>`).join(' ')}</small>` : ''; }
 }
 const spieleZuNull = (b, id) => S.spieleVon(b, id).filter((x) => S.sicht(x.s, id).gegen === 0).length;

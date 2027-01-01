@@ -513,6 +513,14 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **xG: erwartete Tore (Version VERSION_X050)** – Peter 31.12.: „xG wären noch interessant“, 1.1.: „Ok bau mal“.
+  - Jeder Schuss bekommt im Moment des Abschlusses eine Torchance (`src/sim/xg.js`): Schusswinkel, Entfernung, Gegner im Weg und in der Nähe,
+    Stellung des Tormanns, Schuss aus der Luft. Gewichte aus 480 Spielen nur mit Computerspielern, rund 16.900 Schüsse (`tests/node/xg_probe.mjs`).
+  - Spielbericht: xG beider Mannschaften, bei selbst gespielten Toren die Chance in Prozent. Liga-Listen: xG je Spiel, „Eiskalt“ (Tore minus xG),
+    „Verhindert“ (Torhüter: erwartete minus echte Gegentore ohne Eigentore). Tierseite: beides.
+  - Ausgewürfelte Spiele: xG aus Schüssen und Toren mit eigenem Würfel, alle übrigen Werte bleiben gleich. Eigene Spiele vor dieser Version
+    haben keine xG und zählen dafür nicht mit; alte Spielstände laden (Test `xg`).
+  - Behoben: Schüsse ins Netz nach einem Tor zählten als eigener Schuss.
 - **Stärkere Gegner, Rist, Torreplay im Spielbericht, Pausentaktik (Version 0.49.0)** – Peter 31.12.: „mach die Skill Unterschiede
   dramatischer“, „die besseren spieler einfach mehr boosten“, „Die npcs sollten öfter aufs Tor schießen“, „Innen und außenrist sind immer noch
   vertauscht“, „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“.

@@ -18,6 +18,8 @@ with sync_playwright() as pw, Server(ROOT) as srv:
     pruef('jedes Tor im Bericht hat eine Wiederholung', n > 0 and n == m == w, f'{n} Tore, {m} Zeilen, {w} mit ▶')
     pruef('Zeilen mindestens 48 px hoch', s.ev("[...document.querySelectorAll('.torfolge .wdh button')].every(e=>e.getBoundingClientRect().height>=48)"))
     pruef('kein Überlauf', s.ev("(()=>{const e=document.querySelector('.karroll');return e.scrollWidth<=e.clientWidth+1})()"))
+    pruef('Chance in Prozent neben den Toren, xG im Bericht', s.ev("[...document.querySelectorAll('.torfolge li')].filter(e=>/Chance \\d+/.test(e.textContent)).length") >= 0.6 * n and s.ev("/xG/.test(document.querySelector('.sbericht').textContent)"), s.ev("[...document.querySelectorAll('.svor')].map(e=>e.textContent).join(' | ')"))
+    s.ev("document.querySelector('.sbericht').scrollIntoView({block:'center'})"); bild('a0_xg')
     s.ev("document.querySelector('.karroll').scrollTop=60"); y = s.ev("document.querySelector('.karroll').scrollTop"); bild('a_bericht')
     t = s.ev("__game.game.t"); klick('.torfolge li:last-child button'); warte("__game.replay().active && __game.replay().real>0.6"); bild('b_replay')
     pruef('Wiederholung läuft, Bericht ist weg', s.ev("document.body.dataset.mode==='play' && !document.querySelector('.overlay.on')"), s.ev("document.querySelector('#replay .rp-label b').textContent"))

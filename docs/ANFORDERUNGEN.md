@@ -59,3 +59,4 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A52 | „Zu Spielbeginn … Präsentation der Mannschaften schön mit dem Starspieler und seinen Statistiken“ (31.12.): 7 s oder bis zum Tippen | 0.49 | gilt | `vorstellung` |
 | A53 | „Beste Aufstellung soll ermüdete Spieler weniger berücksichtigen“ (31.12.): Müdigkeit zählt in Gesamtstärke und Auswahl | 0.49 | gilt | `kader` |
 | A54 | „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“ (31.12.): Im Spielbericht der Karriere spielt ein Tipp auf ein Tor dessen Wiederholung, danach steht wieder der Bericht da | 0.49 | gilt | `berichttor_bilder.py` |
+| A55 | „xG wären noch interessant“ (31.12.), „Ok bau mal“ (1.1.): erwartete Tore im Spielbericht beider Mannschaften, Chance bei Toren, Liga-Listen und verhinderte Tore der Torhüter | 0.50 | gilt | `xg`, `statistik_bilder.py` |
