@@ -45,8 +45,8 @@ with sync_playwright() as pw, Server(ROOT) as srv:
     st('r=chronik'); seite('42_chronik_voll'); st('r=verein'); seite('43_vereine_cl'); klick('.zurueck')
     # Echtes Spiel: halbe Minute spielen lassen, dann Rest simulieren, Zahlen müssen im Buch stehen
     vor = s.ev('()=>__game.karriere.k.st.spiele.length'); klick('[data-k="zuschauen"]'); s.pg.wait_for_timeout(1000)
-    s.ev("()=>{const e=[...document.querySelectorAll('button')].find(x=>/simul|Ergebnis/i.test(x.textContent)&&x.getBoundingClientRect().width);window.__rest=e?e.textContent:null}"); s.pg.wait_for_function("()=>__game.game.rules.clock>12", timeout=240000)
-    s.ev("()=>{const e=[...document.querySelectorAll('button')].find(x=>/Rest|simul/i.test(x.textContent)&&x.getBoundingClientRect().width);if(!e)throw new Error('kein Knopf Rest simulieren');e.click()}"); s.pg.wait_for_function("()=>__game.karriere.sicht==='ergebnis'", timeout=60000); s.pg.wait_for_timeout(300)
-    b = s.ev('()=>__game.karriere.k.st.spiele.at(-1)'); pruef('Zugeschaut, Rest simuliert: Zählung aus dem laufenden Spiel im Buch', b['lauf'] == 1 and b['tm'][0][0] > 0, b['tm']); seite('50_echt')
+    s.ev("()=>{const e=[...document.querySelectorAll('button')].find(x=>/simul|Ergebnis/i.test(x.textContent)&&x.getBoundingClientRect().width);window.__rest=e?e.textContent:null}"); s.ev("__game.simBis(40, 'end')")  # gerechnet statt in Echtzeit: am vollen Server sonst zu langsam
+    s.ev("()=>{const e=[...document.querySelectorAll('button')].find(x=>/Rest|simul/i.test(x.textContent)&&x.getBoundingClientRect().width);if(!e)throw new Error('kein Knopf Rest simulieren');e.click()}"); s.pg.wait_for_function("()=>__game.karriere.sicht==='ergebnis'", timeout=400000); s.pg.wait_for_timeout(300)
+    b = s.ev('()=>__game.karriere.k.st.spiele.at(-1)'); pruef('Zugeschaut, Rest simuliert: Zählung aus dem laufenden Spiel im Buch', b['lauf'] == 1 and b['tm'][0][0] > 0 and b['xg'][0] > 0, [b['tm'], b['xg']]); seite('50_echt')
     pruef('Keine Fehler im Browser', not fehler, fehler[:3])
 print('FEHLER ' + str(rot) if rot else 'ALLE GRÜN'); sys.exit(1 if rot else 0)

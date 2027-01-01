@@ -123,14 +123,19 @@ const hundert = (x) => Math.round(100 * (x || 0));
 // Werte einer Gegnermannschaft in einem Spiel → [{ p, tore, vorl, pass, …, geg, zu }]; nur, wer am Feld war
 function gegnerSpiel(k, w, s, id, l, qs) {
   const e = imBuch(k, w, s, id), t = treffer(k, w, s, id, l), gegen = s[0] === id ? s[3] : s[2], r = wuerfel(k.seed, k.saison, 'werte', w, s[0], s[1], id), da = e && e.gz ? ELF[e.gz.length] : ELF[4], rx = wuerfel(k.seed, k.saison, 'xg', w, s[0], s[1], id);
-  const xg = (x, i, n, tore) => { // gegen euch gemessen (gx); ältere Spiele gegen euch haben keine xG und zählen dafür nicht mit
-    if (e) return e.gx ? { xsp: 1, xtore: e.gx.t[n], xg: e.gx.s[n] / 100, xtw: i ? 0 : 1, xgg: i ? 0 : e.gx.g / 100, xgt: i ? 0 : e.gx.gt } : {};
+  const xg = (x, i, n, tore) => { // gegen euch gemessen (gx); gemessene Spiele vor 0.50 haben keine xG und zählen dafür nicht mit
+    if (e && e.gz) return e.gx ? { xsp: 1, xtore: e.gx.t[n], xg: e.gx.s[n] / 100, xtw: i ? 0 : 1, xgg: i ? 0 : e.gx.g / 100, xgt: i ? 0 : e.gx.gt } : {};
     return { xsp: 1, xtore: tore, xg: xgWurf(x.schuss, tore, rx, 'gegner'), xtw: i ? 0 : 1, xgg: i ? 0 : xgWurf(gegen + x.par + 1, gegen, rx, 'tormann'), xgt: i ? 0 : gegen };
   };
-  return da.map((i, n) => {
+  const aus = da.map((i, n) => {
     const p = l[i], tore = t.filter((x) => x.wer === p).length, x = e && e.gz ? Object.fromEntries(GF.map((f, j) => [f, e.gz[n][j]])) : gegnerZahlen(qs[i], i, tore, 1, r);
     return { p, ...x, ...xg(x, i, n, tore), tore, vorl: t.filter((y) => y.vor === p).length, geg: i ? 0 : gegen, zu: !i && !gegen ? 1 : 0, tw: i ? 0 : 1, sp: 1 };
   });
+  if (e && !e.gz) { // Schnell-Ergebnis gegen euch: gleiche Summen wie im Spielbericht
+    const su = aus.reduce((a, x) => a + x.xg, 0), feld = aus.filter((x) => !x.tw), soll = e.xg ? e.xg[1] / 100 : su;
+    for (const x of aus) { if (su > 0) x.xg *= soll / su; else if (!x.tw) x.xg = soll / feld.length; if (x.tw) { if (e.xg) x.xgg = e.xg[0] / 100; x.xgt = e.f.filter((f) => !f[1]).length; } }
+  }
+  return aus;
 }
 // Spiele mit xG, Tore darin (jedes einmal), xG; als Tormann: Spiele, xG des Gegners, Gegentore ohne Eigentore
 const XF = ['xsp', 'xtore', 'xg', 'xtw', 'xgg', 'xgt'], XKOMMA = ['xg', 'xgg'];

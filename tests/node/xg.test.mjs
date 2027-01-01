@@ -37,6 +37,12 @@ const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), nah = (a, b, e) => Math.a
   ok('Spielbericht: xG beider Mannschaften', nah(letzter.xg[0] / 100, sum(z.sp.slice(0, 3), (x) => x.xg), 0.01) && nah(letzter.xg[1] / 100, sum(z.sp.slice(3), (x) => x.xg), 0.01), letzter.xg.join(' : '));
   ok('Liga: gemessene xG für beide, samt Torhütern', nah(sum(er, (x) => x.xg), letzter.xg[1] / 100, 0.03) && nah(sum(wir, (x) => x.xg), letzter.xg[0] / 100, 0.03) && nah(sum(er, (x) => x.xgg), z.sp[3].xgg, 0.03) && nah(sum(wir, (x) => x.xgg), z.sp[0].xgg, 0.03)); }
 
+{ // Schnell-Ergebnisse gegen euch: jeder Gegner hat in jedem Spiel xG, Summen wie im Spielbericht
+  const k = K.neueKarriere({ name: 'S' }, 'xgschnell'); let f = 0, n = 0; while (K.naechstes(k)) { K.eintragen(k, K.schnell(k, 3)); const w = S.spielerWerte(k, k.liga), er = w.filter((x) => x.tier == null); f += er.filter((x) => x.sp !== x.xsp || (x.tw || 0) !== x.xtw).length; n++; }
+  ok('Liga: xG für jedes Spiel jedes Gegners, auch nach Schnell-Ergebnissen', n > 3 && !f, `${n} Spieltage, ${f} Abweichungen`);
+  const k2 = K.neueKarriere({ name: 'S' }, 'xgschnell2'), geg = K.naechstes(k2).gegner, e = K.eintragen(k2, K.schnell(k2, 3)).buch, er = S.spielerWerte(k2, k2.liga).filter((x) => x.verein === geg);
+  ok('Schnell-Ergebnis: xG des Gegners wie im Spielbericht', nah(sum(er, (x) => x.xg), e.xg[1] / 100, 0.03) && nah(sum(er, (x) => x.xgg), e.xg[0] / 100, 0.03), `${sum(er, (x) => x.xg).toFixed(2)} / ${e.xg[1] / 100}`); }
+
 { // Ausgewürfelte Spiele: über viele Spiele gilt xG = Tore
   const G = [0, 1].map(() => ({ t: 0, x: 0, gt: 0, gx: 0 })); let nan = 0;
   for (let i = 0; i < 12; i++) { const k = K.neueKarriere({ name: 'W' }, 'xgw' + i); for (let sa = 0; sa < 3; sa++) { while (K.naechstes(k)) K.eintragen(k, K.schnell(k, 3)); for (const w of [0, 1, 2]) for (const x of S.spielerWerte(k, w)) { const g = G[x.tier != null ? 0 : 1]; g.t += x.xtore; g.x += x.xg; g.gt += x.xgt; g.gx += x.xgg; } K.saisonAbschluss(k); } nan += ['alle', 0, 1, 2].flatMap((w) => S.spielerWerte(k, w, 'ewig')).filter((x) => Object.values(x).some((v) => typeof v === 'number' && !Number.isFinite(v))).length; }
