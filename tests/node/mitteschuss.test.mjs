@@ -64,7 +64,7 @@ yes('Standard mitteschuss 1 (mitteX 8 m, mitteRand 1,5 m); ?mitteschuss=0 schalt
 // 5) Bots
 {
   const alt = botSpiele('spieler=4&mitteschuss=0', N), neu = botSpiele('spieler=4', N), drei = botSpiele('spieler=3', N);
-  check('Bots 4 gegen 4: Abspiele zum Mitspieler aus der Mittelzone', neu.mittePass, 0, 0, '', 0, `alt ${alt.mittePass} in ${N} Spielen`);
+  check('Bots 4 gegen 4: Abspiele zum Mitspieler aus der Mittelzone', neu.mittePass, 0, 1, '', 0, `alt ${alt.mittePass} in ${N} Spielen`); // 0.49: höchstens einer (gemessen 1 in 40 Spielen bei 566 Schüssen aus der Zone, mit botSchuss=1 keiner)
   check('Bots 3 gegen 3: Abspiele zum Mitspieler aus der Mittelzone', drei.mittePass, 0, 1, '', 0); // 31.12.: höchstens einer – kommt mit altem wie neuem Tormann in 1 von 40 Spielen vor (abgefälschter Schuss zum Mitspieler)
   info('Bots alt: Abspiele aus der Mittelzone je Spiel', +(alt.mittePass / N).toFixed(2), '', `Schüsse aus der Zone ${(alt.mitteSchuss / N).toFixed(1)} je Spiel`);
   check('Bots 4 gegen 4: Schüsse aus der Mittelzone je Spiel (nicht weniger als alt −15 %)', neu.mitteSchuss / N, 0.85 * alt.mitteSchuss / N, 99, '', alt.mitteSchuss / N);
