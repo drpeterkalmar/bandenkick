@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'f981443b7d';
+const VERSION = '0342e6a6d1';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -209,7 +209,7 @@ const HASH = {
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
 "src/aussehen.js": "37019c8a5682b595",
-"src/build.js": "a7b71dd4a6c159b6",
+"src/build.js": "69e1519b8da95e79",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "af216204be76d5da",
@@ -227,7 +227,7 @@ const HASH = {
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
 "src/render/avatar_ktx2.js": "fab109c8b5315ede",
-"src/render/avatars.js": "afb43fe3f6575879",
+"src/render/avatars.js": "d4ee4f932c0107b9",
 "src/render/bravo.js": "c5ed7f06eb62c6da",
 "src/render/camera.js": "db986e7314d6af1e",
 "src/render/deko.js": "13fb502cc540742e",
@@ -263,7 +263,7 @@ const HASH = {
 "src/render/torknall.js": "52ef0eaa65f34195",
 "src/render/training.js": "d207e6d654d0e7b4",
 "src/render/umgebung.js": "5cdab9f6b4e7d53a",
-"src/render/zuschauer.js": "abcf348691782d6b",
+"src/render/zuschauer.js": "43bea446968a9f3a",
 "src/render/zuschauer_plaetze.js": "d0ca4cb695395e8a",
 "src/render3/fell.js": "fef04663cf840a2d",
 "src/render3/index.js": "cf4d46f39f5e87f8",
@@ -286,7 +286,7 @@ const HASH = {
 "src/sim/kickplan.js": "47010273bca620be",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "6e7b85c795590d1e",
-"src/sim/params.js": "f04277a6e911f498",
+"src/sim/params.js": "dc7fddc1809bcdac",
 "src/sim/pass.js": "ceb9eaf5dee7e463",
 "src/sim/penalty.js": "b25c681ceb8cfdd7",
 "src/sim/perfekt.js": "b0689023a35a0833",
@@ -298,7 +298,7 @@ const HASH = {
 "src/sim/rules.js": "c6411be2fe6f13c4",
 "src/sim/russ.js": "779fb3b586a14967",
 "src/sim/shot.js": "e5325f9160d759b1",
-"src/sim/siegtanz.js": "cfff7c69f15b5d55",
+"src/sim/siegtanz.js": "e4529a6140960bbd",
 "src/sim/skills.js": "0341c8758054145a",
 "src/sim/sonderregeln.js": "e6c58800a9d1f329",
 "src/sim/spektakel.js": "e9b791605aad6014",

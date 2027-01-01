@@ -8,11 +8,15 @@ export const BPM = 118, SCHLAEGE = 8;                 // je Tanz 8 Schläge ≈ 
 export const TANZ_DAUER = SCHLAEGE * 60 / BPM;
 const PI = Math.PI, S = Math.sin, ab = Math.abs;
 const weich = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-const NULL = () => ({ hop: 0, yaw: 0, pitch: 0, roll: 0, drop: 0, quer: 0, nick: 0, aL: [0, 0, 0, 0], aR: [0, 0, 0, 0], bL: [0, 0, 0], bR: [0, 0, 0] });
-// Arm [vor/hoch, seitlich, Ellbogen nach vorn, Unterarm nach innen], Bein [vor, seitlich, Knie]; beide Seiten spiegelgleich
-const arme = (p, vor, seit, ell = 0, inn = 0) => { p.aL = [vor, seit, ell, inn]; p.aR = [vor, seit, ell, inn]; };
+const NULL = () => ({ hop: 0, yaw: 0, pitch: 0, roll: 0, drop: 0, quer: 0, nick: 0, aL: [0, 0, 0, 0, 0], aR: [0, 0, 0, 0, 0], bL: [0, 0, 0], bR: [0, 0, 0] });
+// Arm [vor/hoch, seitlich, Ellbogen nach vorn, Unterarm nach innen, (wahlweise) um die Hochachse nach innen], Bein [vor, seitlich, Knie]; beide Seiten spiegelgleich
+const arme = (p, vor, seit, ell = 0, inn = 0, hoch = 0) => { p.aL = [vor, seit, ell, inn, hoch]; p.aR = [vor, seit, ell, inn, hoch]; };
 const hocke = (p, a) => { p.bL[0] += a; p.bR[0] += a; p.bL[2] += 2 * a; p.bR[2] += 2 * a; p.drop -= 0.5 * (1 - Math.cos(a)); };
-// b = Schlag seit Beginn dieses Tanzes (0…8), i = Tänzer, n = Anzahl
+// Armhaltungen der bekannten Tänze; stufen: Haltungen [ab Schlag, Werte] weich nacheinander (d = Schläge je Wechsel)
+const VOR = [1.5, 0, 0, 0], OFFEN = [1.3, 0, 0.3, 0], SCHULTER = [1.25, 0, 0.9, 1.6], KOPF = [0.2, 1.65, 0, -1.1], HUEFTE = [0, 0.95, 0.2, 1.7], PO = [-0.45, 0.55, 0, 0.9], RUHE = [0.1, 0.12, 0.1, 0], GURT = [0.15, 0.75, 0.5, 1.5], KLATSCH = [1.2, 0, 0.1, 0, 1.25];
+const misch = (a, b, w) => (b.length > a.length ? b : a).map((_, j) => { const x = a[j] || 0; return x + ((b[j] || 0) - x) * w; });
+const stufen = (b, L, d = 0.4) => { let v = L[0][1]; for (let k = 1; k < L.length; k++) v = misch(v, L[k][1], weich((b - L[k][0]) / d)); return v; };
+// b = Schlag seit Beginn dieses Tanzes (0…LAENGE bzw. 8), i = Tänzer, n = Anzahl
 export const TAENZE = {
   hampelmann(p, b) { // Hüpfen, Arme und Beine auf und zu
     const u = 0.5 - 0.5 * Math.cos(b * PI); p.hop = 0.2 * ab(S(b * PI)); arme(p, 0, 0.25 + 2.35 * u); p.bL[1] = p.bR[1] = 0.5 * u;
@@ -45,20 +49,72 @@ export const TAENZE = {
     const v = b % 4, d = i % 2 ? -1 : 1, k = weich((v - 2) / 0.4) * weich((4 - v) / 0.4); p.quer = 0.16 * S(v * PI) * (v < 2 ? 1 : 0);
     p.yaw = d * 2 * PI * weich((v - 2.2) / 1.5); p.hop = 0.4 * S(PI * Math.max(0, Math.min(1, (v - 2.2) / 1.5))); arme(p, 0.2 + 0.4 * k, 0.6 + 1.9 * k, 0.2); p.bR[0] = 0.5 * k; p.bR[2] = 1.1 * k; if (v < 2) hocke(p, 0.25 * ab(S(v * PI)));
   },
+  // Peter 01.01.2027: „Bau noch ein paar bekannte Siegestänze ein (linedance, makarena, gangnam style usw)“
+  makarena(p, b) { // Arme vor, Handflächen drehen, Schultern, Kopf, Hüfte, Po, Hüftkreisen, Sprung mit Drehung
+    const L = (o) => [[0, RUHE], [o, VOR], [2 + o, OFFEN], [4 + o, SCHULTER], [6 + o, KOPF], [8 + o, HUEFTE], [10 + o, PO], [14.5, RUHE]];
+    p.aR = stufen(b, L(0)); p.aL = stufen(b, L(1)); const w = weich((b - 11.8) / 0.5) * weich((14.8 - b) / 0.5), h = S(b * PI);
+    p.quer = (0.03 + 0.1 * w) * h; p.roll = (0.04 + 0.2 * w) * h; hocke(p, 0.14 + 0.12 * S(b * 2 * PI) + 0.2 * w);
+    const u = Math.max(0, Math.min(1, (b - 14.6) / 1.1)); p.hop = 0.35 * S(PI * u); p.yaw = 2 * PI * weich(u);
+  },
+  gangnam(p, b) { // Reiten mit gekreuzten Händen, dann Lasso über dem Kopf
+    const w = weich((b - 3.7) / 0.6) * weich((8.3 - b) / 0.6) + weich((b - 11.7) / 0.6), t = ab(S(b * PI)), v = b % 4, rechts = v < 1 || v >= 2 && v < 3 || v >= 3, B = rechts ? p.bR : p.bL;
+    hocke(p, 0.5 - 0.12 * t); p.hop = 0.09 * t; B[0] += 0.55 * t; B[2] += 0.75 * t; p.bL[1] = p.bR[1] = 0.28; p.pitch = 0.1;
+    const zuegel = [1.15 + 0.25 * S(b * 2 * PI), 0, 0.1, 0, 1.5], lasso = [2.4 + 0.4 * Math.cos(b * 2 * PI), 0, 0, 0, -0.2 + 0.5 * S(b * 2 * PI)];
+    p.aR = misch(zuegel, lasso, w); p.aL = misch(zuegel, [1.15, 0, 0.1, 0, 1.3], w); p.quer = 0.09 * S(b * PI / 2); p.yaw = 0.3 * S(b * PI / 4);
+  },
+  linedance(p, b) { // Daumen am Gürtel: drei Schritte und Klatschen nach rechts, dann links, Fersen vor, einmal herum
+    const k = Math.floor(b), t = S(PI * (b - k)), [q] = stufen(b, [[0, [0]], [0, [0.13]], [1, [0.26]], [2, [0.38]], [4, [0.19]], [5, [0]], [6, [-0.3]], [8, [0]]], 0.9);
+    const kl = weich((b - 2.8) / 0.3) * weich((3.9 - b) / 0.3) + weich((b - 6.8) / 0.3) * weich((7.9 - b) / 0.3); p.quer = q; arme(p, ...misch(GURT, KLATSCH, kl));
+    const re = (k % 2 === 0) !== (k >= 4 && k < 8), B = re ? p.bR : p.bL; hocke(p, 0.16 + 0.1 * t);
+    if (k >= 8 && k < 12) { B[0] += 0.75 * t; B[2] -= 0.3 * t; p.pitch = -0.08 * t; } else { B[1] += 0.34 * t; B[0] += 0.3 * t; B[2] += 0.5 * t; }
+    p.yaw = 2 * PI * weich((b - 11.8) / 3.4); p.hop = 0.03 * t;
+  },
+  ymca(p, b) { // je zwei Schläge ein Buchstabe
+    const Y = [0.1, 2.45, 0, 0], M = [0.2, 2.2, 0, -2.3], A = [0.1, 2.5, 0, -1.0];
+    p.aR = stufen(b, [[0, Y], [1.9, M], [3.9, [0.2, 2.3, 0, -0.9]], [5.9, A]]); p.aL = stufen(b, [[0, Y], [1.9, M], [3.9, [0.5, -0.1, 0.3, 0.9]], [5.9, A]]);
+    const c = weich((b - 3.9) / 0.4) * weich((6.2 - b) / 0.4); p.roll = -0.22 * c; hocke(p, 0.12 + 0.12 * S(b * 2 * PI)); p.quer = 0.05 * S(b * PI);
+  },
+  floss(p, b) { // gestreckte Arme schwingen zur einen, Hüfte zur anderen Seite
+    const s = S(b * 2 * PI), v = 0.5 + 0.5 * S(b * PI); p.aL = [0.25 + 0.5 * v, 0.1 + 0.7 * s, 0, 0]; p.aR = [0.75 - 0.5 * v, 0.1 - 0.7 * s, 0, 0];
+    p.quer = 0.12 * s; p.roll = 0.16 * s; hocke(p, 0.16); p.bL[1] = p.bR[1] = 0.14;
+  },
+  sirtaki(p, b) { // Arme auf den Schultern der Nachbarn, Kreuzschritte, immer schneller
+    const c = b + b * b / 32, k = Math.floor(c), t = S(PI * (c - k)), li = k % 2 === 0, B = li ? p.bL : p.bR; arme(p, 0, 1.45);
+    B[0] += 0.75 * t; B[1] -= 0.3 * t; B[2] += 0.55 * t; hocke(p, 0.18 + 0.16 * (1 - t)); p.hop = 0.05 * t * b / 16; p.quer = 0.2 * S(c * PI / 4); p.roll = 0.05 * S(c * PI);
+  },
+  cancan(p, b) { // Reihe, Arme auf den Schultern: Knie hoch, dann Bein gestreckt hoch, abwechselnd
+    const k = Math.floor(b), t = S(PI * (b - k)), hoch = k % 2 === 1, B = k % 4 < 2 ? p.bR : p.bL; arme(p, 0, 1.45);
+    B[0] += (hoch ? 1.75 : 1.2) * t; B[2] += hoch ? 0 : 1.5 * t; p.hop = 0.07 * t; p.pitch = hoch ? -0.16 * t : 0;
+  },
+  roboter(p, b) { // eckig: rucken, halten, rucken
+    const O = [0, 1.45, 0, -1.5], U = [0, 1.45, 0, 1.5], V = [0.1, 0.1, 1.45, 0];
+    p.aR = stufen(b, [[0, O], [1, U], [2, O], [3, V], [4, VOR], [5, V], [6, O], [7, U]], 0.3); p.aL = stufen(b, [[0, U], [1, O], [2, U], [3, V], [4, V], [5, VOR], [6, U], [7, O]], 0.3);
+    [p.yaw, p.roll, p.nick] = stufen(b, [[0, [0, 0, 0]], [1, [0.35, 0.08, 0]], [2, [-0.35, -0.08, 0]], [3, [0, 0, 0.25]], [4, [0.3, 0, 0]], [5, [-0.3, 0, 0]], [6, [0, 0.1, 0.2]], [7, [0, -0.1, 0]]], 0.3); hocke(p, 0.12);
+  },
 };
 export const NAMEN = Object.keys(TAENZE);
-// alle Tänze gemischt; der Salto nie zuerst (als Höhepunkt vor den Highlights an zweiter Stelle)
+// Bekannte Tänze: einer davon eröffnet jedes Mal. Länge in Schlägen (sonst SCHLAEGE)
+export const BEKANNT = ['makarena', 'gangnam', 'linedance', 'ymca', 'floss', 'sirtaki', 'cancan', 'roboter'];
+export const LAENGE = { makarena: 16, gangnam: 16, linedance: 16, sirtaki: 16 };
+export const tanzDauer = (name) => (LAENGE[name] || SCHLAEGE) * 60 / BPM;
+// zuerst ein bekannter Tanz, an zweiter Stelle der Salto oder ein anderer, danach alle übrigen gemischt; der Salto nie zuerst
 export function tanzFolge(rnd = Math.random) {
-  const f = NAMEN.filter((x) => x !== 'salto');
+  const f = NAMEN.slice();
   for (let i = f.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [f[i], f[j]] = [f[j], f[i]]; }
-  f.splice(1, 0, 'salto'); return f;
+  const k = f.findIndex((x) => BEKANNT.includes(x)); f.unshift(...f.splice(k, 1)); return f;
 }
-export const welcherTanz = (folge, t) => folge[Math.floor(Math.max(0, t) / TANZ_DAUER) % folge.length];
+// Tanz zur Zeit t und Zeit seit seinem Beginn
+function stelle(folge, t) {
+  let u = Math.max(0, t) % folge.reduce((s, x) => s + tanzDauer(x), 0);
+  for (const x of folge) { const d = tanzDauer(x); if (u < d) return [x, u]; u -= d; }
+  return [folge[0], 0];
+}
+export const welcherTanz = (folge, t) => stelle(folge, t)[0];
 export function tanzPose(folge, t, i = 0, n = 1) {
-  const p = NULL(), u = Math.max(0, t) % TANZ_DAUER, b = u * BPM / 60;
-  TAENZE[welcherTanz(folge, t)](p, b, i, n);
+  const p = NULL(), [name, u] = stelle(folge, t), b = u * BPM / 60;
+  TAENZE[name](p, b, i, n); for (const k of ['aL', 'aR']) if (p[k].length < 5) p[k] = [0, 1, 2, 3, 4].map((j) => p[k][j] || 0);
   // zwischen zwei Tänzen kurz in die Grundhaltung (ganze Drehungen sind da fertig)
-  const e = weich(b / 0.6) * weich((SCHLAEGE - b) / 0.6);
+  const e = weich(b / 0.6) * weich(((LAENGE[name] || SCHLAEGE) - b) / 0.6);
   p.yaw = Math.atan2(S(p.yaw), Math.cos(p.yaw)) * e; p.pitch = Math.atan2(S(p.pitch), Math.cos(p.pitch)) * e;
   for (const k of ['hop', 'roll', 'drop', 'quer', 'nick']) p[k] *= e;
   for (const k of ['aL', 'aR', 'bL', 'bR']) for (let j = 0; j < p[k].length; j++) p[k][j] *= e;

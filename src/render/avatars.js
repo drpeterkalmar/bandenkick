@@ -1540,7 +1540,7 @@ export class Avatar {
     for (const s of ['L', 'R']) {
       const g = s === 'L' ? 1 : -1, a = Z['a' + s], b = Z['b' + s];
       this.rotBoneWorld(BN[s].Thigh, 'side', -b[0]); this.rotBoneWorld(BN[s].Thigh, 'fwd', g * b[1]); this.rotBoneWorld(BN[s].Calf, 'side', b[2]);
-      this.rotBoneWorld(BN[s].UpperArm, 'side', -a[0]); this.rotBoneWorld(BN[s].UpperArm, 'fwd', g * a[1]); this.rotBoneWorld(BN[s].Forearm, 'side', -a[2]); this.rotBoneWorld(BN[s].Forearm, 'fwd', -g * (a[3] || 0));
+      this.rotBoneWorld(BN[s].UpperArm, 'side', -a[0]); this.rotBoneWorld(BN[s].UpperArm, 'fwd', g * a[1]); this.rotBoneWorld(BN[s].UpperArm, 'hoch', -g * (a[4] || 0)); this.rotBoneWorld(BN[s].Forearm, 'side', -a[2]); this.rotBoneWorld(BN[s].Forearm, 'fwd', -g * (a[3] || 0));
     }
     if (Z.nick) this.rotBoneWorld('Bip01_Head', 'side', Z.nick);
     this.tanzQ = null;

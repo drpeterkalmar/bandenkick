@@ -27,7 +27,11 @@ export const POSES = [
   { m: ['wait', 0.12], f: ['wait', 0.12], view: -1 },   // 5 von hinten: stehen
   { m: ['wave', 0.5], f: ['cheer', 0.44], view: -1 },   // 6 von hinten: Jubel
 ];
-const CPX = 96; // Pixel je Zellbreite (Zelle in Metern: ZELLE)
+// Peter 01.01.2027 („mach das Publikum besser es sieht von oben scherenschnittartig aus“): jede Pose zusätzlich schräg von oben aufgenommen
+// (Blickwinkel in Grad, Füße so viele m über dem unteren Zellrand); der Shader nimmt die zur Kamerahöhe passende Ebene. ?zuschauerOben=0 = nur von vorn
+const OBEN = !/[?&]zuschauerOben=0/.test((globalThis.location && globalThis.location.search) || '');
+export const EBENEN = OBEN ? [[0, 0], [28, 0.24], [52, 0.34]] : [[0, 0]];
+const CPX = OBEN ? 84 : 96; // Pixel je Zellbreite (Zelle in Metern: ZELLE); 84: Atlas bleibt unter 4096 px
 
 // Atlas rendern (einmal, kurz nach dem Start). A = loadAvatarAssets(). Gerendert wird in der Hauptszene (alles andere kurz
 // ausgeblendet) mit deren Sonne und Umgebungslicht. Je Person eine Kopie; je Pose ein Durchgang (alle Personen
@@ -38,14 +42,14 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
   fans = fans || (kt ? FANS_KUSCHEL : FANS);
   const [CW_M, CH_M] = ZELLE[kt ? 'kuscheltiere' : 'menschen'];
   const np = poses.length, rows = fans.length, folge = kt && fans === FANS_ALLE ? [1, 2, 0] : [0], nv = folge.length, cols = np * nv; // Ausführungen nebeneinander, die angezogenen zuerst (Shader)
-  const BW = np * CPX, W = cols * CPX, H = Math.round(rows * CPX * CH_M / CW_M);
+  const ne = EBENEN.length, BW = np * CPX, W = cols * CPX, H1 = Math.round(rows * CPX * CH_M / CW_M), H = H1 * ne;
   // Gezeichnet wird je Ausführung in ein kantengeglättetes Zwischenbild, danach in den Atlas kopiert: weniger Speicher als ein großes geglättetes Bild
-  const zw = new THREE.WebGLRenderTarget(BW, H, { samples: 4, depthBuffer: true }); zw.texture.colorSpace = THREE.SRGBColorSpace; zw.texture.generateMipmaps = false; zw.texture.minFilter = zw.texture.magFilter = THREE.NearestFilter;
+  const zw = new THREE.WebGLRenderTarget(BW, H1, { samples: 4, depthBuffer: true }); zw.texture.colorSpace = THREE.SRGBColorSpace; zw.texture.generateMipmaps = false; zw.texture.minFilter = zw.texture.magFilter = THREE.NearestFilter;
   const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false });
   rt.texture.colorSpace = THREE.SRGBColorSpace;
   rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
   const kopie = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.ShaderMaterial({ uniforms: { t: { value: zw.texture } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main() { gl_FragColor = texture2D(t, u); }' })); kopie.frustumCulled = false;
-  const kSzene = new THREE.Scene(), kCam = new THREE.OrthographicCamera(0, nv, 1, 0, -1, 1); kSzene.add(kopie);
+  const kSzene = new THREE.Scene(), kCam = new THREE.OrthographicCamera(0, nv, ne, 0, -1, 1); kSzene.add(kopie);
   const root = new THREE.Group(); root.name = 'zuschauer_atelier';
   let figs = [], weg = [], block = -1;
   const abbauen = () => { for (const f of figs) { f.mixer.stopAllAction(); f.model.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); } figs = []; root.clear(); }; // Material erst in finish() freigeben: sonst baut die nächste Ausführung dieselben Shader neu (350 ms in einem Bild)
@@ -71,7 +75,7 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
   const cam = new THREE.OrthographicCamera(0, np * CW_M, rows * CH_M, 0, 0.1, 50);
   cam.position.set(0, 0, 10); cam.updateMatrixWorld(true);
   const withRT = (fn, ziel = zw) => { const prev = renderer.getRenderTarget(); renderer.setRenderTarget(ziel); try { return fn(); } finally { renderer.setRenderTarget(prev); } };
-  const schritte = rows + np; // je Ausführung: jedes Tier einzeln anziehen, dann jede Pose
+  const schritte = rows + np * ne; // je Ausführung: jedes Tier einzeln anziehen, dann jede Pose aus jedem Blickwinkel
   return {
     prepare() {
       root.updateMatrixWorld(true);
@@ -79,7 +83,9 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
     },
     // ein Schritt je Bild: erst die Ausführung anziehen, dann eine Pose (Spalte) zeichnen; nach der letzten in den Atlas kopieren
     pose(n) {
-      const b = Math.floor(n / schritte), c = n % schritte - rows; if (c < 0) { bauen(b, c + rows); return; }
+      const b = Math.floor(n / schritte), cc = n % schritte - rows; if (cc < 0) { bauen(b, cc + rows); return; }
+      const c = cc % np, e = Math.floor(cc / np), w = EBENEN[e][0] * Math.PI / 180, co = Math.cos(w), si = Math.sin(w); // Kamera neigt sich, die Figuren bleiben aufrecht (Licht stimmt)
+      cam.position.set(0, 10 * si, 10 * co); cam.rotation.x = -w; cam.updateMatrixWorld(true);
       const hidden = [];
       for (const o of scene.children) if (o.visible && !o.isLight) { hidden.push(o); o.visible = false; }
       scene.add(root);
@@ -94,7 +100,7 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
           if (f.act) f.act.stop();
           if (cl) { f.act = f.mixer.clipAction(cl); f.act.reset().play(); f.mixer.setTime(cl.duration * frac); }
           f.holder.rotation.y = view > 0 ? 0 : Math.PI;
-          f.holder.position.set((c + 0.5) * CW_M, (rows - 1 - f.r) * CH_M, 0);
+          const yb = (rows - 1 - f.r) * CH_M + EBENEN[e][1]; f.holder.position.set((c + 0.5) * CW_M, yb * co, -yb * si);
         }
         root.updateMatrixWorld(true);
         renderer.clearDepth();
@@ -102,13 +108,13 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
       });
       scene.remove(root);
       for (const o of hidden) o.visible = true;
-      if (c === np - 1) { kopie.position.x = folge[b]; renderer.autoClear = false; withRT(() => { if (b === 0) { renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); } renderer.render(kSzene, kCam); }, rt); }
+      if (c === np - 1) { kopie.position.set(folge[b], ne - 1 - e, 0); renderer.autoClear = false; withRT(() => { if (b === 0 && e === 0) { renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); } renderer.render(kSzene, kCam); }, rt); }
       renderer.autoClear = prevAuto; renderer.setClearColor(prevClear, prevA);
     },
     count: schritte * nv,
     finish() {
       abbauen(); for (const x of weg) x.dispose(); weg = []; zw.dispose(); kopie.geometry.dispose(); kopie.material.dispose();
-      return { tex: rt.texture, rt, cols, rows, W, H, zelle: [CW_M, CH_M], reihum: kt, varianten: nv };
+      return { tex: rt.texture, rt, cols, rows, W, H, zelle: [CW_M, CH_M], reihum: kt, varianten: nv, ebenen: EBENEN };
     },
     render() { for (let c = 0; c < this.count; c++) this.pose(c); return this.finish(); },
   };
@@ -167,9 +173,10 @@ export class Zuschauer {
     g.instanceCount = n;
     this.n = n; this.plaetze = neu ? spots : null; this.zelle = atlas.zelle || ZELLE.menschen;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 45);
+    const eb = atlas.ebenen || [[0, 0]];
     const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uMap: { value: null }, uTime: { value: 0 }, uEx: { value: 0 }, uExT: { value: 99 }, uClap: { value: 0 },
-      uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
+      uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows * eb.length) }, uEb: { value: eb.length }, uRows: { value: atlas.rows }, uFuss: { value: new THREE.Vector3(...[0, 1, 2].map((i) => (eb[i] || [0, 0])[1])) }, uSize: { value: new THREE.Vector2(...(atlas.zelle || ZELLE.menschen)) },
       uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) }, uKnH: { value: 0 },
       uTeamA: { value: new THREE.Color(TEAM_COLORS[0]) }, uTeamB: { value: new THREE.Color(TEAM_COLORS[1]) },
     }]);
@@ -178,13 +185,13 @@ export class Zuschauer {
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
       vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute vec3 iD; attribute float iVis;
-        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform vec2 uGrid, uSize; uniform vec3 uTeamA, uTeamB;
+        uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform float uEb, uRows; uniform vec3 uFuss; uniform vec2 uGrid, uSize; uniform vec3 uTeamA, uTeamB;
         varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_vertex>
         void main() {
           if (iPos.x * uHideS < uHideX || iVis <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor; Wunsch 09.12.: iVis)
           vVis = iVis;
-          vec3 tc = cameraPosition - iPos; tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
+          vec3 tc = cameraPosition - iPos; float hoehe = atan(tc.y - 0.9, length(tc.xz)); tc.y = 0.0; tc = normalize(tc + vec3(1e-4, 0.0, 0.0));
           vec2 face = vec2(sin(iA.x), cos(iA.x));
           bool front = dot(face, tc.xz) > -0.25;
           float ph = iA.z;
@@ -214,13 +221,17 @@ export class Zuschauer {
             }
           }
           float sway = sin(uTime * 0.9 + ph * 5.0) * 0.012;
-          float cell = iA.y * uGrid.x + iD.x + pose; vTeam = iD.y < 0.5 ? uTeamA : uTeamB;
+          // Blick von oben: Ebene zum Höhenwinkel, die aufrechte Tafel um 1/cos gestreckt (im Bild unverzerrt, Tiefe bleibt die eines stehenden Körpers)
+          float ebene = uEb < 1.5 || dreh != 0.0 ? 0.0 : step(0.244, hoehe + (fract(ph * 2.3) - 0.5) * 0.06) + step(0.698, hoehe + (fract(ph * 2.3) - 0.5) * 0.06);
+          float fuss = ebene < 0.5 ? 0.0 : ebene < 1.5 ? uFuss.y : uFuss.z, hw = ebene < 0.5 ? 0.0 : min(hoehe, 1.08), streck = 1.0 / cos(hw);
+          float cell = (iA.y + ebene * uRows) * uGrid.x + iD.x + pose; vTeam = iD.y < 0.5 ? uTeamA : uTeamB;
           float col = mod(cell, uGrid.x), row = floor(cell / uGrid.x + 0.001);
           vec2 sz = uSize * iB.x;
           vec3 right = vec3(tc.z, 0.0, -tc.x);
-          vec2 q = vec2((position.x + sway) * sz.x * iD.z, position.y * sz.y);
+          vec2 q = vec2((position.x + sway) * sz.x * iD.z, (position.y * sz.y - fuss * iB.x) * streck);
           if (dreh != 0.0) { float mh = 0.42 * sz.y, s = sin(dreh), c = cos(dreh); q.y -= mh; q = vec2(c * q.x - s * q.y, s * q.x + c * q.y); q.y += mix(mh, 0.3 * sz.x, abs(s)); } // um die Körpermitte, liegend flach am Boden
           vec3 p = iPos + flug + right * q.x + vec3(0.0, q.y + jump, 0.0);
+          if (ebene > 0.5 && position.y < 0.5) p += (tc + vec3(0.0, tan(hw), 0.0)) * (0.02 - q.y) / tan(hw); // Füße vor der Körpermitte: auf dem Sehstrahl bis knapp über den Boden
           float ux = iB.y > 0.0 ? uv.x : 1.0 - uv.x;
           vUv = vec2((col + ux) / uGrid.x, (uGrid.y - 1.0 - row + uv.y) / uGrid.y);
           vTint = iB.z;

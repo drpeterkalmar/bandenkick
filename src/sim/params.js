@@ -1030,9 +1030,9 @@ export const DEFAULTS = {
   // Abschlag mit 21 m/s (~30 m weit) – ohne Dach jeder sechste über das Netz ins Aus. 0 = immer voll (auch mit ?gummi=0)
   puntZiel: 1.1,          //                                                                         [?puntZiel=0]
   // Peter 26.12.2026: „Die Gewinner könnten noch ein paar Siegestänze machen“: nach dem Abpfiff Schnitt auf die Gewinner, die in Formation
-  // tanzen (acht Tänze, je Spiel gemischt), siegTanzT s lang, dann die Highlights, danach weiter bis zum neuen Spiel    [?siegtanz=0 = 0.32]
+  // tanzen (16 Tänze, zuerst immer ein bekannter, je Spiel gemischt), siegTanzT s lang, dann die Highlights, danach weiter bis zum neuen Spiel    [?siegtanz=0 = 0.32]
   siegtanz: 1,
-  siegTanzT: 6.5,         // s Tanz, bevor die Highlight-Folge beginnt (dazu deren 2 s Vorlauf); Tippen = gleich weiter
+  siegTanzT: 10.2,        // s Tanz, bevor die Highlight-Folge beginnt (dazu deren 2 s Vorlauf); Tippen = gleich weiter
   celebrateT: 2.6,        // s Jubel nach dem Tor, dann Anstoß (bzw. Schnellstart mit ?anstoss=0)
   switchT: 0.6,           // s Mindestabstand zwischen automatischen Spielerwechseln
   // n8 (Peter 26.10.: „Spielerwechsel braucht keiner“): kein ⇄-Knopf am Handy – der Spieler wechselt automatisch (zum

@@ -62,3 +62,5 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A55 | „xG wären noch interessant“ (31.12.), „Ok bau mal“ (1.1.): erwartete Tore im Spielbericht beider Mannschaften, Chance bei Toren, Liga-Listen und verhinderte Tore der Torhüter | 0.50 | gilt | `xg`, `statistik_bilder.py` |
 | A56 | „Kannst du die Figuren irgendwer weniger steif und unbeweglich machen?“ (1.1.): Rumpf, Schultern und Arme arbeiten im Stand, Lauf und Schuss sichtbar mit, Beine und Ballkontakt unverändert | 0.51 | gilt | `gelenke`, `figur5`, `beweg_bilder.py` |
 | A57 | „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“, „Stell Ballgröße auf 1,5“ (1.1.): gezeichneter Ball 1,5-fach, Physik unverändert | 0.52 | gilt | `ballbild_weg`, Bildvergleich |
+| A58 | „Bau noch ein paar bekannte Siegestänze ein (linedance, makarena, gangnam style usw)“ (1.1.): acht bekannte Tänze, jede Feier beginnt mit einem davon | 0.53 | gilt | `siegtanz`, `siegtanz_bilder.py` |
+| A59 | „mach das Publikum besser es sieht von oben scherenschnittartig aus“ (1.1.): Zuschauer wirken auch von schräg oben räumlich | 0.53 | gilt | `zuschauer`, `publikum_bilder.py` |

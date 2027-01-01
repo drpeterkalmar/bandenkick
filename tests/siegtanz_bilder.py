@@ -16,7 +16,7 @@ with sync_playwright() as pw, Server() as srv:
         s.pg.wait_for_function("__game.tanz().t > 0.3", timeout=400000); print(form, 'Start', s.ev("JSON.stringify(__game.tanz())"), flush=True)
         p = os.path.join(ZIEL, form + '_x.png'); im = []
         for t in T:
-            for z in (0.75, 1.3, 1.75, 2.6):
+            for z in [float(x) for x in os.environ.get('ZEIT', '0.75,1.3,1.75,2.6').split(',')]:
                 s.ev("([t,z])=>{__game.freeze(false);__game.tanzZeit(z-0.12,t);}", [t, z])
                 s.pg.wait_for_function(f"__game.tanz().t >= {z}", timeout=300000); s.ev("__game.freeze(true)"); s.frames(1, timeout=200000)
                 s.pg.screenshot(path=p, timeout=180000); im.append(Image.open(p).convert('RGB').copy())

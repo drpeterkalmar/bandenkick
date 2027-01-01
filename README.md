@@ -513,6 +513,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
+- **Neue Siegestänze und Publikum (Version 0.53.0)** – Peter 1.1.: „Bau noch ein paar bekannte Siegestänze ein (linedance, makarena, gangnam style usw)“, „mach das Publikum besser es sieht von oben scherenschnittartig aus“. Acht neue Tänze (Macarena, Gangnam Style, Line Dance, YMCA, Floss, Sirtaki, Cancan, Roboter), jede Feier beginnt mit einem davon. Zuschauer zusätzlich aus 28° und 52° von oben aufgenommen, der Shader wählt nach Kamerahöhe. `?zuschauerOben=0` zeigt das alte Publikum. Bilder: `tests/siegtanz_bilder.py`, `tests/publikum_bilder.py`.
 - **Ball 1,5-fach (Version 0.52.1)** – Peter 1.1.: „Stell Ballgröße auf 1,5“, vorher doppelt. `?ballGross=2` zeigt die Größe aus 0.52.0.
 - **Größerer Ball (Version 0.52.0)** – Peter 1.1.: „Mach den Fußball nur optisch etwas größer“, „Mach ihn gleich doppelt so groß“. Gezeichnet doppelt so groß, Physik, Kontakt und Tore rechnen unverändert. `?ballGross=1` zeigt die alte Größe.
 - **Übersicht vor dem Anpfiff blieb stehen (Version 0.51.1)** – Peter 1.1.: „Die Übersicht geht nicht weg“. Lief die Mannschaftsvorstellung ohne Tippen ab, wurde sie nicht geschlossen und ließ sich danach auch nicht mehr wegtippen. Test: `tests/vorstellung_ablauf.py`.
