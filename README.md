@@ -513,7 +513,7 @@ python3 tools/fetch_assets.py && python3 tools/make_assets.py   # Assets neu bau
 Browser-Tests laufen headless über die GPU (ANGLE/Metal), nie zwei Browser gleichzeitig.
 
 ## Änderungen
-- **Stärkere Gegner, Rist, Torreplay im Spielbericht, Pausentaktik (Version VERSION_X049)** – Peter 31.12.: „mach die Skill Unterschiede
+- **Stärkere Gegner, Rist, Torreplay im Spielbericht, Pausentaktik (Version 0.49.0)** – Peter 31.12.: „mach die Skill Unterschiede
   dramatischer“, „die besseren spieler einfach mehr boosten“, „Die npcs sollten öfter aufs Tor schießen“, „Innen und außenrist sind immer noch
   vertauscht“, „toll wenn man hier gleich ein torreplay bekommt wenn man auf ein tor auf der liste tippt“.
   - Stärke: Bonus für Tempo und Schuss nur nach oben, auch für starke Gegner (`src/sim/werte.js`). `?kaderGegner=0&kaderLauf=0.16&kaderSchuss=0.18` = 0.48.
