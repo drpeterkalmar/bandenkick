@@ -737,7 +737,8 @@ export class Bots {
     const sperre = !!R && R.schussSperre(pl); // Peter 11.12.: Schusssperre nach dem gegnerischen Abstoß – kein Torschuss, Pass oder Dribbling
     // W2012 Gold-Boost: wer härter und genauer schießt, traut sich mehr Schüsse zu – Nutzwert × mut, Mindest-xG / mut (sonst mut = 1)
     // Peter 31.12.2026: „Die npcs sollten öfter aufs Tor schießen“ – botSchuss macht den Schuss gegenüber Dribbeln und Pass wertvoller
-    const mut = (g.sonder ? g.sonder.gbFaktor(team, 'mut') : 1) * g.P.botSchuss;
+    // (nicht im Penalty-Schießen: dort zog er sonst sofort aus der Ferne ab, 5 Tore aus 629 Versuchen, statt den Tormann zu umspielen)
+    const mut = (g.sonder ? g.sonder.gbFaktor(team, 'mut') : 1) * (R && R.phase === 'penalty' ? 1 : g.P.botSchuss);
     const so = !eigen && !sperre && g.sonder && !!g.sonder.sonntagEcke(pl); // Peter 26.12.: Gelegenheit zum Sonntagsschuss → er zieht ab
     if (!eigen && !sperre && (so || Dg < L.shootMax) && (so || this.xg(team, b.p.x, b.p.z) * mut >= L.minXg || empty || mitte)) {
       const zc = g.seite * (cage.gw - 0.38), kz = kp ? kp.z : 0; // (W2: · seite – Tormann mittig: nach dem Wechsel dieselbe Ecke aus Sicht des Schützen)
