@@ -46,7 +46,7 @@ ok('Alle fünf Stufen und alle sechs Stile kommen vor', STUFEN.every((s) => alle
         if (k.tv.abos > TV.REICHWEITE[k.bau.kamera] || k.tv.abos < 0) fehler.push('Abos');
         if (r() < 0.5) T.aufstellen(k, Math.floor(r() * 4), k.kader[Math.floor(r() * k.kader.length)].id); else T.besteElf(k);
         if (k.geld < 0) fehler.push('Schulden');
-        if (new Set(k.elf.map((id) => T.tier(k, id).art)).size !== T.ELF) fehler.push('Aufstellung doppelt'); if (!K.pruefe(k)) fehler.push('Spielstand ungültig');
+        if (new Set(k.elf).size !== T.ELF) fehler.push('Aufstellung doppelt'); if (!K.pruefe(k)) fehler.push('Spielstand ungültig');
       }
       min = Math.min(min, n); max = Math.max(max, n);
       for (let l = 0; l < 3; l++) { const tab = K.ligaTabelle(k, l); if (tab.length !== 8 || !tab.every((z) => z.sp === 7) || tab.reduce((a, z) => a + z.tore - z.gegen, 0)) fehler.push('Tabelle ' + l); }
@@ -83,7 +83,7 @@ ok('Alle fünf Stufen und alle sechs Stile kommen vor', STUFEN.every((s) => alle
   K.trainieren(k, 'pause', [x.id]); ok('Ausruhen macht wieder fit', x.frische === 50); }
 { const k = K.neueKarriere({}, 'm'); k.geld = 5000; const a = k.markt[0], n = k.kader.length; ok('Transfers: kaufen kostet und bringt das Tier in den Kader', V.kaufen(k, a.s.id) && k.kader.length === n + 1 && k.geld === 5000 - a.preis && !!T.tier(k, a.s.id));
   const g = k.geld; ok('Transfers: verkaufen bringt Geld, die Mannschaft bleibt vollständig', V.verkaufen(k, k.elf[0]) && k.geld > g && k.elf.length === T.ELF && K.pruefe(k));
-  for (let i = 0; i < 9; i++) V.verkaufen(k, k.kader[0].id); ok('Es bleiben immer vier verschiedene Tierarten', new Set(k.kader.map((s) => s.art)).size === T.ELF && K.pruefe(k));
+  for (let i = 0; i < 9; i++) V.verkaufen(k, k.kader[0].id); ok('Es bleiben immer vier Tiere', k.kader.length === T.ELF && K.pruefe(k));
   k.geld = 0; ok('Ohne Geld kein Kauf und kein Ausbau', !V.kaufen(k, k.markt[0].s.id) && !V.bauen(k, 'tribuene') && k.geld === 0); }
 { const jung = [], alt = []; for (let s = 0; s < 40; s++) { const k = K.neueKarriere({}, 'j' + s); for (const m of k.markt) (m.s.alter < 21 ? jung : alt).push(m.s); }
   const w = (l) => l.reduce((a, s) => { const c = structuredClone(s), v = T.note(c); for (let i = 0; i < 10; i++) { c.frische = 100; T.trainiere(c, T.istTormann(c) ? 'tor' : ['tempo', 'schuss', 'pass', 'zwei'][i % 4]); } return a + T.note(c) - v; }, 0) / l.length;

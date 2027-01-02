@@ -267,7 +267,7 @@ ${FARB_GLSL}`)
 // Peter 23.12.: echtes Fell – dieselbe Haut n-mal leicht nach außen versetzt (ein Draw-Call je Figur, gl_InstanceID = Schicht), jede Schicht
 // zeigt nur die Härchen, die so lang sind. Nur nahe Figuren (main.js fellStufe); ?fell=0 = aus
 export const FELL_LAENGE = 0.056; // Peter 25.12. („noch plüschiger / fransiger“); 0.26: 0,03, 0.25: 0,017
-let _haarTex = null; const _fellMat = new Map();
+let _haarTex = null;
 function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelpunkt nach außen
   if (_haarTex) return _haarTex;
   const Z = 32, N = 128, q = N / Z, d = new Uint8Array(N * N * 4); let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -282,8 +282,7 @@ function haarTextur() { // 32 × 32 Härchen je Kachel: Höhe fällt vom Mittelp
   _haarTex.minFilter = THREE.LinearMipmapLinearFilter; _haarTex.generateMipmaps = true; _haarTex.needsUpdate = true;
   return _haarTex;
 }
-function fellMaterial(S, name, look) { // S = Meter je Einheit der (quantisierten) Punkte
-  const key = name + S.toFixed(4); if (_fellMat.has(key)) return _fellMat.get(key);
+function fellMaterial(S, look) { // S = Meter je Einheit der (quantisierten) Punkte; je Figur ein eigenes, sonst hätten zwei Pinguine dieselbe Farbe (Shader wird geteilt)
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, name: 'plush_fell' }), uN = { value: 6 }, uH = { value: 1.9 }, uW = { value: 0 }, uHand = { value: new THREE.Vector3(-1, -1, 0) }; // uH: Härchen so hell wie die Haut darunter (gemessen 24.12.: ohne Ausgleich ein Drittel dunkler)
   mat.userData.uN = uN; mat.userData.uH = uH; mat.userData.uW = uW; mat.userData.uHand = uHand;
   mat.alphaToCoverage = true; // Härchen mit weicher Kante statt ausgefranster Pixel (Kino-Look und Canvas glätten mehrfach)
@@ -322,7 +321,7 @@ function fellMaterial(S, name, look) { // S = Meter je Einheit der (quantisierte
           reflectedLight.indirectDiffuse += plV * plV * vT * 0.32 * mix(diffuseColor.rgb, vec3(1.0), 0.4) * min(plIrr, vec3(4.0)); }`);
   };
   mat.customProgramCacheKey = () => 'plueschFellA';
-  _fellMat.set(key, mat); return mat;
+  return mat;
 }
 const massstab = (body) => { // Meter je Einheit der (quantisierten) Punkte
   const p = body.geometry.attributes.position; let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
@@ -386,7 +385,7 @@ function hauptFarbe(name, body) { // häufigste Fellfarbe der Tierart (linear)
   for (let i = 0; i < c.count; i++) { const a = c.getW(i), fell = (a - (a >= 0.475 ? 0.5 : 0)) / 0.45; if (fell < 0.5) continue; const q = [c.getX(i), c.getY(i), c.getZ(i)], k = q.map((x) => Math.round(Math.sqrt(x) * 9)).join(); const t = topf.get(k) || [0, 0, 0, 0]; t[0]++; q.forEach((x, j) => { t[j + 1] += x; }); topf.set(k, t); }
   const b = [...topf.values()].sort((x, y) => y[0] - x[0])[0] || [1, 1, 1, 1], v = new THREE.Vector3(b[1] / b[0], b[2] / b[0], b[3] / b[0]); _haupt.set(name, v); return v;
 }
-function fellHuelle(body, name, look) {
+function fellHuelle(body, look) {
   const g0 = body.geometry, p = g0.attributes.position; if (!g0.attributes._innen) return null;
   let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
   const pt = (i) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld), a = pt(0); let far = 0, ib = 0;
@@ -394,7 +393,7 @@ function fellHuelle(body, name, look) {
   const S = far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
   const g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const n in g0.attributes) g.setAttribute(n, g0.attributes[n]);
   g.instanceCount = 6;
-  const m = new THREE.SkinnedMesh(g, fellMaterial(S, name, look)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
+  const m = new THREE.SkinnedMesh(g, fellMaterial(S, look)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
   m.bind(body.skeleton, body.bindMatrix); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = body.receiveShadow; m.visible = false; m.raycast = () => {};
   return m;
 }
@@ -643,8 +642,8 @@ export class Avatar {
     if (!leib) body.parent.add(this.bib);
     this.meshes.push(this.bib);
     if (this.kopfPunkte) { const K = kopfMessen(name, body, this.bones); this.kopfForm = K.form; this.kopfInv = K.inv; }
-    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body, name, this.look) : null; this.fellN = 6; this.fellW = 0;
-    if (this.fell) { // Material je Figurengröße geteilt → Werte dieser Figur unmittelbar vor dem Zeichnen setzen
+    this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body, this.look) : null; this.fellN = 6; this.fellW = 0;
+    if (this.fell) { // Werte dieser Figur unmittelbar vor dem Zeichnen setzen
       const F = this.fell, U = F.material.userData, ix = (n) => F.skeleton.bones.findIndex((b) => b.name === n), hL = ix('Bip01_L_Hand'), hR = ix('Bip01_R_Hand');
       body.parent.add(F);
       F.onBeforeRender = () => { U.uN.value = this.fellN; U.uW.value = this.fellW; U.uHand.value.set(hL, hR, this.gloves[0].visible ? 1 : 0); F.material.uniformsNeedUpdate = true; };

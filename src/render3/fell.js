@@ -18,10 +18,24 @@ const TAG = { neutral: 0.85, fuell: 0.2, direkt: 0.5, ton: [0.95, 0.97, 1.0], ma
 const ABEND = { neutral: 0.8, fuell: 0.2, direkt: 0.75, ton: [1.0, 0.98, 0.94], matt: [0.93, 0.3, 1.2] };
 const RAND_TAG = 3.6, RAND_ABEND = 2.4, HUELLE_DICK = 0.04, HUELLE_STARK = 0.3;   // nur für die Hülle
 
-function plueschMaterial(ctx) {
-  const l = new Set(); // seit 31.12. hat jede Figur ihr eigenes (Fellfarbe, Ruß), der Shader bleibt derselbe
-  for (const f of ctx.figs || []) if (f && f.root) f.root.traverse((o) => { if (o.material && o.material.name === 'plush_body') l.add(o.material); });
-  return [...l];
+// Plüsch: seit 31.12. hat jede Figur ihr eigenes Material (Fellfarbe, Ruß), der Shader bleibt derselbe. Läuft wie bei den Leibchen bei jedem
+// Bild mit und rüstet nur neue Figuren nach (Peter 02.01.2027: weitere Tiere derselben Art kommen erst im Spiel dazu).
+function plueschPflegen(ctx, st) {
+  for (const f of ctx.figs || []) {
+    const mat = f && f.kopfPunkte && f.kopfPunkte.material;
+    if (!mat || mat.name !== 'plush_body' || st.pluesch.has(mat)) continue;
+    st.pluesch.add(mat); st.plueschN++;
+    const alt = mat.onBeforeCompile, altKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+    mat.onBeforeCompile = (sh, r) => {
+      if (alt) alt(sh, r);
+      Object.assign(sh.uniforms, st.U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', KOPF)
+        .replace('min(plIrr, vec3(4.0))', 'min(plIrr, vec3(uO3Matt.z))')   // Randschimmer aus avatars.js deckeln
+        .replace('#include <aomap_fragment>', stoffLicht('plFell', 'texture2D(uFell, vRest.xy * 34.0).b * 0.5 + texture2D(uFell, vRest.zy * 34.0).b * 0.5', 'texture2D(uFell, vRest.xy * 7.0).b * 0.5 + texture2D(uFell, vRest.zy * 7.0).b * 0.5'));
+    };
+    mat.customProgramCacheKey = () => altKey + 'o3b';
+    mat.needsUpdate = true;
+  }
 }
 // Leibchen (avatars.js: f.bib, je Figur ein eigenes Material; Zufallsteams können es zur Laufzeit ersetzen): derselbe Aufheller,
 // damit Rumpf und Fell zusammenpassen. Läuft bei jedem Bild über die sechs Figuren und rüstet nur neue Materialien nach.
@@ -108,23 +122,11 @@ const KOPF = '#include <common>\nuniform vec3 uO3Stoff, uO3Ton, uO3Matt;';
 
 export function bauen(ctx) {
   if (!ctx.scene || !ctx.THREE) return null;
-  const T = ctx.THREE, mats = plueschMaterial(ctx);
-  if (!mats.length) return { ok: false };
+  const T = ctx.THREE;
   const U = { uO3Stoff: { value: new T.Vector3(TAG.neutral, TAG.fuell, TAG.direkt) }, uO3Ton: { value: new T.Color(...TAG.ton) }, uO3Matt: { value: new T.Vector3(...TAG.matt) },
     uO3Sun: { value: new T.Vector3(0, 1, 0) }, uO3Rand: { value: new T.Color(1, 0.9, 0.7) }, uO3Dick: { value: HUELLE_DICK }, uO3Huelle: { value: HUELLE_STARK } };
-  for (const mat of mats) {
-  const alt = mat.onBeforeCompile, altKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
-  mat.onBeforeCompile = (sh, r) => {
-    if (alt) alt(sh, r);
-    Object.assign(sh.uniforms, U);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', KOPF)
-      .replace('min(plIrr, vec3(4.0))', 'min(plIrr, vec3(uO3Matt.z))')   // Randschimmer aus avatars.js deckeln
-      .replace('#include <aomap_fragment>', stoffLicht('plFell', 'texture2D(uFell, vRest.xy * 34.0).b * 0.5 + texture2D(uFell, vRest.zy * 34.0).b * 0.5', 'texture2D(uFell, vRest.xy * 7.0).b * 0.5 + texture2D(uFell, vRest.zy * 7.0).b * 0.5'));
-  };
-  mat.customProgramCacheKey = () => altKey + 'o3b';
-  mat.needsUpdate = true;
-  }
-  const st = { ok: true, U, v: new T.Vector3(), huellen: [], leibchen: new WeakSet(), leibchenN: 0 };
+  const st = { ok: true, U, v: new T.Vector3(), huellen: [], leibchen: new WeakSet(), leibchenN: 0, pluesch: new WeakSet(), plueschN: 0 };
+  plueschPflegen(ctx, st); if (!st.plueschN) return { ok: false };
   leibchenPflegen(ctx, st);
   // Flausch-Hülle nur auf Wunsch (?o3huelle=1) und ab Stufe 1
   if (ctx.qs && ctx.qs.get && ctx.qs.get('o3huelle') === '1' && !(ctx.quality && ctx.quality.level < 1)) st.huellen = huellen(ctx, T, U);
@@ -141,7 +143,7 @@ export function licht(ctx, modus) {
 
 export function update(ctx, dt, info) {
   const st = ctx.teile && ctx.teile.fell; if (!st || !st.ok) return;
-  leibchenPflegen(ctx, st);
+  plueschPflegen(ctx, st); leibchenPflegen(ctx, st);
   const s = ctx.sun, cam = info && info.cam;
   if (!s || !cam || !st.huellen.length) return;
   // Lichtrichtung (zur Lichtquelle) im Blickraum, nur für die Hülle

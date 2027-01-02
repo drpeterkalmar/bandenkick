@@ -32,6 +32,13 @@ k.kader.forEach((x) => { x.frische = 100; });
   ok('Beste Aufstellung: ausgeruht spielt der Star', spielt() === 'true,false', q.elf.join()); star.frische = 40;
   ok('… müde bekommt er Pause, obwohl er heute noch etwas stärker wäre', spielt() === 'false,true' && T.feldNote(star) * T.frischeFaktor(star) > T.feldNote(ersatz), q.elf.join());
 }
+{ // Gleiche Tierarten zusammen (Peter 02.01.2027: „Meinetwegen können auch 4 Pinguine am Platz stehen“)
+  const q = structuredClone(k), setz = (s, feld, tor) => { for (const w of T.WERT_IDS) s.w[w] = w === 'tor' ? tor : feld; s.frische = 100; };
+  q.kader = [0, 1, 2, 3, 4, 5].map((i) => T.neuesTier(() => 0.5, 201 + i, { art: i < 4 ? 'Pinguin' : ['Hase', 'Teddy'][i - 4], niveau: 40 }));
+  q.kader.forEach((s, i) => setz(s, i < 4 ? 80 - i : 50, i ? 30 : 85)); const [a, b, c, d, e] = q.kader.map((s) => s.id);
+  T.besteElf(q); ok('Beste Aufstellung: vier Pinguine, wenn sie die Besten sind', q.elf.join() === [a, b, c, d].join() && K.staerksteElf(q, 4).ids.slice().sort().join() === [a, b, c, d].join() && K.pruefe(q), q.elf.join());
+  q.elf = [a, e, c, d]; T.aufstellen(q, 1, b); ok('Pinguin einwechseln: Nur das Tier auf diesem Platz geht, der Pinguin im Tor bleibt', q.elf.join() === [a, b, c, d].join(), q.elf.join());
+  T.aufstellen(q, 0, b); ok('Steht es schon wo anders, tauschen die beiden den Platz', q.elf.join() === [b, a, c, d].join(), q.elf.join()); }
 { const vor = K.elfStaerke(k, 4), a = k.elf.slice(); T.aufstellen(k, 0, a[1]); const nach = K.elfStaerke(k, 4); k.elf = a; ok('Feldtier ins Tor gestellt: Die Mannschaftsstärke sinkt sofort', nach < vor, `${vor} → ${nach}`); }
 ok('Gegner: 20 bis 99, stärkere Stufe = größere Zahl', [0, 1, 2, 3, 4].map((stufe) => K.gegnerStaerke({ stufe })).join() === '20,40,60,80,99');
 { const vorher = JSON.stringify(k); K.elfStaerke(k, 3); K.elfAusgeruht(k, 3); k.kader.forEach((s) => { T.note(s); T.platzNote(s, 0); }); ok('Anzeigen ändert nichts am Spielstand', JSON.stringify(k) === vorher); }

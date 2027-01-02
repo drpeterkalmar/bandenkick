@@ -12,8 +12,8 @@ const klon = (o) => JSON.parse(JSON.stringify(o)), runde = (k, x) => { while (K.
 { let falsch = 0, unter = 0, zahl = 0;
   for (let i = 0; i < 60; i++) for (const pro of [3, 4]) {
     const k = K.neueKarriere({}, 'st' + i); k.geld = 1e6; for (let j = 0; j < 3; j++) if (k.markt[0]) V.kaufen(k, k.markt[0].s.id);
-    let best = 0; const geh = (l, sum) => { if (l.length === pro) { best = Math.max(best, sum / pro); return; } for (const s of k.kader) if (!l.some((x) => x.art === s.art)) geh([...l, s], sum + (l.length ? T.feldNote(s) : T.torNote(s))); }; geh([], 0);
-    const e = K.staerksteElf(k, pro); zahl++; if (Math.abs(e.note - best) > 1e-9 || new Set(e.ids.map((x) => T.tier(k, x).art)).size !== pro) falsch++; if (K.vereinsStaerke(k, ICH, pro) < K.elfAusgeruht(k, pro)) unter++;
+    let best = 0; const geh = (l, sum) => { if (l.length === pro) { best = Math.max(best, sum / pro); return; } for (const s of k.kader) if (!l.includes(s)) geh([...l, s], sum + (l.length ? T.feldNote(s) : T.torNote(s))); }; geh([], 0);
+    const e = K.staerksteElf(k, pro); zahl++; if (Math.abs(e.note - best) > 1e-9 || new Set(e.ids).size !== pro) falsch++; if (K.vereinsStaerke(k, ICH, pro) < K.elfAusgeruht(k, pro)) unter++;
   }
   ok('Stärkste Aufstellung = bestes Ergebnis aus allen Möglichkeiten', !falsch, `${zahl} Kader`); ok('Nie kleiner als die gewählte Aufstellung', !unter); }
 const k = K.neueKarriere({ name: 'FC Test' }, 'namen1'); runde(k, 4);

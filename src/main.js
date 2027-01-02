@@ -259,6 +259,24 @@ const BIB_NUMS = [[7, 10, 4, 8], [9, 11, 5, 6]]; // Deko: Rückennummern der Lei
 // besetzung[platz] = Tiername (null ohne Kuscheltiere: dann bleiben die alten Namen)
 const ZUFALLSTEAMS = qs.get('zufallsteams') !== '0';
 let besetzung = null, matchNr = 0, figNach = null; // figNach: Tiername → Avatar (je Tier einmal gebaut)
+// Peter 02.01.2027 („Meinetwegen können auch 4 Pinguine am Platz stehen“): figMehr = Tiername → weitere Figuren derselben Art, erst bei Bedarf gebaut
+const figMehr = {}; let neueFigur = null;
+function figurenFuer(namen) {
+  const z = {};
+  return namen.map((x) => {
+    const n = z[x] = (z[x] || 0) + 1; if (n === 1) return figNach[x];
+    const l = figMehr[x] || (figMehr[x] = []);
+    if (!l[n - 2]) { const f = l[n - 2] = neueFigur(x, 0, 0); f.root.visible = false; scene.add(f.root); if (f.setContact && kontakt) f.setContact(true); }
+    return l[n - 2];
+  });
+}
+// Schatten, Abendlicht und Stoff-Licht rechnen mit höchstens acht Figuren: immer die, die gerade spielen (stehen in figs vorne)
+function figurenAnmelden() {
+  const l = figs.filter((f) => f.root).slice(0, 2 * FIG_PRO);
+  if (deko) { deko.figs = l; for (const f of figs) if (f.setNight) f.setNight(!!deko.night, quality.avatarShadows); }
+  if (kontakt) kontakt.figs = l;
+  if (G.o3) G.o3.figs = l;
+}
 // Figuren je Mannschaft (Reihenfolge = Plätze) und die übrigen (ungenutzten) Figuren. figs = [Mannschaft 0 auf 0 … n−1, Mannschaft 1 auf
 // n … 2n−1, Rest unsichtbar] mit n = Spieler je Mannschaft (figPro) – so bleibt figs[i] die Figur von game.players[i].
 let figTeam = null, figRest = [], figPro = 3;
@@ -271,7 +289,7 @@ function ordneFiguren(n) {
   for (let t = 0; t < 2; t++) figTeam[t].forEach((f, k) => { if (k < figPro) { figs[t * figPro + k] = f; if (f.setTeam) f.setTeam(t, BIB_NUMS[t][k]); else if (f.capsule) f.capsule.bib.material.color.setHex(TEAM_COLORS[t]); if (f.schnitt) f.schnitt(); } else rest.push(f); }); // (Wunsch 09.12.: Kapseln in der Teamfarbe)
   for (let i = 0; i < 2 * figPro; i++) if (!figs[i]) figs[i] = rest.shift() || figRest.find((f) => !figs.includes(f)); // (zu wenige Figuren: nur Lückenfüller)
   for (const f of [...rest, ...figRest]) if (!figs.includes(f)) figs.push(f);
-  besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null; aussehenSetzen();
+  besetzung = figNach ? figs.slice(0, 2 * figPro).map((f) => f.name) : null; aussehenSetzen(); if (figNach) figurenAnmelden();
   G.besetzung = besetzung;
 }
 // Peter 31.12.2026: „Spieler abwechslungsreicher machen (Farbe, Augen, Frisur)“ – Karriere: jedes Tier hat sein festes Aussehen, sonst je Spiel neu
@@ -286,8 +304,8 @@ function mischeTeams() {
     const R = n > 3 ? SAETZE.kuscheltiere.roster4 : SAETZE.kuscheltiere.roster;
     let alle = mischeBesetzung(R, besetzungsRng(qs.get('seed'), matchNr++), ZUFALLSTEAMS); const h = alle.length / 2;
     if (plan && plan.tiere && game.match && !game.challenge) { const mein = plan.tiere.slice(0, h), rest = mischeBesetzung(SAETZE.kuscheltiere.roster4, besetzungsRng(qs.get('seed'), matchNr), ZUFALLSTEAMS).filter((x) => !mein.includes(x)); alle = [...mein, ...rest.slice(0, h)]; } // Karriere: die aufgestellten Tiere
-    figTeam = [alle.slice(0, h).map((x) => figNach[x]), alle.slice(h).map((x) => figNach[x])];
-    figRest = Object.values(figNach).filter((f) => !figTeam[0].includes(f) && !figTeam[1].includes(f));
+    const f8 = figurenFuer(alle); figTeam = [f8.slice(0, h), f8.slice(h)];
+    figRest = [...Object.values(figNach), ...Object.values(figMehr).flat()].filter((f) => !figTeam[0].includes(f) && !figTeam[1].includes(f));
   }
   ordneFiguren(n);
 }
@@ -658,10 +676,13 @@ async function boot() {
     // Peter 02.12.: je Mannschaft FIG_PRO Figuren (4 gegen 4); Kuscheltiere aus roster4 (acht verschiedene Tiere), die Menschen
     // (?figuren=menschen, nur sechs) stellen den vierten Platz doppelt
     const R = A.roster4 || A.roster || SAETZE.menschen.roster;
+    neueFigur = (name, team, platz) => {
+      return new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, fell: FELL, leben: qs.get('leben') !== '0', fliess: qs.get('fliess') !== '0', gelenke: qs.get('gelenke') !== '0' && !!P.akro, kopfTritt: qs.get('kopfTritt') === '1', akroPose: qs.get('akroPose') !== '0' /* W1712: ?akroPose=0 = Spezialkick-Posen von 0.17.7 */, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][platz], extShadow: true } : null });
+    };
     figTeam = [[], []];
     for (let team = 0; team < 2; team++) for (let i = 0; i < FIG_PRO; i++) {
       const name = R[team][i % R[team].length];
-      const av = new Avatar(A, name, team, { shadows: quality.avatarShadows, cull: AV_CULL, ik: AV_IK, fell: FELL, leben: qs.get('leben') !== '0', fliess: qs.get('fliess') !== '0', gelenke: qs.get('gelenke') !== '0' && !!P.akro, kopfTritt: qs.get('kopfTritt') === '1', akroPose: qs.get('akroPose') !== '0' /* W1712: ?akroPose=0 = Spezialkick-Posen von 0.17.7 */, glatt: GLATT, traeg: qs.get('traeg') === '1' /* n5: Sicherheitsnetz nur auf Wunsch (Bildrate) */, deko: DEKO ? { sunDir, num: BIB_NUMS[team][i], extShadow: true } : null });
+      const av = neueFigur(name, team, i);
       figTeam[team].push(av); scene.add(av.root);
       if (figNach) figNach[name] = av;
     }

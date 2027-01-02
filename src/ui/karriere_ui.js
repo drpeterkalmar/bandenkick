@@ -221,10 +221,10 @@ export class KarriereUi {
   markt() {
     const k = this.k, voll = k.kader.length >= T.KADER_MAX, a = k.anfrage, as = a && T.tier(k, a.id), av = a && vereinVon(a.verein);
     return `${as ? `<div class="karspiel"><small>Anfrage</small><p>${av.icon} ${esc(K.name(k, a.verein))} bietet <b>${taler(a.preis)}</b> für ${T.ARTEN[as.art].icon} ${esc(as.name)} (Stärke\u00a0${T.note(as)}).</p><div class="row">${knopf('anfrage', 'Verkaufen', { id: 'ja' })}${knopf('anfrage', 'Behalten', { id: 'nein', art: 'sec' })}</div></div>` : ''}
-      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre · ${this.luft(s)}${k.kader.some((x) => x.art === s.art) ? ` · ${T.ARTEN[s.art].name} habt ihr schon` : ''}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${this.preis(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
-      <p class="small">Nach jedem Spiel kommen neue Tiere. In der Mannschaft kann jede Tierart nur einmal spielen.</p>
+      ${this.legende(false)}<h3>Zu haben</h3>${k.markt.map(({ s, preis }) => this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre · ${this.luft(s)}`, rechts: knopf('kaufen', `${voll ? 'Kader voll' : `Kaufen<small>${this.preis(preis)}</small>`}`, { id: s.id, aus: voll || k.geld < preis, art: 'preis' }) })).join('') || '<p>Heute ist niemand mehr da.</p>'}
+      <p class="small">Nach jedem Spiel kommen neue Tiere. Auch mehrere Tiere derselben Art können zusammen spielen.</p>
       <h3>Dein Kader <small>${k.kader.length} von ${T.KADER_MAX}</small></h3>${k.kader.map((s) => { const geht = T.entbehrlich(k, s.id); return this.zeile(s, { frisch: false, unter: `${T.ARTEN[s.art].name}, ${s.alter} Jahre · ${this.rolle(s)} · ${this.luft(s)}`, rechts: knopf('verkaufen', !geht ? 'Bleibt' : this.verkauf === s.id ? 'Sicher?' : `Verkaufen<small>+${taler(V.verkaufsPreis(s))}</small>`, { id: s.id, aus: !geht, art: 'preis sec' }) }); }).join('')}
-      <p class="small">Vier verschiedene Tierarten müssen immer bleiben.</p>`;
+      <p class="small">Vier Tiere müssen immer bleiben.</p>`;
   }
 
   // ---------- Stadion ----------

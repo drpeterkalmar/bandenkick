@@ -88,36 +88,35 @@ export function aelter(s) {
   s.alter++; s.frische = 100; if (s.alter > 30) s.w.tempo = Math.max(8, eins(s.w.tempo - 2));
 }
 
-// ---------- Aufstellung: elf[0] = Tor, dann Feld; jede Tierart höchstens einmal (es gibt je Tier nur eine Figur) ----------
+// ---------- Aufstellung: elf[0] = Tor, dann Feld; gleiche Tierarten dürfen zusammen spielen (Peter 02.01.2027: „Meinetwegen können auch 4 Pinguine am Platz stehen“) ----------
 export const tier = (k, id) => k.kader.find((s) => s.id === id) || null;
 export function elfRichten(k) { // Lücken und Doppelte schließen
-  const elf = [], arten = new Set(), nimm = (s) => { elf.push(s.id); arten.add(s.art); };
+  const elf = [];
   for (let p = 0; p < ELF; p++) {
     const alt = tier(k, (k.elf || [])[p]);
-    if (alt && !elf.includes(alt.id) && !arten.has(alt.art)) { nimm(alt); continue; }
-    const spaeter = (k.elf || []).slice(p + 1), wahl = k.kader.filter((s) => !elf.includes(s.id) && !arten.has(s.art) && !spaeter.includes(s.id));
-    const pool = wahl.length ? wahl : k.kader.filter((s) => !elf.includes(s.id) && !arten.has(s.art));
+    if (alt && !elf.includes(alt.id)) { elf.push(alt.id); continue; }
+    const spaeter = (k.elf || []).slice(p + 1), wahl = k.kader.filter((s) => !elf.includes(s.id) && !spaeter.includes(s.id));
+    const pool = wahl.length ? wahl : k.kader.filter((s) => !elf.includes(s.id));
     pool.sort((a, b) => (p ? feldNote(b) - feldNote(a) : torNote(b) - torNote(a)));
-    if (pool[0]) nimm(pool[0]);
+    if (pool[0]) elf.push(pool[0].id);
   }
   k.elf = elf; return k;
 }
 export function aufstellen(k, platz, id) {
   const s = tier(k, id), e = k.elf; if (!s || !(platz >= 0 && platz < ELF) || e[platz] === id) return false;
-  let q = e.indexOf(id); if (q < 0) q = e.findIndex((x, i) => i !== platz && tier(k, x).art === s.art);
-  if (q >= 0) e[q] = e[platz];
+  const q = e.indexOf(id); if (q >= 0) e[q] = e[platz]; // steht es schon wo anders, tauschen die beiden den Platz; sonst geht nur, wer hier stand
   e[platz] = id; elfRichten(k); return true;
 }
 // Beste Aufstellung (Peter 31.12.2026: „soll ermüdete Spieler weniger berücksichtigen“): Müdigkeit zählt bei der Auswahl doppelt so stark wie im
 // Spiel. So sind die Besten über die Saison öfter ausgeruht (Messung über 60 Saisonen: mit acht Tieren im Schnitt +0,3 bis +0,5 Stärke je Spiel)
 const wahlFrische = (s) => 0.5 + 0.5 * s.frische / 100;
 export function besteElf(k) {
-  const g = (s, f) => f(s) * wahlFrische(s), da = k.kader.slice(), elf = [], arten = new Set();
-  for (let p = 0; p < ELF; p++) { const l = da.filter((s) => !elf.includes(s.id) && !arten.has(s.art)).sort((a, b) => (p ? g(b, feldNote) - g(a, feldNote) : g(b, torNote) - g(a, torNote))); if (l[0]) { elf.push(l[0].id); arten.add(l[0].art); } }
+  const g = (s, f) => f(s) * wahlFrische(s), da = k.kader.slice(), elf = [];
+  for (let p = 0; p < ELF; p++) { const l = da.filter((s) => !elf.includes(s.id)).sort((a, b) => (p ? g(b, feldNote) - g(a, feldNote) : g(b, torNote) - g(a, torNote))); if (l[0]) elf.push(l[0].id); }
   k.elf = elf; return elfRichten(k);
 }
-// Verkaufen geht, solange vier verschiedene Tierarten bleiben (sonst stünde keine Mannschaft auf dem Platz)
-export const entbehrlich = (k, id) => new Set(k.kader.filter((s) => s.id !== id).map((s) => s.art)).size >= ELF;
+// Verkaufen geht, solange vier Tiere bleiben (sonst stünde keine Mannschaft auf dem Platz)
+export const entbehrlich = (k, id) => k.kader.filter((s) => s.id !== id).length >= ELF;
 
 export function startKader(seed, feld = 1, tor = 1) { // feld/tor = alte Trainingsstufe 1…4 (Spielstände bis 0.37), 1 = Anfang
   const r = wuerfel(seed, 'kader'), arten = ART_IDS.slice(), l = [];

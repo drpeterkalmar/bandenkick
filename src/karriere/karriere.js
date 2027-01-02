@@ -170,11 +170,11 @@ export const elfAusgeruht = (k, pro = 3) => { const m = mannschaft(k, pro); retu
 export const gegnerStaerke = (s) => Math.min(99, 20 + 20 * s.stufe);
 // Vereinsstärke (Peter 31.12.2026: „Vereinsstärke (stärkste Aufstellung) anzeigen“): eigener Verein = beste mögliche Aufstellung, ausgeruht;
 // die anderen haben einen festen Wert, das Krawallspiel richtet sich nach der eigenen Liga
-export function staerksteElf(k, pro = 3) { // alle Aufstellungen durchrechnen: ein Tier im Tor, der Rest am Feld, jede Tierart einmal → { ids, note }
+export function staerksteElf(k, pro = 3) { // alle Aufstellungen durchrechnen: ein Tier im Tor, der Rest am Feld → { ids, note }
   let best = { ids: [], note: 0 }; const feld = k.kader.slice().sort((a, b) => T.feldNote(b) - T.feldNote(a));
   for (const tor of k.kader) {
-    const arten = new Set([tor.art]), ids = [tor.id]; let sum = T.torNote(tor);
-    for (const s of feld) if (ids.length < pro && !arten.has(s.art)) { arten.add(s.art); ids.push(s.id); sum += T.feldNote(s); }
+    const ids = [tor.id]; let sum = T.torNote(tor);
+    for (const s of feld) if (ids.length < pro && s !== tor) { ids.push(s.id); sum += T.feldNote(s); }
     const note = ids.length === pro ? sum / pro : 0; if (note > best.note) best = { ids, note };
   }
   return best;

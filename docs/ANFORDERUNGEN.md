@@ -68,3 +68,4 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A61 | „der tw soll bei einer parade nicht dem schuss entgegenspringen … Wenn er hechtet dann fast immer seitlich zu dem Punkt wo der Ball ins Tor treffen wird“ (1.1.): Sprung entlang der Torlinie, Körper liegt quer dazu | 0.54 | gilt | `tormann11`, `hecht` |
 | A62 | 02.01.2027: Landung nach dem Hechtsprung richten, damit der Tormann sauber am Rasen liegt (nicht schwebt, nicht einsinkt) | 0.54.1 | gilt | `hecht` |
 | A63 | 02.01.2027: Tormann am Boden lockerer, mit ausgestreckten Armen zum Ball und einem angewinkelten Knie | 0.54.2 | gilt | `hecht` |
+| A64 | „Meinetwegen können auch 4 Pinguine am Platz stehen“ (2.1.): gleiche Tierarten dürfen zusammen spielen, beim Einwechseln geht nur das Tier auf dem angetippten Platz | 0.55 | gilt | `staerke`, `namen`, `gleiche_tiere_bilder.py` |
