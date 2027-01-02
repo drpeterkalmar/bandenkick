@@ -129,10 +129,12 @@ export class Sonderregeln {
     const g = this.g, P = this.P, R = g.rules, b = g.ball, t = pl.team, d = g.score[1 - t] - g.score[t];
     if (!(P.sonntag > 0) || this.hilfe(t) < 0.5 || g.human < 0 || R.phase !== 'play' || R.golden || R.pen || this.clock < this.so[t].ab || d < (this.gold ? 2 : 1)) return null;
     if (R.keeper[t] === pl.id || b.p.y > 0.6 || R.schussSperre(pl)) return null;
-    const gx = g.vor(t) * g.cage.hx, D = Math.hypot(gx - b.p.x, b.p.z); if (D < P.sonntagVon || D > P.sonntagBis || Math.abs(b.p.z) > 0.9 * Math.abs(gx - b.p.x)) return null;
+    const gx = g.vor(t) * g.cage.hx, D = Math.hypot(gx - b.p.x, b.p.z); if (D < (P.sonntagTw ? P.sonntagNah : P.sonntagVon) || (P.sonntagTw ? Math.abs(gx - b.p.x) > g.cage.hx * 2 / 3 : D > P.sonntagBis) || Math.abs(b.p.z) > 0.9 * Math.abs(gx - b.p.x)) return null;
     const K = g.players[R.keeper[1 - t]], z0 = g.cage.gw - 0.36, z = z0 * (zs || (K && Math.abs(K.z) > 0.05 ? -Math.sign(K.z) : this.soRng.next() < 0.5 ? 1 : -1));
+    // Peter 02.01.2027: nur, wenn er auch hechten kann (steht im Torraum auf den Beinen, zwischen Ball und Tor)
+    if (P.sonntagTw && K && (!R.handsOk(K) || K.hand.mode !== 'none' || K.stumbleT > 0 || (gx - K.x) * (K.x - b.p.x) <= 0)) return null;
     // Tormann schon nah an der Schusslinie (< 0,9 m): kein Sonntagsschuss, sonst flöge der Ball sichtbar durch ihn durch
-    if (K) { const ax = gx - b.p.x, az = z - b.p.z, u = Math.min(1, Math.max(0, ((K.x - b.p.x) * ax + (K.z - b.p.z) * az) / (ax * ax + az * az))); if (Math.hypot(K.x - b.p.x - ax * u, K.z - b.p.z - az * u) < 0.9) return null; }
+    if (K) { const ax = gx - b.p.x, az = z - b.p.z, u = Math.min(1, Math.max(0, ((K.x - b.p.x) * ax + (K.z - b.p.z) * az) / (ax * ax + az * az))); if (Math.hypot(K.x - b.p.x - ax * u, K.z - b.p.z - az * u) < (P.sonntagTw ? P.sonntagFrei : 0.9)) return null; }
     // Weg frei: kein Feldspieler näher als 0,55 m an der Schusslinie, solange der Ball unter Kopfhöhe ist (erste 60 %)
     const ex = gx - b.p.x, ez = z - b.p.z, l2 = ex * ex + ez * ez;
     for (const o of g.players) { if (o.id === pl.id || (K && o.id === K.id)) continue; const u = ((o.x - b.p.x) * ex + (o.z - b.p.z) * ez) / l2; if (u > 0 && u < 0.6 && Math.hypot(o.x - b.p.x - ex * u, o.z - b.p.z - ez * u) < 0.55) return null; }
@@ -140,9 +142,15 @@ export class Sonderregeln {
     return { s: 9, x: gx, y: g.cage.gH - 0.34, z, high: true, lat: (ex * b.p.z + ex * (z - b.p.z)) / dl };
   }
   // Geschossen: Wartezeit neu, Tormann des Gegners kommt zu spät
-  sonntagWeg(pl) {
-    const g = this.g; this.so[pl.team].ab = Infinity; this.stats.sonntag[pl.team]++; this.soLetzt = { team: pl.team, t: g.t };
-    g.ueberrascht = { team: pl.team, bis: g.t + 0.6, dt: this.P.sonntagSpaet };
+  sonntagWeg(pl, z = 0) {
+    const g = this.g; this.so[pl.team].ab = Infinity; this.stats.sonntag[pl.team]++; this.soLetzt = { team: pl.team, t: g.t, z };
+    if (!this.P.sonntagTw) g.ueberrascht = { team: pl.team, bis: g.t + 0.6, dt: this.P.sonntagSpaet };
+  }
+
+  // Fliegt gerade ein Sonntagsschuss auf das Tor von `team`? → {t, z} (Schusszeit, Ecke) oder null. Nach jeder weiteren Berührung vorbei
+  sonntagGegen(team) {
+    const s = this.soLetzt, g = this.g;
+    return s && this.P.sonntagTw && s.team !== team && g.t - s.t < 0.9 && g.lastTouchT <= s.t + 0.02 ? s : null;
   }
 
   // Spielzeit (gespielt, ohne Pausen)

@@ -1455,7 +1455,7 @@ export class Player {
       ball.w.x += game.seite * 0.4 * rng.gauss(); ball.w.y += 0.4 * rng.gauss(); ball.w.z += game.seite * 0.4 * rng.gauss(); // (W2: · seite wie in kick)
     }
     ball.reseedKnuckle(rng);
-    if (plan.sonntag) game.sonder.sonntagWeg(this); // Peter 26.12.: „zufällig“ unhaltbar
+    if (plan.sonntag) game.sonder.sonntagWeg(this, plan.aim[2]); // Peter 26.12.: „zufällig“ unhaltbar
     this.touchCd = 0.35;
     this.bodyOffT = 0.3;
     this.lastTouchT = game.t;

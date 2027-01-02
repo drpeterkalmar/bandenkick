@@ -142,6 +142,7 @@ export class Rules {
         if (H.d < P.catchReach + 0.3 && b.p.y < H.hi) { this.bpTold = true; g.events.push({ type: 'rueckpass', team, player: pl.id, from: this.backPassFrom }); }
       }
       if (b.held >= 0 || !ok || g.t < pl.catchCd) continue;
+      if (g.sonder && g.sonder.sonntagGegen(team)) continue; // Sonntagsschuss: er springt, kommt aber nicht hin
       if (this.abstossSperre(pl)) continue; // n16 C: gegnerischer Abstoß – nicht fangen
       // Fangen: Ball in Reichweite der Hände
       const want = inp.hand || pl.hand.mode === 'dive' || inp.autoCatch;

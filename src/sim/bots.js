@@ -1140,6 +1140,19 @@ export class Bots {
     const gefuehrt = (P.penFuehrung && R.phase === 'penalty' && this.ownerTeam === 1 - team) || (this.tw11() && this.amFuss(team)); // (Peter 01.01.2027: auch im Spiel)
     // Bereit machen: Gegner führt den Ball aufs Tor zu (≤ 9 m) → beim Schuss ist ein Teil der Reaktionszeit schon vorbei
     if (gefuehrt && this.tw11() && vtow > 1 && Math.hypot(b.p.x - gx, b.p.z) < 9) { if (!(br.ahnBis > g.t - 0.1)) br.ahnAb = g.t; br.ahnBis = g.t; }
+    // Sonntagsschuss (Peter 02.01.2027): er hechtet immer, zur richtigen Seite, nur knapp zu kurz
+    const so = g.sonder && vtow > 4 && b.held < 0 ? g.sonder.sonntagGegen(team) : null;
+    if (so && !br.diveUsed && R.handsOk(pl)) {
+      inp.autoCatch = true; inp.hand = true; inp.mx = 0; inp.mz = 0; inp.sprint = false;
+      const tc = (pl.x - b.p.x) / b.v.x;
+      if (g.t - so.t >= P.sonntagSprung && tc > 0) {
+        const dz = so.z * 0.9 - pl.z, T = clamp(tc + 0.12, P.diveT, P.hechtTMax), s1 = 0.35 * tc + 0.65 * (tc - tc * tc / (2 * T));
+        inp.dive = true; inp.diveX = side * P.hechtVor; inp.diveZ = Math.sign(dz) || 1; inp.diveT = T;
+        inp.diveSp = clamp((Math.abs(dz) - 0.6 * P.diveReach * K.diveReach - P.sonntagKurz) / Math.max(0.05, s1), 2.2, P.diveSpeed);
+        br.diveUsed = true; this.stats.dives++;
+      }
+      return;
+    }
     if (vtow > 4 && b.held < 0 && !gefuehrt) {
       const tc = (pl.x - b.p.x) / (b.v.x || 1e-6);
       if (tc > 0 && tc < 1.2) {

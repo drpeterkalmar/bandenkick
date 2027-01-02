@@ -493,6 +493,10 @@ export const DEFAULTS = {
   // sonntagSpaet s zu spät. Frühestens sonntagWarte1 s (1 Tor hinten) bzw. sonntagWarte2 s (ab 2 Toren) nach dem letzten Tor oder Sonntagsschuss
   // (Zeiten für 90 s je Halbzeit, ± 40 % Zufall). Er bringt höchstens den Ausgleich, nie die Führung. 0 = aus     [?sonntag=0]
   sonntag: 1, sonntagWarte1: 38, sonntagWarte2: 16, sonntagVon: 7, sonntagBis: 15, sonntagSpaet: 0.3,
+  // Peter 02.01.2027: „die npc sonntagsschüsse nicht an der Mittellinie ohne Torparadeversuch abfeuern das ist zu auffällig. Vielleicht eher im
+  // letzten spielfelddrittel mit tw hechten“ – nur noch aus dem letzten Drittel vor dem Tor (ab sonntagNah m), und der Tormann hechtet immer:
+  // sonntagSprung s nach dem Schuss zur richtigen Seite, die Hände kommen sonntagKurz m zu kurz. 0 = wie bis 0.56.1   [?sonntagTw=0]
+  sonntagTw: 1, sonntagNah: 5, sonntagSprung: 0.07, sonntagKurz: 0.3, sonntagFrei: 0.9,
   // Peter 26.12.: „Vielleicht kannst du den Boost unauffälliger machen zB ein genialer Sonntagsschuss der „zufällig“ unhaltbar ist“ – ab Stufe
   // boostMild (2 = Mittel) kein sichtbarer Boost mehr (Lauftempo, Schusstempo, schwächerer Tormann, aufholTor), dafür kommt der Sonntagsschuss
   // früher. Je 40 Spiele: Stufe 2 Endabstand 0,1 (vorher 0,2), ≥ 4 Tore vorn 2 %. Auf Stufe 1 bleibt der Boost: ohne ihn gewinnt Orange 87
