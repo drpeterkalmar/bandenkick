@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = 'd57ae1f5c1';
+const VERSION = 'e1e830e7e3';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -95,6 +95,7 @@ const ASSETS = [
   'src/render/schoen.js',
   'src/render/sonder.js',
   'src/render/stadien.js',
+  'src/render/stadien_berge.js',
   'src/render/stimmung.js',
   'src/render/teamfarben.js',
   'src/render/torbruch.js',
@@ -209,7 +210,7 @@ const HASH = {
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
 "src/aussehen.js": "44f202b7c48e40de",
-"src/build.js": "96cf50929060178f",
+"src/build.js": "a40a7cdf3bfca7b3",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "af216204be76d5da",
@@ -256,14 +257,15 @@ const HASH = {
 "src/render/schatten.js": "e6bfa8ca9c7ab322",
 "src/render/schoen.js": "7dd4d8016fd80951",
 "src/render/sonder.js": "d98dbdbb6cad1423",
-"src/render/stadien.js": "c14be417d169bd6a",
+"src/render/stadien.js": "7a47357da980f4e6",
+"src/render/stadien_berge.js": "df9b19eda982981d",
 "src/render/stimmung.js": "b7195522664cbad6",
 "src/render/teamfarben.js": "3e7f8dd338527fd0",
 "src/render/torbruch.js": "93b46e3e77c5e358",
 "src/render/torknall.js": "52ef0eaa65f34195",
 "src/render/training.js": "d207e6d654d0e7b4",
 "src/render/umgebung.js": "5cdab9f6b4e7d53a",
-"src/render/zuschauer.js": "a73d82521058d7f4",
+"src/render/zuschauer.js": "c48e28559d6646bb",
 "src/render/zuschauer_plaetze.js": "d0ca4cb695395e8a",
 "src/render3/fell.js": "91e2850123bc2d8d",
 "src/render3/index.js": "cf4d46f39f5e87f8",

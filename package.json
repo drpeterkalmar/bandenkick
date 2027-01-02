@@ -1,6 +1,6 @@
 {
   "name": "bandenkick",
-  "version": "0.56.2",
+  "version": "0.57.0",
   "private": true,
   "type": "module",
   "description": "Bandenkick – 3-gegen-3-Kleinfeldfußball mit Bande und Netz (Three.js, PWA)",

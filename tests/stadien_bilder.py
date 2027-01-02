@@ -5,6 +5,11 @@ O = sys.argv[1]; os.makedirs(O, exist_ok=True); ids = sys.argv[2:] or ['tal', 'r
 with sync_playwright() as pw, Server(ROOT) as srv:
     s = Session(pw, srv.base, 'klein')
     s.open('?nosw&nohelp&startprobe=0&q=1&seed=11&licht=tag&ton=0'); s.pg.wait_for_timeout(2500)
+    # erst fotografieren, wenn das Publikum fertig gezeichnet ist (sonst fehlt es auf dem ersten Platz)
+    for _ in range(60):
+        if s.ev("()=>{let a=0;__game.scene.traverse(o=>{if(o.name==='zuschauer')a=o.material.uniforms.uAppear.value});return a>=0.99}"): break
+        s.pg.wait_for_timeout(2000)
+    else: rot.append('Publikum fehlt')
     for i in ids:
         s.pg.set_viewport_size({'width': 844, 'height': 390})
         s.ev("(i)=>{__game.setMode('menu');__game.spielStarten({stufe:2,stil:'konter',stadion:i,zerst:false})}", i); s.pg.wait_for_timeout(300)

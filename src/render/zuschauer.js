@@ -138,6 +138,36 @@ export function zuschauerAufstellung(n, cage, nah = 1) {
   return n > ALT_ZAHL ? zuschauerPlaetze(n, cage || { hx: 12, hz: 7.5, gD: 1, gw: 1.5 }, 912, nah) : SPOTS.slice(0, n);
 }
 
+// Peter 02.01.2027 („mach die Umgebung und die Zuschauer eines … Designs würdig“): Licht des Platzes fürs Publikum, gemeinsam für alle Netze.
+// schatten 0 = Park (dort ist der Schatten in den Boden gebacken), sonst Stärke; sonne = Richtung zum Licht; ton = Farbe des Lichts; rand = heller Saum von oben
+export const PUBLIKUM = { schatten: { value: 0 }, sonne: { value: new THREE.Vector3(0.331, 0.588, -0.738) }, ton: { value: new THREE.Color(1, 1, 1) }, rand: { value: new THREE.Color(0, 0, 0) } };
+
+// Schatten der Zuschauer: weicher Fleck unter den Füßen und ein kurzer Schlagschatten von der Sonne weg (1 Draw-Call, teilt Plätze und Sichtbarkeit)
+function publikumSchatten(g, u) {
+  const q = new THREE.PlaneGeometry(1, 1), s = new THREE.InstancedBufferGeometry(); s.index = q.index; s.setAttribute('position', q.attributes.position);
+  for (const n of ['iPos', 'iB', 'iVis']) s.setAttribute(n, g.attributes[n]);
+  s.instanceCount = g.instanceCount;
+  const m = new THREE.Mesh(s, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uSch: PUBLIKUM.schatten, uSo: PUBLIKUM.sonne, uKn: u.uKn, uAppear: u.uAppear },
+    vertexShader: `attribute vec3 iPos; attribute vec4 iB; attribute float iVis; uniform float uSch; uniform vec3 uSo; uniform vec4 uKn; varying vec2 vP; varying float vL;
+      void main() {
+        if (uSch <= 0.0 || iVis <= 0.0 || (uKn.w > 0.0 && uKn.z * clamp(1.3 - length(iPos.xz - uKn.xy) / (4.0 + 10.0 * uKn.z), 0.0, 1.0) > 0.3)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec2 w = -normalize(uSo.xz + vec2(1e-4)), n = vec2(w.y, -w.x); // Vorderseite nach oben
+        vL = min(iPos.y > 0.05 ? 0.35 : 1.5, 0.95 * length(uSo.xz) / max(0.25, uSo.y)) * iB.x;
+        vec2 h = vec2(0.5 * vL + 0.5 * iB.x, 0.46 * iB.x), p = position.xy * 2.0 * h;
+        vP = vec2(p.x + 0.5 * vL, p.y) / iB.x; vL /= iB.x;
+        vec2 o = iPos.xz + w * (p.x + 0.5 * vL * iB.x) + n * p.y;
+        gl_Position = projectionMatrix * viewMatrix * vec4(o.x, iPos.y + 0.015, o.y, 1.0);
+      }`,
+    fragmentShader: `uniform float uSch, uAppear; varying vec2 vP; varying float vL;
+      void main() {
+        float fuss = smoothstep(1.0, 0.15, length(vP / vec2(0.44, 0.36)));
+        float t = clamp(vP.x / max(vL, 0.01), 0.0, 1.0), koerper = smoothstep(1.0, 0.45, length(vec2(vP.x - clamp(vP.x, 0.0, vL), vP.y) / mix(0.3, 0.42, t))) * (0.75 - 0.35 * t);
+        gl_FragColor = vec4(0.05, 0.035, 0.07, max(0.75 * fuss, koerper) * uSch * uAppear);
+      }` }));
+  m.frustumCulled = false; m.renderOrder = 1; m.name = 'zuschauer_schatten'; return m;
+}
+
 export class Zuschauer {
   // opts.spots: Plätze (Standard SPOTS); tragen sie art/g (neue Aufstellung), regelt update() die Sichtbarkeit je Zuschauer
   constructor(atlas, opts = {}) {
@@ -180,13 +210,13 @@ export class Zuschauer {
       uLight: { value: new THREE.Color(1, 1, 1) }, uCalm: { value: opts.calm ? 1 : 0 }, uAppear: { value: 0 }, uHideX: { value: -1e4 }, uHideS: { value: 1 }, uKn: { value: new THREE.Vector4(0, 0, 0, -1) }, uKnH: { value: 0 },
       uTeamA: { value: new THREE.Color(TEAM_COLORS[0]) }, uTeamB: { value: new THREE.Color(TEAM_COLORS[1]) },
     }]);
-    u.uMap.value = atlas.tex;
+    u.uMap.value = atlas.tex; u.uTon = PUBLIKUM.ton; u.uRand = PUBLIKUM.rand;
     const aa = !!opts.aa;
     this.mat = new THREE.ShaderMaterial({
       uniforms: u, fog: true, alphaToCoverage: aa, defines: aa ? { A2C: 1 } : {},
       vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec4 iB; attribute vec3 iD; attribute float iVis;
         uniform float uTime, uEx, uExT, uClap, uCalm, uHideX, uHideS, uKnH; uniform vec4 uKn; uniform float uEb, uRows; uniform vec3 uFuss; uniform vec2 uGrid, uSize; uniform vec3 uTeamA, uTeamB;
-        varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
+        varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis; varying vec2 vK;
         #include <fog_pars_vertex>
         void main() {
           if (iPos.x * uHideS < uHideX || iVis <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } // (W2: uHideS = −1 → hinter dem rechten Tor; Wunsch 09.12.: iVis)
@@ -234,12 +264,12 @@ export class Zuschauer {
           if (ebene > 0.5 && position.y < 0.5) p += (tc + vec3(0.0, tan(hw), 0.0)) * (0.02 - q.y) / tan(hw); // Füße vor der Körpermitte: auf dem Sehstrahl bis knapp über den Boden
           float ux = iB.y > 0.0 ? uv.x : 1.0 - uv.x;
           vUv = vec2((col + ux) / uGrid.x, (uGrid.y - 1.0 - row + uv.y) / uGrid.y);
-          vTint = iB.z;
+          vTint = iB.z; vK = vec2(uv.y, 0.02 / uGrid.y);
           vec4 mvPosition = viewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight; uniform float uAppear; varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
+      fragmentShader: `uniform sampler2D uMap; uniform vec3 uLight, uTon, uRand; uniform float uAppear; varying vec2 vK; varying vec3 vTeam; varying vec2 vUv; varying float vTint; varying float vVis;
         #include <fog_pars_fragment>
         void main() {
           float sicht = min(uAppear, vVis);  // sanft einblenden (Wunsch 09.12.: vVis 0 = ausgeblendet, siehe zuschauer_plaetze.js)
@@ -247,6 +277,8 @@ export class Zuschauer {
           vec4 c = texture2D(uMap, vUv);
           c.rgb /= max(c.a, 0.02);                                   // Kanten aus dem Atlas ohne dunklen Saum
           float hell = max(c.r, c.b), fan = smoothstep(0.35, 0.75, (min(c.r, c.b) - c.g) / max(hell, 0.004)); c.rgb = mix(c.rgb, vTeam * min(hell, 1.4), fan); // Fanartikel: Magenta → Mannschaftsfarbe
+          float saum = clamp(c.a - texture2D(uMap, vUv + vec2(0.0, vK.y)).a, 0.0, 1.0);   // Oberkante: Licht von hinten oben
+          c.rgb = c.rgb * uTon * mix(0.7, 1.0, smoothstep(0.02, 0.3, vK.x)) + uRand * saum * (0.35 + c.rgb);
           #ifdef A2C
             float a = (c.a - 0.5) / max(fwidth(c.a), 1e-4) + 0.5;
             if (a < 0.02) discard;
@@ -262,12 +294,13 @@ export class Zuschauer {
     });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.name = 'zuschauer';
+    this.boden = publikumSchatten(g, u); this.mesh.add(this.boden);
     this.ex = 0; this.exT = 99; this.clap = 0; this.t = 0;
   }
   // Tor: alle jubeln (Jubler hüpfen mit erhobenen Armen, die anderen klatschen), klingt in ~6 s ab
   goal() { this.ex = 1; this.exT = 0; }
   // Wunsch 09.12.: nur die ersten n zeichnen (niedrigste Grafikstufe; die Reihenfolge der Plätze ist rundum gemischt)
-  setCount(n) { this.mesh.geometry.instanceCount = Math.max(0, Math.min(this.n, n)); }
+  setCount(n) { this.mesh.geometry.instanceCount = this.boden.geometry.instanceCount = Math.max(0, Math.min(this.n, n)); }
   // Pfostenschuss, Parade, Abpfiff: kurzer Beifall
   applause(k = 0.6, dur = 1.6) { this.clap = Math.max(this.clap, k); this.clapDur = dur; }
   // hideX: Zuschauer mit x · hideS < hideX ausblenden (Hochformat: hinter dem Tor unter der Kamera; W2: hideS = −1 nach dem Seitenwechsel)
