@@ -64,7 +64,7 @@ export function spectatorBake(A, renderer, scene, poses = POSES, fans = null) {
       model.position.y = 0.015;
       const kl = v ? KLEIDER[v][name] : null;
       if (kl) { // Fell der Ausführungen 1 und 2 immer verschieden; Hut und Frisur vertragen sich nicht
-        const felle = FELLE[name].filter(Boolean), a = aussehen(`fan${v}`, name); a.fell = felle[(r + (v - 1) * Math.ceil(felle.length / 2)) % felle.length][1]; a.frisur = kl[4] || 'keine'; a.extra = kl[5] || 'keins';
+        const felle = FELLE[name].filter(Boolean), a = aussehen(`fan${v}`, name); a.fell = felle[(r + (v - 1) * Math.ceil(felle.length / 2)) % felle.length][1]; a.frisur = kl[4] || 'keine'; a.extra = kl[5] || 'keins'; a.hut = a.hals = 'keins';
         weg.push(...fanAnziehen(model, name, a, kl));
       }
       const holder = new THREE.Group(); holder.add(model); root.add(holder);

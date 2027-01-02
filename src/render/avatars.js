@@ -11,8 +11,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { AUGFORM } from '../aussehen.js';
-import { kopfForm, haarNetz } from './haare.js';
-import { hutNetz, schalNetz, handNetz, SCHLUESSEL } from './fanartikel.js';
+import { Bau, kopfForm, haarNetz } from './haare.js';
+import { hutNetz, schalNetz, halsSchmuck, handNetz, SCHLUESSEL } from './fanartikel.js';
 import { AIR_POSE } from '../sim/technique.js';
 import { figureShadowTexture, figureShadowGeometry } from './stimmung.js';
 import { KTX2_AVATARE } from './avatar_ktx2.js';
@@ -188,9 +188,17 @@ const RUSS_GLSL = `uniform vec2 uRuss; float ruH(vec3 p) { return fract(sin(dot(
   void ruRechne(vec3 m) { if (uRuss.x < 0.005) return; float n = 0.5 * ruN(m * 4.5) + 0.3 * ruN(m * 13.0) + 0.2 * ruN(m * 41.0), s = 1.0 - 0.95 * uRuss.x; ruW = smoothstep(s - 0.42, s + 0.2, n); float k = 4.0 * ruW * (1.0 - ruW); ruG = uRuss.y * k * k * k * smoothstep(0.5, 0.75, ruN(m * 34.0)); }`; // Rußflecken: Anteil, glimmender Rand
 // Fell umfärben (src/aussehen.js): nur der Grundton uHaupt der Tierart wechselt, Schattierung bleibt; Bauch, Schnauze, Flecken nicht
 const FARB_GLSL = `uniform vec4 uFarbe; uniform vec3 uHaupt; const vec3 PLL = vec3(0.2126, 0.7152, 0.0722);
-  vec3 plUm(vec3 c) { if (uFarbe.a < 0.5) return c; float w = 1.0 - smoothstep(0.17, 0.33, distance(sqrt(max(c, 0.0)), sqrt(uHaupt))); return mix(c, uFarbe.rgb * clamp(dot(c, PLL) / max(dot(uHaupt, PLL), 0.004), 0.45, 1.5), w); }`;
+uniform vec4 uMuster; uniform vec3 uMusF; uniform vec3 uVers; float plMus = 0.0;
+  // Fellmuster (Peter 02.01.2027): q = Ruhepose in Metern (y oben, x seitlich). 1 Streifen, 2 Tupfen, 3 Socken, 4 Flecken, 5 Verlauf
+  void plMuster(vec3 q) { if (uMuster.x < 0.5) return; vec3 s = q + uMuster.y; float n = ruN(s * 9.0);
+    if (uMuster.x < 1.5) plMus = smoothstep(0.1, 0.42, sin((q.y * 52.0 + abs(q.x) * 34.0) + n * 5.0));
+    else if (uMuster.x < 2.5) { vec3 g = s * 11.0, z = floor(g); float d = 1.0; for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) for (int c = -1; c < 2; c++) { vec3 o = vec3(float(a), float(b), float(c)), h = z + o; d = min(d, length(o + 0.25 + 0.5 * vec3(ruH(h), ruH(h + 7.1), ruH(h + 3.7)) - fract(g))); } plMus = 1.0 - smoothstep(0.3, 0.38, d); }
+    else if (uMuster.x < 3.5) plMus = max(1.0 - smoothstep(0.17, 0.2, q.y + 0.03 * n), smoothstep(0.33, 0.36, abs(q.x) + 0.03 * n) * (1.0 - smoothstep(0.85, 0.9, q.y)));
+    else if (uMuster.x < 4.5) plMus = smoothstep(0.53, 0.57, ruN(s * 5.0));
+    else plMus = smoothstep(0.35, 1.25, q.y + 0.12 * (n - 0.5)); plMus *= uMuster.z; }
+  vec3 plUm(vec3 c) { if (uFarbe.a < 0.5 && uMuster.x < 0.5) return c; float w = 1.0 - smoothstep(0.17, 0.33, distance(sqrt(max(c, 0.0)), sqrt(uHaupt))), h = clamp(dot(c, PLL) / max(dot(uHaupt, PLL), 0.004), 0.45, 1.5); vec3 f = uFarbe.a < 0.5 ? c : uFarbe.rgb * h; return mix(c, mix(f, uMusF * h, plMus), w); }`;
 // Werte je Figur, von Haut, Fell und Leibchen gemeinsam benutzt
-const lookWerte = () => ({ uFarbe: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaupt: { value: new THREE.Vector3(1, 1, 1) }, uAuge: { value: new THREE.Vector2(-1, -1) }, uAugF: { value: new THREE.Vector4(0, 0, 0, 0) }, uRuss: { value: new THREE.Vector2(0, 0) }, uRussLeib: { value: new THREE.Vector2(0, 0) }, uMass: { value: 1 } });
+const lookWerte = () => ({ uMuster: { value: new THREE.Vector4(0, 0, 1, 0) }, uMusF: { value: new THREE.Vector3(1, 1, 1) }, uVers: { value: new THREE.Vector3() }, uFarbe: { value: new THREE.Vector4(1, 1, 1, 0) }, uHaupt: { value: new THREE.Vector3(1, 1, 1) }, uAuge: { value: new THREE.Vector2(-1, -1) }, uAugF: { value: new THREE.Vector4(0, 0, 0, 0) }, uRuss: { value: new THREE.Vector2(0, 0) }, uRussLeib: { value: new THREE.Vector2(0, 0) }, uMass: { value: 1 } });
 let _plMat = null, _fellTex = null;
 function fellTextur() { // Fasern als Höhenfeld → Normalen (RG) + Helligkeit (B), kachelbar
   if (_fellTex) return _fellTex;
@@ -235,7 +243,7 @@ ${FARB_GLSL}`)
           float plD = (vInnen.a - 0.5) * 0.1;                   // Abstand zur Fleck-Kante in m
           float plW = fwidth(plD) + 1e-5;
           vec3 plCol = mix(vColor.rgb, vInnen.rgb * vInnen.rgb, 1.0 - smoothstep(-plW, plW, plD));
-          plCol = plUm(plCol); ruRechne(vRest * uMass); if (uAugF.a > 0.5 && vAuge > 0.5 && dot(plCol, PLL) < 0.2) plCol = uAugF.rgb; // Knopfaugen: dunkler Ton, Glanzpunkt bleibt weiß
+          plMuster(vRest * uMass + uVers); plCol = plUm(plCol); ruRechne(vRest * uMass); if (uAugF.a > 0.5 && vAuge > 0.5 && dot(plCol, PLL) < 0.2) plCol = uAugF.rgb; // Knopfaugen: dunkler Ton, Glanzpunkt bleibt weiß
           float plLinie = plNaht * (1.0 - smoothstep(0.0009, 0.0009 + plW * 1.5, abs(plD)));
           plCol *= 1.0 - 0.5 * plLinie;
           ${billig ? '' : `vec3 plB = abs(vRestN); plB = plB * plB; plB = plB * plB; plB /= dot(plB, vec3(1.0));
@@ -312,7 +320,7 @@ function fellMaterial(S, look) { // S = Meter je Einheit der (quantisierten) Pun
         float plAl = clamp(plHo / max(fwidth(plHo), 0.02) + 0.5, 0.0, 1.0); if (plAl < 0.25) discard; diffuseColor.a = plAl; // läuft um Augen und Mund weich aus: kürzer und schütterer
         float plD = (vInnen.a - 0.5) * 0.1; float plW = fwidth(plD) + 1e-5;
         vec3 plCol = mix(vColor.rgb, vInnen.rgb * vInnen.rgb, 1.0 - smoothstep(-plW, plW, plD));
-        plCol = plUm(plCol); ruRechne(vRest * uS); plCol = mix(plCol, vec3(0.016, 0.0145, 0.0135) * (1.0 + 1.2 * vT), 0.94 * ruW);
+        plMuster(vRest * uS + uVers); plCol = plUm(plCol); ruRechne(vRest * uS); plCol = mix(plCol, vec3(0.016, 0.0145, 0.0135) * (1.0 + 1.2 * vT), 0.94 * ruW);
         diffuseColor.rgb *= plCol * uH * mix(1.0, mix(0.7, 1.16, vT) * (0.86 + 0.2 * plBu), smoothstep(0.1, 0.7, plFell)) * (0.93 + 0.14 * plHa.g);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.8, 0.36, 0.03) * ruG * vT;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -329,6 +337,8 @@ const massstab = (body) => { // Meter je Einheit der (quantisierten) Punkte
   for (let i = 1; i < p.count; i += 7) { const d = pt(i).distanceTo(a); if (d > far) { far = d; ib = i; } }
   return far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
 };
+const versatz = (body, S) => { const p = body.geometry.attributes.position; return body.getVertexPosition(0, new THREE.Vector3()).applyMatrix4(body.matrixWorld).sub(new THREE.Vector3().fromBufferAttribute(p, 0).multiplyScalar(S)); }; // Ruhepose = Punkt × S + Versatz
+const musterSetzen = (L, A) => { const m = (A && A.muster) || 0; L.uMuster.value.set(m, m ? (A.samen % 97) * 0.13 : 0, m === 5 ? 0.9 : 1, 0); if (m) { const c = new THREE.Color(A.musterFarbe); L.uMusF.value.set(c.r, c.g, c.b); } };
 const _kopf = new Map();
 // Randpunkte der Haut: je Knochen die äußersten Punkte in 14 Richtungen (Ruhepose), einmal je Tierart – für den tiefsten Punkt im Liegen
 const _rand = new Map(), _lh = new THREE.Vector3();
@@ -352,6 +362,19 @@ function kopfMessen(name, body, bones) { // Kopfform je Tierart einmal in der Ru
   const augen = ['Auge_L', 'Auge_R'].map((n) => bones[n] && bones[n].getWorldPosition(new THREE.Vector3())).filter(Boolean);
   const K = { form: pts.length > 20 ? kopfForm(pts, augen) : null, inv: bones.Bip01_Head.matrixWorld.clone().invert() }; _kopf.set(name, K); return K;
 }
+// Halsumfang je Tierart einmal in der Ruhepose aus dem Rumpf messen, ohne Kopf und Arme (Schal, Halstuch, Fliege). b = Knochen dieser Figur
+const _hals = new Map();
+function halsMessen(name, body, bones) {
+  const b = bones.Bip01_Spine2 || bones.Bip01_Spine1 || bones.Bip01_Neck, K = kopfMessen(name, body, bones); if (!bones.Bip01_Neck || !K.form) return null;
+  if (!_hals.has(name)) {
+    let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+    const h = bones.Bip01_Neck.getWorldPosition(new THREE.Vector3()), si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, p = []; h.y -= 0.02;
+    for (let i = 0; i < si.count; i += 2) { let w = 0; for (let k = 0; k < 4; k++) if (/Spine|Neck|Pelvis/.test(body.skeleton.bones[si.getComponent(i, k)].name)) w += sw.getComponent(i, k); if (w < 0.6) continue; const q = body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld); if (Math.abs(q.y - h.y) < 0.06) p.push(q.sub(h)); }
+    const r = (w) => { const d = [Math.sin(w), Math.cos(w)], l = p.filter((q) => q.x * d[0] + q.z * d[1] > 0.85 * Math.hypot(q.x, q.z)).map((q) => Math.hypot(q.x, q.z)); return Math.min(K.form.R * 0.95, Math.max(K.form.R * 0.45, ...l) + 0.012); };
+    _hals.set(name, { h, r, dick: K.form.R * 0.17, inv: b.matrixWorld.clone().invert() });
+  }
+  return { ..._hals.get(name), b };
+}
 // Zuschauer (31.12.2026): einen frischen Klon wie einen Spieler einfärben und frisieren, dazu Fanartikel. A = aussehen(…) oder null,
 // kleid = [Hut, Schal, Leibchen, Hand]. Gibt zurück, was nach dem Zeichnen weg muss.
 export function fanAnziehen(model, name, A, kleid = []) {
@@ -363,20 +386,39 @@ export function fanAnziehen(model, name, A, kleid = []) {
   const an = (g, bone, inv) => { if (!g) return; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.matrix.copy(inv); m.frustumCulled = false; bone.add(m); weg.push(g); }, inv = (b) => b.matrixWorld.clone().invert();
   const pt = (i) => body.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(body.matrixWorld), ort = (b) => b.getWorldPosition(new THREE.Vector3());
   if (A) {
-    body.material = plueschNeu(body.material.userData.opts, L); weg.push(body.material); L.uMass.value = massstab(body); L.uHaupt.value.copy(hauptFarbe(name, body)); L.uAuge.value.set(ix('Auge_L'), ix('Auge_R'));
+    body.material = plueschNeu(body.material.userData.opts, L); weg.push(body.material); L.uMass.value = massstab(body); L.uVers.value.copy(versatz(body, L.uMass.value)); musterSetzen(L, A); L.uHaupt.value.copy(hauptFarbe(name, body)); L.uAuge.value.set(ix('Auge_L'), ix('Auge_R'));
     if (A.fell != null) { c.setHex(A.fell); L.uFarbe.value.set(c.r, c.g, c.b, 1); } c.setHex(A.auge); L.uAugF.value.set(c.r, c.g, c.b, 1);
     if (K.form) an(haarNetz(K.form, A), kopf, K.inv);
   }
   if (hut && K.form) an(hutNetz(K.form, hut), kopf, K.inv);
-  if (schal && bones.Bip01_Neck && K.form) { // Halsumfang aus dem Rumpf messen, ohne Kopf und Arme
-    const h = ort(bones.Bip01_Neck), si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, p = []; h.y -= 0.02;
-    for (let i = 0; i < si.count; i += 2) { let w = 0; for (let k = 0; k < 4; k++) if (/Spine|Neck|Pelvis/.test(body.skeleton.bones[si.getComponent(i, k)].name)) w += sw.getComponent(i, k); if (w < 0.6) continue; const q = pt(i); if (Math.abs(q.y - h.y) < 0.06) p.push(q.sub(h)); }
-    const r = (w) => { const d = [Math.sin(w), Math.cos(w)], l = p.filter((q) => q.x * d[0] + q.z * d[1] > 0.85 * Math.hypot(q.x, q.z)).map((q) => Math.hypot(q.x, q.z)); return Math.min(K.form.R * 0.95, Math.max(K.form.R * 0.45, ...l) + 0.012); };
-    const b = bones.Bip01_Spine2 || bones.Bip01_Spine1 || bones.Bip01_Neck; an(schalNetz(h, r, K.form.R * 0.17), b, inv(b));
-  }
+  if (schal) { const H = halsMessen(name, body, bones); if (H) an(schalNetz(H.h, H.r, H.dick), H.b, H.inv); }
   if (trikot && leib) { leib.visible = true; leib.material = new THREE.MeshStandardMaterial({ color: SCHLUESSEL, roughness: 1, metalness: 0, name: 'leibchen' }); weg.push(leib.material); }
   if (hand && bones.Bip01_R_Hand) { const b = bones.Bip01_R_Hand, p = ort(b), d = p.clone().sub(ort(bones.Bip01_R_Forearm)).normalize(); an(handNetz(p.clone().addScaledVector(d, 0.06), d, 0.12), b, inv(b)); }
   return weg;
+}
+// Peter 02.01.2027 („Bitte Leibchen reparieren“): Haut tief unter dem Stoff wird nicht gezeichnet, nahe am Rand ohne Fell; neben den Öffnungen läuft das lange Fell
+// weich aus, statt über den Saum zu hängen. Einmal je Tierart in der Ruhepose, eigene Kopie der Punkte (die Zuschauer tragen teils kein Leibchen).
+const _unter = new WeakMap(); export const UNTER = { rand: 0.02, an: true };
+function unterLeibchen(name, body, leib) {
+  if (_unter.has(body.geometry)) return _unter.get(body.geometry); // je Körpernetz, nicht je Name
+  let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const g0 = body.geometry, p = g0.attributes.position, no = g0.attributes.normal, c = g0.attributes.color, n = p.count, lg = leib.geometry, ra = lg.attributes._rand, Z = 0.05;
+  const gitter = new Map(), key = (x, y, z) => Math.floor(x / Z) * 73856093 ^ Math.floor(y / Z) * 19349663 ^ Math.floor(z / Z) * 83492791, rand = [], v = new THREE.Vector3();
+  for (let i = 0; i < lg.attributes.position.count; i++) { leib.getVertexPosition(i, v).applyMatrix4(leib.matrixWorld); const q = [v.x, v.y, v.z]; if (ra && ra.getX(i) > 0.25) { rand.push(q); continue; } const k = key(v.x, v.y, v.z); if (!gitter.has(k)) gitter.set(k, []); gitter.get(k).push(q); }
+  const bedeckt = new Uint8Array(n), tief = new Uint8Array(n), C = new Float32Array(n * 4), weich = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < n; i++) {
+    body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld); const x = v.x, y = v.y, z = v.z; v.set(no.getX(i), no.getY(i), no.getZ(i)).normalize();
+    let drin = false, dr = 9;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const q of gitter.get(key(x + a * Z, y + b * Z, z + e * Z)) || []) { // Stoff liegt außen davor?
+      const X = q[0] - x, Y = q[1] - y, W = q[2] - z, l = X * v.x + Y * v.y + W * v.z, d2 = X * X + Y * Y + W * W; if (l > -0.004 && l < 0.05 && d2 - l * l < 0.0012) drin = true; }
+    for (const q of rand) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (d < dr) dr = d; } dr = Math.sqrt(dr); tief[i] = drin && dr > UNTER.rand ? 1 : 0;
+    bedeckt[i] = drin && dr > 0.012 ? 1 : 0;
+    const al = c.getW(i), naht = al >= 0.475 ? 0.5 : 0, lang = (al - naht) / 0.45, kurz = drin ? 0 : lang > 0.2 ? 0.2 + (lang - 0.2) * weich(0.01, 0.07, dr) : lang;
+    C[i * 4] = c.getX(i); C[i * 4 + 1] = c.getY(i); C[i * 4 + 2] = c.getZ(i); C[i * 4 + 3] = naht + 0.45 * Math.min(lang, kurz);
+  }
+  const g = new THREE.BufferGeometry(), I = []; for (let t = 0; t < g0.index.count; t += 3) { const a = g0.index.getX(t), b = g0.index.getX(t + 1), e = g0.index.getX(t + 2); if (!(tief[a] && tief[b] && tief[e])) I.push(a, b, e); } // tief unter dem Stoff wird gar nichts gezeichnet
+  g.setIndex(I); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]);
+  g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.boundingSphere = g0.boundingSphere; g.boundingBox = g0.boundingBox; g.userData.bedeckt = bedeckt; _unter.set(g0, g); return g;
 }
 const _haupt = new Map();
 function hauptFarbe(name, body) { // häufigste Fellfarbe der Tierart (linear)
@@ -393,7 +435,7 @@ function fellHuelle(body, look) {
   const S = far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
   const g = new THREE.InstancedBufferGeometry(); g.index = g0.index; for (const n in g0.attributes) g.setAttribute(n, g0.attributes[n]);
   g.instanceCount = 6;
-  const m = new THREE.SkinnedMesh(g, fellMaterial(S, look)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
+  const m = new THREE.SkinnedMesh(g, fellMaterial(look.uMass.value || S, look)); m.name = 'fell'; m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
   m.bind(body.skeleton, body.bindMatrix); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = body.receiveShadow; m.visible = false; m.raycast = () => {};
   return m;
 }
@@ -636,12 +678,14 @@ export class Avatar {
     this.cull = opts.cull !== false; // n4 (Audit #8): Sichtbarkeitsprüfung wieder an, ?cull=0 = aus wie bisher
     const body = this.meshes.find((m) => /body/.test(m.material.name)) || this.meshes[0];
     this.look = lookWerte();
-    if (istKuscheltier(name) && body.material.userData.opts) { const ix = (n) => body.skeleton.bones.findIndex((b) => b.name === n); body.material = plueschNeu(body.material.userData.opts, this.look); this.look.uMass.value = massstab(body); this.look.uHaupt.value.copy(hauptFarbe(name, body)); this.look.uAuge.value.set(ix('Auge_L'), ix('Auge_R')); this.kopfPunkte = body; }
+    if (istKuscheltier(name) && body.material.userData.opts) { const ix = (n) => body.skeleton.bones.findIndex((b) => b.name === n); body.material = plueschNeu(body.material.userData.opts, this.look); this.look.uMass.value = massstab(body); this.look.uVers.value.copy(versatz(body, this.look.uMass.value)); this.look.uHaupt.value.copy(hauptFarbe(name, body)); this.look.uAuge.value.set(ix('Auge_L'), ix('Auge_R')); this.kopfPunkte = body; }
     this.bib = makeBib(body, TEAM_COLORS[team], opts.deko && opts.deko.num, leib);
     if (istKuscheltier(name)) bibRuss(this.bib.material, this.look, massstab(body));
     if (!leib) body.parent.add(this.bib);
     this.meshes.push(this.bib);
     if (this.kopfPunkte) { const K = kopfMessen(name, body, this.bones); this.kopfForm = K.form; this.kopfInv = K.inv; }
+    if (this.kopfPunkte) this.hals = halsMessen(name, body, this.bones);
+    if (leib && this.kopfPunkte && UNTER.an && opts.unter !== false) body.geometry = unterLeibchen(name, body, leib); // erst nach den Messungen an der unveränderten Haut
     this.fell = opts.fell && istKuscheltier(name) ? fellHuelle(body, this.look) : null; this.fellN = 6; this.fellW = 0;
     if (this.fell) { // Werte dieser Figur unmittelbar vor dem Zeichnen setzen
       const F = this.fell, U = F.material.userData, ix = (n) => F.skeleton.bones.findIndex((b) => b.name === n), hL = ix('Bip01_L_Hand'), hR = ix('Bip01_R_Hand');
@@ -773,8 +817,13 @@ export class Avatar {
     if (A) { c.setHex(A.auge); L.uAugF.value.set(c.r, c.g, c.b, 1); } else L.uAugF.value.w = 0;
     [this.augX, this.augY] = A ? AUGFORM[A.form] : [1, 1]; for (const n of ['Auge_L', 'Auge_R']) if (this.bones[n]) this.bones[n].scale.set(this.augX, this.augY, 1);
     if (this.haar) { this.haar.parent.remove(this.haar); this.haar.geometry.dispose(); this.haar = null; }
-    const g = A && kopf && this.kopfForm ? haarNetz(this.kopfForm, A) : null; if (!g) return;
+    if (this.halsNetz) { this.halsNetz.parent.remove(this.halsNetz); this.halsNetz.geometry.dispose(); this.halsNetz = null; }
+    musterSetzen(L, A); if (!A || !kopf || !this.kopfForm) return;
     this.haarMat = this.haarMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, name: 'haar' });
+    const H = this.hals, hg = A.hals && A.hals !== 'keins' && H ? halsSchmuck(A.hals, H.h, H.r, H.dick, A.halsFarbe, A.hutFarbe2) : null;
+    if (hg) { const m = this.halsNetz = new THREE.Mesh(hg, this.haarMat); m.name = 'hals'; m.matrixAutoUpdate = false; m.matrix.copy(H.inv); m.castShadow = m.receiveShadow = false; m.raycast = () => {}; H.b.add(m); }
+    const B = new Bau(); haarNetz(this.kopfForm, A, B); if (A.hut && A.hut !== 'keins') hutNetz(this.kopfForm, A.hut, B, A.hutFarbe, A.hutFarbe2);
+    const g = B.p.length ? B.fertig() : null; if (!g) return;
     this.haar = new THREE.Mesh(g, this.haarMat); this.haar.name = 'haar'; this.haar.matrixAutoUpdate = false; this.haar.matrix.copy(this.kopfInv); this.haar.castShadow = false; this.haar.receiveShadow = false; this.haar.raycast = () => {}; kopf.add(this.haar);
   }
   // Ruß 0…0,9 und Glut 0…1 (src/sim/russ.js): Flecken im Fell, kürzere Härchen, Haare verkohlen

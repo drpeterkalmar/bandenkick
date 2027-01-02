@@ -69,3 +69,4 @@ nie ein roter Test. Tests ohne Pfad liegen in `tests/node/<name>.test.mjs`.
 | A62 | 02.01.2027: Landung nach dem Hechtsprung richten, damit der Tormann sauber am Rasen liegt (nicht schwebt, nicht einsinkt) | 0.54.1 | gilt | `hecht` |
 | A63 | 02.01.2027: Tormann am Boden lockerer, mit ausgestreckten Armen zum Ball und einem angewinkelten Knie | 0.54.2 | gilt | `hecht` |
 | A64 | „Meinetwegen können auch 4 Pinguine am Platz stehen“ (2.1.): gleiche Tierarten dürfen zusammen spielen, beim Einwechseln geht nur das Tier auf dem angetippten Platz | 0.55 | gilt | `staerke`, `namen`, `gleiche_tiere_bilder.py` |
+| A65 | „Bitte Leibchen reparieren und die Accessoires, frisuren und fellfarben abwechslungsreicher machen“ (2.1.): kein Fell durch den Stoff; Hüte, Halsschmuck, Fellmuster, mehr Frisuren und Farben | 0.56 | gilt | `torso`, `leibchen_sicht.mjs`, `russ` |

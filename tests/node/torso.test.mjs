@@ -14,7 +14,9 @@ import { report } from './report.mjs';
 import { spieler } from './avatar_spieler.mjs';
 
 const { ladeAvatare } = await import('./avatar_node.mjs');
-const { SAETZE, Avatar, ORDNER_TIERFORM3, figurOrdner, nummerFeld } = await import('../../src/render/avatars.js');
+const { SAETZE, Avatar, UNTER, ORDNER_TIERFORM3, figurOrdner, nummerFeld } = await import('../../src/render/avatars.js');
+if (process.env.KT_UNTER) Object.assign(UNTER, JSON.parse(process.env.KT_UNTER));
+const wieFrueher = (f) => { const an = UNTER.an; UNTER.an = false; const r = f(); UNTER.an = an; return r; }; // 0.16.x ohne die Leibchen-Reparatur vom 02.01.2027 messen, sonst verschiebt sie den Maßstab
 const NAMEN = [...new Set(SAETZE.kuscheltiere.roster4.flat())];
 const NEU_ORDNER = process.env.KT_NEU || 'assets/kuscheltiere_n24'; // Körper-Umbau 0.17 gegen 0.16.x; Stufe 5 (23.12.) hat absichtlich einen größeren Kopf → figur5.test.mjs
 const ZIEL = /kuscheltiere(_n24)?$/.test(NEU_ORDNER) ? 0.5 : 0.55 / 0.77; // Wirbelkette neu ÷ 0.16.x
@@ -110,7 +112,7 @@ const DPOSEN = { stehen: [spieler(), {}], laufen: [spieler({ speed: 3, vx: 3 }),
 const durch = (A) => { const s = {}; for (const n of NAMEN) for (const [pl, st] of Object.values(DPOSEN)) {
   const av = new Avatar(A, n, 0, { shadows: false }); av.phase = 0; if (st.keeper) for (const g of av.gloves) g.visible = true;
   for (let i = 0; i < 70; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60, ...st }); if (i === 45 || i === 69) for (const [g, v] of Object.entries(durchdringung(av, THREE))) s[g] = (s[g] || 0) + v; } } return s; };
-const [DA, DB] = [durch(ALT), durch(NEU)];
+const [DA, DB] = [wieFrueher(() => durch(ALT)), durch(NEU)];
 for (const [g, txt] of [['schwanz', 'Schwanz'], ['bein', 'Beine am Saum'], ['arm', 'Ärmchen'], ['handschuh', 'Tormann-Handschuhe']]) {
   check(`Durchdringung Leibchen ↔ ${txt} (Stand, Lauf, Sprint, Schuss, Halten, Hechten; Kanten, Summe) höchstens wie 0.16.x`, DB[g] || 0, 0, DA[g] || 0, '', `0.16.x ${DA[g] || 0}`);
 }
@@ -149,6 +151,10 @@ check('Innenseite des Leibchens sichtbar (Mittel über 60 Blickrichtungen, schli
 check('Innenseite des Leibchens sichtbar, Mittel über Tiere und Posen (0.16.x 0,26 %, vorher 1,4 %)', inSum / inN * 100, 0, 0.4, '%');
 yes('Umschlag: Leibchen-Material mit Innenseite wie außen beleuchtet (avatars.js, nur bei Umschlag)', NAMEN.every((n) => { const av = new Avatar(NEU, n, 0, { shadows: false }); return !!av.bib.geometry.attributes._rand && /I(Ru)?$/.test(av.bib.material.customProgramCacheKey()); })
   && NAMEN.every((n) => { const av = new Avatar(ALT, n, 0, { shadows: false }); return !av.bib.geometry.attributes._rand && !/I(Ru)?$/.test(av.bib.material.customProgramCacheKey()); }));
+// Peter 02.01.2027 („Bitte Leibchen reparieren“): was man davon wirklich sieht, mit Fell (tests/node/leibchen_sicht.mjs); vorher Mittel 2,65 %, schlimmstes 5,7 %
+{ const { fellSicht, SPOSEN } = await import('./leibchen_sicht.mjs'), SPIEL = (await ladeAvatare(NAMEN)).A; let sum = 0, n = 0, max = 0, wo = '';
+  for (const [p, [pl, st]] of Object.entries(SPOSEN)) for (const t of NAMEN) { const x = fellSicht(SPIEL, t, THREE, pl, st); sum += x; n++; if (x > max) { max = x; wo = `${t} ${p}`; } }
+  check('Fell, das durchs Leibchen sticht, von außen sichtbar (Mittel über Tiere und Posen)', sum / n, 0, 0.7, '%'); check('Fell, das durchs Leibchen sticht, von außen sichtbar (schlimmstes Tier und Pose)', max, 0, 1.6, '%', wo); }
 // Durchstechen bei erhobenen Armen (Jubel) und im Hecht, dazu Lauf und Schuss – wie tests/node/leibchen_durch_probe.mjs: je Tier und Pose der
 // schlimmste von vier Zeitpunkten, Summe über die Tiere; vorher (368e632) Jubel Arme 879 / Rumpf 471, Hecht 988 / 422 gegen 0.16.x 213 / 31,
 // 678 / 21
@@ -163,7 +169,7 @@ const durch4 = (A) => { const s = {}; for (const p of Object.keys(JPOSEN)) s[p] 
     for (let i = 0; i < 70; i++) { av.update(1 / 60, pl, { x: 0, z: 0, t: i / 60, ...st }); if (![40, 50, 60, 69].includes(i)) continue; for (const [g, v] of Object.entries(durchdringung(av, THREE))) r[g] = Math.max(r[g] || 0, v); }
     for (const [g, v] of Object.entries(r)) s[p][g] = (s[p][g] || 0) + v;
   } return s; };
-const [JA, JB] = [durch4(ALT), durch4(NEU)];
+const [JA, JB] = [wieFrueher(() => durch4(ALT)), durch4(NEU)];
 for (const p of Object.keys(JPOSEN)) for (const [g, txt] of [['arm', 'Arme'], ['rumpf', 'Rumpf']]) {
   const a = JA[p][g] || 0, b = JB[p][g] || 0, grenze = DURCH_GRENZE[p][g];
   check(`Durchstechen ${p === 'jubel' ? 'Jubel (Arme hoch)' : p === 'hecht' ? 'Hecht' : p === 'laufen' ? 'Lauf' : 'Schuss'}: ${txt} durch den Stoff (Kanten, Summe 8 Tiere) neu ÷ 0.16.x`,
