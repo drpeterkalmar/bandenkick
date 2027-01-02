@@ -1,5 +1,5 @@
 // Service-Worker: offline spielbar, Cache-Busting über Inhalts-Hash (tools/update_sw.py)
-const VERSION = '6c62d835fa';
+const VERSION = '90990ee5bb';
 const CACHE = 'bandenkick-' + VERSION;
 const ASSETS = [
   './',
@@ -209,7 +209,7 @@ const HASH = {
 "src/audio/sound.js": "c3bc3724c95178c5",
 "src/audio/tonliste.js": "689aec28f1b1016f",
 "src/aussehen.js": "44f202b7c48e40de",
-"src/build.js": "05d03ec52a69337d",
+"src/build.js": "0b4080ffc2c72379",
 "src/input/gesture.js": "8e79b8e7c502f910",
 "src/input/input.js": "8e01cc0366204f9b",
 "src/karriere/chance.js": "af216204be76d5da",
@@ -222,7 +222,7 @@ const HASH = {
 "src/karriere/vereine.js": "082fae7dc415921b",
 "src/karriere/vereinsfarben.js": "f5d86a1a0dc54681",
 "src/karriere/vorstellung.js": "54ef686f217217a8",
-"src/main.js": "9cbdc91dabf925d9",
+"src/main.js": "0d5b41169bbfd327",
 "src/render/abend.js": "9a8de020fa2c322c",
 "src/render/actors.js": "4433ba92a641743f",
 "src/render/ausbau.js": "fad7239ae95c4cfe",
@@ -282,8 +282,8 @@ const HASH = {
 "src/sim/druckwelle.js": "a52ac898394ab70a",
 "src/sim/fanedit.js": "bff491bf291d6619",
 "src/sim/highlights.js": "bf1b8074c7ed22e0",
-"src/sim/hochpass.js": "38e3d24906b381c2",
-"src/sim/kickplan.js": "47010273bca620be",
+"src/sim/hochpass.js": "b604ff040506a67a",
+"src/sim/kickplan.js": "8d86c574200a6a48",
 "src/sim/lab.js": "4941875d97647657",
 "src/sim/nachdrall.js": "6e7b85c795590d1e",
 "src/sim/params.js": "4489f6ff15bf2e64",

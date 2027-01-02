@@ -7,14 +7,13 @@
 //  - Sicherheit: für jeden Gegner, ob er irgendeinen Punkt der Bahn, den er in der Höhe erreicht (Fuß, Brust, Kopf mit Sprung,
 //    Tormann mit den Händen), rechtzeitig erreicht (Reaktion + Laufweg) → Zeitreserve „slack“ (s, > 0 = er kommt zu spät)
 import { Ball } from './ball.js';
-import { setKick, chipBack, clamp } from './kickplan.js';
+import { setKick, chipBack, clamp, jePhysik, rollTable, chipTable } from './kickplan.js';
 
 const DEG = Math.PI / 180;
 const EMPTY_CAGE = { rects: [], bars: [], hx: 1e4, hz: 1e4, top: 1e4, bH: 1e4 };
 // Tabelle: Abflug 10 … 60°, Tempo 3 … 30 m/s, Proben alle 0,04 s bis 3 s
 const LE0 = 10, LDE = 5, LNE = 11, LU0 = 3, LDU = 0.5, LNU = 55, LDT = 0.04, LNT = 76;
 export const HOCH_H = [1.0, 1.3, 1.7];             // m Ankunftshöhe (Ballmitte): Volley, Brust, Kopf
-const cache = new WeakMap();
 // Effet des Kurvenpasses (rad/s um die Hochachse): 0,5 × spinMax
 export const kurvenSpin = (P) => 0.5 * P.spinMax * 2 * Math.PI;
 // n14: Drall des hohen Passes (rad/s, + = Rückdrall): bis 0.10.0 der Rückdrall der Flanke, mit passtempo > 1 Vorwärtsdrall
@@ -42,11 +41,13 @@ function build(P, side) {
   return { X, Y, V, Z };
 }
 export function lobTable(P, curve = false) {
-  let c = cache.get(P);
-  if (!c) { c = {}; cache.set(P, c); }
-  if (curve) return c.s || (c.s = build(P, kurvenSpin(P)));
-  return c.t || (c.t = build(P, 0));
+  const c = jePhysik(P); // (je Stadion eigene Flugbahnen)
+  if (curve) return c.lobS || (c.lobS = build(P, kurvenSpin(P)));
+  return c.lobT || (c.lobT = build(P, 0));
 }
+
+// Alle Tabellen zum jetzigen Platz beim Spielstart rechnen (rund 0,7 s je neuer Physik), sonst ruckelt der erste Pass. Test passplatz
+export function passVorrechnen(P) { rollTable(P); chipTable(P); lobTable(P); lobTable(P, true); }
 
 // Bahn für Winkel-Index e und Tempo u (zwischen zwei Tabellenzeilen linear): schreibt Proben in out (x längs, y, z quer, v, t)
 function pathRow(T, e, u, out) {

@@ -28,12 +28,19 @@ export const PASS_ELEV = 1.5 * DEG;
 export const passRoll = (u, r) => -0.3 * u / r;
 
 // Planungs-Parameter: Flatterball aus (Vorhersage = mittlere Bahn)
-const cacheP = new WeakMap();
-function planP(P) {
-  let c = cacheP.get(P);
-  if (!c) { c = { P0: { ...P, knuckleF30: 0 } }; cacheP.set(P, c); }
-  return c;
+// Peter 02.01.2027 („Pässe … gehen jetzt weit über den Ziel Spieler hinaus“): Das Stadion ändert Schwerkraft, Luft und Rasen im selben P.
+// Alles Vorausgerechnete gilt deshalb je Physik; vorher galt für alle Plätze die des ersten Spiels nach dem Laden. Test passplatz
+const PHYSIK = ['g', 'rho', 'turfMuSlide', 'turfRoll0', 'turfRoll1'];
+const _jePhysik = new WeakMap();
+export function jePhysik(P) { // Ablage für Vorausgerechnetes: { P0, roll, chip, … } zur jetzigen Physik von P
+  let a = _jePhysik.get(P); if (!a) { a = { l: [], c: null }; _jePhysik.set(P, a); }
+  const passt = (c) => { for (let i = 0; i < PHYSIK.length; i++) if (c.ph[i] !== P[PHYSIK[i]]) return false; return true; };
+  if (a.c && passt(a.c)) return a.c;
+  a.c = a.l.find(passt) || null;
+  if (!a.c) { a.c = { ph: PHYSIK.map((k) => P[k]), P0: { ...P, knuckleF30: 0 } }; a.l.push(a.c); }
+  return a.c;
 }
+const planP = jePhysik;
 
 // ---------------- Roll-Tabelle (flacher Pass) ----------------
 const RU0 = 1, RDU = 0.5, RNU = 51;          // Abspieltempo 1 … 26 m/s
@@ -134,8 +141,7 @@ export function chipSpeedFor(P, elDeg, D) {
 }
 
 // ---------------- Flug-Integrator und Ziel-Löser ----------------
-const _fb = new WeakMap();
-function flyBall(P) { let b = _fb.get(P); if (!b) { b = new Ball(planP(P).P0); _fb.set(P, b); } return b; }
+function flyBall(P) { const c = planP(P); return c.fb || (c.fb = new Ball(c.P0)); }
 const _a = new V3();
 // Freier Flug (ohne Käfig) bis zur Ebene (p − Q)·n ≥ 0 oder Bodenberührung/Zeitende.
 // spin(dx, dz) → [wx, wy, wz]. Gibt {x, y, z, t, hit: 'plane'|'ground'|'time', vx, vy, vz} zurück.
@@ -217,10 +223,9 @@ export const spinOf = (back, side) => (dx, dz) => [-dz * back, side, dx * back];
 // ---------------- Ballvorhersage im echten Käfig ----------------
 // Simuliert den aktuellen Ball (ohne Flattern) T Sekunden im Käfig. Proben alle `every` Takte:
 // {t, x, y, z, vx, vy, vz, bounce} (bounce = Aufsetzer seit der letzten Probe). Ohne Spieler.
-const _pb = new WeakMap();
 export function predictBall(P, cage, ball, T = 1.0, every = 2, out = []) {
-  let b = _pb.get(P);
-  if (!b) { b = new Ball(planP(P).P0); b.events = []; _pb.set(P, b); }
+  const c = planP(P); let b = c.pb;
+  if (!b) { b = c.pb = new Ball(c.P0); b.events = []; }
   b.p.copy(ball.p); b.v.copy(ball.v); b.w.copy(ball.w); b.contact = ball.contact; b.net.depth = 0; b.netWas = false;
   out.length = 0;
   const DT = 1 / 120, n = Math.round(T / DT);
@@ -236,9 +241,8 @@ export function predictBall(P, cage, ball, T = 1.0, every = 2, out = []) {
 
 // Abprall an der Längsbande für einen flach gespielten, rollenden Pass, gemessen mit der echten Ballphysik:
 // ρ = tan(Ausfallswinkel)/tan(Einfallswinkel) und Tempo danach. Effet (spinY) dreht den Abprall.
-const bankCache = new WeakMap();
 export function bankRatio(P, cage, spinY = 0) {
-  let m = bankCache.get(P); if (!m) { m = new Map(); bankCache.set(P, m); }
+  const c = planP(P), m = c.bank || (c.bank = new Map());
   const key = spinY.toFixed(1);
   if (m.has(key)) return m.get(key);
   const b = new Ball(P);

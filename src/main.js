@@ -6,6 +6,7 @@ import { Gelaende } from './render/gelaende.js';
 import { KarriereUi } from './ui/karriere_ui.js';
 import { Spielzahlen, bericht } from './sim/spielzahlen.js';
 import { stadionBasis, stadionSetzen, stadionVon } from './stadien.js';
+import { passVorrechnen } from './sim/hochpass.js';
 import { Stadien } from './render/stadien.js';
 import { STILE } from './sim/taktik.js';
 import { ARTEN } from './karriere/kader.js';
@@ -195,7 +196,7 @@ const zerstBasis = Wahl.zerstBasis(P), stadBasis = stadionBasis(P), penBasis = P
 const newGame = () => {
   const spiel = !challengeId && !solo, w = (spiel && plan) || freund;
   stadion = spiel ? qs.get('stadion') || w.stadion || 'park' : 'park';
-  stadionSetzen(P, stadBasis, stadion); setSchwereKrumen(P.g); setSchwereSpur(P.g);
+  stadionSetzen(P, stadBasis, stadion); passVorrechnen(P); setSchwereKrumen(P.g); setSchwereSpur(P.g);
   P.penalty = spiel && plan && plan.penalty !== undefined ? plan.penalty : penBasis;
   P.verlZeit = spiel && plan && plan.verl !== undefined ? plan.verl : verlBasis; // Karriere: keine Remis (Peter 28.12.2026)
   Wahl.zerstSetzen(P, zerstBasis, !spiel || !!P.zerstoerung || (w.zerst && !qs.has('zerstoerung')));
