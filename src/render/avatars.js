@@ -331,6 +331,20 @@ const massstab = (body) => { // Meter je Einheit der (quantisierten) Punkte
   return far / Math.max(1e-6, Math.hypot(p.getX(ib) - p.getX(0), p.getY(ib) - p.getY(0), p.getZ(ib) - p.getZ(0)));
 };
 const _kopf = new Map();
+// Randpunkte der Haut: je Knochen die äußersten Punkte in 14 Richtungen (Ruhepose), einmal je Tierart – für den tiefsten Punkt im Liegen
+const _rand = new Map(), _lh = new THREE.Vector3();
+function randPunkte(name, body) {
+  if (_rand.has(name)) return _rand.get(name);
+  const p = body.geometry.attributes.position, si = body.geometry.attributes.skinIndex, sw = body.geometry.attributes.skinWeight, R = [], best = new Map();
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) { const n = Math.abs(x) + Math.abs(y) + Math.abs(z); if (n === 1 || n === 3) R.push([x, y, z]); }
+  for (let i = 0; i < p.count; i++) {
+    let b = 0; for (let k = 1; k < 4; k++) if (sw.getComponent(i, k) > sw.getComponent(i, b)) b = k;
+    b = si.getComponent(i, b);
+    let B = best.get(b); if (!B) best.set(b, B = R.map(() => [-Infinity, -1]));
+    for (let r = 0; r < R.length; r++) { const d = p.getX(i) * R[r][0] + p.getY(i) * R[r][1] + p.getZ(i) * R[r][2]; if (d > B[r][0]) B[r] = [d, i]; }
+  }
+  const I = [...new Set([...best.values()].flat().map((e) => e[1]))]; _rand.set(name, I); return I;
+}
 function kopfMessen(name, body, bones) { // Kopfform je Tierart einmal in der Ruhepose vermessen; inv: Figuren-Raum → Kopfknochen
   if (_kopf.has(name)) return _kopf.get(name);
   let top = body; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
@@ -693,6 +707,7 @@ export class Avatar {
     this.phase = Math.random();
     this.special = null; this.specialW = 0; this.specialName = '';
     this.ready = 0; this.lean = 0; this.leanSide = 0; this.dive = 0;
+    if (this.kuschel) { this.haut = this.meshes.find((m) => /body/.test(m.material.name)) || this.meshes[0]; randPunkte(name, this.haut); } // schon beim Laden (einmal 7 ms), nicht erst beim ersten Hechtsprung
     this.prevFace = 0; this.turnRate = 0;
     // n5: glatt = geglättete Lauf-Gewichte, je Sonderbewegung eigenes Gewicht, geglättete Stemm-Neigung; ?glatt=0 = wie n4
     this.glatt = opts.glatt !== false;
@@ -874,7 +889,10 @@ export class Avatar {
     const plantK = Math.min(1, pl.plant || 0);
     this.lean += (plantK * 0.45 - this.lean) * Math.min(1, ds * 12);
     const diveMode = pl.hand && (pl.hand.mode === 'dive' || pl.hand.mode === 'ground');
-    this.dive += ((diveMode ? 1 : 0) - this.dive) * Math.min(1, ds * (diveMode ? 9 : (pl.P && pl.P.aufstehRate) || 4));
+    // Peter 02.01.2027: Aufstehen läuft in 0,12 s weich an (vorher am schnellsten im ersten Bild → Ruck vom Rasen weg)
+    this.aufT = diveMode ? 0 : (this.aufT ?? 9) + ds;
+    const anlauf = pl.P && pl.P.hechtLiegt > 0 ? Math.min(1, 0.25 + this.aufT / 0.16) : 1;
+    this.dive += ((diveMode ? 1 : 0) - this.dive) * Math.min(1, ds * (diveMode ? 9 : ((pl.P && pl.P.aufstehRate) || 4) * anlauf));
     const hold = st.holding ? 1 : 0;
     this.holdW = (this.holdW || 0) + (hold - (this.holdW || 0)) * Math.min(1, ds * 8);
     const kt = pl.kickT ?? 9;
@@ -952,6 +970,10 @@ export class Avatar {
       // Nacht 2d: ausgestreckt – im Flug hebt der Körper im Bogen ab und liegt waagrecht (Rolle bis ~88°), danach flach
       // am Boden; Flugdauer je Hechtsprung (hand.T)
       const h = pl.hand, fl = h.mode === 'dive' ? Math.sin(Math.PI * Math.min(1, h.t / (h.T || 0.38))) : 0;
+      // Peter 02.01.2027: sauber am Rasen landen. Ab etwa einem Drittel der Flugzeit sinkt er auf den Boden und liegt dort ganz flach
+      // (vorher 72° gekippt und 11–15 cm über dem Rasen); beim Aufstehen klingt beides mit this.dive aus
+      if (diveMode) { const u = h.mode === 'dive' ? Math.max(0, Math.min(1, (h.t / (h.T || 0.38) - 0.35) / 0.65)) : 1; this.landW = u * u * (3 - 2 * u); }
+      const la = pl.P && pl.P.hechtLiegt > 0 ? this.landW || 0 : 0, flach = 1.25 + 0.28 * (fl + la - fl * la);
       // n5: Seite beim Absprung merken – beim Aufstehen dreht der Tormann sich, die Seite kippte dann in einem Bild um
       const PP = pl.P;
       if (PP && PP.hechtfeld) {
@@ -965,12 +987,12 @@ export class Avatar {
         }
         const f = pl.face, wx = this.diveW[0], wz = this.diveW[1];
         const vor = wx * Math.cos(f) + wz * Math.sin(f), links = wx * Math.sin(f) - wz * Math.cos(f);
-        const A = (1.25 + 0.28 * fl) * this.dive, sA = Math.sin(A);
+        const A = flach * this.dive, sA = Math.sin(A);
         roll = -Math.asin(Math.max(-1, Math.min(1, sA * links))); pitch = Math.atan2(sA * vor, Math.cos(A));
       } else {
         let seite = side >= 0 ? -1 : 1;
         if (this.glatt) { if (this.diveSeite === null || (this.dive < 0.05 && diveMode)) this.diveSeite = seite; seite = this.diveSeite; }
-        roll = seite * (1.25 + 0.28 * fl) * this.dive;
+        roll = seite * flach * this.dive;
       }
       this.tilt.position.y = this.hh - 0.55 * this.dive + 0.32 * fl;
     } else this.tilt.position.y = this.hh - 0.08 * this.lean / 0.45; // im Stemmschritt leicht in die Knie
@@ -1066,6 +1088,7 @@ export class Avatar {
     if (this.ik && this.tbS > 0.01) this.seitschritt(); // W1: Nachstellschritt (vor der Boden-IK, die den Fuß nur anhebt)
     if (this.ik && this.gelenke && !(this.akroPose && this.spezialHub(pl, st, ds))) this.ausfall(kt, dt);
     this.tanzLuft = !!(st.tanz && Math.abs(st.tanz.pitch) > 0.6); // im Salto keine Füße zum Boden ziehen
+    if (this.dive > 0.01 && this.kuschel && pl.P && pl.P.hechtLiegt > 0) this.liegHub(); // vor der Boden-IK: sie übernimmt beim Aufrichten weich
     if (this.ik) this.fussIK(pl, kt, dt);
     if (this.glatt && Avatar.beinFix !== false) this.ristDrehen(pl, kt, ds, kb);
     if (this.glatt && this.traeg) this.traegheit(dt, ds === 1);
@@ -1324,6 +1347,18 @@ export class Avatar {
     C.quaternion.copy(IK.qP.copy(IK.hip).invert().multiply(IK.knee));
     F.quaternion.copy(IK.qP.copy(IK.knee).invert().multiply(IK.qF));
     T.updateMatrixWorld(true);
+  }
+  // Peter 02.01.2027: Landung nach dem Hechtsprung. Tiefster Punkt der fertigen Haltung (wenige Randpunkte der Haut + Handschuhe):
+  // gelandet liegt er genau am Rasen, beim Abspringen und Aufstehen steckt nichts darin
+  liegHub() {
+    const body = this.haut, I = randPunkte(this.name, body);
+    let low = 9;
+    for (let k = 0; k < I.length; k++) low = Math.min(low, body.getVertexPosition(I[k], _lh).applyMatrix4(body.matrixWorld).y);
+    for (const g of this.gloves) if (g.visible) low = Math.min(low, _lh.setFromMatrixPosition(g.matrixWorld).y - 0.082);
+    low += 0.015; // Plüsch drückt sich leicht in den Rasen
+    const w = (this.landW || 0) * Math.min(1, this.dive * 1.25), u = Math.min(1, this.dive / 0.25), hub = low < 0 ? -low * u * u * (3 - 2 * u) : -low * w;
+    if (Math.abs(hub) < 0.0005) return;
+    this.tilt.position.y += hub; this.root.updateMatrixWorld(true);
   }
   // W1712: Spezialkick – die Sim plant den Treffpunkt für die alten, langen Beine (Ball bis ~2 m hoch). Damit das Körperteil der
   // Kuscheltier-Figur sichtbar am Ball ist, hebt/schiebt die Grafik den ganzen Körper über den Flug weich zum Ball (wie der Ausfallschritt,

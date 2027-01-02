@@ -29,7 +29,8 @@ with Server() as srv, sync_playwright() as pw:
     for art, kick in [('gerade', f"__game.kick({{from:[{-hx + 9.5}, 0.3, -2], v:[-19.5, 1.6, 6.6], w:[0,0,0]}})"),
                       ('schraeg', f"__game.kick({{from:[{-hx + 5.0}, 0.3, -6.0], v:[-9.0, 1.2, 15.0], w:[0,0,0]}})")]:
         for ph, cond in [('flug', "g.players[0].hand.mode === 'dive' && g.players[0].hand.t > 0.18"),
-                         ('boden', "g.players[0].hand.mode === 'ground' && g.players[0].hand.t > 0.25")]:
+                         ('boden', "g.players[0].hand.mode === 'ground' && g.players[0].hand.t > 0.25"),
+                         ('auf', "(g._lg = g._lg || (g.players[0].hand.mode === 'ground' ? g.t : 0)) && g.players[0].hand.mode === 'none' && g.players[0].hand.t >= 0 && (g._au = g._au || g.t) && g.t > g._au + 0.08")]:
             for cn, cam in [('seite', seite), ('vorn', vorn)]:
                 shot(s, f'{art}_{ph}_{cn}', base + kick, cond, cam)
     errs = s.errors + ['JSERR ' + e for e in s.ev('window.__errors')]

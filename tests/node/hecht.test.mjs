@@ -13,7 +13,7 @@ const check = (name, value, lo, hi, unit = '', note = '') => rows.push({ name, v
 const { ladeAvatare } = await import('./avatar_node.mjs');
 const { SAETZE, Avatar } = await import('../../src/render/avatars.js');
 const NAMEN = [...new Set(SAETZE.kuscheltiere.roster.flat())];
-const { A } = await ladeAvatare(NAMEN);
+const { A, THREE } = await ladeAvatare(NAMEN);
 
 // Kopfrichtung (Füße → Kopf) der Figur nach t s Hechtsprung; Tormann bei x (eigenes Tor auf dieser Seite), Blick face, Hechtrichtung dz
 function kipp(name, x, face, dz, phase, P) {
@@ -46,4 +46,25 @@ check('Kopf nie ins eigene Tor (kleinster Anteil Richtung Feld)', minFeld, 0, 0.
 check('liegt waagrecht (kleinster waagrechter Anteil)', minLiegt, 0.85, 1);
 check('?hechtfeld=0: alter Stand kippte zur Gegenseite (Anteil der Lagen)', altGegen / n, 0.99, 1, '', 'Gegenprobe Vorzeichenfehler');
 check('?hechtfeld=0: alter Stand kippte teils ins Tor (Lagen)', altTor, 1, Infinity, '', 'schräger Blick');
+// Peter 02.01.2027: „Landung richten, damit er sauber am Rasen liegt“ – tiefster Hautpunkt (jeder zweite) am Boden und beim Aufstehen, in cm
+const _v = new THREE.Vector3();
+function landung(name, dz, P) {
+  const av = new Avatar(A, name, 0, { shadows: false }), x = -10.5, r = { hoch: -99, rumpf: -99, tief: 99, ruck: 0 }; let i = 0, vor = null;
+  const takt = (mode, t) => { av.update(1 / 60, spieler({ face: 0, x, z: 0, hand: { mode, dx: 0, dz, t, T: 0.38 }, P }), { x, z: 0, t: i++ / 60, keeper: true });
+    av.root.updateMatrixWorld(true); let low = 99, bib = 99;
+    for (const o of av.meshes) for (let k = 0; k < o.geometry.attributes.position.count; k += 2) { const y = o.getVertexPosition(k, _v).applyMatrix4(o.matrixWorld).y * 100; low = Math.min(low, y); if (o === av.bib) bib = Math.min(bib, y); }
+    const y = av.tilt.position.y * 100; if (vor !== null) r.ruck = Math.max(r.ruck, Math.abs(y - vor)); vor = y; return [low, bib]; };
+  for (let k = 0; k < 6; k++) takt('none', 0);
+  for (let k = 0; k < 23; k++) r.tief = Math.min(r.tief, takt('dive', (k + 1) / 60)[0]);
+  for (let k = 0; k < 18; k++) { const [l, b] = takt('ground', (k + 1) / 60); r.hoch = Math.max(r.hoch, l); r.rumpf = Math.max(r.rumpf, b); r.tief = Math.min(r.tief, l); }
+  for (let k = 0; k < 30; k++) r.tief = Math.min(r.tief, takt('none', 0)[0]);
+  return r;
+}
+const sammeln = (P) => { const R = NAMEN.flatMap((n) => [1, -1].map((d) => landung(n, d, P))); return { hoch: Math.max(...R.map((r) => r.hoch)), rumpf: Math.max(...R.map((r) => r.rumpf)), tief: Math.min(...R.map((r) => r.tief)), ruck: Math.max(...R.map((r) => r.ruck)) }; };
+const ln = sammeln(STD), la = sammeln(makeParams('hechtLiegt=0'));
+check('Landung: liegt am Rasen auf (größter Abstand tiefster Punkt)', ln.hoch, -4, 2, 'cm', `bis 0.54: ${la.hoch.toFixed(1)} cm`);
+check('Landung: Rumpf liegt tief (größter Abstand Leibchen)', ln.rumpf, -4, 12, 'cm', `bis 0.54: ${la.rumpf.toFixed(1)} cm`);
+check('Absprung bis Aufstehen: nichts steckt im Rasen (tiefster Punkt)', ln.tief, -6, 2, 'cm', `bis 0.54: ${la.tief.toFixed(1)} cm`);
+check('Höhe ändert sich nicht ruckartiger als bisher (je Bild)', ln.ruck, 0, la.ruck * 1.35, 'cm', `bis 0.54: ${la.ruck.toFixed(1)} cm`);
+check('?hechtLiegt=0: alter Stand schwebt (Gegenprobe)', la.hoch, 8, 99, 'cm');
 process.exit(report('Hechtsprung weg vom Tor (Peter 03.12.)', rows) ? 0 : 1);

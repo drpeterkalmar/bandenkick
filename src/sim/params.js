@@ -931,6 +931,9 @@ export const DEFAULTS = {
   // Peter 01.01.2027: „der tw soll bei einer parade nicht dem schuss entgegenspringen … fast immer seitlich zu dem Punkt wo der Ball
   // ins Tor treffen wird“: Anteil des Sprungs nach vorn (0 = genau entlang der Torlinie, bis 0.53: 0.25)   [?hechtVor=0.25]
   hechtVor: 0,
+  // Peter 02.01.2027 („Landung richten, damit er sauber am Rasen liegt“): nach dem Hechtsprung liegt die Figur
+  // flach am Rasen, beim Aufstehen stecken die Füße nicht mehr darin (nur Bild)
+  hechtLiegt: 1,          // 0 = wie bis 0.54 (schwebt 11–15 cm über dem Rasen)                           [?hechtLiegt=0]
   tbKegel: 80,            // ° halber Kegel um die Richtung weg vom eigenen Tor                       [?tbKegel=]
   tbSeit: 0.85,           // × Tempo seitlich (Seitschritt)                                           [?tbSeit=]
   tbRueck: 0.7,           // × Tempo rückwärts                                                        [?tbRueck=]
