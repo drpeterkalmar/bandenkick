@@ -893,6 +893,7 @@ export class Avatar {
     this.aufT = diveMode ? 0 : (this.aufT ?? 9) + ds;
     const anlauf = pl.P && pl.P.hechtLiegt > 0 ? Math.min(1, 0.25 + this.aufT / 0.16) : 1;
     this.dive += ((diveMode ? 1 : 0) - this.dive) * Math.min(1, ds * (diveMode ? 9 : ((pl.P && pl.P.aufstehRate) || 4) * anlauf));
+    if (this.armLang && !(this.dive > 0.01)) this.armStreck(1); // hier, weil die Schichten unten im Stand nicht mehr laufen
     const hold = st.holding ? 1 : 0;
     this.holdW = (this.holdW || 0) + (hold - (this.holdW || 0)) * Math.min(1, ds * 8);
     const kt = pl.kickT ?? 9;
@@ -1072,14 +1073,16 @@ export class Avatar {
     }
     // Arme: Ball halten (vor der Brust), Hechtsprung (gestreckt über dem Kopf), bereit (leicht geöffnet)
     if (this.holdW > 0.01 || this.dive > 0.01 || this.ready > 0.05) {
+      const locker = this.dive > 0.01 && this.kuschel && pl.P && pl.P.hechtLocker > 0;
       const seitl = pl.P && pl.P.torwartArme, bw = seitl ? this.ready * (1 - this.dive) * (1 - this.holdW) : 0; // Peter 25.12.: Hände seitlicher
       for (const s of ['L', 'R']) {
         const sg = s === 'L' ? 1 : -1;
-        const up = this.dive * 2.4 + this.holdW * 0.72 + this.ready * (seitl ? 0.3 : 0.45) * (1 - this.dive);
+        const up = (locker ? 0 : this.dive * 2.4) + this.holdW * 0.72 * (locker ? 1 - this.dive : 1) + this.ready * (seitl ? 0.3 : 0.45) * (1 - this.dive);
         this.rotBoneWorld(BN[s].UpperArm, 'side', -up);
         this.rotBoneWorld(BN[s].UpperArm, 'fwd', sg * (this.holdW * 0.12 + (seitl ? 0.95 * bw : this.ready * 0.35)));
         if (this.holdW > 0.01) { this.rotBoneWorld(BN[s].Forearm, 'side', -0.55 * this.holdW); this.rotBoneWorld(BN[s].Forearm, 'up', sg * -0.38 * this.holdW); }
       }
+      if (locker) this.hechtPose(st, ds); else this.armZ = null;
     }
     // n6 Fan-Edit: Jubel mit hochgerissenen Armen (V über dem Kopf), st.armeHoch 0…1
     const ah = st.armeHoch || 0;
@@ -1347,6 +1350,48 @@ export class Avatar {
     C.quaternion.copy(IK.qP.copy(IK.hip).invert().multiply(IK.knee));
     F.quaternion.copy(IK.qP.copy(IK.knee).invert().multiply(IK.qF));
     T.updateMatrixWorld(true);
+  }
+  // Knochen um eine Drehung in Weltkoordinaten weiterdrehen
+  drehWelt(b, Q) {
+    if (!this.touched.has(b)) this.touched.set(b, b.quaternion.clone());
+    b.parent.matrixWorld.decompose(_w, _q, _s);
+    b.quaternion.premultiply(_q).premultiply(Q).premultiply(_q.invert()); b.updateMatrixWorld(true);
+  }
+  // Peter 02.01.2027: im Hechtsprung und am Boden locker statt wie ein Brett: Arme gestreckt über den Kopf zum Ball, oberes Knie
+  // angewinkelt. Achsen des gekippten Körpers (vorher Achsen der stehenden Figur → die Arme blieben im Liegen an der Hüfte)
+  hechtPose(st, ds) {
+    const H = this._hp || (this._hp = { q: new THREE.Quaternion(), qi: new THREE.Quaternion(), Q: new THREE.Quaternion(), R: new THREE.Quaternion(), S: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3() });
+    const w = ease(this.dive), land = this.landW || 0;
+    H.q.copy(this.root.quaternion).multiply(this.tilt.quaternion); H.qi.copy(H.q).invert(); H.S.set(1, 0, 0).applyQuaternion(H.q);
+    if (!this.armZ) this.armZ = { L: [new THREE.Vector3(0.3, 1, 0.4), new THREE.Vector3(0, 1, 0.3)], R: [new THREE.Vector3(-0.3, 1, 0.4), new THREE.Vector3(0, 1, 0.3)] };
+    this.armStreck(1 + 0.65 * w); this.root.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) {
+      const sg = s === 'L' ? 1 : -1, oben = Math.max(0, sg * H.S.y), arm = this.bones[BN[s].UpperArm], ua = this.bones[BN[s].Forearm], hand = this.bones[`Bip01_${s}_Hand`];
+      this.drehWelt(arm, H.Q.setFromAxisAngle(H.S, -2.4 * w));
+      for (const t of [0, 1]) { // Oberarm am großen Kopf vorbei (oberer seitlich, unterer vor dem Gesicht), Unterarm darüber hinaus; ist der Ball nah, zu ihm
+        const b = t ? ua : arm, kind = t ? hand : ua;
+        H.a.setFromMatrixPosition(b.matrixWorld);
+        if (t) H.d.set(sg * -0.45 * oben, 1, 0.3); else H.d.set(sg * (0.05 + 0.37 * oben), 1, 0.65 - 0.4 * oben);
+        H.d.normalize();
+        if (st.ball) {
+          H.b.set(st.ball[0], st.ball[1], st.ball[2]).sub(H.a); const l = H.b.length(), k = Math.max(0, Math.min(1, (1.7 - l) / 0.7));
+          if (k > 0 && l > 0.05) { H.b.divideScalar(l).applyQuaternion(H.qi); H.b.y = Math.max(0.6, H.b.y); H.d.lerp(H.b.normalize(), (t ? 0.8 : 0.35) * k); }
+        }
+        const Z = this.armZ[s][t].lerp(H.d.normalize(), Math.min(1, ds * 14)); H.d.copy(Z).normalize().applyQuaternion(H.q);
+        H.d.y = Math.max(H.d.y, -1 + land * 0.75); H.d.normalize(); // am Boden nicht in den Rasen greifen
+        H.b.setFromMatrixPosition(kind.matrixWorld).sub(H.a).normalize();
+        this.drehWelt(b, H.Q.identity().slerp(H.R.setFromUnitVectors(H.b, H.d), w));
+      }
+      const knie = w * (0.45 + 0.55 * land) * (0.15 + 0.85 * oben);
+      H.b.set(0, 0, 1).applyQuaternion(H.q); // oberes Bein zusätzlich abgespreizt, damit man das Knie auch von vorne sieht
+      this.drehWelt(this.bones[BN[s].Thigh], H.Q.setFromAxisAngle(H.b, sg * 0.55 * (1 - land) * oben * w)); this.drehWelt(this.bones[BN[s].Thigh], H.Q.setFromAxisAngle(H.S, -(1.35 + 0.25 * land) * knie)); this.drehWelt(this.bones[BN[s].Calf], H.Q.setFromAxisAngle(H.S, (2.0 + 0.4 * land) * knie));
+    }
+  }
+  // Arme strecken wie im Zeichentrick (die Plüsch-Ärmchen reichen sonst nicht über den Kopf); 1 = normale Länge
+  armStreck(k) {
+    const B = this._arm0 || (this._arm0 = ['L', 'R'].flatMap((s) => [this.bones[BN[s].Forearm], this.bones[`Bip01_${s}_Hand`]]).map((b) => [b, b.position.clone()]));
+    for (const [b, p] of B) b.position.copy(p).multiplyScalar(k);
+    this.armLang = k > 1;
   }
   // Peter 02.01.2027: Landung nach dem Hechtsprung. Tiefster Punkt der fertigen Haltung (wenige Randpunkte der Haut + Handschuhe):
   // gelandet liegt er genau am Rasen, beim Abspringen und Aufstehen steckt nichts darin

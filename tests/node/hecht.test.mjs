@@ -67,4 +67,31 @@ check('Landung: Rumpf liegt tief (größter Abstand Leibchen)', ln.rumpf, -4, 12
 check('Absprung bis Aufstehen: nichts steckt im Rasen (tiefster Punkt)', ln.tief, -6, 2, 'cm', `bis 0.54: ${la.tief.toFixed(1)} cm`);
 check('Höhe ändert sich nicht ruckartiger als bisher (je Bild)', ln.ruck, 0, la.ruck * 1.35, 'cm', `bis 0.54: ${la.ruck.toFixed(1)} cm`);
 check('?hechtLiegt=0: alter Stand schwebt (Gegenprobe)', la.hoch, 8, 99, 'cm');
+// Peter 02.01.2027: „lockerer machen, mit ausgestreckten Armen zum Ball und einem angewinkelten Knie“ (statt wie ein Brett)
+function haltung(name, dz, P, ball) {
+  const av = new Avatar(A, name, 0, { shadows: false }), x = -10.5, p = (n) => new THREE.Vector3().setFromMatrixPosition(av.bones[n].matrixWorld); let i = 0, vor = null; const r = { hand: 99, knie: 0, ruck: 0, ballW: 0, arm: 0 };
+  const takt = (mode, t) => { av.update(1 / 60, spieler({ face: 0, x, z: 0, hand: { mode, dx: 0, dz, t, T: 0.38 }, P }), { x, z: 0, t: i++ / 60, keeper: true, ball }); av.root.updateMatrixWorld(true);
+    const h = ['L', 'R'].map((s) => p(`Bip01_${s}_Hand`)); if (vor) for (const k of [0, 1]) r.ruck = Math.max(r.ruck, h[k].distanceTo(vor[k]) * 100); vor = h; return h; };
+  for (let k = 0; k < 10; k++) takt('none', 0);
+  vor = null; const lg = () => av.bones.Bip01_L_Hand.position.length(), arm0 = lg();
+  for (let k = 0; k < 23; k++) takt('dive', (k + 1) / 60);
+  for (let k = 0; k < 18; k++) { const h = takt('ground', (k + 1) / 60); if (k < 12) continue;
+    const U = new THREE.Vector3(...av.koerperAchsen().up), c = p('Bip01_Head'); for (const q of h) r.hand = Math.min(r.hand, q.clone().sub(c).dot(U) * 100);
+    const kn = ['L', 'R'].map((s) => { const C = p(`Bip01_${s}_Calf`); return C.clone().sub(p(`Bip01_${s}_Thigh`)).angleTo(p(`Bip01_${s}_Foot`).sub(C)) * 57.3; }); r.knie = Math.max(...kn);
+    if (ball) { const e = p('Bip01_L_Forearm'); r.ballW = Math.max(r.ballW, h[0].clone().sub(e).angleTo(new THREE.Vector3(...ball).sub(e)) * 57.3); } }
+  for (let k = 0; k < 40; k++) takt('none', 0);
+  r.arm = Math.abs(lg() / arm0 - 1);
+  for (let k = 0; k < 15; k++) takt('dive', (k + 1) / 60);
+  r.lang = lg() / arm0; av.schnitt(); vor = null; for (let k = 0; k < 2; k++) takt('none', 0); r.armS = Math.abs(lg() / arm0 - 1); return r;
+}
+const hsam = (P) => { const R = NAMEN.flatMap((n) => [1, -1].map((d) => haltung(n, d, P))); return { hand: Math.min(...R.map((r) => r.hand)), knie: Math.min(...R.map((r) => r.knie)), ruck: Math.max(...R.map((r) => r.ruck)), arm: Math.max(...R.map((r) => r.arm)), armS: Math.max(...R.map((r) => r.armS)), lang: Math.min(...R.map((r) => r.lang)) }; };
+const hn = hsam(STD), ha = hsam(makeParams('hechtLocker=0'));
+check('Haltung am Boden: beide Hände über der Kopfmitte (kleinster Wert)', hn.hand, 20, 60, 'cm', `steif: ${ha.hand.toFixed(0)} cm`);
+check('Haltung am Boden: ein Knie angewinkelt (kleinster Wert)', hn.knie, 45, 110, '°', `steif: ${ha.knie.toFixed(0)}°`);
+check('Hände springen nicht (größter Weg je Bild, Absprung bis Aufstehen)', hn.ruck, 0, 30, 'cm', `steif: ${ha.ruck.toFixed(1)} cm`);
+check('nach dem Aufstehen normale Armlänge (Abweichung)', hn.arm, 0, 0.001);
+check('Schnitt mitten im Sprung: sofort normale Armlänge (Abweichung)', hn.armS, 0, 0.001, '', `im Sprung ${hn.lang.toFixed(2)}-fach`);
+const bn = haltung('Panda', 1, STD, [-10.1, 0.35, 1.55]), bo = haltung('Panda', 1, STD);
+check('Ball nah: Unterarm zeigt zu ihm (größter Winkel)', bn.ballW, 0, 40, '°', `Hand ohne Ball ${bo.hand.toFixed(0)} cm, mit ${bn.hand.toFixed(0)} cm`);
+check('?hechtLocker=0: alter Stand hat die Hände an der Hüfte (Gegenprobe)', ha.hand, -99, -20, 'cm');
 process.exit(report('Hechtsprung weg vom Tor (Peter 03.12.)', rows) ? 0 : 1);

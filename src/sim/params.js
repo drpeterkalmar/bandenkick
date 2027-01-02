@@ -933,6 +933,7 @@ export const DEFAULTS = {
   hechtVor: 0,
   // Peter 02.01.2027 („Landung richten, damit er sauber am Rasen liegt“): nach dem Hechtsprung liegt die Figur
   // flach am Rasen, beim Aufstehen stecken die Füße nicht mehr darin (nur Bild)
+  hechtLocker: 1,         // Peter 02.01.2027: Arme gestreckt zum Ball, oberes Knie angewinkelt; 0 = steif wie in 0.54.1    [?hechtLocker=0]
   hechtLiegt: 1,          // 0 = wie bis 0.54 (schwebt 11–15 cm über dem Rasen)                           [?hechtLiegt=0]
   tbKegel: 80,            // ° halber Kegel um die Richtung weg vom eigenen Tor                       [?tbKegel=]
   tbSeit: 0.85,           // × Tempo seitlich (Seitschritt)                                           [?tbSeit=]
